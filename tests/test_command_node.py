@@ -947,7 +947,7 @@ local function building(name, description, z1, z2, ramparts)
     o.getDescription = function() return description or "" end
     local list = {o}
     for _, r in ipairs(ramparts or {}) do
-        list[#list + 1] = {owner = o, minX = -3, maxX = 3, minZ = r[1], maxZ = r[2], minY = 4, maxY = 5.5}
+        list[#list + 1] = {owner = o, minX = -3, maxX = 3, minZ = r[1], maxZ = r[2], minY = 4, maxY = r[3] or 5.5}
     end
     return list
 end
@@ -984,6 +984,9 @@ vantage("vantage to vantage: light rampart", perched, model(0, 7.2, 4),
     scene(home, building("Large Ruin", LARGE_RUIN, 6, 10, {{6, 6.2}})), "light", false)
 vantage("vantage to vantage: heavy rampart", perched, model(0, 7.2, 4),
     scene(home, building("Stronghold", STRONGHOLD, 6, 10, {{6, 6.2}})), "heavy", false)
+-- A lip under 1" high (the small one-level stronghold) is Insignificant: no cover.
+vantage("vantage to vantage: low lip is insignificant", perched, model(0, 7.2, 4),
+    scene(home, building("Stronghold", STRONGHOLD, 6, 10, {{6, 6.2, 4.5}})), nil, false)
 -- A rampart of another building in between is Light: it doesn't obscure...
 vantage("vantage to vantage: rampart between", perched, model(0, 7.2, 4),
     scene(home, building("Heavy, Vantage", nil, 3.2, 4, {{3, 3.2}}), building("Large Ruin", LARGE_RUIN, 6, 10, {{6, 6.2}})),
@@ -995,6 +998,11 @@ vantage("vantage to vantage: heavy wall between", perched, model(0, 7.2, 4),
 -- Shooting down from Vantage: normal cover near the target.
 vantage("down from vantage: light", perched, model(0, 8),
     scene(home, {terrain("Light Rubble", 6.6, 6.8)}), "light", false, "Light cover")
+-- Level 1 to the top of the SAME stronghold (one piece): the target is still
+-- on its Vantage shot at from below -> Light cover.
+local keep = building("Stronghold", STRONGHOLD, 6, 10)
+keep[#keep + 1] = {owner = keep[1], minX = -3, maxX = 3, minZ = -2, maxZ = 1, minY = 1, maxY = 2.5}
+vantage("same stronghold, level 1 to top", model(0, -0.6, 2.5), model(0, 7.5, 4), scene(keep), "light", false)
 objModel = model(0, -0.6)
 -- Equipment barricades: lines through the feet only (not across the panel) are
 -- Exposed. The panel runs along z at x = 0.6; the lines here stay left of it.

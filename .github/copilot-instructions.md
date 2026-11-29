@@ -110,7 +110,15 @@ Order prefix (`[FF5500]E[-]`) + wounds (`{8/8}`) + operative name
   legacy shared-button fallback); `sprint-movement-tool.lua` (Sprint/Turn/Leap, MOUNTED only) keeps the model
   put until the action finishes (ghost-only preview, so it can pivot "through" models) and places
   its catcher at the committed sprint point via `positionToLocal`. Sprint enforces the errata
-  direction lock: the first moving leg fixes forward-only or backward-only for the rest
+  direction lock: the first moving leg fixes forward-only or backward-only for the rest.
+  Move/Dash colours corridor lines orange where they run into terrain at foot level and
+  auto-charges each crossed obstacle's climb (ceil, min 2") / drop (first 2" free, rest rounded
+  down) (`AUTO_PENALTY`, `legTerrain`); a Dash may not climb (red lines, step refused). Close
+  Quarters walls block; open doors/breaches/hatchways are passable through their outline span
+  at +1" (Accessible, `crossOpenings`, centre line must pass the open span). Paths draw
+  horizontal + vertical (`profilePoints`); a drop's vertical column must be clear (no dropping
+  through a roof). Move/Dash may not pass within 1" of an enemy (KTUI `script_state.owner`
+  differs); **Charge** (Move + 2") may
 - **Base facing (`kt_front`)** — Sprint/Turn/Leap derive the start heading from the model's
   transform-forward + `sprint-movement-tool.lua`'s `KTUI_FACING_OFFSET` (now **0** = head-first
   by default) + a per-model `kt_front` offset (0/90/180/270) stored in the KTUI mini's

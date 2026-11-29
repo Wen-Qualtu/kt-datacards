@@ -168,6 +168,8 @@ end
 --     Light (Volkus stronghold Heavy; large ruin, Octarius "On Top" Light).
 --   * Heavy terrain connected to the Vantage either operative is on (the
 --     piece under its base) never obscures.
+--   * Both on the same piece but the target higher (level 1 -> top of one
+--     stronghold): the piece is still the target's Vantage (light cover).
 --   * Target on Vantage shot at from below: its Vantage is Light cover where
 --     the lines cross it within 1"; walls below its floor aren't visible to it,
 --     so don't give cover. Instead lines at the target's floor level find what
@@ -178,6 +180,10 @@ local SHOOTING_UP = 0.5          -- target this much higher: its own terrain int
 local VANTAGE_HEIGHT = 1
 local RAMPART_PROBE = 0.3        -- look for a floor this far either side of a wall
 local RAMPART_MAX = 2.5          -- a rampart rises at most this far above its floor
+-- A rampart (part of the target's Vantage piece the lines cross within 1") lower
+-- than this above the target's floor is Insignificant: no cover (e.g. the low lip
+-- around the small, one-level Volkus stronghold).
+local INSIGNIFICANT_RAMPART = 1
 -- Equipment barricades whose feet are Insignificant and Exposed: they only
 -- count where the line crosses the panel (top-down, its long centre line).
 local BARRICADE_NAMES = { "light barricade", "portable barricade" }
@@ -388,6 +394,27 @@ local function rampartKind(obj)
 	return "light"
 end
 
+-- Highest point of `obj` where the ray from `o` (unit u) crosses it (sIn..sOut),
+-- probed straight down just inside the entry (a probe ON a side face grazes the
+-- edge and can miss), mid-way and near the exit. math.huge if not found, so an
+-- unmeasured piece is never mistaken for a low (Insignificant) rampart.
+local function rampartTop(obj, o, u, sIn, sOut)
+	local top, key = nil, guidOf(obj)
+	local span = math.max(0, sOut - sIn)
+	for _, s in ipairs({ sIn + 0.02, sIn + 0.06, sIn + 0.15, sIn + span * 0.5, sOut - 0.02 }) do
+		local p = { x = o.x + u.x * s, y = o.y + u.y * s + RAMPART_MAX + 1, z = o.z + u.z * s }
+		local hits = Physics.cast({ origin = p, direction = { x = 0, y = -1, z = 0 }, type = 1,
+			max_distance = 2 * (RAMPART_MAX + 1) }) or {}
+		for _, hit in ipairs(hits) do
+			if hit.point and hit.hit_object ~= nil and guidOf(hit.hit_object) == key
+				and (top == nil or hit.point.y > top) then
+				top = hit.point.y
+			end
+		end
+	end
+	return top or math.huge
+end
+
 -- Whether something can be a floor under a wall: terrain, a tile or board,
 -- but not an operative, token or tool.
 local function canBeFloor(obj)
@@ -548,7 +575,12 @@ function analyseTerrain(target, sp)
 	supportsOf(objModel, skip)
 	if targetOnVantage then
 		supportsOf(ObjMiniTarget, targetSupport)
-		for key in pairs(skip) do targetSupport[key] = nil end
+		for key in pairs(skip) do
+			-- Both on the SAME piece (e.g. level 1 and the top of one stronghold):
+			-- shot at from below, it is still the target's Vantage (light cover);
+			-- otherwise it is the shooter's own terrain and never intervenes.
+			if fromBelow and targetSupport[key] then skip[key] = nil else targetSupport[key] = nil end
+		end
 	elseif targetBottom <= shooterBottom + SHOOTING_UP then
 		supportsOf(ObjMiniTarget, skip)
 	end
@@ -585,6 +617,9 @@ function analyseTerrain(target, sp)
 			if sOut >= ctx.nearTarget then
 				if fromBelow and not ctx.level then
 					giveCover(entry, "light", "vantage")
+				elseif rampartTop(obj, o, u, sIn, sOut) - targetBottom < INSIGNIFICANT_RAMPART then
+					-- A low lip (e.g. the small Volkus stronghold's) is Insignificant.
+					entry.lowRampart = true
 				else
 					entry.rampart = rampartKind(obj)
 					giveCover(entry, entry.rampart, "rampart")
@@ -746,6 +781,9 @@ local function pieceText(entry)
 	if entry.obscures then parts[#parts + 1] = "obscures the target" end
 	if #parts > 0 then return table.concat(parts, ", "), entry.cover or "obscures" end
 	if entry.coverDenied then return "no cover, the target is within 2\"", "none" end
+	if entry.lowRampart then
+		return string.format("no cover (rampart under %g\" high: Insignificant)", INSIGNIFICANT_RAMPART), "none"
+	end
 	if entry.connected then return "no effect (part of the target's Vantage terrain)", "none" end
 	if entry.hidden then return "no cover (below the target's Vantage, not visible to it)", "none" end
 	if entry.solid then

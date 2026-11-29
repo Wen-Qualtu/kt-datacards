@@ -1,6 +1,6 @@
-KTUI_MODELSCRIPT_VERSION = "fd3be945f643"
+KTUI_MODELSCRIPT_VERSION = "fc29ab55e13d"
 
-KTUI_MODELSCRIPT = [==[KT_MODELSCRIPT_VERSION = "fd3be945f643"
+KTUI_MODELSCRIPT = [==[KT_MODELSCRIPT_VERSION = "fc29ab55e13d"
 
 -- START KT_MODELSCRIPT_V1 --
 self.clearContextMenu()
@@ -2588,6 +2588,8 @@ end
 --     Light (Volkus stronghold Heavy; large ruin, Octarius "On Top" Light).
 --   * Heavy terrain connected to the Vantage either operative is on (the
 --     piece under its base) never obscures.
+--   * Both on the same piece but the target higher (level 1 -> top of one
+--     stronghold): the piece is still the target's Vantage (light cover).
 --   * Target on Vantage shot at from below: its Vantage is Light cover where
 --     the lines cross it within 1"; walls below its floor aren't visible to it,
 --     so don't give cover. Instead lines at the target's floor level find what
@@ -2598,6 +2600,10 @@ local SHOOTING_UP = 0.5          -- target this much higher: its own terrain int
 local VANTAGE_HEIGHT = 1
 local RAMPART_PROBE = 0.3        -- look for a floor this far either side of a wall
 local RAMPART_MAX = 2.5          -- a rampart rises at most this far above its floor
+-- A rampart (part of the target's Vantage piece the lines cross within 1") lower
+-- than this above the target's floor is Insignificant: no cover (e.g. the low lip
+-- around the small, one-level Volkus stronghold).
+local INSIGNIFICANT_RAMPART = 1
 -- Equipment barricades whose feet are Insignificant and Exposed: they only
 -- count where the line crosses the panel (top-down, its long centre line).
 local BARRICADE_NAMES = { "light barricade", "portable barricade" }
@@ -2808,6 +2814,27 @@ local function rampartKind(obj)
 	return "light"
 end
 
+-- Highest point of `obj` where the ray from `o` (unit u) crosses it (sIn..sOut),
+-- probed straight down just inside the entry (a probe ON a side face grazes the
+-- edge and can miss), mid-way and near the exit. math.huge if not found, so an
+-- unmeasured piece is never mistaken for a low (Insignificant) rampart.
+local function rampartTop(obj, o, u, sIn, sOut)
+	local top, key = nil, guidOf(obj)
+	local span = math.max(0, sOut - sIn)
+	for _, s in ipairs({ sIn + 0.02, sIn + 0.06, sIn + 0.15, sIn + span * 0.5, sOut - 0.02 }) do
+		local p = { x = o.x + u.x * s, y = o.y + u.y * s + RAMPART_MAX + 1, z = o.z + u.z * s }
+		local hits = Physics.cast({ origin = p, direction = { x = 0, y = -1, z = 0 }, type = 1,
+			max_distance = 2 * (RAMPART_MAX + 1) }) or {}
+		for _, hit in ipairs(hits) do
+			if hit.point and hit.hit_object ~= nil and guidOf(hit.hit_object) == key
+				and (top == nil or hit.point.y > top) then
+				top = hit.point.y
+			end
+		end
+	end
+	return top or math.huge
+end
+
 -- Whether something can be a floor under a wall: terrain, a tile or board,
 -- but not an operative, token or tool.
 local function canBeFloor(obj)
@@ -2968,7 +2995,12 @@ function analyseTerrain(target, sp)
 	supportsOf(objModel, skip)
 	if targetOnVantage then
 		supportsOf(ObjMiniTarget, targetSupport)
-		for key in pairs(skip) do targetSupport[key] = nil end
+		for key in pairs(skip) do
+			-- Both on the SAME piece (e.g. level 1 and the top of one stronghold):
+			-- shot at from below, it is still the target's Vantage (light cover);
+			-- otherwise it is the shooter's own terrain and never intervenes.
+			if fromBelow and targetSupport[key] then skip[key] = nil else targetSupport[key] = nil end
+		end
 	elseif targetBottom <= shooterBottom + SHOOTING_UP then
 		supportsOf(ObjMiniTarget, skip)
 	end
@@ -3005,6 +3037,9 @@ function analyseTerrain(target, sp)
 			if sOut >= ctx.nearTarget then
 				if fromBelow and not ctx.level then
 					giveCover(entry, "light", "vantage")
+				elseif rampartTop(obj, o, u, sIn, sOut) - targetBottom < INSIGNIFICANT_RAMPART then
+					-- A low lip (e.g. the small Volkus stronghold's) is Insignificant.
+					entry.lowRampart = true
 				else
 					entry.rampart = rampartKind(obj)
 					giveCover(entry, entry.rampart, "rampart")
@@ -3166,6 +3201,9 @@ local function pieceText(entry)
 	if entry.obscures then parts[#parts + 1] = "obscures the target" end
 	if #parts > 0 then return table.concat(parts, ", "), entry.cover or "obscures" end
 	if entry.coverDenied then return "no cover, the target is within 2\"", "none" end
+	if entry.lowRampart then
+		return string.format("no cover (rampart under %g\" high: Insignificant)", INSIGNIFICANT_RAMPART), "none"
+	end
 	if entry.connected then return "no effect (part of the target's Vantage terrain)", "none" end
 	if entry.hidden then return "no cover (below the target's Vantage, not visible to it)", "none" end
 	if entry.solid then
@@ -3444,9 +3482,34 @@ MOVE_TOOL_CODE = [=[--[[ =======================================================
   (scripting keys) and the bindable "KT: Move ..." game keys work from anywhere.
   You aim with your pointer the whole time; the ghost follows the cursor,
   clamped to the remaining budget. Hovering the ghost over a building places it
-  on top (the pointer already returns the surface under the cursor), and the
-  climb is charged automatically as part of the 3D leg distance. Use 1/2 to
-  hand-apply any extra rule-based cost on top.
+  on top (the pointer already returns the surface under the cursor).
+
+  Terrain on the path
+  -------------------
+  The corridor's three lines (both base edges + centre) turn ORANGE where they
+  run into terrain at foot level (cast level at both the start and end height).
+  What the lines cross is grouped into obstacles in path order; EACH obstacle is
+  its own climb and drop, charged automatically (AUTO_PENALTY): climb =
+  ceil(vertical), min 2"; drop = first 2" free, the rest rounded down. The
+  readout shows them separately, e.g. 6.0" / 6" (+2" climb +2" drop). A Dash
+  can't climb: those lines turn RED and the step is refused (dropping is fine).
+  Close Quarters (Gallowdark, Tomb World): walls ("Wall..." descriptions, Wall
+  terrain such as closed doors/breachable walls, closed hatchways) can't be
+  crossed (RED, refused). An open door / breached wall / open hatchway can be
+  moved through when the base's CENTRE crosses its halfway line within the open
+  span (the outline the targeting lines use): Accessible, +1" (+1" access).
+  Rays also run 0.5" up, so walls floating slightly above the board still block.
+  Climbs/drops are drawn horizontal + vertical, never diagonal through terrain: a
+  drop walks level, then goes straight down above the destination (that column
+  must be clear: no dropping through a roof -- RED, refused); a climb walks level
+  to the piece it climbs, straight up, then level.
+  Enemy control range: a Move/Dash can't pass or end within 1" of an ENEMY
+  operative (a KTUI mini whose script_state.owner differs from this model's
+  owner -- works in mirror matchups; unowned minis are ignored). Their 1" rings
+  are drawn red. Charge (Move + 2") may go in -- rings orange -- and the readout
+  warns when it doesn't end in control range of an enemy.
+  A step the budget can't cover (distance + penalty) is refused. Use 1/2 to
+  hand-apply any other rule-based cost (and to correct the automatic one).
 
   Preview
   -------
@@ -3476,6 +3539,7 @@ MOVE_TOOL_CODE = [=[--[[ =======================================================
 -- ------------------------------------------------------------------ tuning ---
 local MOVE_DEFAULT   = 6        -- fallback Move stat when none can be read (inches)
 local DASH_INCHES    = 3        -- Dash action always starts from this budget (inches)
+local CHARGE_BONUS   = 2        -- Charge = Move stat + this (inches)
 local UNITS_PER_INCH = 1        -- world units per inch (KT-UI table = 1)
 
 -- Click-catcher: covers the CURRENT leg's REMAINING reach + a margin (centred on
@@ -3563,6 +3627,36 @@ local COL_LEG        = { 0.20, 0.85, 0.30 }  -- active leg (green)
 local COL_LEG_DONE   = { 0.12, 0.45, 0.18 }  -- committed legs (dim green)
 local COL_RANGE      = { 0.55, 0.55, 0.55 }  -- grey remaining-reach circle
 local COL_GHOST      = { 0.30, 0.90, 1.00 }  -- cyan destination footprint
+local COL_TOUCH      = { 1.00, 0.55, 0.00 }  -- a path line that runs into terrain (orange)
+local COL_BLOCKED    = { 0.95, 0.10, 0.10 }  -- ... that would climb on a Dash (red: not allowed)
+
+-- Terrain along the path. Each corridor line (both base edges + centre) is ray-
+-- cast at foot level (PATH_LIFT_IN above its ends); a line that runs into
+-- terrain is drawn COL_TOUCH. The tops of what it runs into give the climb:
+--   climb = highest top - start height: costs ceil(climb), minimum CLIMB_MIN_COST
+--   drop  = highest point - end height: the first DROP_FREE_IN is free, the rest
+--           rounded DOWN
+-- Rises under CLIMB_IGNORE_IN are bumps (mats, decals), not climbs. Rays run at
+-- foot level, so walking UNDER an overhang is not a climb. AUTO_PENALTY = false
+-- keeps the colouring but leaves the cost to the 1/2 keys.
+local AUTO_PENALTY    = true
+local PATH_LIFTS_IN   = { 0.1, 0.5 }   -- foot-level ray heights (0.5: some Tomb World walls float above the board)
+local CLIMB_IGNORE_IN = 0.25
+local CLIMB_MIN_COST  = 2
+local DROP_FREE_IN    = 2
+local TOP_PROBE_IN    = 12      -- look for a hit terrain's top from this far above
+-- Close Quarters (Gallowdark, Tomb World): walls block movement outright. An
+-- open access point (open door, breached wall, open hatchway -- the outline its
+-- script draws, as used by the targeting lines) can be moved through when part
+-- of the base crosses its halfway line within the open span; it is Accessible:
+-- +ACCESS_COST. Crossing the halfway line outside the span is through the wall.
+local ACCESS_COST     = 1
+local OPENING_NAMES   = { "open door", "breached wall", "open hatchway" }
+local WALL_NAMES      = { "closed door", "breachable wall", "closed hatchway", "hatchway closed" }
+local PATH_IGNORE_TYPES = { Scripting = true, Surface = true, Hand = true, Card = true, Deck = true,
+                            Dice = true, Tile = true }
+local PATH_IGNORE_TAGS  = { "KTUIMini", "KTUI_ToolActive", "KT24Token", "KT_Objective", "KTMoveCatcher" }
+local PATH_BOARD_MIN_SIDE = 12  -- Board-type objects this wide are mats/boards, not terrain
 
 local READOUT_FONT   = 70       -- font size of the live readout text
 local VERT_RANGE     = 6        -- +/- inches shown by the 3D range column (key 3; max KT climb/drop)
@@ -3605,6 +3699,9 @@ local lastLeftClickAt = -1          -- os.clock() of the last accepted left-clic
 -- live preview cache
 local prevRaw      = 0              -- inches of the active leg
 local prevEndPos   = nil            -- Vector end of the active leg
+local prevTerrain  = nil            -- legTerrain() of the active leg
+local dashMode     = false          -- this is a Dash (no climbing allowed)
+local chargeMode   = false          -- this is a Charge (Move + 2", may enter enemy control range)
 
 local loopHandle    = nil
 local catcherActive = false
@@ -3809,6 +3906,506 @@ local function legPreview(pointer)
 	return toInches(d), endPos
 end
 
+-- ------------------------------------------------------ terrain on the path --
+-- Whether a ray hit is terrain the base runs into (not an operative, token,
+-- objective, mat/board, table, our own model or catcher helper).
+local function isPathTerrain(obj)
+	if obj == nil or obj == self or obj == catcherHelper then return false end
+	if PATH_IGNORE_TYPES[obj.type] then return false end
+	if obj.type == "Board" then
+		local ok, b = pcall(obj.getBoundsNormalized)
+		if ok and b and math.min(b.size.x, b.size.z) >= PATH_BOARD_MIN_SIDE then return false end
+	end
+	for _, tag in ipairs(PATH_IGNORE_TAGS) do
+		if obj.hasTag(tag) then return false end
+	end
+	for _, tag in ipairs(obj.getTags() or {}) do
+		if tostring(tag):find("KTUIToken", 1, true) == 1 then return false end
+	end
+	return true
+end
+
+-- Whether two hit objects are the same piece (by reference or GUID: separate
+-- Physics.cast calls may hand back different references to one object).
+local function samePiece(a, b)
+	if a == b then return true end
+	local ok1, g1 = pcall(function() return a.getGUID() end)
+	local ok2, g2 = pcall(function() return b.getGUID() end)
+	return ok1 and ok2 and g1 ~= nil and g1 == g2
+end
+
+-- Top of `obj` at (x, z): the first hit on it of a ray straight down from well
+-- above `fromY`. nil if the ray doesn't find it.
+local function topOf(obj, x, z, fromY)
+	local hits = Physics.cast({ origin = { x = x, y = fromY + toUnits(TOP_PROBE_IN), z = z },
+		direction = { 0, -1, 0 }, type = 1, max_distance = toUnits(TOP_PROBE_IN) * 2 })
+	local best = nil
+	for _, h in ipairs(hits or {}) do
+		if h.point and samePiece(h.hit_object, obj) and (best == nil or h.point.y > best) then best = h.point.y end
+	end
+	return best
+end
+
+-- How far past a path ray's entry point the top is probed. The entry point is
+-- ON the piece's side face, where a straight-down ray grazes the edge and hits
+-- or misses at random (seen in-game: the climb came and went while the path
+-- stayed orange); a little further in, the probe lands on the piece's top.
+local TOP_PROBE_STEPS_IN = { 0.02, 0.06, 0.15, 0.3, 0.6 }
+
+-- ------------------------------------------------- walls and access points ---
+local function nameStarts(obj, list)
+	local name = tostring(obj.getName() or ""):lower()
+	local first = name:find("%S") or 1
+	for _, prefix in ipairs(list) do
+		if name:sub(first, first + #prefix - 1) == prefix then return true end
+	end
+	return false
+end
+
+-- First non-blank description line, lower-cased (plain finds only: Lua patterns
+-- over long table text can throw "pattern too complex" in TTS).
+local function firstLine(obj)
+	local text = tostring(obj.getDescription() or ""):lower()
+	local start = text:find("%S") or 1
+	local stop = text:find("\n", start, true)
+	return text:sub(start, stop and stop - 1 or #text)
+end
+
+-- Frame helpers (same convention as the targeting cone).
+local function toLocalFrame(f, wx, wz)
+	local dx, dz = wx - f.x, wz - f.z
+	local c, s = math.cos(f.h), math.sin(f.h)
+	return dx * c - dz * s, dx * s + dz * c
+end
+
+-- An open access point's geometry (same as the targeting cone's): the span
+-- along its long side covered by the outline its script draws. nil = not an
+-- open access point (or no outline: then it's a plain wall).
+local function openingGeometry(obj)
+	if not nameStarts(obj, OPENING_NAMES) then return nil end
+	local script = obj.script_code or ""
+	if not obj.getVectorLines or not obj.positionToWorld or
+		not script:find('__bundle_register("base-board/hatchway"', 1, true) or
+		not script:find("function refreshVectors()", 1, true) then return nil end
+	local lines = obj.getVectorLines() or {}
+	if not lines[1] and obj.call then
+		obj.call("refreshVectors")
+		lines = obj.getVectorLines() or {}
+	end
+	local points = lines[1] and lines[1].points
+	if not points or #points < 4 then return nil end
+	local size = obj.getBoundsNormalized().size
+	local c = obj.getBounds().center
+	local g = { frame = { x = c.x, z = c.z, h = math.rad(obj.getRotation().y) }, alongX = size.x >= size.z }
+	g.halfLen = (g.alongX and size.x or size.z) * 0.5
+	local lo, hi = math.huge, -math.huge
+	for _, point in ipairs(points) do
+		local world = obj.positionToWorld(point)
+		local u, v = toLocalFrame(g.frame, world.x, world.z)
+		local along = g.alongX and u or v
+		lo, hi = math.min(lo, along), math.max(hi, along)
+	end
+	if hi <= lo then return nil end
+	g.lo, g.hi = lo, hi
+	return g
+end
+
+-- Open access points on the table, found once per move (beginMove):
+-- { [guid] = geometry }; openingKeys[guid] marks ray hits to leave to them.
+local openings, openingKeys = {}, {}
+local function guidKey(obj)
+	local ok, g = pcall(function() return obj.getGUID() end)
+	return (ok and g) or tostring(obj)
+end
+
+local function scanOpenings()
+	openings, openingKeys = {}, {}
+	for _, obj in ipairs(getAllObjects() or {}) do
+		if nameStarts(obj, OPENING_NAMES) then
+			local g = openingGeometry(obj)
+			if g then
+				openings[guidKey(obj)] = g
+				openingKeys[guidKey(obj)] = true
+			end
+		end
+	end
+end
+
+-- Insignificant terrain (fire steps, teleport pads, ...) is climbed onto and
+-- over for free. Its name or first description line says so, or its
+-- description does without "all other parts" (that is a whole feature, e.g. a
+-- Stronghold whose description lists its Insignificant fire steps).
+local function isInsignificant(obj)
+	if obj == nil then return false end
+	if tostring(obj.getName() or ""):lower():find("insignificant", 1, true) then return true end
+	if firstLine(obj):find("insignificant", 1, true) then return true end
+	local desc = tostring(obj.getDescription() or ""):lower()
+	return desc:find("insignificant", 1, true) ~= nil and not desc:find("all other parts", 1, true)
+end
+
+-- Wall terrain (blocks movement): "Wall..." descriptions (wall, wall column, wall
+-- end, pillar), anything described as Wall terrain (closed doors, breachable
+-- walls), closed hatchways, and an "open" piece with no outline to go through.
+local function isWall(obj)
+	if openingKeys[guidKey(obj)] then return false end
+	local line = firstLine(obj)
+	if line:sub(1, 4) == "wall" then return true end
+	if tostring(obj.getDescription() or ""):lower():find("wall terrain", 1, true) then return true end
+	return nameStarts(obj, WALL_NAMES) or nameStarts(obj, OPENING_NAMES)
+end
+
+-- The leg a -> b (centre line) against every open access point: the base's
+-- CENTRE crossing its halfway line within the open span is a way through
+-- (+ACCESS_COST each); crossing it elsewhere along the piece is through its
+-- wall. Returns accessCount, blocked.
+local function crossOpenings(a, b, hw)
+	local count, blocked = 0, false
+	for _, g in pairs(openings) do
+		local ua, va = toLocalFrame(g.frame, a.x, a.z)
+		local ub, vb = toLocalFrame(g.frame, b.x, b.z)
+		local alA, acA = g.alongX and ua or va, g.alongX and va or ua
+		local alB, acB = g.alongX and ub or vb, g.alongX and vb or ub
+		if (acA > 0) ~= (acB > 0) and math.abs(acA - acB) > 1e-9 then
+			local t = acA / (acA - acB)
+			local along = alA + (alB - alA) * t
+			if math.abs(along) <= g.halfLen + hw then
+				if along >= g.lo and along <= g.hi then
+					count = count + 1
+				else
+					blocked = true
+				end
+			end
+		end
+	end
+	return count, blocked
+end
+
+-- One corridor line a -> b at foot level. A base walks LEVEL and then climbs or
+-- drops, so the line is cast horizontally at the start height (a rampart on a
+-- Vantage edge) and at the end height (terrain at the destination) -- a straight
+-- a->b line dives under a rampart when dropping off a platform. Each is cast
+-- BOTH ways (a ray reports where it ENTERS a collider; starting inside one
+-- reports nothing). Returns the pieces it runs into:
+-- { [key] = { tIn, tOut, top } } with t the fraction along the leg (a forward
+-- hit is where the line enters a piece, a backward hit where it leaves; a side
+-- never hit means the line starts/ends inside it).
+local function lineTerrain(a, b)
+	local pieces, wall = {}, false
+	local function scan(origin, dir, len, forward)
+		local hits = Physics.cast({ origin = origin, direction = dir, type = 1, max_distance = len })
+		local hl = math.sqrt(dir.x * dir.x + dir.z * dir.z)
+		local ux, uz = 0, 0
+		if hl > 1e-9 then ux, uz = dir.x / hl, dir.z / hl end
+		for _, h in ipairs(hits or {}) do
+			local obj = h.hit_object
+			if h.point and isPathTerrain(obj) and not openingKeys[guidKey(obj)] and isWall(obj) then
+				wall = true
+			elseif h.point and isPathTerrain(obj) and not openingKeys[guidKey(obj)] then
+				local top = nil
+				for _, k in ipairs(TOP_PROBE_STEPS_IN) do
+					local t = topOf(obj, h.point.x + ux * toUnits(k), h.point.z + uz * toUnits(k), h.point.y)
+					if t and (top == nil or t > top) then top = t end
+				end
+				top = top or h.point.y
+				local dx, dz = h.point.x - origin.x, h.point.z - origin.z
+				local t = math.min(1, math.sqrt(dx * dx + dz * dz) / len)
+				if not forward then t = 1 - t end
+				local ok, g = pcall(function() return obj.getGUID() end)
+				local key = (ok and g) or tostring(obj)
+				local p = pieces[key]
+				if not p then
+					p = { top = top, insig = isInsignificant(obj) }
+					pieces[key] = p
+				end
+				if top > p.top then p.top = top end
+				if forward then p.tIn = math.min(p.tIn or t, t) else p.tOut = math.max(p.tOut or t, t) end
+			end
+		end
+	end
+	local dx, dz = b.x - a.x, b.z - a.z
+	local len = math.sqrt(dx * dx + dz * dz)
+	if len < 1e-6 then return pieces, false end
+	local levels = { a.y }
+	if math.abs(b.y - a.y) > toUnits(0.05) then levels[2] = b.y end
+	for _, y in ipairs(levels) do
+		for _, liftIn in ipairs(PATH_LIFTS_IN) do
+			local lift = toUnits(liftIn)
+			local p1 = { x = a.x, y = y + lift, z = a.z }
+			local p2 = { x = b.x, y = y + lift, z = b.z }
+			scan(p1, { x = dx, y = 0, z = dz }, len, true)
+			scan(p2, { x = -dx, y = 0, z = -dz }, len, false)
+		end
+	end
+	for _, p in pairs(pieces) do
+		p.tIn, p.tOut = p.tIn or 0, p.tOut or 1
+	end
+	return pieces, wall
+end
+
+-- Climb cost of one rise (inches) and drop cost of one fall.
+local function climbCost(rise)
+	if rise < CLIMB_IGNORE_IN then return 0 end
+	return math.max(CLIMB_MIN_COST, math.ceil(rise - 1e-6))
+end
+local function dropCost(fall)
+	if fall <= DROP_FREE_IN then return 0 end
+	return math.floor(fall - DROP_FREE_IN + 1e-6)
+end
+
+-- ------------------------------------------------- enemy control range -------
+-- A Move/Dash may not go within control range (1") of an ENEMY operative; a
+-- Charge may (and should end there). Enemies are KTUI minis whose owner
+-- (script_state.owner, the owning player's Steam id) is set and differs from
+-- this model's owner -- so mirror matchups work. Unowned models are ignored
+-- (can't tell whose they are). Taken once at move start (they don't move then).
+local CONTROL_RANGE_IN = 1
+local ENEMY_SAMPLE_IN  = 0.25    -- path sampling step for the control-range check
+local ENEMY_VERTICAL_IN = 1      -- enemies further apart vertically than this don't count
+local enemies = {}
+
+local function ownerOf(obj)
+	local ss = obj.script_state
+	if type(ss) ~= "string" or ss == "" then return nil end
+	local ok, data = pcall(function() return JSON.decode(ss) end)
+	if ok and type(data) == "table" and data.owner ~= nil and data.owner ~= "" then
+		return tostring(data.owner), data
+	end
+	return nil, (ok and type(data) == "table") and data or nil
+end
+
+local function scanEnemies(pc)
+	enemies = {}
+	local mine = ownerOf(self)
+	if mine == nil and pc and Player[pc] and Player[pc].steam_id then mine = tostring(Player[pc].steam_id) end
+	if mine == nil then return end
+	for _, obj in ipairs(getAllObjects() or {}) do
+		if obj ~= self and obj.hasTag and obj.hasTag("KTUIMini") then
+			local owner, data = ownerOf(obj)
+			if owner and owner ~= mine then
+				local wide, long = DEF_BASE_MM_WIDE, DEF_BASE_MM_LONG
+				if data and type(data.base) == "table" and tonumber(data.base.x) and tonumber(data.base.z) then
+					wide, long = tonumber(data.base.x), tonumber(data.base.z)
+				end
+				local p, f = obj.getPosition(), obj.getTransformForward()
+				local h = headingOf(f.x, f.z)
+				enemies[#enemies + 1] = {
+					x = p.x, y = p.y, z = p.z,
+					fdir = dirFromHeading(h), sdir = dirFromHeading(h + 90),
+					-- semi-axes grown by the control range
+					a = toUnits(long * 0.5 * MM_TO_INCH + CONTROL_RANGE_IN),
+					b = toUnits(wide * 0.5 * MM_TO_INCH + CONTROL_RANGE_IN),
+				}
+			end
+		end
+	end
+end
+
+-- Whether our base, centred at (x, y, z), is within control range of an enemy:
+-- any point of its outline (centre + 12 around the oval) inside an enemy base
+-- grown by 1" (exact for round bases, close for ovals).
+local function inEnemyRange(x, y, z)
+	if #enemies == 0 then return false end
+	local fdir, sdir = dirFromHeading(baseHeading), dirFromHeading(baseHeading + 90)
+	local hl, hw = halfLong(), halfWide()
+	for _, e in ipairs(enemies) do
+		if math.abs(e.y - y) <= toUnits(ENEMY_VERTICAL_IN) then
+			for i = 0, 12 do
+				local px, pz = x, z
+				if i > 0 then
+					local t = (i - 1) / 12 * 2 * math.pi
+					local fl, sl = hl * math.cos(t), hw * math.sin(t)
+					px, pz = x + fdir.x * fl + sdir.x * sl, z + fdir.z * fl + sdir.z * sl
+				end
+				local dx, dz = px - e.x, pz - e.z
+				local u = dx * e.fdir.x + dz * e.fdir.z
+				local v = dx * e.sdir.x + dz * e.sdir.z
+				if (u / e.a) ^ 2 + (v / e.b) ^ 2 < 1 then return true end
+			end
+		end
+	end
+	return false
+end
+
+-- Whether the leg a -> b passes within control range of an enemy anywhere
+-- (sampled every ENEMY_SAMPLE_IN, start point excluded unless it is the only one).
+local function legNearEnemy(a, b)
+	if #enemies == 0 then return false end
+	local dx, dz = b.x - a.x, b.z - a.z
+	local len = math.sqrt(dx * dx + dz * dz)
+	local n = math.max(1, math.ceil(len / toUnits(ENEMY_SAMPLE_IN)))
+	for i = 1, n do
+		local t = i / n
+		if inEnemyRange(a.x + dx * t, a.y + (b.y - a.y) * t, a.z + dz * t) then return true end
+	end
+	return false
+end
+
+-- Terrain for a whole leg: which of its lines touch terrain, and the vertical
+-- penalty. The pieces the three lines cross are merged into OBSTACLES in path
+-- order (pieces that overlap or nearly touch count as one); each obstacle is its
+-- own climb (from where the base stands before it) and drop (to the floor after
+-- it), so a barricade then rubble is two climbs.
+local OBSTACLE_GAP_IN = 0.3       -- pieces closer than this along the path are one obstacle
+local function legTerrain(a, b)
+	local dx, dz = b.x - a.x, b.z - a.z
+	local len = math.sqrt(dx * dx + dz * dz)
+	local result = { left = false, centre = false, right = false,
+		climbs = 0, climbCost = 0, dropCost = 0, accessCost = 0, penalty = 0 }
+	if len < 1e-6 then return result end
+	local sx, sz = -dz / len * halfWide(), dx / len * halfWide()
+	local all, wall = {}, false
+	local function probe(key, ox, oz)
+		local pieces, hitWall = lineTerrain({ x = a.x + ox, y = a.y, z = a.z + oz }, { x = b.x + ox, y = b.y, z = b.z + oz })
+		if hitWall then
+			result[key], wall = true, true
+		end
+		for k, p in pairs(pieces) do
+			result[key] = true
+			local q = all[k]
+			if not q then
+				all[k] = { tIn = p.tIn, tOut = p.tOut, top = p.top, insig = p.insig }
+			else
+				q.tIn, q.tOut, q.top = math.min(q.tIn, p.tIn), math.max(q.tOut, p.tOut), math.max(q.top, p.top)
+			end
+		end
+	end
+	probe("left", sx, sz)
+	probe("centre", 0, 0)
+	probe("right", -sx, -sz)
+
+	local list = {}
+	-- Insignificant pieces are crossed for free: they are no obstacle.
+	for _, p in pairs(all) do
+		if not p.insig then list[#list + 1] = p end
+	end
+	table.sort(list, function(p, q) return p.tIn < q.tIn end)
+	local obstacles, gapT = {}, toUnits(OBSTACLE_GAP_IN) / len
+	for _, p in ipairs(list) do
+		local last = obstacles[#obstacles]
+		if last and p.tIn <= last.tOut + gapT then
+			last.tOut, last.top = math.max(last.tOut, p.tOut), math.max(last.top, p.top)
+		else
+			obstacles[#obstacles + 1] = { tIn = p.tIn, tOut = p.tOut, top = p.top }
+		end
+	end
+
+	-- Walk the path: start level, each obstacle's top, the floor after it (the
+	-- end point after the last; between obstacles, the line's own height there).
+	local function floorAt(t) return a.y + (b.y - a.y) * t end
+	local level = a.y
+	for i, o in ipairs(obstacles) do
+		local after = (i < #obstacles) and floorAt((o.tOut + obstacles[i + 1].tIn) * 0.5) or b.y
+		local rise = toInches(o.top - level)
+		local c = climbCost(rise)
+		if c > 0 then result.climbs = result.climbs + 1 end
+		result.climbCost = result.climbCost + c
+		result.dropCost  = result.dropCost + dropCost(toInches(math.max(o.top, level) - after))
+		level = after
+	end
+	-- Climbing onto / dropping off something the rays didn't run into. Climbing
+	-- onto Insignificant terrain (a fire step) is free.
+	local c = climbCost(toInches(b.y - level))
+	if c > 0 then
+		local hits = Physics.cast({ origin = { x = b.x, y = b.y + toUnits(0.3), z = b.z },
+			direction = { 0, -1, 0 }, type = 1, max_distance = toUnits(0.6) })
+		local best, under = nil, nil
+		for _, h in ipairs(hits or {}) do
+			if h.point and h.hit_object ~= self and h.hit_object ~= catcherHelper
+				and (best == nil or h.point.y > best) then
+				best, under = h.point.y, h.hit_object
+			end
+		end
+		if under and isInsignificant(under) then c = 0 end
+	end
+	if c > 0 then result.climbs = result.climbs + 1 end
+	result.climbCost = result.climbCost + c
+	if #obstacles == 0 then result.dropCost = result.dropCost + dropCost(toInches(a.y - b.y)) end
+
+	-- Close Quarters access points: through the open span = Accessible (+1"
+	-- each); across the halfway line beside it = through the wall.
+	local access, throughWall = crossOpenings(a, b, halfWide())
+	result.accessCost = access * ACCESS_COST
+
+	if AUTO_PENALTY then result.penalty = result.climbCost + result.dropCost + result.accessCost end
+
+	-- The base's outline (centre + 12 points around the oval, shrunk a hair so a
+	-- base touching an edge or wall doesn't count as over/inside it).
+	local fdir, sdir = dirFromHeading(baseHeading), dirFromHeading(baseHeading + 90)
+	local hl, hw2 = math.max(0, halfLong() - toUnits(0.02)), math.max(0, halfWide() - toUnits(0.02))
+	local offs = { { 0, 0 } }
+	for i = 0, 11 do
+		local t = i / 12 * 2 * math.pi
+		local fl, sl = hl * math.cos(t), hw2 * math.sin(t)
+		offs[#offs + 1] = { fdir.x * fl + sdir.x * sl, fdir.z * fl + sdir.z * sl }
+	end
+	local function solidHit(h)
+		return h.point and isPathTerrain(h.hit_object) and not openingKeys[guidKey(h.hit_object)]
+	end
+
+	-- A climb goes straight up where the base meets the piece it ends on (the
+	-- last obstacle; the start point when the rays found none, e.g. standing
+	-- under a Vantage), its front touching that piece. That column must be clear
+	-- for the WHOLE base: no climbing up THROUGH a roof / floor.
+	local roof = false
+	if b.y - a.y > toUnits(CLIMB_IGNORE_IN) then
+		local t = (#obstacles > 0) and obstacles[#obstacles].tIn or 0
+		t = math.max(0, t - (halfLong() + toUnits(0.05)) / len)
+		result.climbAt = t
+		local cx, cz = a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t
+		for _, off in ipairs(offs) do
+			local hits = Physics.cast({ origin = { x = cx + off[1], y = a.y + toUnits(PATH_LIFTS_IN[1]), z = cz + off[2] },
+				direction = { 0, 1, 0 }, type = 1, max_distance = b.y - a.y })
+			for _, h in ipairs(hits or {}) do
+				if solidHit(h) and h.point.y < b.y - toUnits(CLIMB_IGNORE_IN) then roof = "ceiling" end
+			end
+		end
+		-- Also look DOWN the climb column from just above the landing height: a
+		-- legal climb goes up beside the piece (nothing there); from under a
+		-- Vantage it finds the platform's top. This catches floors whose mesh has
+		-- no underside for the upward rays to hit. The base may overhang where it
+		-- lands (its centre is on the surface by construction).
+		if not roof then
+			for _, off in ipairs(offs) do
+				local hits = Physics.cast({ origin = { x = cx + off[1], y = b.y + toUnits(0.3), z = cz + off[2] },
+					direction = { 0, -1, 0 }, type = 1, max_distance = (b.y - a.y) + toUnits(0.3) - toUnits(CLIMB_IGNORE_IN) })
+				for _, h in ipairs(hits or {}) do
+					if solidHit(h) and h.point.y > a.y + toUnits(CLIMB_IGNORE_IN) then roof = "ceiling" end
+				end
+			end
+		end
+	end
+
+	-- A drop goes straight down above the destination: that column must be
+	-- clear for the WHOLE base (no moving down THROUGH a roof / floor, and the
+	-- base must fully clear the edge it drops off).
+	if a.y - b.y > toUnits(CLIMB_IGNORE_IN) then
+		for _, off in ipairs(offs) do
+			local hits = Physics.cast({ origin = { x = b.x + off[1], y = a.y + toUnits(PATH_LIFTS_IN[1]), z = b.z + off[2] },
+				direction = { 0, -1, 0 }, type = 1, max_distance = a.y - b.y })
+			for _, h in ipairs(hits or {}) do
+				if solidHit(h) and h.point.y > b.y + toUnits(CLIMB_IGNORE_IN) then roof = "roof" end
+			end
+		end
+	end
+
+	-- Walls can't be crossed; a Dash can't climb (dropping is fine).
+	if wall or throughWall then
+		result.blocked, result.blockReason = true, "wall"
+		if throughWall then result.left, result.centre, result.right = true, true, true end
+	elseif roof then
+		result.blocked, result.blockReason = true, roof
+		result.left, result.centre, result.right = true, true, true
+	elseif dashMode and result.climbs > 0 then
+		result.blocked, result.blockReason = true, "dash"
+	elseif not chargeMode and legNearEnemy(a, b) then
+		result.blocked, result.blockReason = true, "enemy"
+		result.left, result.centre, result.right = true, true, true
+	end
+	-- A Charge must end within control range of an enemy (shown, not enforced).
+	result.chargeShort = chargeMode and #enemies > 0 and not inEnemyRange(b.x, b.y, b.z)
+	return result
+end
+
 -- ----------------------------------------------------------------- drawing ---
 local function line(a, b, color, thick)
 	return {
@@ -3863,8 +4460,38 @@ end
 
 -- Corridor for one leg: centre line + two parallel edges offset by half the base
 -- width, so the path shows the swept SIDES of the base (not just the centre).
-local function appendLegCorridor(out, a, b, color)
-	table.insert(out, line(a, b, color))
+-- `touch` (legTerrain) turns the lines that run into terrain COL_TOUCH.
+-- Movement is horizontal + vertical, never diagonal through terrain: a drop
+-- walks LEVEL at the start height to above the destination, then goes straight
+-- down; a climb walks level to where it climbs (touch.climbAt, the fraction
+-- along the leg), goes straight up, then walks level at the end height.
+local function profilePoints(a, b, climbAt)
+	local eps = toUnits(0.05)
+	if b.y < a.y - eps then
+		return { a, { x = b.x, y = a.y, z = b.z }, b }
+	elseif b.y > a.y + eps then
+		local t = climbAt or 0
+		local m = { x = a.x + (b.x - a.x) * t, z = a.z + (b.z - a.z) * t }
+		return { a, { x = m.x, y = a.y, z = m.z }, { x = m.x, y = b.y, z = m.z }, b }
+	end
+	return { a, b }
+end
+
+local function appendProfile(out, a, b, climbAt, color, thick)
+	local pts = profilePoints(a, b, climbAt)
+	for i = 1, #pts - 1 do
+		local p, q = pts[i], pts[i + 1]
+		if math.abs(p.x - q.x) + math.abs(p.y - q.y) + math.abs(p.z - q.z) > 1e-6 then
+			table.insert(out, line(p, q, color, thick))
+		end
+	end
+end
+
+local function appendLegCorridor(out, a, b, color, touch)
+	touch = touch or {}
+	local hitCol = touch.blocked and COL_BLOCKED or COL_TOUCH
+	local at = touch.climbAt
+	appendProfile(out, a, b, at, touch.centre and hitCol or color)
 	local dx, dz = b.x - a.x, b.z - a.z
 	local len = math.sqrt(dx * dx + dz * dz)
 	if len < 1e-6 then return end
@@ -3874,8 +4501,8 @@ local function appendLegCorridor(out, a, b, color)
 	local bL = { x = b.x + sx * hw, y = b.y, z = b.z + sz * hw }
 	local aR = { x = a.x - sx * hw, y = a.y, z = a.z - sz * hw }
 	local bR = { x = b.x - sx * hw, y = b.y, z = b.z - sz * hw }
-	table.insert(out, line(aL, bL, color, LINE_THICKNESS * 0.7))
-	table.insert(out, line(aR, bR, color, LINE_THICKNESS * 0.7))
+	appendProfile(out, aL, bL, at, touch.left and hitCol or color, LINE_THICKNESS * 0.7)
+	appendProfile(out, aR, bR, at, touch.right and hitCol or color, LINE_THICKNESS * 0.7)
 end
 
 -- Closed oval base outline centred at (cx,cy,cz). No facing marker - a normal
@@ -3907,7 +4534,7 @@ end
 local function areaLines()
 	local lines = {}
 	for _, leg in ipairs(committedLegs) do
-		appendLegCorridor(lines, leg.a, leg.b, COL_LEG_DONE)
+		appendLegCorridor(lines, leg.a, leg.b, COL_LEG_DONE, leg.terrain)
 	end
 	local reach = remainingInches() + toInches(halfLong())
 	if rangeMode == "3d" then
@@ -3919,6 +4546,16 @@ local function areaLines()
 	-- (where the model will be) with a dim ghost base.
 	if #committedLegs > 0 then
 		appendGhost(lines, curPos.x, curPos.y, curPos.z, baseHeading, COL_LEG_DONE)
+	end
+	-- Enemy control ranges: no-go for a Move/Dash, the target for a Charge.
+	for _, e in ipairs(enemies) do
+		local pts = {}
+		for i = 0, 40 do
+			local t = i / 40 * 2 * math.pi
+			local fl, sl = e.a * math.cos(t), e.b * math.sin(t)
+			pts[#pts + 1] = { e.x + e.fdir.x * fl + e.sdir.x * sl, e.y + LINE_HEIGHT, e.z + e.fdir.z * fl + e.sdir.z * sl }
+		end
+		table.insert(lines, { points = pts, color = chargeMode and COL_TOUCH or COL_BLOCKED, thickness = LINE_THICKNESS * 0.6 })
 	end
 	return lines
 end
@@ -4105,16 +4742,39 @@ local function tick()
 
 	local raw, e = legPreview(pointer)
 	prevRaw, prevEndPos = raw, e
-	appendLegCorridor(active, curPos, e, COL_LEG)
+	local terrain = legTerrain(curPos, e)
+	prevTerrain = terrain
+	appendLegCorridor(active, curPos, e, COL_LEG, terrain)
+	-- A drop: also show the base where it steps off (start height, straight
+	-- above the landing spot), so you can see it clears the edge.
+	if e.y < curPos.y - toUnits(CLIMB_IGNORE_IN) then
+		appendGhost(active, e.x, curPos.y, e.z, baseHeading, terrain.blocked and COL_BLOCKED or COL_GHOST)
+	end
 
 	-- Live total shows the distance CEIL'd to one decimal (committed whole inches +
 	-- the current leg). A leg below FINISH_EPS_IN reads as 0 here because a click
 	-- there FINISHES (no step), so a sub-threshold hover doesn't look like it costs
 	-- the next whole inch -- you can bring the ghost back onto the committed point to cancel.
 	local legShown = (raw < FINISH_EPS_IN) and 0 or ceilToShown(raw)
-	local liveTotal = usedInches + legShown
+	local penalty  = (raw < FINISH_EPS_IN) and 0 or terrain.penalty
+	local liveTotal = usedInches + legShown + penalty
+	local costs = {}
+	if penalty > 0 and terrain.climbCost > 0 then costs[#costs + 1] = string.format('+%d" climb', terrain.climbCost) end
+	if penalty > 0 and terrain.dropCost > 0 then costs[#costs + 1] = string.format('+%d" drop', terrain.dropCost) end
+	if penalty > 0 and terrain.accessCost > 0 then costs[#costs + 1] = string.format('+%d" access', terrain.accessCost) end
+	local blockText = nil
+	if raw >= FINISH_EPS_IN and terrain.blocked then
+		blockText = (terrain.blockReason == "wall") and "  - blocked by a wall"
+			or (terrain.blockReason == "roof") and "  - can't drop through terrain"
+			or (terrain.blockReason == "ceiling") and "  - can't climb through terrain"
+			or (terrain.blockReason == "enemy") and "  - within 1\" of an enemy"
+			or "  - no climbing on a Dash"
+	end
 	readoutText = string.format('%.1f" / %d"', liveTotal, maxInches())
+		.. (#costs > 0 and ("  (" .. table.concat(costs, " ") .. ")") or "")
 		.. (modifier ~= 0 and string.format(" (%+d)", modifier) or "")
+		.. (blockText or (liveTotal > maxInches() + 1e-6 and "  - too far" or ""))
+		.. ((not blockText and raw >= FINISH_EPS_IN and terrain.chargeShort) and "  - not in control range of an enemy" or "")
 
 	redraw(active, e, not areaOnHelper)
 	hudShow(controlColor, readoutText)
@@ -4488,7 +5148,7 @@ local function abortMove()
 	history      = {}
 end
 
-local function beginMove(pc, forcedBase)
+local function beginMove(pc, forcedBase, mode)
 	refreshBaseDims()
 	controlColor = pc
 	local p      = self.getPosition()
@@ -4496,7 +5156,11 @@ local function beginMove(pc, forcedBase)
 	curPos       = { x = p.x, y = p.y, z = p.z }
 	local fwd    = self.getTransformForward()
 	baseHeading  = headingOf(fwd.x, fwd.z) + facingOffset
-	baseMove     = forcedBase or readMoveStat()
+	chargeMode   = (mode == "charge")
+	dashMode     = (not chargeMode) and (forcedBase ~= nil)
+	baseMove     = forcedBase or (readMoveStat() + (chargeMode and CHARGE_BONUS or 0))
+	scanOpenings()
+	scanEnemies(pc)
 	modifier     = 0
 	adjustQueue  = 0
 	usedInches   = 0
@@ -4516,14 +5180,35 @@ local function beginMove(pc, forcedBase)
 	setActiveMove(pc, true)
 end
 
-local function commitLeg(rawIn, endPos)
+local function commitLeg(rawIn, endPos, terrain)
 	if rawIn <= 1e-6 then return false end
+	terrain = terrain or legTerrain(curPos, endPos)
+	if terrain.blocked then
+		local why = {
+			wall = "Walls can't be crossed: go through an open door, breach or hatchway.",
+			roof = "Can't move down through terrain: go around it (drop off an edge to a clear spot).",
+			ceiling = "Can't climb up through terrain: go around it (climb at an edge with nothing above).",
+			enemy = "A Move or Dash can't go within 1\" of an enemy operative (use Charge to get into control range).",
+			dash = "A Dash can't climb: pick a path that doesn't climb over terrain (dropping down is fine).",
+		}
+		msg(controlColor, why[terrain.blockReason] or why.dash, COL_BLOCKED)
+		return false
+	end
+	local cost = math.ceil(ceilToShown(rawIn) - 1e-6) + terrain.penalty
+	-- The ghost is clamped to the distance budget, but a climb/drop can push the
+	-- step past it: refuse instead of overspending.
+	if usedInches + cost > maxInches() then
+		msg(controlColor, string.format('That step costs %d" (with +%d" climb/drop): only %d" left.',
+			cost, terrain.penalty, remainingInches()), COL_TOUCH)
+		return false
+	end
 	pushHistory()
 	table.insert(committedLegs, {
 		a = { x = curPos.x, y = curPos.y, z = curPos.z },
 		b = { x = endPos.x, y = endPos.y, z = endPos.z },
+		terrain = terrain,
 	})
-	usedInches = usedInches + math.ceil(ceilToShown(rawIn) - 1e-6)
+	usedInches = usedInches + cost
 	curPos     = { x = endPos.x, y = endPos.y, z = endPos.z }
 	-- The model itself stays put until the move finishes (applyToModel); a ghost
 	-- marks the committed point (areaLines) and the catcher follows curPos.
@@ -4543,6 +5228,7 @@ local function advance(pc)
 	if pointer then
 		local raw, e = legPreview(pointer)
 		prevRaw, prevEndPos = raw, e
+		prevTerrain = nil   -- recomputed by commitLeg for this exact end point
 	end
 	if not prevEndPos then return end
 	if prevRaw < FINISH_EPS_IN then
@@ -4553,7 +5239,7 @@ local function advance(pc)
 		end
 		return
 	end
-	commitLeg(prevRaw, prevEndPos)
+	commitLeg(prevRaw, prevEndPos, prevTerrain)
 end
 
 -- RIGHT-click: undo the last leg (or cancel from the first).
@@ -4569,7 +5255,9 @@ end
 
 -- Key 9: commit the current leg (if any) and finish.
 local function finishNow(pc)
-	if prevEndPos then commitLeg(prevRaw, prevEndPos) end
+	if prevEndPos and prevRaw >= FINISH_EPS_IN and not commitLeg(prevRaw, prevEndPos, prevTerrain) then
+		return   -- unaffordable step: stay in the move (commitLeg explained why)
+	end
 	finishMove(pc, string.format('Move complete: %d" used.', usedInches))
 end
 
@@ -4645,6 +5333,11 @@ function dashHotkeyTrigger(params)
 	if phase == PHASE_IDLE then beginMove((params or {}).color, DASH_INCHES) end
 end
 
+-- Charge: Move stat + CHARGE_BONUS, may move within enemy control range.
+function chargeHotkeyTrigger(params)
+	if phase == PHASE_IDLE then beginMove((params or {}).color, nil, "charge") end
+end
+
 -- Per-action entry points for the global game-keys, called on the active-move
 -- model. The +/-1" nudges only ADD to the per-tick queue (like the number keys),
 -- so presses are coalesced and applied once per tick (no redraw-per-press cost),
@@ -4703,6 +5396,9 @@ function setupMoveTool()
 	self.addContextMenuItem("Dash", function(pc)
 		if phase == PHASE_IDLE then beginMove(pc, DASH_INCHES) end
 	end, false)
+	self.addContextMenuItem("Charge", function(pc)
+		if phase == PHASE_IDLE then beginMove(pc, nil, "charge") end
+	end, false)
 	-- Optional keyboard shortcuts. Registered ONCE globally (guarded via Global
 	-- vars) so they aren't re-registered by every model; each callback starts the
 	-- action on whatever model the player is HOVERING. Bind keys under
@@ -4720,6 +5416,14 @@ function setupMoveTool()
 		addHotkey("KT: Dash (hovered model)", function(color, hovered)
 			if hovered ~= nil and hovered.call ~= nil then
 				hovered.call("dashHotkeyTrigger", { color = color })
+			end
+		end, false)
+	end
+	if Global.getVar("KT_CHARGE_HOTKEY") ~= true then
+		Global.setVar("KT_CHARGE_HOTKEY", true)
+		addHotkey("KT: Charge (hovered model)", function(color, hovered)
+			if hovered ~= nil and hovered.call ~= nil then
+				hovered.call("chargeHotkeyTrigger", { color = color })
 			end
 		end, false)
 	end
