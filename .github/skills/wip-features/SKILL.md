@@ -1,6 +1,6 @@
 ---
 name: wip-features
-description: 'Roadmap + resume-state for in-progress kt-datacards features that span multiple sessions/PCs. USE WHEN: resuming or continuing work on the KTUI Extender integration or the Attack Callout feature; asking "where did we leave off"; picking up on another machine; deciding the next step for these two features. Points at the branches, files, decisions, and next actions so work can continue without re-deriving context.'
+description: 'Roadmap + resume-state for in-progress kt-datacards features that span multiple sessions/PCs. USE WHEN: resuming or continuing work on the KTUI Extender integration, the Attack Callout feature, smart targeting lines or the terrain-aware Move/Dash/Charge tool; asking "where did we leave off"; picking up on another machine; deciding the next step for these features. Points at the branches, files, decisions, and next actions so work can continue without re-deriving context.'
 ---
 
 # WIP / Open Features
@@ -238,7 +238,8 @@ crosses/near; we already use ray, sphere, and box casts (`move-tool.lua` L275,
   set-tag OR terrain nickname, EXCLUDING `KTUIMini`/`Operative`/`KTUIToken*`/`KT24Token`/`KT_Objective`.
 - Survey scripts (temp, not committed): `$TEMP/kt-split/survey_terrain.py`, `seed_terrain_map.py`.
 
-**RESUME HERE (2026-11-24, branch `fix/targeting-initial-draw`).**
+**Earlier resume note (2026-11-24, branch `fix/targeting-initial-draw`; superseded: the targeting
+work continues in Feature D's branch, and per-door outline openings replaced `OPENING_FRACTION`).**
 - Production is being reverted to the ORIGINAL upstream cone on `fix/revert-targeting-to-upstream`
   (PR to main, `EMBED_TARGET_CONE = False` in `pipeline/utils/ktui_model_script.py`). When this
   branch merges main, keep that switch and set it True to re-ship the smart cone, then run
@@ -318,6 +319,40 @@ throttled drag frames. It must draw without requiring the cone to be moved.
 Terrain prefix matching skips leading whitespace with `%S`, not the whole-name
 trim pattern `^%s*(.-)%s*$`: long object names on the real table cause MoonSharp's
 "pattern too complex" error and abort the first terrain scan before lines draw.
+
+---
+
+## Feature D — Terrain-aware Move / Dash / Charge (move-tool.lua)
+
+**Branch:** `feat/terrain-aware-movement-targeting` (pushed; 10 commits ahead of `main`, no PR yet).
+Includes the Vantage targeting work (`3bd39c2fa`). Full rule-by-rule behaviour is documented in
+`.github/copilot-instructions.md` (the "Movement tools" bullet). Keep that bullet and this section in sync.
+
+**RESUME HERE (2026-11-29, last commit `89902adbf` "WIP move tool: ...").**
+- Pushed as WIP. The user still has to **test it in TTS**. Volkus, Tomb World and Gallowdark were
+  already confirmed working before this commit. This commit adds the Bheta-Decima and general
+  core-rule work below, which is NOT yet verified in game:
+  1. Accessible floors (gantry / condenser roof, name or first description line "gantry",
+     "condenser", "accessible") are climbed or dropped THROUGH for +1", with no edge-only limit.
+  2. Small steps (condenser inner ledge; fire steps) under 0.5" count as no climb and no drop.
+  3. Jumps: from a lip >2" above the floor across a gap <=4", with a landing height difference
+     <=1" including its rampart, the climb/drop is ignored. A rampart on either side is still
+     climbed. Readout shows "(jump)".
+  4. Climbs/drops: drop as soon as the base fits. Pieces within 1" count as ONE climb (min 2",
+     ceil). The 2" free drop is per ACTION (`terrain.dropFreeUsed`, shared by all legs).
+  5. Doors inside building meshes (`MESH_DOORS` per mesh id; "Debug: mirror doors" on the test
+     node flips x), building full walls blocked where a floor is behind or in front, razor wire +1".
+- Open / NOT done:
+  - Bheta-Decima hazardous areas (printed sea): not modelled. This is low priority, nice to have.
+    It could become a warning like the control-range warning if the area can be identified.
+  - The old 2021 "Ledges" tower rule is intentionally NOT built because current rules drop it.
+  - Dynamic reach on levels is parked on `wip/dynamic-reach-levels`. The reach stays a plain circle.
+- Test loop (do NOT run generate_tts for all teams per change):
+  `python -m tools.build_test_node --tool move-targeting` -> `dev/move-targeting-test-node.json`.
+  Unit tests: `$env:PYTHONPATH="."; .venv\Scripts\python.exe -m pytest tests/test_command_node.py -q`.
+- After the user OKs it in TTS: run `generate_tts` (all boxes embed the movement tools), open a PR,
+  and wait for explicit approval before merging to `main`. Mind `fix/revert-targeting-to-upstream`
+  (`EMBED_TARGET_CONE` switch) when this branch meets `main`.
 
 ---
 

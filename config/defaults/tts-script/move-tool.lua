@@ -42,6 +42,10 @@
   over razor wire (name or first description line "razor wire") costs +1" more
   per piece (+1" razor wire). A Dash
   can't climb: those lines turn RED and the step is refused (dropping is fine).
+  A building's full wall can't be climbed over where it has a floor / roof right
+  behind it (or in front): that would go through the Vantage -- blocked like a
+  wall; go through a door, or over a stretch with nothing above. A drop within
+  0.2" under a whole inch counts as that inch (a 3" Vantage modelled at 2.9").
   Close Quarters (Gallowdark, Tomb World): walls ("Wall..." descriptions, Wall
   terrain such as closed doors/breachable walls, closed hatchways) can't be
   crossed (RED, refused). An open door / breached wall / open hatchway can be
@@ -52,13 +56,16 @@
   drop walks level, then goes straight down above the destination (that column
   must be clear: no dropping through a roof -- RED, refused); a climb walks level
   to the piece it climbs, straight up, then level.
-  Enemy control range: a Move/Dash can't pass or end within 1" of an ENEMY
-  operative (a KTUI mini whose script_state.owner differs from this model's
+  Enemy control range: passing or ending within 1" of an ENEMY operative on a
+  Move/Dash is WARNED about ("blocked by control range", orange), not refused --
+  it also needs the enemy to be visible, which can't be automated. An ENEMY is
+  an operative (a KTUI mini whose script_state.owner differs from this model's
   owner -- works in mirror matchups; unowned minis are ignored). Their 1" rings
-  are drawn red. Charge (Move + 2") may go in -- rings orange -- and the readout
+  are drawn orange (not red: red / blue are the player colours). Charge (Move +
+  2") may go in, and the readout
   warns when it doesn't end in control range of an enemy. A Move that STARTS in
-  control range is a Fall Back: it may move through control range (rings
-  orange), the readout and the finish message say "Fall Back", and it warns
+  control range is a Fall Back: it may move through control range, the readout
+  and the finish message say "Fall Back", and it warns
   when it would end in control range. (A Dash starting there stays blocked.)
   A step the budget can't cover (distance + penalty) is refused. Use 1/2 to
   hand-apply any other rule-based cost (and to correct the automatic one).
@@ -76,7 +83,10 @@
 
   Preview
   -------
-  A grey circle shows the remaining reach from the current point. Committed legs
+  A grey circle shows the remaining reach from the current point. A thin white
+  line on the surface below each raised area (Vantage, upper floor, fire step)
+  traces its edge straight down: where the base must clear an overhang to climb
+  up (see Levels). Committed legs
   are drawn dim; the active leg is green; a cyan ghost of the base (with a front
   marker) shows where the model lands. The model itself stays put until the move
   FINISHES (like the sprint tool): a dim ghost marks the last committed point,
@@ -198,14 +208,16 @@ local COL_RANGE      = { 0.55, 0.55, 0.55 }  -- grey remaining-reach circle
 local COL_GHOST      = { 0.30, 0.90, 1.00 }  -- cyan destination footprint
 local COL_TOUCH      = { 1.00, 0.55, 0.00 }  -- a path line that runs into terrain (orange)
 local COL_BLOCKED    = { 0.95, 0.10, 0.10 }  -- ... that would climb on a Dash (red: not allowed)
+local COL_DOOR       = { 0.25, 0.55, 1.00 }  -- a door in a building's mesh (blue)
 
 -- Terrain along the path. Each corridor line (both base edges + centre) is ray-
 -- cast at foot level (PATH_LIFT_IN above its ends); a line that runs into
 -- terrain is drawn COL_TOUCH. The tops of what it runs into give the climb:
 --   climb = highest top - start height: costs ceil(climb), minimum CLIMB_MIN_COST
---   drop  = highest point - end height: the first DROP_FREE_IN is free, the rest
---           rounded DOWN
--- Rises under CLIMB_IGNORE_IN are bumps (mats, decals), not climbs. Rays run at
+--   drop  = highest point - end height: DROP_FREE_IN of drop is free per ACTION
+--           (shared by all drops of the move), the rest rounded DOWN
+-- Rises / falls under Rules.STEP_IGNORE_IN are no climb or drop; gaps, jumps and
+-- Accessible floors: see Rules. Rays run at
 -- foot level, so walking UNDER an overhang is not a climb. AUTO_PENALTY = false
 -- keeps the colouring but leaves the cost to the 1/2 keys.
 local AUTO_PENALTY    = true
@@ -680,6 +692,87 @@ local function crossOpenings(a, b, hw)
 	return count, blocked
 end
 
+-- Doors that are only part of a building's mesh (Volkus ruins / strongholds,
+-- Octarius buildings): no separate object to find, so they are listed per
+-- building MESH (the file id at the end of its mesh URL) as door lines in the
+-- mesh's own coordinates (found from the models: the door panel's span on the
+-- wall). A leg whose base CENTRE crosses a door line goes through the door:
+-- Accessible, +ACCESS_COST, and that building is no climb for that leg -- but
+-- only at the door's own LEVEL (5th value: its floor in mesh y): walking through
+-- a ground-floor door on the floor, or dropping off a Vantage through an opening
+-- in its rampart (Stronghold 2: no rampart to climb, +1" Accessible, the drop
+-- still costs). A drop from a Vantage over a ground-floor door is no door
+-- crossing, and nothing counts as a door on a climb.
+-- TTS mirrors OBJ meshes on x; Global KT_MOVE_DOOR_MIRROR = false undoes that
+-- (debug, from the test node) in case a door shows up on the wrong side.
+-- One local table: the enclosing function is close to Lua's 200-local limit.
+local Doors = (function()
+	local D = { segs = {} }
+	local DOOR_LEVEL_IN = 0.6   -- the base must be this close to a door's floor to go through it
+	local MESH_DOORS = {
+		-- Volkus
+		["AD671DAAEC50D82C1A73515931A59AADFE3AB5A2"] = { { 0.35, -3.40, 1.48, -3.40, 0 } },   -- Stronghold
+		["8751201E85CFFF5A52FC0377CBEB9D46D0A30182"] = {                                       -- Stronghold 2:
+			{ 3.74, -0.37, 3.74, 0.51, 0 },       -- the door
+			{ 3.74, -0.30, 3.74, 0.45, 2.90 },    -- the opening in the rampart above it
+		},
+		["4D04F0ACACDB65108880718A329CEBBDF7CA55AE"] = { { -0.38, -2.20, 0.65, -2.20, 0 } },  -- Large Ruin
+		["DE502F598CA96040DFE03B564D2F38A31D165FA8"] = { { -0.96, 1.88, 0.45, 1.88, 0 } },    -- Large Ruin 2
+		-- Octarius
+		["AB485627B5B6A87F6CBFDF62C3FAE711DF8D8EB3"] = { { -1.20, 0.90, 0.04, 0.90, 0 } },    -- Heavy, Door, Vantage (round door: its widest span)
+		["C2D85719F06A5F3F0E5FC0276D54AB8DDE12A753"] = { { 0.19, 1.30, 0.90, 1.30, 0 } },     -- Heavy, Door, Vantage, Hatch
+	}
+
+	local function meshKey(obj)
+		local ok, c = pcall(function() return obj.getCustomObject() end)
+		local url = ok and type(c) == "table" and c.mesh or nil
+		if type(url) ~= "string" then return nil end
+		return (url:match("(%x+)/?$") or ""):upper()
+	end
+
+	-- Door lines in world space for every listed building on the table (taken
+	-- once per move: buildings don't move during it).
+	function D.scan()
+		D.segs = {}
+		local mx = (Global.getVar("KT_MOVE_DOOR_MIRROR") == false) and 1 or -1
+		for _, obj in ipairs(getAllObjects() or {}) do
+			if obj.getCustomObject and obj.positionToWorld then
+				local doors = MESH_DOORS[meshKey(obj) or ""]
+				for _, d in ipairs(doors or {}) do
+					local p = obj.positionToWorld({ mx * d[1], d[5] or 0, d[2] })
+					local q = obj.positionToWorld({ mx * d[3], d[5] or 0, d[4] })
+					D.segs[#D.segs + 1] = { ax = p.x, az = p.z, bx = q.x, bz = q.z, y = math.min(p.y, q.y), key = guidKey(obj) }
+				end
+			end
+		end
+	end
+
+	-- Doors the centre line a -> b passes through: count and { [building key] = true }.
+	-- The base crosses at the start height on a level leg or a drop (it walks
+	-- level, then drops at the end); a climb never goes through a door.
+	function D.cross(a, b)
+		local count, through = 0, {}
+		if b.y > a.y + toUnits(CLIMB_IGNORE_IN) then return count, through end
+		local rx, rz = b.x - a.x, b.z - a.z
+		for _, s in ipairs(D.segs) do
+			local sx, sz = s.bx - s.ax, s.bz - s.az
+			local den = rx * sz - rz * sx
+			if math.abs(den) > 1e-9 and math.abs(a.y - s.y) <= toUnits(DOOR_LEVEL_IN) then
+				local qx, qz = s.ax - a.x, s.az - a.z
+				local t = (qx * sz - qz * sx) / den     -- along the leg
+				local u = (qx * rz - qz * rx) / den     -- along the door
+				if t >= 0 and t <= 1 and u >= 0 and u <= 1 then
+					count = count + 1
+					through[s.key] = true
+				end
+			end
+		end
+		return count, through
+	end
+
+	return D
+end)()
+
 -- One corridor line a -> b at foot level. A base walks LEVEL and then climbs or
 -- drops, so the line is cast horizontally at the start height (a rampart on a
 -- Vantage edge) and at the end height (terrain at the destination) -- a straight
@@ -742,14 +835,185 @@ local function lineTerrain(a, b)
 	return pieces, wall
 end
 
+-- --------------------------------- jumps, gaps, Accessible floors, budget ---
+-- One local for all of it (the 200-local limit).
+--  * Small steps: a rise / fall under STEP_IGNORE_IN is no climb or drop (the
+--    slight height differences the rules ignore, e.g. a Thermometric
+--    Condenser's inner roof ledge). Fire steps are taller: those are found by
+--    their Insignificant name / description instead.
+--  * Dropping: only DROP_FREE_IN of drop is free per ACTION (all drops of all
+--    legs of the move together), not per drop.
+--  * Accessible floors (Bheta-Decima gantry floors, the Thermometric
+--    Condenser's roof, anything whose name / first description line says
+--    Accessible): an operative may climb up / drop down THROUGH them, +1" each.
+--  * Gaps: where the surface under the path falls away and comes back (between
+--    two platforms) and the base would fit in it, the operative drops in and
+--    climbs out -- unless it JUMPS: from Vantage higher than JUMP_MIN_HEIGHT_IN
+--    above the killzone floor, across a gap up to JUMP_MAX_GAP_IN wide, in one
+--    straight increment (a leg is one). A jump ignores a landing height
+--    difference of JUMP_IGNORE_IN or less, including a rampart there; a rampart
+--    at the take-off edge is still climbed (the jump is from its top).
+local Rules = (function()
+	local R = {}
+	R.STEP_IGNORE_IN     = 0.5
+	local JUMP_MIN_HEIGHT_IN = 2.1    -- "higher than 2"" (models measure a hair off nominal)
+	local JUMP_MAX_GAP_IN    = 4.05
+	R.JUMP_IGNORE_IN     = 1
+	local GAP_SAMPLE_IN      = 0.2    -- surface sampling step along the path
+	local FLOOR_TYPES = { Surface = true, Board = true, Tile = true }
+
+	local function hasText(obj, words)
+		local name, line = tostring(obj.getName() or ""):lower(), firstLine(obj)
+		for _, w in ipairs(words) do
+			if name:find(w, 1, true) or line:find(w, 1, true) then return true end
+		end
+		return false
+	end
+	function R.isAccessibleFloor(obj)
+		if obj == nil or openingKeys[guidKey(obj)] then return false end
+		return hasText(obj, { "gantry", "condenser", "thermometric", "accessible" })
+	end
+
+	-- Free drop left for this action: DROP_FREE_IN minus what the committed legs used.
+	function R.freeDropLeft()
+		local used = 0
+		for _, leg in ipairs(committedLegs) do
+			used = used + ((leg.terrain and leg.terrain.dropFreeUsed) or 0)
+		end
+		return math.max(0, DROP_FREE_IN - used)
+	end
+
+	-- The object the point stands on (nil if nothing right under it).
+	function R.standingOn(p)
+		local hits = Physics.cast({ origin = { x = p.x, y = p.y + toUnits(0.3), z = p.z },
+			direction = { 0, -1, 0 }, type = 1, max_distance = toUnits(0.6) })
+		local best, under = nil, nil
+		for _, h in ipairs(hits or {}) do
+			if h.point and h.hit_object ~= self and h.hit_object ~= catcherHelper
+				and (best == nil or h.point.y > best) then
+				best, under = h.point.y, h.hit_object
+			end
+		end
+		return under
+	end
+
+	-- The killzone floor (table / mat / board) a hit is on, or nil.
+	local function isFloor(obj)
+		if obj == nil then return true end
+		if not FLOOR_TYPES[obj.type] then return false end
+		if obj.type == "Surface" then return true end
+		local ok, b = pcall(obj.getBoundsNormalized)
+		return ok and b and math.min(b.size.x, b.size.z) >= PATH_BOARD_MIN_SIDE
+	end
+
+	-- What the base would stand on at (x, z) below fromY, and the killzone
+	-- floor there: highest terrain / floor hit; nil when the ray finds neither.
+	local function surface(x, z, fromY)
+		local hits = Physics.cast({ origin = { x = x, y = fromY, z = z },
+			direction = { 0, -1, 0 }, type = 1, max_distance = toUnits(40) })
+		local top, floor = nil, nil
+		for _, h in ipairs(hits or {}) do
+			local obj = h.hit_object
+			if h.point and obj ~= self and obj ~= catcherHelper then
+				if isFloor(obj) then
+					if floor == nil or h.point.y > floor then floor = h.point.y end
+					if top == nil or h.point.y > top then top = h.point.y end
+				elseif isPathTerrain(obj) and (top == nil or h.point.y > top) then
+					top = h.point.y
+				end
+			end
+		end
+		return top, floor
+	end
+
+	-- How far the base reaches along the unit direction (ux, uz), centre to edge.
+	local function reach(ux, uz)
+		local f = dirFromHeading(baseHeading)
+		local c = ux * f.x + uz * f.z
+		local s = math.sqrt(math.max(0, 1 - c * c))
+		return math.sqrt((halfLong() * c) ^ 2 + (halfWide() * s) ^ 2)
+	end
+
+	-- The gaps the leg a -> b crosses, in path order:
+	-- { t0, t1 (fractions along the leg), lip, land, bottom (heights), jump }.
+	function R.gaps(a, b)
+		local out = {}
+		local dx, dz = b.x - a.x, b.z - a.z
+		local len = math.sqrt(dx * dx + dz * dz)
+		if len < 1e-6 then return out end
+		local fromY = math.max(a.y, b.y) + toUnits(0.3)
+		local n = math.max(2, math.ceil(len / toUnits(GAP_SAMPLE_IN)))
+		local function at(t) return surface(a.x + dx * t, a.z + dz * t, fromY) end
+		local s, f = {}, {}
+		for i = 0, n do s[i], f[i] = at(i / n) end
+		local step, landIn = toUnits(R.STEP_IGNORE_IN), toUnits(R.JUMP_IGNORE_IN)
+		local minWidth = 2 * reach(dx / len, dz / len)
+		-- The boundary between samples k-1 and k where `ok` turns from want to not want.
+		local function edge(k, ok, want)
+			local lo, hi = (k - 1) / n, k / n
+			for _ = 1, 5 do
+				local mid = (lo + hi) * 0.5
+				if (ok(at(mid)) == want) then lo = mid else hi = mid end
+			end
+			return (lo + hi) * 0.5
+		end
+		local cur = a.y
+		local i = 1
+		while i <= n do
+			local y = s[i]
+			if y == nil or y >= cur - step then
+				if y then cur = y end
+				i = i + 1
+			else
+				local lip = cur
+				local function landing(v) return v ~= nil and v >= lip - landIn end
+				local j = i
+				while j <= n and not landing(s[j]) do j = j + 1 end
+				if j > n then
+					-- Off an edge for good: a drop (the leg's end), not a gap.
+					cur = y
+					i = i + 1
+				else
+					local t0 = edge(i, function(v) return v ~= nil and v >= lip - step end, true)
+					local t1 = edge(j, landing, false)
+					if (t1 - t0) * len >= minWidth then
+						local bottom, floor = math.huge, nil
+						for k = i, j - 1 do
+							if s[k] and s[k] < bottom then bottom, floor = s[k], f[k] end
+						end
+						if bottom == math.huge then bottom = lip end
+						floor = floor or bottom
+						out[#out + 1] = { t0 = t0, t1 = t1, lip = lip, land = s[j], bottom = bottom,
+							jump = toInches(lip - floor) > JUMP_MIN_HEIGHT_IN
+								and toInches((t1 - t0) * len) <= JUMP_MAX_GAP_IN }
+					end
+					cur = s[j]
+					i = j + 1
+				end
+			end
+		end
+		return out
+	end
+
+	return R
+end)()
+
 -- Climb cost of one rise (inches) and drop cost of one fall.
 local function climbCost(rise)
-	if rise < CLIMB_IGNORE_IN then return 0 end
+	if rise < Rules.STEP_IGNORE_IN then return 0 end
 	return math.max(CLIMB_MIN_COST, math.ceil(rise - 1e-6))
 end
-local function dropCost(fall)
-	if fall <= DROP_FREE_IN then return 0 end
-	return math.floor(fall - DROP_FREE_IN + 1e-6)
+-- `budget.free`: the free drop left this action (taken from; `used` adds up).
+local function dropCost(fall, budget)
+	if fall < Rules.STEP_IGNORE_IN then return 0 end
+	-- Terrain models come in a little under their nominal heights (a Volkus
+	-- stronghold's 3" Vantage measures 2.9 - 2.96"): a fall within 0.2" under a
+	-- whole inch counts as that whole inch.
+	local whole = math.ceil(fall - 1e-6)
+	if whole - fall <= 0.2 then fall = whole end
+	local free = math.min(budget.free, fall)
+	budget.free, budget.used = budget.free - free, budget.used + free
+	return math.floor(fall - free + 1e-6)
 end
 
 -- ------------------------------------------------- enemy control range -------
@@ -842,15 +1106,18 @@ end
 
 -- Terrain for a whole leg: which of its lines touch terrain, and the vertical
 -- penalty. The pieces the three lines cross are merged into OBSTACLES in path
--- order (pieces that overlap or nearly touch count as one); each obstacle is its
--- own climb (from where the base stands before it) and drop (to the floor after
--- it), so a barricade then rubble is two climbs.
-local OBSTACLE_GAP_IN = 0.3       -- pieces closer than this along the path are one obstacle
+-- order: pieces within 1" of each other are ONE climb (the operative keeps
+-- climbing from one onto the next without being set down between them; the
+-- whole height is rounded up once), otherwise each obstacle is its own climb
+-- (from where the base stands before it) and drop (to the floor after it), so
+-- a barricade then rubble 2" further is two climbs.
+local OBSTACLE_GAP_IN = 1
 local function legTerrain(a, b)
 	local dx, dz = b.x - a.x, b.z - a.z
 	local len = math.sqrt(dx * dx + dz * dz)
 	local result = { left = false, centre = false, right = false,
-		climbs = 0, climbCost = 0, dropCost = 0, accessCost = 0, razorCost = 0, penalty = 0 }
+		climbs = 0, climbCost = 0, dropCost = 0, accessCost = 0, razorCost = 0, penalty = 0,
+		jumps = 0, dropFreeUsed = 0 }
 	if len < 1e-6 or not autoMode then return result end
 	local sx, sz = -dz / len * halfWide(), dx / len * halfWide()
 	local all, wall = {}, false
@@ -873,10 +1140,17 @@ local function legTerrain(a, b)
 	probe("centre", 0, 0)
 	probe("right", -sx, -sz)
 
+	-- Through a door in a building's mesh: that building is no climb this leg.
+	local doorCount, doorThrough = Doors.cross(a, b)
+	for k in pairs(doorThrough) do all[k] = nil end
+
 	local list = {}
 	-- Insignificant pieces are crossed for free: they are no obstacle.
 	for _, p in pairs(all) do
-		if not p.insig then list[#list + 1] = p end
+		if not p.insig then
+			list[#list + 1] = p
+			if p.razor then result.razorCost = result.razorCost + RAZOR_WIRE_COST end
+		end
 	end
 	table.sort(list, function(p, q) return p.tIn < q.tIn end)
 	local obstacles, gapT = {}, toUnits(OBSTACLE_GAP_IN) / len
@@ -884,51 +1158,102 @@ local function legTerrain(a, b)
 		local last = obstacles[#obstacles]
 		if last and p.tIn <= last.tOut + gapT then
 			last.tOut, last.top = math.max(last.tOut, p.tOut), math.max(last.top, p.top)
-			last.razor = last.razor or p.razor
 		else
-			obstacles[#obstacles + 1] = { tIn = p.tIn, tOut = p.tOut, top = p.top, razor = p.razor }
+			obstacles[#obstacles + 1] = { tIn = p.tIn, tOut = p.tOut, top = p.top }
 		end
-	end
-	for _, o in ipairs(obstacles) do
-		if o.razor then result.razorCost = result.razorCost + RAZOR_WIRE_COST end
 	end
 
 	-- Walk the path: start level, each obstacle's top, the floor after it (the
 	-- end point after the last; between obstacles, the line's own height there).
 	local function floorAt(t) return a.y + (b.y - a.y) * t end
-	local level = a.y
-	for i, o in ipairs(obstacles) do
-		local after = (i < #obstacles) and floorAt((o.tOut + obstacles[i + 1].tIn) * 0.5) or b.y
-		local rise = toInches(o.top - level)
+	-- A building's full wall can't be climbed over where it has a floor / roof
+	-- on the other side (or this side): that would go through the Vantage. Just
+	-- before / after the wall, an upward ray from the floor that hits terrain
+	-- below the wall's top means a floor is in the way.
+	local fullWall = false
+	local function underRoof(t, floorY, top)
+		if t <= 0 or t >= 1 then return false end
+		local x, z = a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t
+		local hits = Physics.cast({ origin = { x = x, y = floorY + toUnits(PATH_LIFTS_IN[1]), z = z },
+			direction = { 0, 1, 0 }, type = 1, max_distance = top - floorY })
+		for _, h in ipairs(hits or {}) do
+			local ob = h.hit_object
+			if h.point and ob ~= self and isPathTerrain(ob) and not openingKeys[guidKey(ob)]
+				and h.point.y < top - toUnits(CLIMB_IGNORE_IN) then return true end
+		end
+		return false
+	end
+	-- Obstacles and gaps (Rules.gaps) in path order.
+	local events = {}
+	for _, o in ipairs(obstacles) do events[#events + 1] = o end
+	for _, g in ipairs(Rules.gaps(a, b)) do
+		g.gap, g.tIn = true, g.t0
+		events[#events + 1] = g
+	end
+	table.sort(events, function(p, q) return p.tIn < q.tIn end)
+	local budget = { free = Rules.freeDropLeft(), used = 0 }
+	local function drop(fall) result.dropCost = result.dropCost + dropCost(fall, budget) end
+	local function climb(rise)
 		local c = climbCost(rise)
 		if c > 0 then result.climbs = result.climbs + 1 end
 		result.climbCost = result.climbCost + c
-		result.dropCost  = result.dropCost + dropCost(toInches(math.max(o.top, level) - after))
-		level = after
+		return c
+	end
+	local besideT = toUnits(0.15) / len
+	local landT = toUnits(Rules.JUMP_IGNORE_IN) / len
+	local level = a.y
+	local jumpLip, jumpEnd = nil, nil
+	for i, ev in ipairs(events) do
+		local nxt = events[i + 1]
+		if ev.gap then
+			if ev.jump then
+				-- Across in one jump: only a landing more than 1" higher / lower counts.
+				local d = toInches(ev.land - level)
+				if d > Rules.JUMP_IGNORE_IN then climb(d) elseif -d > Rules.JUMP_IGNORE_IN then drop(-d) end
+				result.jumps = result.jumps + 1
+				jumpLip, jumpEnd = level, ev.t1
+			else
+				-- Down into the gap and climb out of it.
+				drop(toInches(level - ev.bottom))
+				climb(toInches(ev.land - ev.bottom))
+			end
+			level = ev.land
+		else
+			local o = ev
+			local after = b.y
+			if nxt then after = nxt.gap and nxt.lip or floorAt((o.tOut + nxt.tIn) * 0.5) end
+			if jumpLip and o.tIn <= jumpEnd + landT and toInches(o.top - jumpLip) <= Rules.JUMP_IGNORE_IN then
+				-- The landing's rampart: ignored by the jump.
+				local fall = toInches(jumpLip - after)
+				if fall > Rules.JUMP_IGNORE_IN then drop(fall) end
+			else
+				local c = climb(toInches(o.top - level))
+				if c > 0 and not fullWall and (underRoof(o.tIn - besideT, level, o.top)
+					or (o.tOut < 1 and underRoof(o.tOut + besideT, after, o.top))) then
+					fullWall = true
+				end
+				drop(toInches(math.max(o.top, level) - after))
+			end
+			level = after
+		end
 	end
 	-- Climbing onto / dropping off something the rays didn't run into. Climbing
-	-- onto Insignificant terrain (a fire step) is free.
-	local c = climbCost(toInches(b.y - level))
-	if c > 0 then
-		local hits = Physics.cast({ origin = { x = b.x, y = b.y + toUnits(0.3), z = b.z },
-			direction = { 0, -1, 0 }, type = 1, max_distance = toUnits(0.6) })
-		local best, under = nil, nil
-		for _, h in ipairs(hits or {}) do
-			if h.point and h.hit_object ~= self and h.hit_object ~= catcherHelper
-				and (best == nil or h.point.y > best) then
-				best, under = h.point.y, h.hit_object
-			end
-		end
-		if under and isInsignificant(under) then c = 0 end
+	-- onto or dropping off Insignificant terrain (a fire step) is free.
+	if toInches(b.y - level) >= Rules.STEP_IGNORE_IN then
+		local under = Rules.standingOn(b)
+		if not (under and isInsignificant(under)) then climb(toInches(b.y - level)) end
 	end
-	if c > 0 then result.climbs = result.climbs + 1 end
-	result.climbCost = result.climbCost + c
-	if #obstacles == 0 then result.dropCost = result.dropCost + dropCost(toInches(a.y - b.y)) end
+	local lastEv = events[#events]
+	if (lastEv == nil or lastEv.gap) and toInches(level - b.y) >= Rules.STEP_IGNORE_IN then
+		local on = (lastEv == nil) and Rules.standingOn(a) or nil
+		if not (on and isInsignificant(on)) then drop(toInches(level - b.y)) end
+	end
+	result.dropFreeUsed = budget.used
 
 	-- Close Quarters access points: through the open span = Accessible (+1"
 	-- each); across the halfway line beside it = through the wall.
 	local access, throughWall = crossOpenings(a, b, halfWide())
-	result.accessCost = access * ACCESS_COST
+	result.accessCost = (access + doorCount) * ACCESS_COST
 
 	if AUTO_PENALTY then result.penalty = result.climbCost + result.dropCost + result.accessCost + result.razorCost end
 
@@ -942,8 +1267,19 @@ local function legTerrain(a, b)
 		local fl, sl = hl * math.cos(t), hw2 * math.sin(t)
 		offs[#offs + 1] = { fdir.x * fl + sdir.x * sl, fdir.z * fl + sdir.z * sl }
 	end
+	-- An Accessible floor (gantry, condenser roof) is moved THROUGH: +1" each
+	-- (counted once per piece), not a block.
+	local accessFloors, accessFloorCount = {}, 0
 	local function solidHit(h)
-		return h.point and isPathTerrain(h.hit_object) and not openingKeys[guidKey(h.hit_object)]
+		if not (h.point and isPathTerrain(h.hit_object) and not openingKeys[guidKey(h.hit_object)]) then
+			return false
+		end
+		if Rules.isAccessibleFloor(h.hit_object) then
+			local k = guidKey(h.hit_object)
+			if not accessFloors[k] then accessFloors[k], accessFloorCount = true, accessFloorCount + 1 end
+			return false
+		end
+		return true
 	end
 
 	-- A climb goes straight up where the base meets the piece it ends on (the
@@ -992,25 +1328,571 @@ local function legTerrain(a, b)
 		end
 	end
 
+	if accessFloorCount > 0 then
+		result.accessCost = result.accessCost + accessFloorCount * ACCESS_COST
+		if AUTO_PENALTY then result.penalty = result.penalty + accessFloorCount * ACCESS_COST end
+	end
+
 	-- Walls can't be crossed; a Dash can't climb (dropping is fine).
-	if wall or throughWall then
+	if wall or throughWall or fullWall then
 		result.blocked, result.blockReason = true, "wall"
-		if throughWall then result.left, result.centre, result.right = true, true, true end
+		if throughWall or fullWall then result.left, result.centre, result.right = true, true, true end
 	elseif roof then
 		result.blocked, result.blockReason = true, roof
 		result.left, result.centre, result.right = true, true, true
 	elseif dashMode and result.climbs > 0 then
 		result.blocked, result.blockReason = true, "dash"
-	elseif not chargeMode and not fallbackMode and legNearEnemy(a, b) then
-		result.blocked, result.blockReason = true, "enemy"
-		result.left, result.centre, result.right = true, true, true
 	end
+	-- Enemy control range also needs the enemy to be VISIBLE (walls, doors,
+	-- terrain, head positions...), which can't be automated reliably: passing or
+	-- ending within 1" of an enemy is only WARNED about (orange), not blocked.
+	result.enemyWarn = not chargeMode and not fallbackMode and legNearEnemy(a, b)
 	-- A Charge must end within control range of an enemy (shown, not enforced).
 	result.chargeShort = chargeMode and #enemies > 0 and not inEnemyRange(b.x, b.y, b.z)
 	-- A Fall Back may pass through control range but not finish in it (shown, not enforced).
 	result.fallbackInRange = fallbackMode and inEnemyRange(b.x, b.y, b.z)
 	return result
 end
+
+-- ------------------------------------------------- raised areas' edges ----
+-- Every raised area around the model (Vantage, upper floor, fire step) has its
+-- edge traced straight down onto the surface below it (thin white line): where
+-- the base must clear an overhang to climb up, so it doesn't take nudging back
+-- and forth. Only where the edge overhangs: a wall face going down to the floor
+-- gets no line. ALL terrain on the killzone is traced (AREA_IN around the model),
+-- once: the result is shared between models as a Global string and only traced
+-- again when terrain moved / was added / removed. Traced from
+-- downward rays on a CELL_IN grid, a few rays per edge to place
+-- it exactly, and one ray per edge point for the surface below (a ray returns one
+-- hit per object, so a stronghold's lower floor under its top floor is only seen
+-- by a ray starting below the top). Each edge point is then pushed outward past
+-- any overhang (trims, lips) with the same upward test the climb check uses, so
+-- a base placed against the line can climb. Spread over ticks -- never per
+-- cursor move.
+-- Raised areas narrower than the base can stand on (barricade tops) are skipped.
+-- One local table: the enclosing function is close to Lua's 200-local limit.
+local Levels = (function()
+	local CELL_IN      = 0.5      -- sample spacing
+	local EDGE_STEPS   = 4        -- bisection rays per level edge crossing (0.5" / 16 = 0.03")
+	local LEVEL_TOL_IN = 0.4      -- surfaces this close are one level
+	local MIN_RISE_IN  = 0.6      -- closer to the ground than this = the ground
+	local UNDER_IN     = 0.15     -- the surface below is looked for from this far under a level
+	local HEIGHT_WINDOW = 7       -- running-median window for a traced line's heights (points)
+	local MIN_LINE_IN  = 1        -- traced lines shorter than this are dropped
+	local COVER_MARGIN_IN = 0.05  -- a traced edge sits this far past the last overhead terrain
+	local COVER_STEP_IN   = 0.1   -- outward step when looking past an overhang
+	local COVER_STEPS     = 6     -- ... up to this many steps (0.65" in all)
+	local WALL_IN      = 0.15     -- a wall face this close inside an edge (flush with it) gets no line
+	local AREA_IN      = 32       -- trace all terrain within this of the model (the whole killzone)
+	local SLICE_SEC    = 0.015    -- work per tick (30 Hz) before yielding
+	local COL_UNDER    = { 0.92, 0.92, 0.92 }   -- a raised level's edge, projected onto the surface below
+
+	local L = { version = 0, lines = nil, busy = false, sig = nil }
+	local job, sliceStart, insigCache = nil, 0, {}
+
+	local function yield()
+		if os.clock() - sliceStart > SLICE_SEC then coroutine.yield() end
+	end
+
+	-- Surfaces under (x, z): { y, insig } for terrain tops and the table /
+	-- boards -- not models (KTUI minis, figurines) or this tool.
+	local function surfaces(x, z, fromY)
+		local hits = Physics.cast({ origin = { x = x, y = fromY, z = z }, direction = { 0, -1, 0 },
+			type = 1, max_distance = toUnits(60) })
+		local out = {}
+		for _, h in ipairs(hits or {}) do
+			local o = h.hit_object
+			if h.point and o ~= nil and o ~= self and o ~= catcherHelper then
+				if isPathTerrain(o) then
+					local k = guidKey(o)
+					if insigCache[k] == nil then insigCache[k] = isInsignificant(o) end
+					out[#out + 1] = { y = h.point.y, insig = insigCache[k] }
+				elseif not (o.hasTag and o.hasTag("KTUIMini")) and o.type ~= "Figurine" then
+					out[#out + 1] = { y = h.point.y, insig = false }
+				end
+			end
+		end
+		return out
+	end
+
+	local function hasLevel(list, y, tol)
+		for _, s in ipairs(list or {}) do
+			if math.abs(s.y - y) <= tol then return true end
+		end
+		return false
+	end
+
+	-- Outline of one level's reachable part: inside = on the level, within
+	-- reach R of o, in a kept region. Marching squares over the grid; a crossing
+	-- is placed exactly: on the reach ring from the distances, on a level edge by
+	-- bisecting with rays.
+	-- Clean up a traced line. Heights are LOCKED to the known levels: each point
+	-- snaps to the nearest one, then a running median over HEIGHT_WINDOW points
+	-- removes stray drops (a ray that slipped through a small gap in the mesh),
+	-- and the line is split where the level below really changes, so every piece
+	-- is flat -- no jumping up and down. Positions are left exact (smoothing them
+	-- would move the line off the real edge); pieces shorter than MIN_LINE_IN are
+	-- dropped (flickering bits). Returns a list of point lists.
+	local function smoothChain(chain, snapTo, refine, dirs)
+		local closed = #chain > 3 and chain[1] == chain[#chain]
+		local n = closed and #chain - 1 or #chain
+		local function snap(y)
+			local best = nil
+			for _, v in ipairs(snapTo or {}) do
+				if best == nil or math.abs(v - y) < math.abs(best - y) then best = v end
+			end
+			return best or y
+		end
+		local raw = {}
+		for i = 1, n do raw[i] = snap(chain[i][2]) end
+		local function rawAt(i)
+			if closed then return raw[(i - 1) % n + 1] end
+			return raw[math.max(1, math.min(n, i))]
+		end
+		local half = math.floor(HEIGHT_WINDOW / 2)
+		local ys = {}
+		for i = 1, n do
+			local w = {}
+			for k = -half, half do w[#w + 1] = rawAt(i + k) end
+			table.sort(w)
+			ys[i] = w[half + 1]
+		end
+		-- Split into flat runs (a closed line starts at a level change, if any).
+		local first = 1
+		if closed then
+			for i = 1, n do
+				if ys[i] ~= ys[(i - 2) % n + 1] then first = i; break end
+			end
+		end
+		local runs, run, broken = {}, nil, false
+		for s = 0, n - 1 do
+			local i = closed and ((first - 1 + s) % n + 1) or (s + 1)
+			if run and ys[i] ~= run.y then
+				runs[#runs + 1] = run
+				run = nil
+			end
+			-- Real edge points are pushed out past any overhang, from the LOCKED
+			-- height (a point whose ray slipped through a gap would otherwise look
+			-- for overhangs from the floor below); where the edge is a wall face
+			-- going down to the floor (no overhang) it is left out.
+			local x, z, d, wall = chain[i][1], chain[i][3], dirs and dirs[chain[i]], false
+			if refine and d then x, z, wall = refine(x, z, d[1], d[2], ys[i] - LINE_HEIGHT) end
+			if wall then
+				if run then runs[#runs + 1] = run end
+				run, broken = nil, true
+			else
+				run = run or { y = ys[i], pts = {} }
+				run.pts[#run.pts + 1] = { x, ys[i], z }
+			end
+		end
+		if run then runs[#runs + 1] = run end
+		local whole = closed and #runs == 1 and not broken
+		local out = {}
+		for _, r in ipairs(runs) do
+			local pts = r.pts
+			if whole then pts[#pts + 1] = pts[1] end
+			local len = 0
+			for i = 2, #pts do
+				len = len + math.sqrt((pts[i][1] - pts[i - 1][1]) ^ 2 + (pts[i][3] - pts[i - 1][3]) ^ 2)
+			end
+			if #pts > 1 and len >= toUnits(MIN_LINE_IN) then out[#out + 1] = pts end
+		end
+		return out
+	end
+
+	local function outlineLevel(out, g, lv, R, kept, color, yAt, refine)
+		local o, cell, tol = g.o, g.cell, g.tol
+		local function px(i) return o.x + i * cell end
+		local function pz(j) return o.z + j * cell end
+		local function dist(i, j) return math.sqrt((i * cell) ^ 2 + (j * cell) ^ 2) end
+		local function inside(i, j) return kept[i .. ":" .. j] == true and dist(i, j) <= R end
+		local y = lv.top + LINE_HEIGHT
+		local pts, adj, cut, dirs = {}, {}, {}, {}
+		local function cross(key, ia, ja, ib, jb)
+			if pts[key] then return key end
+			if not inside(ia, ja) then ia, ja, ib, jb = ib, jb, ia, ja end
+			-- Crossing into cells that were never sampled is just the edge of the
+			-- sampled area, not of the level: no line there. Nor where the next
+			-- cell is covered by something HIGHER (an upper floor hides this level
+			-- from the rays; a wall rises there): that is no edge to climb past.
+			local nb = g.s[ib .. ":" .. jb]
+			if nb == nil then cut[key] = true end
+			for _, s in ipairs(nb or {}) do
+				if s.y > lv.top + tol then cut[key] = true; break end
+			end
+			local t, dir = 1, nil
+			local da, db = dist(ia, ja), dist(ib, jb)
+			if db > R then t = math.min(t, (R - da) / (db - da)) end
+			if not cut[key] and (not hasLevel(g.s[ib .. ":" .. jb], lv.top, tol) or not kept[ib .. ":" .. jb]) then
+				local lo, hi = 0, 1
+				for _ = 1, EDGE_STEPS do
+					local m = (lo + hi) / 2
+					local x = px(ia) + (px(ib) - px(ia)) * m
+					local z = pz(ja) + (pz(jb) - pz(ja)) * m
+					if hasLevel(surfaces(x, z, g.fromY), lv.top, tol) then lo = m else hi = m end
+				end
+				t = math.min(t, hi)   -- the first point found OFF the level: never inside the edge
+				if refine then
+					local dx, dz = px(ib) - px(ia), pz(jb) - pz(ja)
+					local len = math.sqrt(dx * dx + dz * dz)
+					dir = { dx / len, dz / len }
+				end
+			end
+			local x, z = px(ia) + (px(ib) - px(ia)) * t, pz(ja) + (pz(jb) - pz(ja)) * t
+			pts[key] = { x, yAt and (yAt(x, z) + LINE_HEIGHT) or y, z }
+			dirs[pts[key]] = dir   -- outward direction of a real edge point (for refine)
+			adj[key] = {}
+			return key
+		end
+		local function link(a, b)
+			if cut[a] or cut[b] then return end
+			table.insert(adj[a], b)
+			table.insert(adj[b], a)
+		end
+		for i = g.i0, g.i1 - 1 do
+			for j = g.j0, g.j1 - 1 do
+				local c0, c1, c2, c3 = inside(i, j), inside(i + 1, j), inside(i + 1, j + 1), inside(i, j + 1)
+				if c0 or c1 or c2 or c3 then
+					local e = {}
+					if c0 ~= c1 then e[#e + 1] = cross("h" .. i .. ":" .. j, i, j, i + 1, j) end
+					if c1 ~= c2 then e[#e + 1] = cross("v" .. (i + 1) .. ":" .. j, i + 1, j, i + 1, j + 1) end
+					if c3 ~= c2 then e[#e + 1] = cross("h" .. i .. ":" .. (j + 1), i, j + 1, i + 1, j + 1) end
+					if c0 ~= c3 then e[#e + 1] = cross("v" .. i .. ":" .. j, i, j, i, j + 1) end
+					if #e == 2 then link(e[1], e[2])
+					elseif #e == 4 then link(e[1], e[2]); link(e[3], e[4]) end
+				end
+			end
+			yield()
+		end
+		local used = {}
+		for start in pairs(adj) do
+			if not used[start] then
+				local chain, prev, cur = { pts[start] }, nil, start
+				used[start] = true
+				while true do
+					local nxt = nil
+					for _, key in ipairs(adj[cur]) do
+						if key ~= prev and not used[key] then nxt = key; break end
+					end
+					if not nxt then
+						if #chain > 2 then
+							for _, key in ipairs(adj[cur]) do
+								if key == start then chain[#chain + 1] = pts[start]; break end
+							end
+						end
+						break
+					end
+					used[nxt] = true
+					chain[#chain + 1] = pts[nxt]
+					prev, cur = cur, nxt
+				end
+				if #chain > 1 then
+					for _, piece in ipairs(smoothChain(chain, g.snap, refine, dirs)) do
+						out[#out + 1] = { points = piece, color = color, thickness = LINE_THICKNESS * 0.6 }
+					end
+				end
+			end
+		end
+	end
+
+	-- The level's regions (8-connected cells on it, within reach R) that the base
+	-- could stand on somewhere within its centre reach Rc: a cell whose four
+	-- neighbours are on the level too (about 1" across). The own level keeps all.
+	local function keptRegions(g, lv, R, Rc, mine)
+		local cell, tol = g.cell, g.tol
+		local function on(i, j)
+			return g.s[i .. ":" .. j] ~= nil and math.sqrt((i * cell) ^ 2 + (j * cell) ^ 2) <= R + cell
+				and hasLevel(g.s[i .. ":" .. j], lv.top, tol)
+		end
+		local kept, seen = {}, {}
+		for i = g.i0, g.i1 do
+			for j = g.j0, g.j1 do
+				local key = i .. ":" .. j
+				if not seen[key] and on(i, j) then
+					local region, stack, standable = {}, { { i, j } }, mine
+					seen[key] = true
+					while #stack > 0 do
+						local c = table.remove(stack)
+						local ci, cj = c[1], c[2]
+						region[#region + 1] = ci .. ":" .. cj
+						if not standable and math.sqrt((ci * cell) ^ 2 + (cj * cell) ^ 2) <= Rc
+							and on(ci + 1, cj) and on(ci - 1, cj) and on(ci, cj + 1) and on(ci, cj - 1) then
+							standable = true
+						end
+						for di = -1, 1 do
+							for dj = -1, 1 do
+								local nk = (ci + di) .. ":" .. (cj + dj)
+								if not seen[nk] and on(ci + di, cj + dj) then
+									seen[nk] = true
+									stack[#stack + 1] = { ci + di, cj + dj }
+								end
+							end
+						end
+					end
+					if standable then
+						for _, rk in ipairs(region) do kept[rk] = true end
+					end
+				end
+			end
+			yield()
+		end
+		return kept
+	end
+
+	local function compute(o, rect)
+		local out = {}
+		local g = { o = o, cell = toUnits(CELL_IN), tol = toUnits(LEVEL_TOL_IN), fromY = o.y + toUnits(30), s = {} }
+		g.i0, g.i1 = math.floor((rect.x0 - o.x) / g.cell), math.ceil((rect.x1 - o.x) / g.cell)
+		g.j0, g.j1 = math.floor((rect.z0 - o.z) / g.cell), math.ceil((rect.z1 - o.z) / g.cell)
+		-- 1. Sample the surfaces over the whole area.
+		local heights = {}
+		for i = g.i0, g.i1 do
+			for j = g.j0, g.j1 do
+				local list = surfaces(o.x + i * g.cell, o.z + j * g.cell, g.fromY)
+				g.s[i .. ":" .. j] = list
+				for _, s in ipairs(list) do heights[#heights + 1] = s end
+			end
+			yield()
+		end
+		-- 2. Group the heights into levels: a level spans at most LEVEL_TOL_IN from
+		--    its lowest surface (no chaining up through rubble / slopes) and its
+		--    height is the median -- the typical surface, not the highest bump.
+		table.sort(heights, function(a, b) return a.y < b.y end)
+		local levels = {}
+		for _, s in ipairs(heights) do
+			local last = levels[#levels]
+			if last and s.y - last.min <= g.tol then
+				last.ys[#last.ys + 1] = s.y
+				last.max, last.n = s.y, last.n + 1
+			else
+				levels[#levels + 1] = { min = s.y, max = s.y, ys = { s.y }, n = 1 }
+			end
+		end
+		for _, lv in ipairs(levels) do
+			lv.top = lv.ys[math.floor((#lv.ys + 1) / 2)]
+			lv.ys = nil
+		end
+		-- 3. The ground: the level that is most often the TOP surface of a cell (the
+		--    killzone board -- the TTS table under it is hit by every ray too).
+		local tops = {}
+		for _, list in pairs(g.s) do
+			local hi = nil
+			for _, s in ipairs(list) do
+				if hi == nil or s.y > hi then hi = s.y end
+			end
+			if hi then
+				for li, lv in ipairs(levels) do
+					if hi <= lv.max + 1e-9 then tops[li] = (tops[li] or 0) + 1; break end
+				end
+			end
+		end
+		local ground, best = o.y, 0
+		for li, lv in ipairs(levels) do
+			if (tops[li] or 0) > best then ground, best = lv.top, tops[li] end
+		end
+		-- 4. The raised levels a base can stand on (a region about 1" across):
+		--    narrow ledges / trims are no floor -- not traced, not "the surface
+		--    below" -- and traced heights lock to the ground or one of these.
+		local floors = {}
+		g.snap = { ground + LINE_HEIGHT }
+		for _, lv in ipairs(levels) do
+			if lv.n >= 2 and toInches(lv.top - ground) >= MIN_RISE_IN then
+				local kept = keptRegions(g, lv, math.huge, math.huge, false)
+				if next(kept) then
+					floors[#floors + 1] = { lv = lv, kept = kept }
+					g.snap[#g.snap + 1] = lv.top + LINE_HEIGHT
+				end
+			end
+		end
+		-- A floor below a point: the ground, or a standable region of a raised
+		-- level AT that spot (not just any surface at the same height -- a trim
+		-- can sit at the height of a crate elsewhere).
+		local function isFloor(y, x, z)
+			if math.abs(y - ground) <= g.tol then return true end
+			local ci, cj = math.floor((x - o.x) / g.cell + 0.5), math.floor((z - o.z) / g.cell + 0.5)
+			for _, f in ipairs(floors) do
+				if math.abs(y - f.lv.top) <= g.tol then
+					-- the spot or a neighbouring cell (right at an upper floor's edge
+					-- the nearest cell can still be under it, hidden from the rays)
+					for di = -1, 1 do
+						for dj = -1, 1 do
+							if f.kept[(ci + di) .. ":" .. (cj + dj)] then return true end
+						end
+					end
+				end
+			end
+			return false
+		end
+		local ignore = toUnits(CLIMB_IGNORE_IN)
+		-- 5. Each raised level's edge, projected onto the floor right below it.
+		for _, f in ipairs(floors) do
+			local lv = f.lv
+			local from = lv.top - toUnits(UNDER_IN)
+			local function below(x, z)
+				local y = nil
+				for _, s in ipairs(surfaces(x, z, from)) do
+					if s.y < lv.top - g.tol and isFloor(s.y, x, z) and (y == nil or s.y > y) then y = s.y end
+				end
+				return y or ground
+			end
+			-- Push an edge point outward past any overhang: the climb check refuses
+			-- a climb while ANY part of the base has terrain above it lower than the
+			-- level (the floor's underside, trims, lips), so step out from the top
+			-- edge with upward rays from the floor -- the same test -- until nothing
+			-- is overhead, and draw the line just there.
+			local function covered(x, z, baseY)
+				local hits = Physics.cast({ origin = { x = x, y = baseY + toUnits(PATH_LIFTS_IN[1]), z = z },
+					direction = { 0, 1, 0 }, type = 1, max_distance = lv.top - baseY })
+				for _, h in ipairs(hits or {}) do
+					local ob = h.hit_object
+					if h.point and ob ~= self and isPathTerrain(ob) and not openingKeys[guidKey(ob)]
+						and h.point.y < lv.top - ignore then return true end
+				end
+				return false
+			end
+			-- A wall face going down to the floor under the edge (a crate, a ruin
+			-- wall): a short foot-level ray from just outside, back toward the edge,
+			-- runs into it; under an overhang it finds open space. Nothing to
+			-- clear there, so no line.
+			local function walled(x0, z0, ux, uz, baseY)
+				local q = toUnits(COVER_STEP_IN)
+				local hits = Physics.cast({ origin = { x = x0 + ux * q, y = baseY + toUnits(PATH_LIFTS_IN[1]), z = z0 + uz * q },
+					direction = { x = -ux, y = 0, z = -uz }, type = 1, max_distance = q + toUnits(WALL_IN) })
+				for _, h in ipairs(hits or {}) do
+					local ob = h.hit_object
+					if h.point and ob ~= self and isPathTerrain(ob) and not openingKeys[guidKey(ob)] then return true end
+				end
+				return false
+			end
+			local function refine(x0, z0, ux, uz, baseY)
+				if walled(x0, z0, ux, uz, baseY) then return x0, z0, true end
+				for s = 0, COVER_STEPS do
+					local d = toUnits(COVER_MARGIN_IN + s * COVER_STEP_IN)
+					if not covered(x0 + ux * d, z0 + uz * d, baseY) then return x0 + ux * d, z0 + uz * d end
+				end
+				local d = toUnits(COVER_MARGIN_IN + COVER_STEPS * COVER_STEP_IN)
+				return x0 + ux * d, z0 + uz * d
+			end
+			outlineLevel(out, g, lv, math.huge, f.kept, COL_UNDER, below, refine)
+		end
+		return out
+	end
+
+	function L.reset()
+		L.lines, L.busy, job, insigCache = nil, false, nil, {}
+		L.version = L.version + 1
+	end
+
+	-- Traced edges are fixed terrain, so ONE trace serves every model and move:
+	-- it is shared as a Global STRING (tables can't be shared between object
+	-- scripts) with a signature of the terrain it was traced over, and only
+	-- traced again when that terrain changed (moved, added, removed).
+	local cache = nil   -- { sig, lines } decoded in this script
+
+	local function encode(lines)
+		local parts = {}
+		for _, l in ipairs(lines) do
+			local pts = {}
+			for _, q in ipairs(l.points) do pts[#pts + 1] = string.format("%.3f,%.3f,%.3f", q[1], q[2], q[3]) end
+			parts[#parts + 1] = table.concat(pts, ";")
+		end
+		return table.concat(parts, "|")
+	end
+
+	local function decode(s)
+		local lines = {}
+		for seg in s:gmatch("[^|]+") do
+			local pts = {}
+			for x, y, z in seg:gmatch("(-?[%d%.]+),(-?[%d%.]+),(-?[%d%.]+)") do
+				pts[#pts + 1] = { tonumber(x), tonumber(y), tonumber(z) }
+			end
+			if #pts > 1 then lines[#lines + 1] = { points = pts, color = COL_UNDER, thickness = LINE_THICKNESS * 0.6 } end
+		end
+		return lines
+	end
+
+	-- The area to trace: the killzone board under the model (a Board / Tile at
+	-- least 12" across), else the terrain itself, within AREA_IN of the model.
+	-- Returns the rectangle and a signature of the terrain in it.
+	local function area(o)
+		local lim = toUnits(AREA_IN)
+		local rect = nil
+		local hits = Physics.cast({ origin = { x = o.x, y = o.y + toUnits(30), z = o.z },
+			direction = { 0, -1, 0 }, type = 1, max_distance = toUnits(60) })
+		for _, h in ipairs(hits or {}) do
+			local ob = h.hit_object
+			if ob ~= nil and ob ~= self and (ob.type == "Board" or ob.type == "Tile") and ob.getBounds then
+				local b = ob.getBounds()
+				if b and b.size and math.min(b.size.x, b.size.z) >= toUnits(PATH_BOARD_MIN_SIDE) then
+					rect = { x0 = b.center.x - b.size.x / 2, x1 = b.center.x + b.size.x / 2,
+					         z0 = b.center.z - b.size.z / 2, z1 = b.center.z + b.size.z / 2 }
+					break
+				end
+			end
+		end
+		local n, sx, sy, sz, tx0, tx1, tz0, tz1 = 0, 0, 0, 0, math.huge, -math.huge, math.huge, -math.huge
+		for _, ob in ipairs(getAllObjects() or {}) do
+			if ob ~= self and isPathTerrain(ob) then
+				local pp = ob.getPosition()
+				if math.abs(pp.x - o.x) <= lim and math.abs(pp.z - o.z) <= lim
+					and (rect == nil or (pp.x >= rect.x0 and pp.x <= rect.x1 and pp.z >= rect.z0 and pp.z <= rect.z1)) then
+					n, sx, sy, sz = n + 1, sx + pp.x, sy + pp.y, sz + pp.z
+					local b = ob.getBounds and ob.getBounds()
+					if b and b.size then
+						tx0, tx1 = math.min(tx0, b.center.x - b.size.x / 2), math.max(tx1, b.center.x + b.size.x / 2)
+						tz0, tz1 = math.min(tz0, b.center.z - b.size.z / 2), math.max(tz1, b.center.z + b.size.z / 2)
+					end
+				end
+			end
+		end
+		if n == 0 then return nil end
+		rect = rect or { x0 = tx0, x1 = tx1, z0 = tz0, z1 = tz1 }
+		local m = toUnits(1)
+		rect = { x0 = math.max(rect.x0 - m, o.x - lim), x1 = math.min(rect.x1 + m, o.x + lim),
+		         z0 = math.max(rect.z0 - m, o.z - lim), z1 = math.min(rect.z1 + m, o.z + lim) }
+		local sig = string.format("%d:%.2f:%.2f:%.2f:%.1f:%.1f:%.1f:%.1f", n, sx, sy, sz, rect.x0, rect.x1, rect.z0, rect.z1)
+		return rect, sig
+	end
+
+	-- At move start: use the shared trace if the terrain is unchanged, else trace.
+	function L.begin(o)
+		L.version = L.version + 1
+		local rect, sig = area(o)
+		if not rect then L.lines, L.busy, job = nil, false, nil; return end
+		if cache and cache.sig == sig then
+			L.lines, L.busy, job = cache.lines, false, nil
+			return
+		end
+		local shared = Global.getVar("KT_MOVE_EDGES")
+		if type(shared) == "string" and Global.getVar("KT_MOVE_EDGES_SIG") == sig then
+			cache = { sig = sig, lines = decode(shared) }
+			L.lines, L.busy, job = cache.lines, false, nil
+			return
+		end
+		L.lines, L.busy, L.sig = nil, true, sig
+		local origin = { x = o.x, y = o.y, z = o.z }
+		job = coroutine.create(function() return compute(origin, rect) end)
+	end
+
+	-- Advance by one time slice. True when it finished (L.lines set; nil on error:
+	-- then only the circle is drawn).
+	function L.step()
+		if not job then return false end
+		sliceStart = os.clock()
+		local ok, lines = coroutine.resume(job)
+		if ok and coroutine.status(job) ~= "dead" then return false end
+		job, L.busy, L.lines = nil, false, ok and lines or nil
+		if ok then
+			cache = { sig = L.sig, lines = lines }
+			Global.setVar("KT_MOVE_EDGES", encode(lines))
+			Global.setVar("KT_MOVE_EDGES_SIG", L.sig)
+		end
+		L.version = L.version + 1
+		return true
+	end
+
+	return L
+end)()
 
 -- ----------------------------------------------------------------- drawing ---
 local function line(a, b, color, thick)
@@ -1111,7 +1993,12 @@ local function areaLines()
 	for _, leg in ipairs(committedLegs) do
 		appendLegCorridor(lines, leg.a, leg.b, COL_LEG_DONE, leg.terrain)
 	end
+	-- The full circle always; the computed reach (straight line + raised areas)
+	-- on top once it is ready.
 	appendCircle(lines, curPos, remainingInches() + toInches(halfLong()), COL_RANGE)
+	if Levels.lines then
+		for _, l in ipairs(Levels.lines) do lines[#lines + 1] = l end
+	end
 	-- The model only moves when the move finishes: mark the committed point
 	-- (where the model will be) with a dim ghost base.
 	if #committedLegs > 0 then
@@ -1125,7 +2012,19 @@ local function areaLines()
 			local fl, sl = e.a * math.cos(t), e.b * math.sin(t)
 			pts[#pts + 1] = { e.x + e.fdir.x * fl + e.sdir.x * sl, e.y + LINE_HEIGHT, e.z + e.fdir.z * fl + e.sdir.z * sl }
 		end
-		table.insert(lines, { points = pts, color = (chargeMode or fallbackMode) and COL_TOUCH or COL_BLOCKED, thickness = LINE_THICKNESS * 0.6 })
+		table.insert(lines, { points = pts, color = COL_TOUCH, thickness = LINE_THICKNESS * 0.6 })
+	end
+	-- Doors in building meshes (see Doors) near the reach: a blue line on the
+	-- doorway, so a player can see where the centre must go through.
+	if autoMode then
+		local near = toUnits(maxInches() + 2)
+		for _, s in ipairs(Doors.segs) do
+			local mx, mz = (s.ax + s.bx) / 2, (s.az + s.bz) / 2
+			if (mx - startPos.x) ^ 2 + (mz - startPos.z) ^ 2 <= near * near then
+				table.insert(lines, { points = { { s.ax, s.y + LINE_HEIGHT, s.az }, { s.bx, s.y + LINE_HEIGHT, s.bz } },
+					color = COL_DOOR, thickness = LINE_THICKNESS })
+			end
+		end
 	end
 	return lines
 end
@@ -1172,6 +2071,8 @@ local function clearPreview() Global.setVectorLines({}) end
 -- (Chapter Tactics' fr_info_panel) also uses it. So we APPEND our container to
 -- whatever UI already exists (never clobber it) and re-append if it goes
 -- missing. Per-row updates use setAttribute/setValue, which don't replace the UI.
+local HUD_WARN_HEX = "FF9F1A"   -- orange warnings in the readout (Unity rich text)
+local HUD_VERSION  = "ktmove_hud_v3"   -- bump when the HUD layout changes: replaces an older one
 local HUD_COLORS = { "White", "Brown", "Red", "Orange", "Yellow",
                      "Green", "Teal", "Blue", "Purple", "Pink" }
 
@@ -1192,11 +2093,12 @@ local function buildHudXml()
 	for _, c in ipairs(HUD_COLORS) do
 		rows = rows .. string.format(
 			'<Text id="ktmove_txt_%s" active="false" color="%s" fontSize="26" '
-			.. 'fontStyle="Bold" alignment="Center" preferredHeight="32" '
+			.. 'horizontalOverflow="Wrap" verticalOverflow="Overflow" '
+			.. 'fontStyle="Bold" alignment="UpperCenter" preferredHeight="130" '
 			.. 'outline="#000000" outlineSize="2 -2" raycastTarget="false"> </Text>', c, hudColorHex(c))
 	end
-	return '<Panel id="ktmove_hud" active="true" rectAlignment="UpperCenter" '
-		.. 'width="600" height="120" offsetXY="0 -80" color="#00000000" raycastTarget="false">'
+	return '<Panel id="ktmove_hud" class="' .. HUD_VERSION .. '" active="true" rectAlignment="UpperCenter" '
+		.. 'width="1000" height="260" offsetXY="0 -80" color="#00000000" raycastTarget="false">'
 		.. '<VerticalLayout childAlignment="UpperCenter" childForceExpandWidth="true" '
 		.. 'childForceExpandHeight="false" spacing="2" raycastTarget="false">'
 		.. rows
@@ -1209,7 +2111,15 @@ local function ensureHud()
 	local cur = ""
 	pcall(function() cur = Global.UI.getXml() or "" end)
 	if type(cur) ~= "string" then cur = "" end
-	if cur:find("ktmove_hud", 1, true) then return end
+	if cur:find(HUD_VERSION, 1, true) then return end
+	-- An older move tool's HUD (smaller rows that cut off extra lines) stays in
+	-- the table's Global UI: take it out (it is the block we appended, up to its
+	-- closing tags) and add the current one.
+	local s = cur:find('<Panel id="ktmove_hud"', 1, true)
+	if s then
+		local e = cur:find("</VerticalLayout></Panel>", s, true)
+		cur = cur:sub(1, s - 1) .. (e and cur:sub(e + #"</VerticalLayout></Panel>") or "")
+	end
 	pcall(function() Global.UI.setXml(cur .. buildHudXml()) end)
 	-- The new XML loads a few frames later; updates sent before then are lost,
 	-- so re-apply the current readout once it is there.
@@ -1265,6 +2175,10 @@ local function tick()
 		adjustQueue = 0
 	end
 
+	-- Raised areas' edges: started at move start (Levels.begin); advance a running
+	-- trace by one slice.
+	if Levels.busy then Levels.step() end
+
 	local pointer = Player[controlColor].getPointerPosition()
 	if not pointer then return end
 	resizeCatcher()   -- match the catch area to the CURRENT leg's remaining reach (no-op unless it changed)
@@ -1275,8 +2189,8 @@ local function tick()
 	-- drawn twice or dropped.
 	local areaOnHelper = (catcherHelper ~= nil)
 	if areaOnHelper then
-		local areaKey = string.format("%.3f_%.3f_%.3f_%d_%d_%s_%d",
-			curPos.x, curPos.y, curPos.z, usedInches, modifier, tostring(autoMode), #committedLegs)
+		local areaKey = string.format("%.3f_%.3f_%.3f_%d_%d_%s_%d_%d",
+			curPos.x, curPos.y, curPos.z, usedInches, modifier, tostring(autoMode), #committedLegs, Levels.version)
 		if areaKey ~= lastAreaKey then
 			lastAreaKey = areaKey
 			drawAreaOnHelper(catcherHelper, areaLines())
@@ -1297,9 +2211,9 @@ local function tick()
 	if remainingInches() <= 1e-6 then px, py, pz = 0, 0, 0 end
 	-- Snap the pointer to a coarse grid so sub-grid jitter doesn't re-send lines.
 	local g = toUnits(VECTOR_GRID_IN)
-	local sig = string.format("%d_%d_%d_%d_%d_%s_%d",
+	local sig = string.format("%d_%d_%d_%d_%d_%s_%d_%d",
 		math.floor(px / g + 0.5), math.floor(py / g + 0.5), math.floor(pz / g + 0.5),
-		usedInches, modifier, tostring(autoMode), #committedLegs)
+		usedInches, modifier, tostring(autoMode), #committedLegs, Levels.version)
 	ticksSinceDraw = ticksSinceDraw + 1
 	if sig == lastSig then return end
 	-- Throttle: leave lastSig untouched so the change is drawn on a later tick.
@@ -1333,22 +2247,36 @@ local function tick()
 	if penalty > 0 and terrain.dropCost > 0 then costs[#costs + 1] = string.format('+%d" drop', terrain.dropCost) end
 	if penalty > 0 and terrain.accessCost > 0 then costs[#costs + 1] = string.format('+%d" access', terrain.accessCost) end
 	if penalty > 0 and terrain.razorCost > 0 then costs[#costs + 1] = string.format('+%d" razor wire', terrain.razorCost) end
+	if raw >= FINISH_EPS_IN and (terrain.jumps or 0) > 0 then costs[#costs + 1] = "jump" end
 	local blockText = nil
 	if raw >= FINISH_EPS_IN and terrain.blocked then
 		blockText = (terrain.blockReason == "wall") and "  - blocked by a wall"
 			or (terrain.blockReason == "roof") and "  - can't drop through terrain"
 			or (terrain.blockReason == "ceiling") and "  - can't climb through terrain"
-			or (terrain.blockReason == "enemy") and "  - within 1\" of an enemy"
 			or "  - no climbing on a Dash"
 	end
 	readoutText = (autoMode and "" or "[FREE] ") .. ((autoMode and fallbackMode) and "(Fall Back) " or "")
 		.. string.format('%.1f" / %d"', liveTotal, maxInches())
-		.. (#costs > 0 and ("  (" .. table.concat(costs, " ") .. ")") or "")
-		.. (modifier ~= 0 and string.format(" (%+d)", modifier) or "")
-		.. ((autoMode and injuredCut > 0) and string.format(' (injured -%d")', injuredCut) or "")
-		.. (blockText or (liveTotal > maxInches() + 1e-6 and "  - too far" or ""))
-		.. ((not blockText and raw >= FINISH_EPS_IN and terrain.chargeShort) and "  - not in control range of an enemy" or "")
-		.. ((not blockText and raw >= FINISH_EPS_IN and terrain.fallbackInRange) and "  - must end outside enemy control range" or "")
+	-- Warnings and block reasons go on their OWN lines below the distance, in
+	-- orange (the row itself is the player colour), so the readout never gets too
+	-- wide however many apply.
+	local warns = {}
+	if blockText then
+		-- Refused anyway: just the distance and why, none of the cost detail.
+		warns[1] = blockText:gsub('^%s+', '')
+	else
+		readoutText = readoutText
+			.. (#costs > 0 and ("  (" .. table.concat(costs, " ") .. ")") or "")
+			.. (modifier ~= 0 and string.format(" (%+d)", modifier) or "")
+			.. ((autoMode and injuredCut > 0) and string.format(' (injured -%d")', injuredCut) or "")
+		if liveTotal > maxInches() + 1e-6 then warns[#warns + 1] = "- too far" end
+		if raw >= FINISH_EPS_IN and terrain.chargeShort then warns[#warns + 1] = "- not in control range of an enemy" end
+		if raw >= FINISH_EPS_IN and terrain.fallbackInRange then warns[#warns + 1] = "- must end outside enemy control range" end
+		if raw >= FINISH_EPS_IN and terrain.enemyWarn then warns[#warns + 1] = "- blocked by control range" end
+	end
+	for _, w in ipairs(warns) do
+		readoutText = readoutText .. "\n<color=#" .. HUD_WARN_HEX .. ">" .. w .. "</color>"
+	end
 
 	redraw(active, e, not areaOnHelper)
 	hudShow(controlColor, readoutText)
@@ -1738,6 +2666,7 @@ local function beginMove(pc, forcedBase, mode)
 	-- A Dash is a fixed 3": Injured only shortens Move and Charge.
 	injuredCut   = forcedBase and 0 or injuredMoveCut(moveStat)
 	scanOpenings()
+	Doors.scan()
 	scanEnemies(pc)
 	-- Starting in enemy control range, a Move can only be a Fall Back: it may
 	-- move through control range (a Dash can't be done there at all).
@@ -1746,6 +2675,8 @@ local function beginMove(pc, forcedBase, mode)
 	adjustQueue  = 0
 	usedInches   = 0
 	autoMode     = true
+	Levels.reset()
+	Levels.begin(startPos)
 	committedLegs = {}
 	history      = {}
 	lastSig      = nil
@@ -1766,10 +2697,9 @@ local function commitLeg(rawIn, endPos, terrain)
 	terrain = terrain or legTerrain(curPos, endPos)
 	if terrain.blocked then
 		local why = {
-			wall = "Walls can't be crossed: go through an open door, breach or hatchway.",
+			wall = "Walls can't be crossed: go through an open door, breach, hatchway or doorway (or over a wall with no floor behind it).",
 			roof = "Can't move down through terrain: go around it (drop off an edge to a clear spot).",
 			ceiling = "Can't climb up through terrain: go around it (climb at an edge with nothing above).",
-			enemy = "A Move or Dash can't go within 1\" of an enemy operative (use Charge to get into control range).",
 			dash = "A Dash can't climb: pick a path that doesn't climb over terrain (dropping down is fine).",
 		}
 		msg(controlColor, why[terrain.blockReason] or why.dash, COL_BLOCKED)

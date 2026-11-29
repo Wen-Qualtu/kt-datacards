@@ -112,20 +112,53 @@ Order prefix (`[FF5500]E[-]`) + wounds (`{8/8}`) + operative name
   its catcher at the committed sprint point via `positionToLocal`. Sprint enforces the errata
   direction lock: the first moving leg fixes forward-only or backward-only for the rest.
   Move/Dash colours corridor lines orange where they run into terrain at foot level and
-  auto-charges each crossed obstacle's climb (ceil, min 2") / drop (first 2" free, rest rounded
-  down) (`AUTO_PENALTY`, `legTerrain`), plus +1" per razor wire piece crossed (`isRazorWire`:
-  name / first description line); a Dash may not climb (red lines, step refused). Injured
+  auto-charges each crossed obstacle's climb (ceil, min 2"; pieces within 1" are ONE climb) /
+  drop (2" free per ACTION, shared by all legs via `terrain.dropFreeUsed`, rest rounded down)
+  (`AUTO_PENALTY`, `legTerrain`), plus +1" per razor wire piece crossed (`isRazorWire`:
+  name / first description line); a Dash may not climb (red lines, step refused). The `Rules`
+  module: steps under 0.5" are no climb/drop; gaps the base fits in (surface sampled along the
+  leg) are dropped into + climbed out of, unless JUMPED (lip >2" above the floor, gap <=4":
+  landing height diff <=1" incl. its rampart ignored, readout "(jump)"); Accessible floors
+  (name / first desc line "gantry", "condenser", "accessible") are climbed / dropped THROUGH
+  for +1". Bheta-Decima hazardous areas (printed sea) are not modelled. Drops within
+  0.2" under a whole inch count as that inch (models come in under nominal heights: Volkus 3"
+  Vantage = 2.9-2.96"). A building's full wall can't be climbed over where a floor / roof is
+  right behind or in front of it (upward ray from the floor beside the wall hits terrain below
+  the wall top): blocked as a wall. Injured
   (KTUI `state.wounds < stats.Wounds / 2`) = -2" on Move/Charge, never below a 4" Move
   (`injuredMoveCut`; Dash unaffected). Key **3** toggles AUTO (all terrain/enemy/injured rules)
   / FREE (distance only, costs by hand with 1/2; `autoMode`, readout shows `[FREE]`, every move
-  starts in AUTO). The whole tool runs inside `;(function() ... end)()` because Lua allows only
+  starts in AUTO). HUD readout: warnings and block reasons in orange (Unity rich text `<color>`); a blocked step shows only the distance and why; rows wrap to 2 lines and shrink to fit. Raised areas' edges (`Levels`): ALL terrain on the killzone board (within 32"
+  of the model) is traced ONCE, at a move start, spread over ticks, and shared between models as
+  a Global STRING (`KT_MOVE_EDGES` + `KT_MOVE_EDGES_SIG`, a signature of the terrain; tables
+  can't be shared between object scripts); traced again only when terrain moved / was added /
+  removed. Lines are only drawn where an edge overhangs (a wall face flush with the edge, found
+  by a short foot-level ray, gets none):
+  downward rays on a 0.5" grid find levels; each raised level's edge is traced straight down
+  onto the surface below it (thin white line) so players see where the base clears an overhang
+  to climb. The surface below is found with a ray starting just under the level (a ray returns
+  one hit per object, so a stronghold's lower floor is hidden from above) and only counts the
+  ground / standable floors; line heights lock to those (median, split where the floor below
+  changes); each edge point is pushed outward past overhangs (trims, lips) with the same upward
+  test the climb check uses, so a base placed against the line can climb. Edges against
+  something higher (an upper floor, a wall) and areas too narrow to stand on are skipped. The
+  reach itself stays the plain circle (dynamic reach parked on `wip/dynamic-reach-levels`).
+  The whole tool runs inside `;(function() ... end)()` because Lua allows only
   200 locals per function and it is appended to the model script. Close
   Quarters walls block; open doors/breaches/hatchways are passable through their outline span
-  at +1" (Accessible, `crossOpenings`, centre line must pass the open span). Paths draw
+  at +1" (Accessible, `crossOpenings`, centre line must pass the open span). Doors that are only
+  part of a building's mesh (Volkus strongholds / large ruins, Octarius door buildings) are
+  listed per mesh id (`Doors`, MESH_DOORS: door line in mesh coordinates, x mirrored as TTS does;
+  test-node "Debug: mirror doors" flips it): centre crossing it at the door's level (5th value,
+  mesh y of its floor; level legs and drops only, never climbs) = +1", no climb over that
+  building -- Stronghold 2 also lists the rampart opening above its door (drop through it:
+  +1" + drop, no rampart climb); drawn as a blue line during a move. Paths draw
   horizontal + vertical (`profilePoints`); a drop's vertical column must be clear (no dropping
-  through a roof). Move/Dash may not pass within 1" of an enemy (KTUI `script_state.owner`
+  through a roof). Move/Dash within 1" of an enemy is WARNED (orange "blocked by control range", not refused: visibility can't be automated) (KTUI `script_state.owner`
   differs); a Move that starts in control range is a **Fall Back** (`fallbackMode`: may pass
   through, readout/finish say "Fall Back", warns if it ends in range); **Charge** (Move + 2") may
+  enter enemy control range and should end in it (warned "not in control range of an enemy", not
+  enforced); context item + rebindable hotkey "KT: Charge (hovered model)".
 - **Base facing (`kt_front`)** — Sprint/Turn/Leap derive the start heading from the model's
   transform-forward + `sprint-movement-tool.lua`'s `KTUI_FACING_OFFSET` (now **0** = head-first
   by default) + a per-model `kt_front` offset (0/90/180/270) stored in the KTUI mini's

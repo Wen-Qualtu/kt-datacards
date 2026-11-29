@@ -118,6 +118,11 @@ function moveDebugReport(playerColor)
 end
 
 function addMoveDebugItems()
+    self.addContextMenuItem("Debug: mirror doors", function(pc)
+        Global.setVar("KT_MOVE_DOOR_MIRROR", Global.getVar("KT_MOVE_DOOR_MIRROR") == false)
+        broadcastToColor("Building doors: " .. ((Global.getVar("KT_MOVE_DOOR_MIRROR") == false)
+            and "NOT mirrored on x" or "mirrored on x (default)") .. " -- applies to the next move.", pc, {0.6, 1, 0.6})
+    end, true)
     self.addContextMenuItem("Debug: catcher visible", function(pc)
         Global.setVar("KT_MOVE_CATCHER_DEBUG", Global.getVar("KT_MOVE_CATCHER_DEBUG") ~= true)
         moveDebugReport(pc)
