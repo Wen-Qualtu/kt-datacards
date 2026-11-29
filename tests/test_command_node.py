@@ -747,7 +747,7 @@ Global = {
     getVar = function(k) return vars[k] end, setVar = function(k, v) vars[k] = v end,
     setVectorLines = function() end,
     UI = {getXml = function() return "ktmove_hud" end, setXml = function() end,
-          setAttribute = function() end, setValue = function(_, text) hud = text end},
+          setAttribute = function() end, setValue = function(_, text) hud = (text:gsub("  %[reach%.%.%.%]", "")) end},
 }
 Player = {Red = {steam_id = "me", broadcast = function(text) said[#said + 1] = text end,
                  getPointerPosition = function() return pointer end}}
@@ -844,6 +844,190 @@ assert(budget(moveHotkeyTrigger) == '4.0" / 4" (injured -1")', "never below 4\":
 print("injured move passed")
 ''')
     assert result.stdout.strip() == "injured move passed", result.stderr
+
+
+@pytest.mark.skipif(not shutil.which("npx"), reason="npx is required for Lua movement integration")
+def test_move_tool_outlines_the_reachable_part_of_each_raised_level():
+    result = run_move_tool(r'''
+os.clock = function() return 0 end   -- never yield: the levels are found in one tick
+-- Table at y = 1. A 3" high Vantage block (x 2..6, z -2..2, top y = 4), a 1"
+-- Insignificant fire step (x -1..1, z -5..-3) and a 0.5" wide barricade
+-- (x -3..-2.5, z -2..2), both with top y = 2.
+local function piece(name, desc)
+    return {type = "Generic", hasTag = function() return false end, getTags = function() return {} end,
+        getGUID = function() return name end, getName = function() return name end,
+        getDescription = function() return desc end}
+end
+local tableTop = {type = "Surface", hasTag = function() return false end}
+local boxes = {
+    {piece("Ruin", ""), 2, 6, -2, 2, 4},
+    {piece("Fire step", "Insignificant"), -1, 1, -5, -3, 2},
+    {piece("Barricade", "Barricade"), -3, -2.5, -2, 2, 2},
+}
+Physics = {cast = function(p)
+    local o, d = p.origin, p.direction
+    if (d.y or d[2]) >= 0 then return {} end
+    local hits = {{point = {x = o.x, y = 1, z = o.z}, hit_object = tableTop}}
+    for _, b in ipairs(boxes) do
+        if o.x >= b[2] and o.x <= b[3] and o.z >= b[4] and o.z <= b[5] then
+            table.insert(hits, 1, {point = {x = o.x, y = b[6], z = o.z}, hit_object = b[1]})
+        end
+    end
+    return hits
+end}
+local drawn
+Global.setVectorLines = function(lines) drawn = lines end
+pointer = {x = 0, y = 1, z = 1}
+
+-- Outline extents per (colour, height): min/max x and z, max distance from c.
+local function outlines(cx)
+    local found = {}
+    for _, l in ipairs(drawn) do
+        local col = (l.color[1] == 0.75 and "up") or (l.color[1] == 0.95 and "gold") or (l.color[1] == 0.92 and "under") or nil
+        if col and #l.points > 2 then
+            local key = string.format("%s@%.1f", col, l.points[1][2])
+            local f = found[key] or {minX = math.huge, maxX = -math.huge, minZ = math.huge, maxZ = -math.huge, r = 0}
+            for _, q in ipairs(l.points) do
+                f.minX, f.maxX = math.min(f.minX, q[1]), math.max(f.maxX, q[1])
+                f.minZ, f.maxZ = math.min(f.minZ, q[3]), math.max(f.maxZ, q[3])
+                f.r = math.max(f.r, math.sqrt((q[1] - cx) ^ 2 + q[3] ^ 2))
+            end
+            found[key] = f
+        end
+    end
+    return found
+end
+local function near(a, b, tol) return a and math.abs(a - b) <= (tol or 0.1) end
+
+moveHotkeyTrigger({color = "Red"})
+frames()
+local f = outlines(0)
+assert(f["gold@1.2"] and near(f["gold@1.2"].r, 6.63, 0.02), "ground: full move")
+local v = f["up@4.2"]
+assert(v and near(v.minX, 2) and near(v.r, 3.63, 0.02),
+    "vantage: its edge plus the 3\" ring (6\" - 3\" climb): " .. tostring(v and v.minX) .. " " .. tostring(v and v.r))
+local s = f["up@2.2"]
+assert(s and near(s.minX, -1) and near(s.maxX, 1) and near(s.minZ, -5) and near(s.maxZ, -3),
+    "the fire step (free to climb, all in reach) is outlined along its edges")
+assert(s.minX > -2, "the barricade top is too narrow to stand on: not outlined")
+local u = f["under@1.2"]
+assert(u and near(u.maxX, 6) and near(u.minZ, -5),
+    "the raised areas' edges are projected onto the ground below them (white)")
+moveScriptingButton(0, "Red")
+
+moveHotkeyTrigger({color = "Red"})
+moveScriptingButton(3, "Red")
+frames()
+v = outlines(0)["up@4.2"]
+assert(v and near(v.minX, 2) and near(v.maxX, 6) and near(v.minZ, -2) and near(v.maxZ, 2),
+    "free: no climb cost, the whole vantage is in reach and outlined")
+moveScriptingButton(0, "Red")
+
+dashHotkeyTrigger({color = "Red"})
+frames()
+f = outlines(0)
+assert(f["gold@1.2"] and near(f["gold@1.2"].r, 3.63, 0.02) and not f["up@4.2"] and not f["up@2.2"],
+    "a dash can't climb")
+moveScriptingButton(0, "Red")
+
+-- On the vantage (x = 4): straight out over any edge the drop costs 1" (3" fall,
+-- first 2" free), so the reach is 6" - 1" all round, ending on the ground.
+self.getPosition = function() return {x = 4, y = 4, z = 0} end
+moveHotkeyTrigger({color = "Red"})
+frames()
+f = outlines(4)
+assert(f["gold@1.2"] and near(f["gold@1.2"].r, 5.63, 0.02), "ground: 6\" - 1\" drop")
+local top = f["up@4.2"]
+assert(top and near(top.minX, 2) and near(top.maxX, 6), "the vantage we stand on is outlined along its edges")
+print("vantage reach passed")
+''')
+    assert result.stdout.strip() == "vantage reach passed", result.stderr
+
+
+@pytest.mark.skipif(not shutil.which("npx"), reason="npx is required for Lua movement integration")
+def test_move_tool_straight_line_reach_stops_at_walls_and_pays_for_climbs():
+    result = run_move_tool(r'''
+os.clock = function() return 0 end
+-- Table at y = 1; a wall 2" ahead (+z: x -2..2, z 2..2.2) and a 2" high crate
+-- behind (-z: x -1..1, z -3..-2, top y = 3).
+local function piece(name, desc)
+    return {type = "Generic", hasTag = function() return false end, getTags = function() return {} end,
+        getGUID = function() return name end, getName = function() return name end,
+        getDescription = function() return desc end}
+end
+local tableTop = {type = "Surface", hasTag = function() return false end}
+local board = {type = "Surface", hasTag = function() return false end}
+local rubble = piece("Rubble", "")
+local boxes = {{piece("Wall", "Wall"), -2, 2, 2, 2.2, 4}, {piece("Crate", ""), -1, 1, -3, -2, 3}}
+Physics = {cast = function(p)
+    local o, d = p.origin, p.direction
+    local dx, dy, dz = d.x or d[1], d.y or d[2], d.z or d[3]
+    if dy < 0 then
+        -- The killzone board (top y = 1) ends at x = 4; past it, the TTS table (y = 0.5).
+        local hits = {{point = {x = o.x, y = 0.5, z = o.z}, hit_object = tableTop}}
+        if o.x <= 4 then table.insert(hits, 1, {point = {x = o.x, y = 1, z = o.z}, hit_object = board}) end
+        -- Scattered rubble whose heights step up 0.3" at a time (1.3 .. 2.2): it must
+        -- not chain into the ground level.
+        for _, r in ipairs({{3, 5, 1.3}, {3, -5, 1.6}, {-5, 3, 1.9}, {-5, -3, 2.2}}) do
+            if math.abs(o.x - r[1]) <= 0.3 and math.abs(o.z - r[2]) <= 0.3 then
+                table.insert(hits, 1, {point = {x = o.x, y = r[3], z = o.z}, hit_object = rubble})
+            end
+        end
+        for _, b in ipairs(boxes) do
+            if o.x >= b[2] and o.x <= b[3] and o.z >= b[4] and o.z <= b[5] then
+                table.insert(hits, 1, {point = {x = o.x, y = b[6], z = o.z}, hit_object = b[1]})
+            end
+        end
+        return hits
+    end
+    if dy > 0 then return {} end
+    local n = math.sqrt(dx * dx + dz * dz)
+    dx, dz = dx / n, dz / n
+    local out = {}
+    for _, b in ipairs(boxes) do
+        if o.y < b[6] then
+            local tmin, tmax = -math.huge, math.huge
+            local miss = false
+            for _, s in ipairs({{o.x, dx, b[2], b[3]}, {o.z, dz, b[4], b[5]}}) do
+                if math.abs(s[2]) < 1e-12 then
+                    if s[1] < s[3] or s[1] > s[4] then miss = true end
+                else
+                    local t1, t2 = (s[3] - s[1]) / s[2], (s[4] - s[1]) / s[2]
+                    tmin, tmax = math.max(tmin, math.min(t1, t2)), math.min(tmax, math.max(t1, t2))
+                end
+            end
+            if not miss and tmax >= tmin and tmin >= 0 and tmin <= p.max_distance then
+                out[#out + 1] = {point = {x = o.x + dx * tmin, y = o.y, z = o.z + dz * tmin}, hit_object = b[1]}
+            end
+        end
+    end
+    return out
+end}
+local drawn
+Global.setVectorLines = function(lines) drawn = lines end
+pointer = {x = 1, y = 1, z = 0}
+
+moveHotkeyTrigger({color = "Red"})
+frames()
+local poly
+for _, l in ipairs(drawn) do
+    if l.color[1] == 0.95 and #l.points == 97 then poly = l.points end
+end
+assert(poly, "the straight-line reach is drawn")
+assert(said[#said]:find("^reach ready: %d+ rays"), "the chat says when the reach is ready: " .. tostring(said[#said]))
+local function reach(i) local q = poly[i]; return math.sqrt(q[1] ^ 2 + q[3] ^ 2), q[2] end
+local ahead, side, away = reach(1), reach(25), reach(73)
+assert(math.abs(ahead - 2) < 0.01, "a wall stops it at the face: " .. ahead)
+assert(math.abs(away - 6.63) < 0.01, "open ground: the full move: " .. away)
+local edge, ey = reach(25)
+assert(math.abs(edge - 4) < 0.3 and math.abs(ey - 1.2) < 1e-6,
+    "it stops at the board edge, on the board (not on the table below): " .. edge .. " @" .. ey)
+local back, y = reach(49)
+-- Over the crate: 2" to it, +2" climb, then 2" more (the 2" drop off it is free).
+assert(math.abs(back - 4.63) < 0.01 and math.abs(y - 1.2) < 1e-6, "over the crate: 6\" - 2\" climb: " .. back)
+print("straight reach passed")
+''')
+    assert result.stdout.strip() == "straight reach passed", result.stderr
 
 
 @pytest.mark.skipif(not shutil.which("npx"), reason="npx is required for Lua movement integration")

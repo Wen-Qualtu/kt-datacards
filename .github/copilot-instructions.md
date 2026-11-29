@@ -118,7 +118,18 @@ Order prefix (`[FF5500]E[-]`) + wounds (`{8/8}`) + operative name
   (KTUI `state.wounds < stats.Wounds / 2`) = -2" on Move/Charge, never below a 4" Move
   (`injuredMoveCut`; Dash unaffected). Key **3** toggles AUTO (all terrain/enemy/injured rules)
   / FREE (distance only, costs by hand with 1/2; `autoMode`, readout shows `[FREE]`, every move
-  starts in AUTO). The whole tool runs inside `;(function() ... end)()` because Lua allows only
+  starts in AUTO). Reach drawing (`Levels`, once per committed point; full grey circle always,
+  computed lines on top, readout shows `[reach...]` until ready, chat reports time/rays or the
+  error): gold = STRAIGHT-LINE reach (`straightReach`, 96 directions: walls stop it,
+  climbs/drops/razor wire cost, enemy range stops it, the board edge stops it; no path finding --
+  the tooltip says a path around can reach further), drawn only where rays end on the ground
+  (the level most often on top of a cell, i.e. the killzone board, not the TTS table); every
+  raised level in reach, the one stood on included, gets a violet outline of its reachable part
+  (downward rays on a 0.5" grid + 3 bisection rays per edge crossing; move left minus climb /
+  drop, none in FREE, free onto Insignificant, Dash can't climb); regions too narrow to stand
+  on (barricade tops) skipped. Each raised level's whole edge is also projected straight down
+  onto the surface below it (thin white line) to show where the base must clear an overhang.
+  The whole tool runs inside `;(function() ... end)()` because Lua allows only
   200 locals per function and it is appended to the model script. Close
   Quarters walls block; open doors/breaches/hatchways are passable through their outline span
   at +1" (Accessible, `crossOpenings`, centre line must pass the open span). Paths draw
