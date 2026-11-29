@@ -113,12 +113,19 @@ Order prefix (`[FF5500]E[-]`) + wounds (`{8/8}`) + operative name
   direction lock: the first moving leg fixes forward-only or backward-only for the rest.
   Move/Dash colours corridor lines orange where they run into terrain at foot level and
   auto-charges each crossed obstacle's climb (ceil, min 2") / drop (first 2" free, rest rounded
-  down) (`AUTO_PENALTY`, `legTerrain`); a Dash may not climb (red lines, step refused). Close
+  down) (`AUTO_PENALTY`, `legTerrain`), plus +1" per razor wire piece crossed (`isRazorWire`:
+  name / first description line); a Dash may not climb (red lines, step refused). Injured
+  (KTUI `state.wounds < stats.Wounds / 2`) = -2" on Move/Charge, never below a 4" Move
+  (`injuredMoveCut`; Dash unaffected). Key **3** toggles AUTO (all terrain/enemy/injured rules)
+  / FREE (distance only, costs by hand with 1/2; `autoMode`, readout shows `[FREE]`, every move
+  starts in AUTO). The whole tool runs inside `;(function() ... end)()` because Lua allows only
+  200 locals per function and it is appended to the model script. Close
   Quarters walls block; open doors/breaches/hatchways are passable through their outline span
   at +1" (Accessible, `crossOpenings`, centre line must pass the open span). Paths draw
   horizontal + vertical (`profilePoints`); a drop's vertical column must be clear (no dropping
   through a roof). Move/Dash may not pass within 1" of an enemy (KTUI `script_state.owner`
-  differs); **Charge** (Move + 2") may
+  differs); a Move that starts in control range is a **Fall Back** (`fallbackMode`: may pass
+  through, readout/finish say "Fall Back", warns if it ends in range); **Charge** (Move + 2") may
 - **Base facing (`kt_front`)** — Sprint/Turn/Leap derive the start heading from the model's
   transform-forward + `sprint-movement-tool.lua`'s `KTUI_FACING_OFFSET` (now **0** = head-first
   by default) + a per-model `kt_front` offset (0/90/180/270) stored in the KTUI mini's

@@ -15,6 +15,7 @@
   While a move is active, for the driving player:
     1 = -1" to the max move   (injured, difficult terrain, etc.)
     2 = +1" to the max move   (charge, terrain bonus, etc.)
+    3 = toggle AUTO / FREE    (see "Auto and Free" below)
     9 = finish (commits the current leg, applies the move)
     0 = cancel the whole move
   Mouse (via an invisible click catcher over the reach area, shown ONLY to the
@@ -37,7 +38,9 @@
   What the lines cross is grouped into obstacles in path order; EACH obstacle is
   its own climb and drop, charged automatically (AUTO_PENALTY): climb =
   ceil(vertical), min 2"; drop = first 2" free, the rest rounded down. The
-  readout shows them separately, e.g. 6.0" / 6" (+2" climb +2" drop). A Dash
+  readout shows them separately, e.g. 6.0" / 6" (+2" climb +2" drop). Moving
+  over razor wire (name or first description line "razor wire") costs +1" more
+  per piece (+1" razor wire). A Dash
   can't climb: those lines turn RED and the step is refused (dropping is fine).
   Close Quarters (Gallowdark, Tomb World): walls ("Wall..." descriptions, Wall
   terrain such as closed doors/breachable walls, closed hatchways) can't be
@@ -53,9 +56,23 @@
   operative (a KTUI mini whose script_state.owner differs from this model's
   owner -- works in mirror matchups; unowned minis are ignored). Their 1" rings
   are drawn red. Charge (Move + 2") may go in -- rings orange -- and the readout
-  warns when it doesn't end in control range of an enemy.
+  warns when it doesn't end in control range of an enemy. A Move that STARTS in
+  control range is a Fall Back: it may move through control range (rings
+  orange), the readout and the finish message say "Fall Back", and it warns
+  when it would end in control range. (A Dash starting there stays blocked.)
   A step the budget can't cover (distance + penalty) is refused. Use 1/2 to
   hand-apply any other rule-based cost (and to correct the automatic one).
+
+  Auto and Free
+  -------------
+  Every move starts in AUTO: everything in "Terrain on the path" above is
+  applied, and an INJURED operative (fewer than half its starting wounds, read
+  from KTUI) gets -2" on a Move/Charge, but not below a 4" Move (a Dash stays
+  3"); the readout shows (injured -2"). Key 3 switches to FREE for situations the automation gets wrong
+  (odd terrain, house rules): no terrain costs, walls, roofs, Dash climb limit,
+  enemy control range or Injured -- just the distance, with 1/2 for any cost by hand.
+  The readout shows [FREE]; 3 again returns to AUTO. Legs already committed
+  keep the cost they were committed with.
 
   Preview
   -------
@@ -81,6 +98,12 @@
 
   Assumes 1 TTS unit = 1 inch. Change UNITS_PER_INCH if your table scale differs.
 ============================================================================ ]]
+
+-- The whole tool runs in its own function: Lua allows only 200 locals per
+-- function, and this block is appended to the (local-heavy) model script.
+-- Its entry points are plain globals, so they still reach TTS and other blocks.
+-- (The leading ";" keeps it from being read as a call on the previous block's last expression.)
+;(function()
 
 -- ------------------------------------------------------------------ tuning ---
 local MOVE_DEFAULT   = 6        -- fallback Move stat when none can be read (inches)
@@ -133,7 +156,7 @@ local CATCHER_HELPER_TAG   = "KTMoveCatcher"
 local CURSOR_CATCHER_IN   = 2.0
 local CURSOR_RECENTER_IN  = 0.6
 local CURSOR_MIN_INTERVAL = 0.1
-local CATCHER_TOOLTIP      = "Left click: step (click again = finish)\nRight click: undo\n1: -1\"   2: +1\"\n3: 3D range\n9: finish   0: cancel"
+local CATCHER_TOOLTIP      = "Left click: step (click again = finish)\nRight click: undo\n1: -1\"   2: +1\"\n3: auto / free move\n9: finish   0: cancel"
 
 -- Debug overrides, read from Global vars at move start (the dev test node toggles
 -- them), so catcher variants can be compared in-game without rebuilding:
@@ -197,6 +220,7 @@ local TOP_PROBE_IN    = 12      -- look for a hit terrain's top from this far ab
 -- of the base crosses its halfway line within the open span; it is Accessible:
 -- +ACCESS_COST. Crossing the halfway line outside the span is through the wall.
 local ACCESS_COST     = 1
+local RAZOR_WIRE_COST = 1       -- extra inches for each razor wire obstacle moved over
 local OPENING_NAMES   = { "open door", "breached wall", "open hatchway" }
 local WALL_NAMES      = { "closed door", "breachable wall", "closed hatchway", "hatchway closed" }
 local PATH_IGNORE_TYPES = { Scripting = true, Surface = true, Hand = true, Card = true, Deck = true,
@@ -205,8 +229,6 @@ local PATH_IGNORE_TAGS  = { "KTUIMini", "KTUI_ToolActive", "KT24Token", "KT_Obje
 local PATH_BOARD_MIN_SIDE = 12  -- Board-type objects this wide are mats/boards, not terrain
 
 local READOUT_FONT   = 70       -- font size of the live readout text
-local VERT_RANGE     = 6        -- +/- inches shown by the 3D range column (key 3; max KT climb/drop)
-local RANGE_RING_STEP = 0.5    -- vertical gap (inches) between the cylinder rings
 
 -- Ignore a 2nd left-click within this many seconds of the previous accepted one:
 -- a jittery mouse can fire a stray double-click that commits an extra step (+1").
@@ -230,6 +252,7 @@ local phase        = PHASE_IDLE
 local controlColor = nil
 
 local baseMove     = MOVE_DEFAULT   -- the model's Move stat (inches)
+local injuredCut   = 0              -- inches the Injured rule takes off (AUTO only; see injuredMoveCut)
 local modifier     = 0              -- +/- inches from the 1/2 keys
 local adjustQueue  = 0              -- queued 1/2 presses, applied in the tick loop
 local usedInches   = 0              -- budget already spent (rounded up per leg)
@@ -239,7 +262,7 @@ local startPos     = nil            -- Vector, where the move began
 local curPos       = nil            -- Vector, current committed point (3D)
 local committedLegs = {}            -- { {a=,b=}, ... }
 local history      = {}
-local rangeMode    = "flat"         -- "flat" circle or "3d" vertical column (key 3)
+local autoMode     = true           -- AUTO: terrain/enemy rules applied; FREE (key 3): distance only
 local lastLeftClickAt = -1          -- os.clock() of the last accepted left-click (debounce)
 
 -- live preview cache
@@ -248,6 +271,7 @@ local prevEndPos   = nil            -- Vector end of the active leg
 local prevTerrain  = nil            -- legTerrain() of the active leg
 local dashMode     = false          -- this is a Dash (no climbing allowed)
 local chargeMode   = false          -- this is a Charge (Move + 2", may enter enemy control range)
+local fallbackMode = false          -- a Move that STARTS in enemy control range: a Fall Back
 
 local loopHandle    = nil
 local catcherActive = false
@@ -394,8 +418,28 @@ local function readMoveStat()
 	return MOVE_DEFAULT
 end
 
+-- Injured (fewer than half its starting wounds, as KTUI shows it): -2" Move,
+-- but not below 4". Read from KTUI's live `state` (same script), else the saved
+-- script_state. Returns the inches to take off a Move/Charge budget.
+local INJURED_MOVE_CUT = 2
+local INJURED_MOVE_MIN = 4
+local function injuredMoveCut(moveStat)
+	local s = state
+	if type(s) ~= "table" then
+		local ss = self.script_state
+		if not ss or ss == "" then return 0 end
+		local ok, data = pcall(function() return JSON.decode(ss) end)
+		s = ok and data or nil
+	end
+	if type(s) ~= "table" or type(s.stats) ~= "table" then return 0 end
+	local maxW = tonumber(s.stats.Wounds or s.stats.W)
+	local w = tonumber(s.wounds)
+	if not (maxW and w and maxW > 0 and w < maxW / 2) then return 0 end
+	return math.min(INJURED_MOVE_CUT, math.max(0, moveStat - INJURED_MOVE_MIN))
+end
+
 -- --------------------------------------------------------------- geometry ----
-local function maxInches() return math.max(0, baseMove + modifier) end
+local function maxInches() return math.max(0, baseMove + modifier - (autoMode and injuredCut or 0)) end
 local function remainingInches() return math.max(0, maxInches() - usedInches) end
 
 -- True surface height at world (x, z): a downward physics ray that ignores the
@@ -589,6 +633,16 @@ local function isInsignificant(obj)
 	return desc:find("insignificant", 1, true) ~= nil and not desc:find("all other parts", 1, true)
 end
 
+-- Razor wire: moving over it costs +RAZOR_WIRE_COST on top of the climb. Its
+-- name or first description line says "razor wire" / "razorwire".
+local function isRazorWire(obj)
+	if obj == nil then return false end
+	for _, text in ipairs({ tostring(obj.getName() or ""):lower(), firstLine(obj) }) do
+		if text:find("razor wire", 1, true) or text:find("razorwire", 1, true) then return true end
+	end
+	return false
+end
+
 -- Wall terrain (blocks movement): "Wall..." descriptions (wall, wall column, wall
 -- end, pillar), anything described as Wall terrain (closed doors, breachable
 -- walls), closed hatchways, and an "open" piece with no outline to go through.
@@ -660,7 +714,7 @@ local function lineTerrain(a, b)
 				local key = (ok and g) or tostring(obj)
 				local p = pieces[key]
 				if not p then
-					p = { top = top, insig = isInsignificant(obj) }
+					p = { top = top, insig = isInsignificant(obj), razor = isRazorWire(obj) }
 					pieces[key] = p
 				end
 				if top > p.top then p.top = top end
@@ -796,8 +850,8 @@ local function legTerrain(a, b)
 	local dx, dz = b.x - a.x, b.z - a.z
 	local len = math.sqrt(dx * dx + dz * dz)
 	local result = { left = false, centre = false, right = false,
-		climbs = 0, climbCost = 0, dropCost = 0, accessCost = 0, penalty = 0 }
-	if len < 1e-6 then return result end
+		climbs = 0, climbCost = 0, dropCost = 0, accessCost = 0, razorCost = 0, penalty = 0 }
+	if len < 1e-6 or not autoMode then return result end
 	local sx, sz = -dz / len * halfWide(), dx / len * halfWide()
 	local all, wall = {}, false
 	local function probe(key, ox, oz)
@@ -809,7 +863,7 @@ local function legTerrain(a, b)
 			result[key] = true
 			local q = all[k]
 			if not q then
-				all[k] = { tIn = p.tIn, tOut = p.tOut, top = p.top, insig = p.insig }
+				all[k] = { tIn = p.tIn, tOut = p.tOut, top = p.top, insig = p.insig, razor = p.razor }
 			else
 				q.tIn, q.tOut, q.top = math.min(q.tIn, p.tIn), math.max(q.tOut, p.tOut), math.max(q.top, p.top)
 			end
@@ -830,9 +884,13 @@ local function legTerrain(a, b)
 		local last = obstacles[#obstacles]
 		if last and p.tIn <= last.tOut + gapT then
 			last.tOut, last.top = math.max(last.tOut, p.tOut), math.max(last.top, p.top)
+			last.razor = last.razor or p.razor
 		else
-			obstacles[#obstacles + 1] = { tIn = p.tIn, tOut = p.tOut, top = p.top }
+			obstacles[#obstacles + 1] = { tIn = p.tIn, tOut = p.tOut, top = p.top, razor = p.razor }
 		end
+	end
+	for _, o in ipairs(obstacles) do
+		if o.razor then result.razorCost = result.razorCost + RAZOR_WIRE_COST end
 	end
 
 	-- Walk the path: start level, each obstacle's top, the floor after it (the
@@ -872,7 +930,7 @@ local function legTerrain(a, b)
 	local access, throughWall = crossOpenings(a, b, halfWide())
 	result.accessCost = access * ACCESS_COST
 
-	if AUTO_PENALTY then result.penalty = result.climbCost + result.dropCost + result.accessCost end
+	if AUTO_PENALTY then result.penalty = result.climbCost + result.dropCost + result.accessCost + result.razorCost end
 
 	-- The base's outline (centre + 12 points around the oval, shrunk a hair so a
 	-- base touching an edge or wall doesn't count as over/inside it).
@@ -943,12 +1001,14 @@ local function legTerrain(a, b)
 		result.left, result.centre, result.right = true, true, true
 	elseif dashMode and result.climbs > 0 then
 		result.blocked, result.blockReason = true, "dash"
-	elseif not chargeMode and legNearEnemy(a, b) then
+	elseif not chargeMode and not fallbackMode and legNearEnemy(a, b) then
 		result.blocked, result.blockReason = true, "enemy"
 		result.left, result.centre, result.right = true, true, true
 	end
 	-- A Charge must end within control range of an enemy (shown, not enforced).
 	result.chargeShort = chargeMode and #enemies > 0 and not inEnemyRange(b.x, b.y, b.z)
+	-- A Fall Back may pass through control range but not finish in it (shown, not enforced).
+	result.fallbackInRange = fallbackMode and inEnemyRange(b.x, b.y, b.z)
 	return result
 end
 
@@ -971,37 +1031,6 @@ local function appendCircle(out, centre, radiusInches, color)
 		pts[#pts + 1] = { centre.x + math.cos(t) * r, centre.y + LINE_HEIGHT, centre.z + math.sin(t) * r }
 	end
 	table.insert(out, { points = pts, color = color, thickness = LINE_THICKNESS * 0.6 })
-end
-
--- 3D range column (key 3): the remaining-reach circle stacked as closely spaced
--- thin rings from VERT below to VERT above the current level, joined by a few
--- vertical struts, so it reads as a cylinder while staying light. Lets the 2D
--- range be measured against the height of nearby terrain / buildings.
-local function appendRangeVolume(out, centre, radiusInches, vertInches, color)
-	local r = toUnits(radiusInches)
-	if r <= 0 then return end
-	local v    = toUnits(vertInches)
-	local yc   = centre.y + LINE_HEIGHT
-	local seg  = 32
-	local step = toUnits(RANGE_RING_STEP)
-	if step <= 0 then step = toUnits(0.5) end
-	local y = yc - v
-	while y <= yc + v + 1e-6 do
-		local pts = {}
-		for i = 0, seg do
-			local t = (i / seg) * 2 * math.pi
-			pts[#pts + 1] = { centre.x + math.cos(t) * r, y, centre.z + math.sin(t) * r }
-		end
-		table.insert(out, { points = pts, color = color, thickness = LINE_THICKNESS * 0.6 })
-		y = y + step
-	end
-	local struts = 16
-	for i = 0, struts - 1 do
-		local t = (i / struts) * 2 * math.pi
-		local x = centre.x + math.cos(t) * r
-		local z = centre.z + math.sin(t) * r
-		table.insert(out, { points = { { x, yc - v, z }, { x, yc + v, z } }, color = color, thickness = LINE_THICKNESS * 0.6 })
-	end
 end
 
 -- Corridor for one leg: centre line + two parallel edges offset by half the base
@@ -1072,9 +1101,9 @@ local function appendGhost(out, cx, cy, cz, heading, color)
 	table.insert(out, { points = pts, color = color or COL_GHOST, thickness = LINE_THICKNESS * 0.8 })
 end
 
--- The static "area": the remaining-reach range (flat circle or 3D column) plus
--- the committed legs. It only changes when a step commits / is undone, the 1/2
--- keys change the budget or 3 toggles the range mode -- not when the cursor moves.
+-- The static "area": the remaining-reach circle plus the committed legs. It only
+-- changes when a step commits / is undone, the 1/2 keys change the budget or 3
+-- toggles AUTO/FREE -- not when the cursor moves.
 -- Range shows where the base EDGE can reach: the centre's travel budget plus the
 -- base half-length, so the ring lands at the operative's max footprint.
 local function areaLines()
@@ -1082,26 +1111,21 @@ local function areaLines()
 	for _, leg in ipairs(committedLegs) do
 		appendLegCorridor(lines, leg.a, leg.b, COL_LEG_DONE, leg.terrain)
 	end
-	local reach = remainingInches() + toInches(halfLong())
-	if rangeMode == "3d" then
-		appendRangeVolume(lines, curPos, reach, VERT_RANGE, COL_RANGE)
-	else
-		appendCircle(lines, curPos, reach, COL_RANGE)
-	end
+	appendCircle(lines, curPos, remainingInches() + toInches(halfLong()), COL_RANGE)
 	-- The model only moves when the move finishes: mark the committed point
 	-- (where the model will be) with a dim ghost base.
 	if #committedLegs > 0 then
 		appendGhost(lines, curPos.x, curPos.y, curPos.z, baseHeading, COL_LEG_DONE)
 	end
 	-- Enemy control ranges: no-go for a Move/Dash, the target for a Charge.
-	for _, e in ipairs(enemies) do
+	for _, e in ipairs(autoMode and enemies or {}) do
 		local pts = {}
 		for i = 0, 40 do
 			local t = i / 40 * 2 * math.pi
 			local fl, sl = e.a * math.cos(t), e.b * math.sin(t)
 			pts[#pts + 1] = { e.x + e.fdir.x * fl + e.sdir.x * sl, e.y + LINE_HEIGHT, e.z + e.fdir.z * fl + e.sdir.z * sl }
 		end
-		table.insert(lines, { points = pts, color = chargeMode and COL_TOUCH or COL_BLOCKED, thickness = LINE_THICKNESS * 0.6 })
+		table.insert(lines, { points = pts, color = (chargeMode or fallbackMode) and COL_TOUCH or COL_BLOCKED, thickness = LINE_THICKNESS * 0.6 })
 	end
 	return lines
 end
@@ -1252,7 +1276,7 @@ local function tick()
 	local areaOnHelper = (catcherHelper ~= nil)
 	if areaOnHelper then
 		local areaKey = string.format("%.3f_%.3f_%.3f_%d_%d_%s_%d",
-			curPos.x, curPos.y, curPos.z, usedInches, modifier, rangeMode, #committedLegs)
+			curPos.x, curPos.y, curPos.z, usedInches, modifier, tostring(autoMode), #committedLegs)
 		if areaKey ~= lastAreaKey then
 			lastAreaKey = areaKey
 			drawAreaOnHelper(catcherHelper, areaLines())
@@ -1275,7 +1299,7 @@ local function tick()
 	local g = toUnits(VECTOR_GRID_IN)
 	local sig = string.format("%d_%d_%d_%d_%d_%s_%d",
 		math.floor(px / g + 0.5), math.floor(py / g + 0.5), math.floor(pz / g + 0.5),
-		usedInches, modifier, rangeMode, #committedLegs)
+		usedInches, modifier, tostring(autoMode), #committedLegs)
 	ticksSinceDraw = ticksSinceDraw + 1
 	if sig == lastSig then return end
 	-- Throttle: leave lastSig untouched so the change is drawn on a later tick.
@@ -1308,6 +1332,7 @@ local function tick()
 	if penalty > 0 and terrain.climbCost > 0 then costs[#costs + 1] = string.format('+%d" climb', terrain.climbCost) end
 	if penalty > 0 and terrain.dropCost > 0 then costs[#costs + 1] = string.format('+%d" drop', terrain.dropCost) end
 	if penalty > 0 and terrain.accessCost > 0 then costs[#costs + 1] = string.format('+%d" access', terrain.accessCost) end
+	if penalty > 0 and terrain.razorCost > 0 then costs[#costs + 1] = string.format('+%d" razor wire', terrain.razorCost) end
 	local blockText = nil
 	if raw >= FINISH_EPS_IN and terrain.blocked then
 		blockText = (terrain.blockReason == "wall") and "  - blocked by a wall"
@@ -1316,11 +1341,14 @@ local function tick()
 			or (terrain.blockReason == "enemy") and "  - within 1\" of an enemy"
 			or "  - no climbing on a Dash"
 	end
-	readoutText = string.format('%.1f" / %d"', liveTotal, maxInches())
+	readoutText = (autoMode and "" or "[FREE] ") .. ((autoMode and fallbackMode) and "(Fall Back) " or "")
+		.. string.format('%.1f" / %d"', liveTotal, maxInches())
 		.. (#costs > 0 and ("  (" .. table.concat(costs, " ") .. ")") or "")
 		.. (modifier ~= 0 and string.format(" (%+d)", modifier) or "")
+		.. ((autoMode and injuredCut > 0) and string.format(' (injured -%d")', injuredCut) or "")
 		.. (blockText or (liveTotal > maxInches() + 1e-6 and "  - too far" or ""))
 		.. ((not blockText and raw >= FINISH_EPS_IN and terrain.chargeShort) and "  - not in control range of an enemy" or "")
+		.. ((not blockText and raw >= FINISH_EPS_IN and terrain.fallbackInRange) and "  - must end outside enemy control range" or "")
 
 	redraw(active, e, not areaOnHelper)
 	hudShow(controlColor, readoutText)
@@ -1659,7 +1687,8 @@ local function finishMove(pc, text)
 	hudHide(pc or controlColor)
 	setActiveMove(pc or controlColor, false)
 	applyToModel()
-	msg(pc, text or string.format('Move complete: %d" used.', usedInches), COL_LEG)
+	msg(pc, text or string.format('%s complete: %d" used.',
+		(autoMode and fallbackMode) and "Fall Back" or "Move", usedInches), COL_LEG)
 	phase        = PHASE_IDLE
 	controlColor = nil
 	history      = {}
@@ -1704,13 +1733,19 @@ local function beginMove(pc, forcedBase, mode)
 	baseHeading  = headingOf(fwd.x, fwd.z) + facingOffset
 	chargeMode   = (mode == "charge")
 	dashMode     = (not chargeMode) and (forcedBase ~= nil)
-	baseMove     = forcedBase or (readMoveStat() + (chargeMode and CHARGE_BONUS or 0))
+	local moveStat = readMoveStat()
+	baseMove     = forcedBase or (moveStat + (chargeMode and CHARGE_BONUS or 0))
+	-- A Dash is a fixed 3": Injured only shortens Move and Charge.
+	injuredCut   = forcedBase and 0 or injuredMoveCut(moveStat)
 	scanOpenings()
 	scanEnemies(pc)
+	-- Starting in enemy control range, a Move can only be a Fall Back: it may
+	-- move through control range (a Dash can't be done there at all).
+	fallbackMode = (mode == nil) and (forcedBase == nil) and inEnemyRange(p.x, p.y, p.z)
 	modifier     = 0
 	adjustQueue  = 0
 	usedInches   = 0
-	rangeMode    = "flat"
+	autoMode     = true
 	committedLegs = {}
 	history      = {}
 	lastSig      = nil
@@ -1744,7 +1779,7 @@ local function commitLeg(rawIn, endPos, terrain)
 	-- The ghost is clamped to the distance budget, but a climb/drop can push the
 	-- step past it: refuse instead of overspending.
 	if usedInches + cost > maxInches() then
-		msg(controlColor, string.format('That step costs %d" (with +%d" climb/drop): only %d" left.',
+		msg(controlColor, string.format('That step costs %d" (with +%d" terrain): only %d" left.',
 			cost, terrain.penalty, remainingInches()), COL_TOUCH)
 		return false
 	end
@@ -1758,9 +1793,6 @@ local function commitLeg(rawIn, endPos, terrain)
 	curPos     = { x = endPos.x, y = endPos.y, z = endPos.z }
 	-- The model itself stays put until the move finishes (applyToModel); a ghost
 	-- marks the committed point (areaLines) and the catcher follows curPos.
-	-- Each committed step lands flat; the next increment starts in 2D again.
-	-- (3D is only needed while measuring a climb/drop; re-toggle with 3 if so.)
-	rangeMode  = "flat"
 	return true
 end
 
@@ -1781,7 +1813,7 @@ local function advance(pc)
 		-- Finish only if we've already moved or the budget is spent; otherwise
 		-- ignore, so a stray click at the very start doesn't end the move instantly.
 		if #committedLegs > 0 or remainingInches() <= 0 then
-			finishMove(pc, string.format('Move complete: %d" used.', usedInches))
+			finishMove(pc)
 		end
 		return
 	end
@@ -1804,7 +1836,18 @@ local function finishNow(pc)
 	if prevEndPos and prevRaw >= FINISH_EPS_IN and not commitLeg(prevRaw, prevEndPos, prevTerrain) then
 		return   -- unaffordable step: stay in the move (commitLeg explained why)
 	end
-	finishMove(pc, string.format('Move complete: %d" used.', usedInches))
+	finishMove(pc)
+end
+
+-- Key 3: switch between AUTO (terrain + enemy rules) and FREE (distance only).
+local function toggleAutoMode(pc)
+	autoMode = not autoMode
+	prevTerrain = nil
+	if autoMode then
+		msg(pc, "Auto move: terrain costs, walls and enemy control range are applied.", COL_LEG)
+	else
+		msg(pc, "Free move: no terrain or enemy rules, distance only. Use 1/2 for any cost by hand. Press 3 for auto.", COL_TOUCH)
+	end
 end
 
 -- Handle a number key. IMPORTANT: TTS can merge rapid same-key presses on the
@@ -1817,7 +1860,7 @@ local function handleDigit(pc, number)
 	if controlColor and pc ~= controlColor then return false end
 	-- Deliberate single-press commands.
 	if number == 3 then
-		rangeMode = (rangeMode == "3d") and "flat" or "3d"
+		toggleAutoMode(pc)
 		return true
 	elseif number == 9 then
 		finishNow(pc)
@@ -1920,7 +1963,7 @@ function moveToggleRangeHotkey(params)
 	local pc = (params or {}).color
 	if phase ~= PHASE_MOVE then return end
 	if controlColor and pc and pc ~= controlColor then return end
-	rangeMode = (rangeMode == "3d") and "flat" or "3d"
+	toggleAutoMode(pc or controlColor)
 end
 
 -- Resolve the model a player is currently moving: prefer the active-move
@@ -2002,7 +2045,7 @@ function setupMoveTool()
 	end
 	if Global.getVar("KT_MOVE_RANGE_HOTKEY") ~= true then
 		Global.setVar("KT_MOVE_RANGE_HOTKEY", true)
-		addHotkey("KT: Move toggle 3D range", function(color, hovered)
+		addHotkey("KT: Move toggle auto / free", function(color, hovered)
 			moveAdjustDispatch(color, hovered, "moveToggleRangeHotkey")
 		end, false)
 	end
@@ -2051,3 +2094,5 @@ function onNumberTyped(playerColor, number, alt)
 	end
 	if _move_prev_onNumberTyped then return _move_prev_onNumberTyped(playerColor, number, alt) end
 end
+
+end)()

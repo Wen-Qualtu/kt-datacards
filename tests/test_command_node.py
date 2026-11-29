@@ -731,6 +731,204 @@ print("target selection lifecycle passed")
     assert not result.stderr
 
 
+MOVE_TOOL_HARNESS = r'''
+local clock = 0
+os.clock = function() clock = clock + 1; return clock end   -- no click debounce
+decoded = {
+    me = {owner = "me", base = {x = 32, z = 32}, stats = {Move = 6}},
+    enemy = {owner = "foe", base = {x = 32, z = 32}},
+}
+JSON = {decode = function(s) return decoded[s] end}
+enemyObjects = {}
+local vars, loop = {KT_MOVE_CATCHER_MODE = "button"}, nil
+hud, said, placed = nil, {}, nil
+pointer = {x = 0, y = 1, z = 4}
+Global = {
+    getVar = function(k) return vars[k] end, setVar = function(k, v) vars[k] = v end,
+    setVectorLines = function() end,
+    UI = {getXml = function() return "ktmove_hud" end, setXml = function() end,
+          setAttribute = function() end, setValue = function(_, text) hud = text end},
+}
+Player = {Red = {steam_id = "me", broadcast = function(text) said[#said + 1] = text end,
+                 getPointerPosition = function() return pointer end}}
+Physics = {cast = function() return {} end}
+getObjectsWithTag = function() return {} end
+getAllObjects = function() return enemyObjects end
+Wait = {time = function(fn) loop = fn; return 1 end, stop = function() end, frames = function() end}
+self = {
+    script_state = "me", getGUID = function() return "mover" end, getGMNotes = function() return "" end,
+    getPosition = function() return {x = 0, y = 1, z = 0} end,
+    getRotation = function() return {x = 0, y = 0, z = 0} end,
+    getTransformForward = function() return {x = 0, y = 0, z = 1} end,
+    setPosition = function(p) placed = p end, setRotation = function() end,
+    getButtons = function() return {} end, removeButton = function() end, createButton = function() end,
+    getScale = function() return {x = 1, y = 1, z = 1} end,
+    positionToLocal = function(p) return {x = p[1], y = p[2], z = p[3]} end,
+}
+function frames() for _ = 1, 3 do loop() end end
+'''
+
+
+def run_move_tool(body):
+    move = (CONFIG / "defaults" / "tts-script" / "move-tool.lua").read_text(encoding="utf-8")
+    script = "math.atan2 = math.atan2 or math.atan\n" + move + MOVE_TOOL_HARNESS + body
+    return subprocess.run(
+        [shutil.which("npx"), "--yes", "--package=fengari-node-cli", "fengari", "-"],
+        input=script, cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
+    )
+
+
+@pytest.mark.skipif(not shutil.which("npx"), reason="npx is required for Lua movement integration")
+def test_move_tool_key_3_toggles_between_auto_and_free_move():
+    result = run_move_tool(r'''
+-- An enemy 3" straight ahead (out of control range at the start): the path to 4" runs into it.
+enemyObjects = {{
+    script_state = "enemy", hasTag = function(tag) return tag == "KTUIMini" end,
+    getName = function() return "Enemy" end, getDescription = function() return "" end,
+    getPosition = function() return {x = 0, y = 1, z = 3} end,
+    getTransformForward = function() return {x = 0, y = 0, z = 1} end,
+}}
+
+moveHotkeyTrigger({color = "Red"})
+frames()
+assert(hud == '4.0" / 6"  - within 1" of an enemy', "auto applies enemy control range: " .. tostring(hud))
+moveCatcherClick(nil, "Red", false)
+assert(said[#said]:find('within 1" of an enemy', 1, true), "auto refuses the step")
+
+moveScriptingButton(3, "Red")
+assert(said[#said]:find("Free move", 1, true), "key 3 announces free move")
+frames()
+assert(hud == '[FREE] 4.0" / 6"', "free ignores the enemy and marks the readout: " .. tostring(hud))
+moveCatcherClick(nil, "Red", false)
+frames()
+moveScriptingButton(9, "Red")
+assert(placed and placed[3] == 4, "free move commits past the enemy")
+
+moveHotkeyTrigger({color = "Red"})
+frames()
+assert(hud == '4.0" / 6"  - within 1" of an enemy', "every move starts in auto: " .. tostring(hud))
+print("auto/free toggle passed")
+''')
+    assert result.stdout.strip() == "auto/free toggle passed", result.stderr
+
+
+@pytest.mark.skipif(not shutil.which("npx"), reason="npx is required for Lua movement integration")
+def test_move_tool_injured_operative_moves_2_less_but_not_below_4():
+    result = run_move_tool(r'''
+pointer = {x = 0, y = 1, z = 20}   -- far away: the ghost stops at the budget
+local function budget(trigger)
+    trigger({color = "Red"})
+    frames()
+    local shown = hud
+    moveScriptingButton(0, "Red")
+    return shown
+end
+
+state = {stats = {Move = 6, Wounds = 10}, wounds = 4}   -- KTUI live state: injured
+assert(budget(moveHotkeyTrigger) == '4.0" / 4" (injured -2")', "injured move: " .. tostring(hud))
+assert(budget(chargeHotkeyTrigger) == '6.0" / 6" (injured -2")', "injured charge: " .. tostring(hud))
+assert(budget(dashHotkeyTrigger) == '3.0" / 3"', "a dash is not shortened: " .. tostring(hud))
+
+moveHotkeyTrigger({color = "Red"})
+moveScriptingButton(3, "Red")
+frames()
+assert(hud == '[FREE] 6.0" / 6"', "free move ignores injured: " .. tostring(hud))
+moveScriptingButton(0, "Red")
+
+state.wounds = 5
+assert(budget(moveHotkeyTrigger) == '6.0" / 6"', "half wounds is not injured: " .. tostring(hud))
+
+state.wounds = 4
+decoded.me.stats.Move = 5
+assert(budget(moveHotkeyTrigger) == '4.0" / 4" (injured -1")', "never below 4\": " .. tostring(hud))
+print("injured move passed")
+''')
+    assert result.stdout.strip() == "injured move passed", result.stderr
+
+
+@pytest.mark.skipif(not shutil.which("npx"), reason="npx is required for Lua movement integration")
+def test_move_tool_move_starting_in_enemy_control_range_is_a_fall_back():
+    result = run_move_tool(r'''
+-- An enemy 1.5" ahead: the model starts within its control range.
+enemyObjects = {{
+    script_state = "enemy", hasTag = function(tag) return tag == "KTUIMini" end,
+    getName = function() return "Enemy" end, getDescription = function() return "" end,
+    getPosition = function() return {x = 0, y = 1, z = 1.5} end,
+    getTransformForward = function() return {x = 0, y = 0, z = 1} end,
+}}
+
+pointer = {x = 0, y = 1, z = 0.5}
+moveHotkeyTrigger({color = "Red"})
+frames()
+assert(hud == '(Fall Back) 0.5" / 6"  - must end outside enemy control range', "ending in range warns: " .. tostring(hud))
+pointer = {x = 0, y = 1, z = -4}
+frames()
+assert(hud == '(Fall Back) 4.0" / 6"', "falling back out of range is allowed: " .. tostring(hud))
+moveCatcherClick(nil, "Red", false)
+frames()
+moveScriptingButton(9, "Red")
+assert(placed and placed[3] == -4 and said[#said] == 'Fall Back complete: 4" used.', "fall back finishes: " .. tostring(said[#said]))
+
+pointer = {x = 0, y = 1, z = -2}
+dashHotkeyTrigger({color = "Red"})
+frames()
+assert(hud == '2.0" / 3"  - within 1" of an enemy', "a dash can't start in control range: " .. tostring(hud))
+print("fall back passed")
+''')
+    assert result.stdout.strip() == "fall back passed", result.stderr
+
+
+@pytest.mark.skipif(not shutil.which("npx"), reason="npx is required for Lua movement integration")
+def test_move_tool_razor_wire_costs_1_inch_extra_to_cross():
+    result = run_move_tool(r'''
+-- A 1" high piece across the path from z = 1.5 to 2.5 on a board at y = 1.
+local piece = {type = "Generic", name = "Barricade", desc = "",
+    hasTag = function() return false end, getTags = function() return {} end,
+    getGUID = function() return "piece" end}
+piece.getName = function() return piece.name end
+piece.getDescription = function() return piece.desc end
+local z0, z1, top = 1.5, 2.5, 2
+Physics = {cast = function(p)
+    local o, d = p.origin, p.direction
+    local dx, dy, dz = d.x or d[1], d.y or d[2], d.z or d[3]
+    if dy < 0 then   -- straight down: the piece's top
+        if o.z >= z0 and o.z <= z1 and o.y > top then
+            return {{point = {x = o.x, y = top, z = o.z}, hit_object = piece}}
+        end
+        return {}
+    end
+    if dy > 0 or o.y >= top then return {} end
+    local entry = (dz > 0) and z0 or z1
+    if (entry - o.z) * dz > 0 and math.abs(entry - o.z) <= p.max_distance then
+        return {{point = {x = o.x, y = o.y, z = entry}, hit_object = piece}}
+    end
+    return {}
+end}
+pointer = {x = 0, y = 1, z = 3}
+
+moveHotkeyTrigger({color = "Red"})
+frames()
+assert(hud == '5.0" / 6"  (+2" climb)', "plain obstacle: " .. tostring(hud))
+moveScriptingButton(0, "Red")
+
+piece.name = "Razor Wire"
+moveHotkeyTrigger({color = "Red"})
+frames()
+assert(hud == '6.0" / 6"  (+2" climb +1" razor wire)', "razor wire by name: " .. tostring(hud))
+moveScriptingButton(3, "Red")
+frames()
+assert(hud == '[FREE] 3.0" / 6"', "free ignores razor wire: " .. tostring(hud))
+moveScriptingButton(0, "Red")
+
+piece.name, piece.desc = "Fence", "Razorwire\nExposed"
+moveHotkeyTrigger({color = "Red"})
+frames()
+assert(hud == '6.0" / 6"  (+2" climb +1" razor wire)', "razor wire by description: " .. tostring(hud))
+print("razor wire passed")
+''')
+    assert result.stdout.strip() == "razor wire passed", result.stderr
+
+
 @pytest.mark.skipif(not shutil.which("npx"), reason="npx is required for Lua geometry integration")
 def test_targeting_lines_touch_the_outer_points_of_an_oval_target():
     cone = (CONFIG / "defaults" / "tts-script" / "ktui-target-cone.lua").read_text(encoding="utf-8")
