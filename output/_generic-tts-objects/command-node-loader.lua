@@ -1,6 +1,6 @@
-KTUI_MODELSCRIPT_VERSION = "8fab10a9efa4"
+KTUI_MODELSCRIPT_VERSION = "d0903b22dc50"
 
-KTUI_MODELSCRIPT = [==[KT_MODELSCRIPT_VERSION = "8fab10a9efa4"
+KTUI_MODELSCRIPT = [==[KT_MODELSCRIPT_VERSION = "d0903b22dc50"
 
 -- START KT_MODELSCRIPT_V1 --
 self.clearContextMenu()
@@ -2418,19 +2418,6 @@ end
 
 -- START KT_TARGETING_V1 --
 KT_TARGET_CONE_CODE = [=[
--- KTUI targeting cone ("Targeting lines" context item on KTUI minis).
--- Derived from "KTMT Target Cone" (KT24 Table / KTMT by xSpaghettyx & Ixidior),
--- which treated every base as a circle of diameter base.x. This version models
--- each base as the oval KTUI draws: base.x wide, base.z long along the model's
--- facing (transform forward, plus kt_front on command-node models). The lines
--- run to the two outermost points of the target base as seen from the origin
--- (the tangents), the cone stays on the origin's base edge, and the range is
--- measured base edge to base edge. Line colour shows the target's cover (orange
--- light, red heavy), a purple arc marks it obscured, and the state is shown in
--- the top-centre HUD. When either base is more than 1" above the floor, the
--- default lines stay and the HUD says Vantage isn't supported yet (one Vantage piece mixes
--- heavy walls below the platform with light walls above it).
-
 pickedUp = false
 newX = 0
 newZ = 0
@@ -2440,15 +2427,9 @@ mtoi = 0.0393701
 estado_cono = 0
 ObjMiniTarget = nil
 objModel = nil
-
 lockEnabled = true
-
 local SAMPLES = 72
 local atan2 = math.atan2 or math.atan
-
--- Base footprint of a model as an oval: centre, half-width a (side-to-side),
--- half-length b (front-to-back) and heading h (radians, TTS yaw convention:
--- forward = (sin h, cos h)). Non-KTUI objects fall back to a circle from bounds.
 local function baseEllipse(obj)
 	local pos = obj.getPosition()
 	local st = obj.getTable("state")
@@ -2466,42 +2447,32 @@ local function baseEllipse(obj)
 	if st.kt_node_ui then heading = heading + (tonumber(st.kt_front) or 0) end
 	return { x = pos.x, z = pos.z, a = bx * mtoi * 0.5, b = bz * mtoi * 0.5, h = math.rad(heading) }
 end
-
 local function shrink(e, by)
 	return { x = e.x, z = e.z, a = math.max(0.01, e.a - by), b = math.max(0.01, e.b - by), h = e.h }
 end
-
 local function toLocal(e, wx, wz)
 	local dx, dz = wx - e.x, wz - e.z
 	local c, s = math.cos(e.h), math.sin(e.h)
 	return dx * c - dz * s, dx * s + dz * c
 end
-
 local function toWorld(e, u, v)
 	local c, s = math.cos(e.h), math.sin(e.h)
 	return e.x + u * c + v * s, e.z - u * s + v * c
 end
-
 local function pointAt(e, t)
 	return toWorld(e, e.a * math.cos(t), e.b * math.sin(t))
 end
-
--- Point on the oval's edge along the ray from its centre towards (wx, wz).
 local function edgeToward(e, wx, wz)
 	local u, v = toLocal(e, wx, wz)
 	local k = math.sqrt((u / e.a) ^ 2 + (v / e.b) ^ 2)
 	if k < 1e-9 then return toWorld(e, e.a, 0) end
 	return toWorld(e, u / k, v / k)
 end
-
--- The two points of the oval that bound it as seen from (px, pz): the tangent
--- points. Scaling the oval to a unit circle keeps tangency, so solve it there.
 local function tangentPoints(e, px, pz)
 	local u, v = toLocal(e, px, pz)
 	local U, V = u / e.a, v / e.b
 	local d = math.sqrt(U * U + V * V)
 	if d <= 1 + 1e-6 then
-		-- Viewer inside the base: use the extremes across the line of sight.
 		local nu, nv = -v, u
 		if math.abs(nu) + math.abs(nv) < 1e-9 then nu, nv = 1, 0 end
 		local k = math.sqrt(e.a * e.a * nu * nu + e.b * e.b * nv * nv)
@@ -2515,10 +2486,6 @@ local function tangentPoints(e, px, pz)
 	local x2, z2 = pointAt(e, phi - alpha)
 	return x1, z1, x2, z2
 end
-
--- Parameter of the point on the oval closest to (px, pz): start at the point's
--- own angle in the oval's scaled frame (on the near side, so in the right
--- basin), then a shrinking pattern search so the ceil()'d range is exact.
 local function closestT(e, px, pz, t0, span)
 	local function dist2(t)
 		local x, z = pointAt(e, t)
@@ -2537,8 +2504,6 @@ local function closestT(e, px, pz, t0, span)
 	end
 	return best, math.sqrt(bestD)
 end
-
--- Edge-to-edge gap between two ovals (0 when they touch or overlap).
 local function ovalGap(e1, e2)
 	local u, v = toLocal(e1, e2.x, e2.z)
 	if (u / e1.a) ^ 2 + (v / e1.b) ^ 2 <= 1 then return 0 end
@@ -2559,73 +2524,40 @@ local function ovalGap(e1, e2)
 	end
 	return gap
 end
-
 local function pointGap(px, pz, e)
 	local u, v = toLocal(e, px, pz)
 	if (u / e.a) ^ 2 + (v / e.b) ^ 2 <= 1 then return 0 end
 	local _, gap = closestT(e, px, pz)
 	return gap
 end
-
--- Cover / obscured. Rays fan from the cone tip to points across the facing part
--- of the target base, just above both bases; each is cast both ways so every
--- piece of terrain it crosses yields the stretch of the line inside it (a ray
--- only reports where it enters a collider). Operatives,
--- tokens, tools and mats/boards/tiles are ignored, and so is the terrain the
--- shooter stands on (and the target's, unless the target is shot at from below).
--- Per stretch (so one piece can do both):
---   light/heavy within 1" of the target  -> light/heavy cover (heavy wins),
---                                            none if the bases are within 2"
---   heavy more than 1" from BOTH bases    -> obscured
--- Terrain type comes from the name, else the description's first line, else
--- the whole description ("Light Rubble", "Capillary Tower (Heavy)",
--- "Portable barricade" = light); untyped is heavy.
--- Name lists below are matched against the START of the lower-cased name (so
--- "Heavy, Vantage ... / Ladder: Heavy" is not a ladder). They bridge tables
--- whose terrain isn't tagged yet.
 local FAN_RAYS = 9
-local RAY_LIFT = 0.1             -- sight rays run this far above each base
-local SHOOTING_UP = 0.5          -- target this much higher: its own terrain intervenes
--- Stopgap until Vantage-aware detection: one terrain object mixes heavy walls
--- below the Vantage with light walls above it, so when either base is more
--- than this above the floor (on Vantage) there is no auto result.
-local HEIGHT_CHECK = 1
+local RAY_LIFT = 0.1
+local SHOOTING_UP = 0.5
+local VANTAGE_HEIGHT = 1
+local RAMPART_PROBE = 0.3
+local RAMPART_MAX = 2.5
+local INSIGNIFICANT_RAMPART = 1
+local BARRICADE_NAMES = { "light barricade", "portable barricade" }
 local CONTROL_RANGE = 1
 local COVER_DENIED_WITHIN = 2
-local ANALYSE_EVERY = 6          -- frames between terrain checks while dragging
+local ANALYSE_EVERY = 6
 local COL_LIGHT = { 1, 0.55, 0 }
 local COL_HEAVY = { 0.95, 0.1, 0.1 }
 local COL_OBSCURED = { 0.7, 0.3, 1 }
 local IGNORE_TYPES = { Scripting = true, Surface = true, Hand = true, Card = true, Deck = true, Dice = true,
                        Tile = true }
 local IGNORE_TAGS = { "KTUIMini", "KTUI_ToolActive", "KT24Token", "KT_Objective" }
--- Board-type objects are terrain unless this wide on their shorter side
--- (game boards/mats; the base table's are >= 14.8", its terrain <= 8.8").
 local BOARD_MIN_SIDE = 12
--- Exposed / insignificant pieces: never cover, never obscure.
 local NO_COVER_NAMES = { "teleport", "fire step", "razor wire", "ladder" }
--- Real terrain that carries an ignored tag (KT_Objective).
 local TERRAIN_NAMES = { "g4: objective marker" }
--- A marker's bounds can be just its flat base disc, so its cylinder is at
--- least this tall.
 local MARKER_MIN_HEIGHT = 1
 local MARKER_MAX_RADIUS = 20 * 0.0393701
--- Open states: the centred fraction of the long side is an exposed access
--- point; the wall either side still gives cover / obscures. Calibrated from
--- in-game screenshots against the 50% edge: Tomb World door ~41% (mesh gap
--- 36-40%), breach ~46% (a V: 26% at the floor to ~45% at the rim), Gallowdark
--- hatchway estimated from screenshots.
-local OPENING_FRACTIONS = { ["open door"] = 0.40, ["breached wall"] = 0.45, ["open hatchway"] = 0.45 }
-local OPENING_NAMES = {}
-for prefix in pairs(OPENING_FRACTIONS) do OPENING_NAMES[#OPENING_NAMES + 1] = prefix end
-
-coverState = nil      -- nil | "light" | "heavy"
+local OPENING_NAMES = { "open door", "breached wall", "open hatchway" }
+coverState = nil
 obscuredState = false
-vantageState = false  -- a base is on Vantage (above the floor): no auto cover/obscured
-tooCloseState = false -- bases within 2": cover is ignored
-activeColor = nil     -- player using the cone (gets the HUD readout)
+tooCloseState = false
+activeColor = nil
 local dragFrames = 0
-
 local function facingPoints(e, px, pz)
 	local u, v = toLocal(e, px, pz)
 	local U, V = u / e.a, v / e.b
@@ -2642,7 +2574,6 @@ local function facingPoints(e, px, pz)
 	end
 	return pts
 end
-
 local function nameStarts(obj, list)
 	local name = tostring(obj.getName() or ""):lower()
 	local first = name:find("%S") or 1
@@ -2651,22 +2582,15 @@ local function nameStarts(obj, list)
 	end
 	return false
 end
-
--- First non-blank line of a description, lower-cased. Plain finds only: Lua
--- patterns over long table text can throw "pattern too complex" in TTS.
 local function firstLine(obj)
 	local text = tostring(obj.getDescription() or ""):lower()
 	local start = text:find("%S") or 1
 	local stop = text:find("\n", start, true)
 	return text:sub(start, stop and stop - 1 or #text)
 end
-
--- Objective markers that are terrain (TERRAIN_NAMES), despite KT_Objective.
 local function isTerrainMarker(obj)
 	return nameStarts(obj, TERRAIN_NAMES)
 end
-
--- Why an object never counts as terrain (nil = it can).
 local function ignoreReason(obj)
 	if obj == nil or obj == self or obj == objModel or obj == ObjMiniTarget then return "model/cone" end
 	if IGNORE_TYPES[obj.type] then return "type " .. tostring(obj.type) end
@@ -2684,14 +2608,9 @@ local function ignoreReason(obj)
 	end
 	return nil
 end
-
 local function isIgnored(obj)
 	return ignoreReason(obj) ~= nil
 end
-
--- Type from the name, else the description's first line (its keyword list,
--- e.g. "Light, Insignificant, Vantage"; later rules text can mention other
--- types), else the whole description. Untyped is heavy.
 local function terrainKind(obj)
 	local desc = tostring(obj.getDescription() or ""):lower()
 	for _, text in ipairs({ tostring(obj.getName() or ""):lower(), firstLine(obj), desc }) do
@@ -2700,41 +2619,44 @@ local function terrainKind(obj)
 	end
 	return "heavy"
 end
-
--- Position of world (x, z) along an open piece's long side, measured from the
--- middle of its world bounds (the piece's origin can sit at one end), and the
--- half-width of its access point there.
-local function openingPos(obj, x, z)
-	local fraction = 0
-	for prefix, f in pairs(OPENING_FRACTIONS) do
-		if nameStarts(obj, { prefix }) then fraction = f end
+local function openingGeometry(obj)
+	if not nameStarts(obj, OPENING_NAMES) then return nil end
+	local script = obj.script_code or ""
+	if not obj.getVectorLines or not obj.positionToWorld or
+		not script:find('__bundle_register("base-board/hatchway"', 1, true) or
+		not script:find("function refreshVectors()", 1, true) then return nil end
+	local lines = obj.getVectorLines() or {}
+	if not lines[1] and obj.call then
+		obj.call("refreshVectors")
+		lines = obj.getVectorLines() or {}
 	end
+	local points = lines[1] and lines[1].points
+	if not points or #points < 4 then return nil end
 	local size = obj.getBoundsNormalized().size
 	local c = obj.getBounds().center
-	local u, v = toLocal({ x = c.x, z = c.z, h = math.rad(obj.getRotation().y) }, x, z)
-	if size.x >= size.z then
-		return u, size.x * fraction * 0.5
+	local geometry = { frame = { x = c.x, z = c.z, h = math.rad(obj.getRotation().y) }, alongX = size.x >= size.z }
+	local lo, hi = math.huge, -math.huge
+	for _, point in ipairs(points) do
+		local world = obj.positionToWorld(point)
+		local u, v = toLocal(geometry.frame, world.x, world.z)
+		local along = geometry.alongX and u or v
+		lo, hi = math.min(lo, along), math.max(hi, along)
 	end
-	return v, size.z * fraction * 0.5
+	if hi <= lo then return nil end
+	geometry.lo, geometry.hi = lo, hi
+	return geometry
 end
-
--- Whether the sight line crosses an open piece (OPENING_NAMES) at world (x, z)
--- inside its access point: the centred OPENING_FRACTIONS share of its long side.
-local function throughOpening(obj, x, z)
-	if not nameStarts(obj, OPENING_NAMES) then return false end
-	local along, half = openingPos(obj, x, z)
-	return math.abs(along) < half
+local function openingAlong(geometry, x, z)
+	local u, v = toLocal(geometry.frame, x, z)
+	return geometry.alongX and u or v
 end
-
 local function baseBottom(obj)
 	local b = obj.getBounds()
 	return b.center.y - b.size.y * 0.5
 end
-
 local function guidOf(obj)
 	return obj.getGUID and obj.getGUID() or tostring(obj)
 end
-
 local function addStretch(pieces, obj, s)
 	local key = guidOf(obj)
 	local piece = pieces[key]
@@ -2744,10 +2666,6 @@ local function addStretch(pieces, obj, s)
 		pieces[key] = { obj = obj, sIn = s, sOut = s }
 	end
 end
-
--- What a model stands on (a platform, a floor tile). Never a terrain marker:
--- its collider includes the flat control-range disc models stand in, which
--- isn't standing on the marker itself.
 local function supportsOf(model, skip)
 	local pos, bottom = model.getPosition(), baseBottom(model)
 	local hits = Physics.cast({ origin = { x = pos.x, y = bottom + 0.5, z = pos.z },
@@ -2757,10 +2675,6 @@ local function supportsOf(model, skip)
 		if not isIgnored(obj) and not isTerrainMarker(obj) then skip[guidOf(obj)] = true end
 	end
 end
-
--- How high a model's base is above the floor under it: the highest table,
--- tile or mat/board (>= BOARD_MIN_SIDE on its short side) the downward ray
--- hits. With no floor found, `fallbackFloor` (the lower of the two bases).
 local function heightAboveFloor(model, fallbackFloor)
 	local pos, bottom = model.getPosition(), baseBottom(model)
 	local hits = Physics.cast({ origin = { x = pos.x, y = bottom + 0.05, z = pos.z },
@@ -2780,16 +2694,62 @@ local function heightAboveFloor(model, fallbackFloor)
 	floor = floor or fallbackFloor or bottom
 	return math.max(0, bottom - floor)
 end
-
--- Whether either model is on Vantage (its base > HEIGHT_CHECK above the floor).
-local function onVantage()
-	local low = math.min(baseBottom(objModel), baseBottom(ObjMiniTarget))
-	return heightAboveFloor(objModel, low) > HEIGHT_CHECK or heightAboveFloor(ObjMiniTarget, low) > HEIGHT_CHECK
+local function rampartKind(obj)
+	local desc = tostring(obj.getDescription() or ""):lower()
+	if desc:find("rampart is light", 1, true) or desc:find("ramparts are light", 1, true) then return "light" end
+	if desc:find("other parts of it are heavy", 1, true) then return "heavy" end
+	return "light"
 end
-
--- TERRAIN_NAMES pieces are round markers whose colliders the sight rays don't
--- reliably hit (the base table's G4 marker collides with its antenna only), so
--- they are tested as an upright cylinder from their bounds instead.
+local function rampartTop(obj, o, u, sIn, sOut)
+	local top, key = nil, guidOf(obj)
+	local span = math.max(0, sOut - sIn)
+	for _, s in ipairs({ sIn + 0.02, sIn + 0.06, sIn + 0.15, sIn + span * 0.5, sOut - 0.02 }) do
+		local p = { x = o.x + u.x * s, y = o.y + u.y * s + RAMPART_MAX + 1, z = o.z + u.z * s }
+		local hits = Physics.cast({ origin = p, direction = { x = 0, y = -1, z = 0 }, type = 1,
+			max_distance = 2 * (RAMPART_MAX + 1) }) or {}
+		for _, hit in ipairs(hits) do
+			if hit.point and hit.hit_object ~= nil and guidOf(hit.hit_object) == key
+				and (top == nil or hit.point.y > top) then
+				top = hit.point.y
+			end
+		end
+	end
+	return top or math.huge
+end
+local function canBeFloor(obj)
+	local why = ignoreReason(obj)
+	return why == nil or why:sub(1, 5) == "type " or why == "board/mat" or why == "no-cover name"
+end
+local function throughRampart(a, u, sIn, sOut, floorY, obj)
+	for _, s in ipairs({ sIn - RAMPART_PROBE, sOut + RAMPART_PROBE }) do
+		local p = { x = a.x + u.x * s, y = a.y + u.y * s, z = a.z + u.z * s }
+		if p.y > floorY + VANTAGE_HEIGHT then
+			local hits = Physics.cast({ origin = p, direction = { x = 0, y = -1, z = 0 }, type = 1,
+				max_distance = RAMPART_MAX }) or {}
+			for _, hit in ipairs(hits) do
+				if hit.point and hit.point.y > floorY + VANTAGE_HEIGHT and hit.hit_object == obj
+					and canBeFloor(hit.hit_object) then
+					return true
+				end
+			end
+		end
+	end
+	return false
+end
+local function crossesPanel(obj, ax, az, bx, bz)
+	local size = obj.getBoundsNormalized().size
+	local c = obj.getBounds().center
+	local frame = { x = c.x, z = c.z, h = math.rad(obj.getRotation().y) }
+	local u1, v1 = toLocal(frame, ax, az)
+	local u2, v2 = toLocal(frame, bx, bz)
+	local half = size.x * 0.5
+	if size.x < size.z then
+		u1, v1, u2, v2, half = v1, u1, v2, u2, size.z * 0.5
+	end
+	if (v1 > 0) == (v2 > 0) or v1 == v2 then return false end
+	local t = v1 / (v1 - v2)
+	return math.abs(u1 + (u2 - u1) * t) <= half
+end
 local markerCache = nil
 local function namedMarkers()
 	if markerCache == nil then
@@ -2800,12 +2760,58 @@ local function namedMarkers()
 	end
 	return markerCache
 end
-
--- Adds the stretch where the segment from `a` (unit direction u, length len)
--- crosses obj's bounds cylinder; true if it does.
+local Gantry = { cache = nil }
+function Gantry.list()
+	if Gantry.cache == nil then
+		Gantry.cache = {}
+		for _, obj in ipairs(getAllObjects() or {}) do
+			if not IGNORE_TYPES[obj.type]
+				and (tostring(obj.getName() or ""):lower():find("gantry", 1, true) or firstLine(obj):find("gantry", 1, true)) then
+				Gantry.cache[#Gantry.cache + 1] = obj
+			end
+		end
+	end
+	return Gantry.cache
+end
+function Gantry.footprint(obj)
+	local size, c = obj.getBoundsNormalized().size, obj.getBounds().center
+	return { x = c.x, z = c.z, h = math.rad(obj.getRotation().y), hx = size.x * 0.5, hz = size.z * 0.5 }
+end
+function Gantry.inside(f, x, z)
+	local u, v = toLocal(f, x, z)
+	return math.abs(u) <= f.hx and math.abs(v) <= f.hz
+end
+function Gantry.crosses(f, ax, az, bx, bz)
+	local u1, v1 = toLocal(f, ax, az)
+	local u2, v2 = toLocal(f, bx, bz)
+	local t0, t1 = 0, 1
+	for _, s in ipairs({ { u1, u2 - u1, f.hx }, { v1, v2 - v1, f.hz } }) do
+		local p, d, half = s[1], s[2], s[3]
+		if math.abs(d) < 1e-12 then
+			if math.abs(p) > half then return false end
+		else
+			local ta, tb = (-half - p) / d, (half - p) / d
+			if ta > tb then ta, tb = tb, ta end
+			t0, t1 = math.max(t0, ta), math.min(t1, tb)
+			if t0 > t1 then return false end
+		end
+	end
+	return true
+end
+function Gantry.blocking(target, sp)
+	local s, t = objModel.getPosition(), ObjMiniTarget.getPosition()
+	for _, obj in ipairs(Gantry.list()) do
+		local f = Gantry.footprint(obj)
+		if not Gantry.inside(f, s.x, s.z) and not Gantry.inside(f, t.x, t.z) then
+			for _, p in ipairs(facingPoints(target, sp.x, sp.z)) do
+				if Gantry.crosses(f, sp.x, sp.z, p[1], p[2]) then return obj end
+			end
+		end
+	end
+	return nil
+end
 local function markerStretch(pieces, obj, a, u, len)
 	local b = obj.getBounds()
-	-- The bounds can include the 1" control-range decal: cap at a 40mm marker.
 	local r = math.min(math.min(b.size.x, b.size.z) * 0.5, MARKER_MAX_RADIUS)
 	local ox, oz = a.x - b.center.x, a.z - b.center.z
 	local qa = u.x * u.x + u.z * u.z
@@ -2826,10 +2832,6 @@ local function markerStretch(pieces, obj, a, u, len)
 	addStretch(pieces, obj, s2)
 	return true
 end
-
--- Stretches of one ray inside each terrain piece: { [guid] = {obj=, sIn=, sOut=} }
--- with s measured along the ray from `a` (0..len). Exposed pieces it crosses
--- (NO_COVER_NAMES) are added to `exposed` when given, for the key 4 report.
 local function rayStretches(a, b, skip, exposed)
 	local d = { x = b.x - a.x, y = b.y - a.y, z = b.z - a.z }
 	local len = math.sqrt(d.x * d.x + d.y * d.y + d.z * d.z)
@@ -2856,10 +2858,6 @@ local function rayStretches(a, b, skip, exposed)
 	end
 	return pieces, len, d
 end
-
--- Where a ray from (ax, az) with planar step (dx, dz) per unit s enters and
--- leaves the oval grown by `grow` (the 1" zone around a base; exact for round
--- bases, within a few hundredths of an inch for ovals). nil if it misses.
 local function rayThroughZone(e, ax, az, dx, dz, grow)
 	local A, B = e.a + grow, e.b + grow
 	local u0, v0 = toLocal(e, ax, az)
@@ -2873,34 +2871,35 @@ local function rayThroughZone(e, ax, az, dx, dz, grow)
 	local r = math.sqrt(disc)
 	return (-qb - r) / (2 * qa), (-qb + r) / (2 * qa)
 end
-
--- What each crossed piece did in the last analysis, for key 4:
--- { order = {guid...}, pieces = {[guid] = {obj, kind, cover, coverDenied, obscures, solid, opening}},
---   exposed = {[guid] = obj} }
 local lastReport = { order = {}, pieces = {}, exposed = {} }
-
--- Sets coverState / obscuredState for the current shooter (objModel, sight
--- lines from the cone at `sp`) and target.
 function analyseTerrain(target, sp)
-	coverState, obscuredState, vantageState, tooCloseState = nil, false, false, false
+	coverState, obscuredState, tooCloseState = nil, false, false
 	lastReport = { order = {}, pieces = {}, exposed = {} }
 	local shooterBottom, targetBottom = baseBottom(objModel), baseBottom(ObjMiniTarget)
-	if onVantage() then
-		vantageState = true
-		return
-	end
+	local low = math.min(shooterBottom, targetBottom)
+	local shooterUp = heightAboveFloor(objModel, low)
+	local targetUp = heightAboveFloor(ObjMiniTarget, low)
+	local floorY = math.min(shooterBottom - shooterUp, targetBottom - targetUp)
+	local targetOnVantage = targetUp > VANTAGE_HEIGHT
+	local fromBelow = targetOnVantage and targetBottom > shooterBottom + SHOOTING_UP
 	local shooter = baseEllipse(objModel)
 	local fullTarget = baseEllipse(ObjMiniTarget)
 	local coverAllowed = ovalGap(shooter, fullTarget) > COVER_DENIED_WITHIN
 	tooCloseState = not coverAllowed
 	local a = { x = sp.x, y = shooterBottom + RAY_LIFT, z = sp.z }
 	local ty = targetBottom + RAY_LIFT
-	local skip = {}
-	-- The shooter's own terrain never intervenes. The target's does when it is
-	-- shot at from below (Vantage: the platform is between them), else not.
+	local skip, targetSupport = {}, {}
 	supportsOf(objModel, skip)
-	if targetBottom <= shooterBottom + SHOOTING_UP then supportsOf(ObjMiniTarget, skip) end
+	if targetOnVantage then
+		supportsOf(ObjMiniTarget, targetSupport)
+		for key in pairs(skip) do
+			if fromBelow and targetSupport[key] then skip[key] = nil else targetSupport[key] = nil end
+		end
+	elseif targetBottom <= shooterBottom + SHOOTING_UP then
+		supportsOf(ObjMiniTarget, skip)
+	end
 	local light, heavy = false, false
+	local openings = {}
 	local function entryFor(obj)
 		local key = guidOf(obj)
 		local entry = lastReport.pieces[key]
@@ -2911,55 +2910,116 @@ function analyseTerrain(target, sp)
 		end
 		return entry
 	end
-	for _, p in ipairs(facingPoints(target, sp.x, sp.z)) do
-		local pieces, len, d = rayStretches(a, { x = p[1], y = ty, z = p[2] }, skip, lastReport.exposed)
-		if next(pieces) then
-			local dx, dz = d.x / len, d.z / len
-			-- Within 1" of the target from nearTarget on; more than 1" from the
-			-- shooter from leaveShooter on.
-			local tIn = rayThroughZone(fullTarget, a.x, a.z, dx, dz, CONTROL_RANGE)
-			local _, sOut = rayThroughZone(shooter, a.x, a.z, dx, dz, CONTROL_RANGE)
-			local nearTarget = tIn and math.max(0, tIn) or len
-			local leaveShooter = sOut and math.max(0, sOut) or 0
-			for _, piece in pairs(pieces) do
-				local entry = entryFor(piece.obj)
-				local mid = (piece.sIn + piece.sOut) * 0.5
-				if throughOpening(piece.obj, a.x + dx * mid, a.z + dz * mid) then
-					entry.opening = true
+	local function giveCover(entry, kind, why)
+		if not coverAllowed then
+			entry.coverDenied = true
+		elseif kind == "heavy" then
+			heavy, entry.cover, entry.why = true, "heavy", why
+		else
+			light = true
+			if entry.cover ~= "heavy" then entry.cover, entry.why = "light", why end
+		end
+	end
+	local function judge(entry, o, u, sIn, sOut, ctx)
+		local obj = entry.obj
+		if targetSupport[guidOf(obj)] then
+			entry.connected = true
+			if sOut >= ctx.nearTarget then
+				if fromBelow and not ctx.level then
+					giveCover(entry, "light", "vantage")
+				elseif rampartTop(obj, o, u, sIn, sOut) - targetBottom < INSIGNIFICANT_RAMPART then
+					entry.lowRampart = true
 				else
-					entry.solid = true
-					local kind = entry.kind
-					if piece.sOut >= nearTarget then
-						if not coverAllowed then
-							entry.coverDenied = true
-						elseif kind == "heavy" then
-							heavy, entry.cover = true, "heavy"
+					entry.rampart = rampartKind(obj)
+					giveCover(entry, entry.rampart, "rampart")
+				end
+			end
+			return
+		end
+		entry.solid = true
+		local kind = entry.kind
+		local yIn, yOut = o.y + u.y * sIn, o.y + u.y * sOut
+		if math.max(yIn, yOut) > floorY + VANTAGE_HEIGHT and throughRampart(o, u, sIn, sOut, floorY, obj) then
+			kind = rampartKind(obj)
+			entry.rampart = kind
+		end
+		if sOut >= ctx.nearTarget then
+			if fromBelow and not ctx.level and math.max(yIn, yOut) < targetBottom - 0.05 then
+				entry.hidden = true
+			else
+				giveCover(entry, kind, entry.rampart and "rampart" or nil)
+			end
+		end
+		if not ctx.level and kind == "heavy" and math.max(sIn, ctx.leaveShooter) < math.min(sOut, ctx.nearTarget) then
+			obscuredState, entry.obscures = true, true
+		end
+	end
+	local function walk(o, b, ctx)
+		local pieces, len, d = rayStretches(o, b, skip, lastReport.exposed)
+		if len < 1e-6 then return end
+		local u = { x = d.x / len, y = d.y / len, z = d.z / len }
+		for _, piece in pairs(pieces) do
+			local obj = piece.obj
+			local key = guidOf(obj)
+			if nameStarts(obj, BARRICADE_NAMES) and not crossesPanel(obj, o.x, o.z, b.x, b.z) then
+				lastReport.exposed[key] = obj
+			else
+				local entry = entryFor(obj)
+				if openings[key] == nil then openings[key] = openingGeometry(obj) or false end
+				local opening = openings[key]
+				if opening then
+					local start = openingAlong(opening, o.x, o.z)
+					local slope = openingAlong(opening, o.x + u.x, o.z + u.z) - start
+					if math.abs(slope) < 1e-9 then
+						if start > opening.lo and start < opening.hi then entry.opening = true
+						else judge(entry, o, u, piece.sIn, piece.sOut, ctx) end
+					else
+						local s1 = (opening.lo - start) / slope
+						local s2 = (opening.hi - start) / slope
+						local openIn = math.max(piece.sIn, math.min(s1, s2))
+						local openOut = math.min(piece.sOut, math.max(s1, s2))
+						if openIn < openOut then
+							entry.opening = true
+							if openIn > piece.sIn then judge(entry, o, u, piece.sIn, openIn, ctx) end
+							if openOut < piece.sOut then judge(entry, o, u, openOut, piece.sOut, ctx) end
 						else
-							light = true
-							if entry.cover ~= "heavy" then entry.cover = "light" end
+							judge(entry, o, u, piece.sIn, piece.sOut, ctx)
 						end
 					end
-					if kind == "heavy" and math.max(piece.sIn, leaveShooter) < math.min(piece.sOut, nearTarget) then
-						obscuredState, entry.obscures = true, true
-					end
+				else
+					judge(entry, o, u, piece.sIn, piece.sOut, ctx)
 				end
 			end
 		end
 	end
+	for _, p in ipairs(facingPoints(target, sp.x, sp.z)) do
+		local b = { x = p[1], y = ty, z = p[2] }
+		local dx, dy, dz = b.x - a.x, b.y - a.y, b.z - a.z
+		local len = math.sqrt(dx * dx + dy * dy + dz * dz)
+		if len > 1e-6 then
+			dx, dz = dx / len, dz / len
+			local tIn = rayThroughZone(fullTarget, a.x, a.z, dx, dz, CONTROL_RANGE)
+			local _, sOut = rayThroughZone(shooter, a.x, a.z, dx, dz, CONTROL_RANGE)
+			local nearTarget = tIn and math.max(0, tIn) or len
+			walk(a, b, { nearTarget = nearTarget, leaveShooter = sOut and math.max(0, sOut) or 0 })
+			if fromBelow and nearTarget < len then
+				local o = { x = a.x + dx * nearTarget, y = ty, z = a.z + dz * nearTarget }
+				walk(o, b, { nearTarget = 0, leaveShooter = math.huge, level = true })
+			end
+		end
+	end
 	coverState = heavy and "heavy" or (light and "light" or nil)
+	restrictedBy = nil
+	if (shooterUp > VANTAGE_HEIGHT) ~= targetOnVantage then restrictedBy = Gantry.blocking(target, sp) end
 end
-
--- Cover/obscured readout in the shared top-centre HUD the move tools use
--- (ktmove_hud in the Global UI), shown to the player using the cone.
 local HUD_COLORS = { "White", "Brown", "Red", "Orange", "Yellow",
                      "Green", "Teal", "Blue", "Purple", "Pink" }
 local hudColor, hudText = nil, nil
-
 local function ensureHud()
 	local cur = ""
 	pcall(function() cur = Global.UI.getXml() or "" end)
 	if type(cur) ~= "string" then cur = "" end
-	if cur:find("ktmove_hud", 1, true) then return end
+	if cur:find("ktmove_hud", 1, true) then return false end
 	local rows = ""
 	for _, c in ipairs(HUD_COLORS) do
 		local col = Color.fromString(c):lerp(Color.White, 0.25)
@@ -2974,8 +3034,14 @@ local function ensureHud()
 		.. '<VerticalLayout childAlignment="UpperCenter" childForceExpandWidth="true" '
 		.. 'childForceExpandHeight="false" spacing="2" raycastTarget="false">'
 		.. rows .. '</VerticalLayout></Panel>') end)
+	return true
 end
-
+local function hudApply(color, text)
+	pcall(function()
+		Global.UI.setAttribute("ktmove_txt_" .. color, "active", "true")
+		Global.UI.setValue("ktmove_txt_" .. color, text)
+	end)
+end
 local function hudSet(color, text)
 	if hudColor and (color ~= hudColor or not text) then
 		local old = hudColor
@@ -2986,38 +3052,41 @@ local function hudSet(color, text)
 		hudColor, hudText = nil, nil
 	end
 	if not color or not text or text == hudText then return end
-	if not hudColor then ensureHud() end
+	local created = (not hudColor) and ensureHud()
 	hudColor, hudText = color, text
-	pcall(function()
-		Global.UI.setAttribute("ktmove_txt_" .. color, "active", "true")
-		Global.UI.setValue("ktmove_txt_" .. color, text)
-	end)
+	hudApply(color, text)
+	if created then
+		Wait.frames(function()
+			if hudColor == color and hudText then hudApply(color, hudText) end
+		end, 5)
+	end
 end
-
-local function stateText()
-	if vantageState then return "Cover check doesn't currently work with Vantage" end
+local function stateText(rich)
 	local text = coverState == "heavy" and "Heavy cover" or (coverState == "light" and "Light cover" or "No cover")
 	if tooCloseState then text = "Target within 2\" - all cover is ignored" end
 	if obscuredState then text = text .. "  +  Obscured" end
+	if restrictedBy and rich then text = text .. "  <color=#FF9F1A>(Not a valid target)</color>" end
 	return text
 end
-
--- Key 4: the result plus what each terrain piece on the sight lines does.
 local REPORT_COLORS = { heavy = COL_HEAVY, light = COL_LIGHT, obscures = COL_OBSCURED, none = { 0.8, 0.8, 0.8 } }
-
+local COVER_WHY = { vantage = " (the Vantage the target is on)", rampart = " (rampart)" }
 local function pieceText(entry)
 	local parts = {}
-	if entry.cover then parts[#parts + 1] = entry.cover .. " cover" end
+	if entry.cover then parts[#parts + 1] = entry.cover .. " cover" .. (COVER_WHY[entry.why] or "") end
 	if entry.obscures then parts[#parts + 1] = "obscures the target" end
 	if #parts > 0 then return table.concat(parts, ", "), entry.cover or "obscures" end
 	if entry.coverDenied then return "no cover, the target is within 2\"", "none" end
+	if entry.lowRampart then
+		return string.format("no cover (rampart under %g\" high: Insignificant)", INSIGNIFICANT_RAMPART), "none"
+	end
+	if entry.connected then return "no effect (part of the target's Vantage terrain)", "none" end
+	if entry.hidden then return "no cover (below the target's Vantage, not visible to it)", "none" end
 	if entry.solid then
 		return entry.kind .. " terrain, no effect (not within 1\" of the target"
 			.. (entry.kind == "heavy" and " and within 1\" of the shooter)" or ")"), "none"
 	end
 	return "no cover, the line goes through the open doorway", "none"
 end
-
 function explainTerrain(pc)
 	if estado_cono ~= 2 or ObjMiniTarget == nil or objModel == nil then
 		printToColor("Targeting: select a target first (key 1).", pc, { 1, 1, 1 })
@@ -3025,9 +3094,10 @@ function explainTerrain(pc)
 	end
 	analyseTerrain(shrink(baseEllipse(ObjMiniTarget), 0.02), self.getPosition())
 	printToColor("Targeting: " .. stateText(), pc, { 1, 1, 1 })
-	if vantageState then
-		printToColor("  A model is on Vantage: check cover manually.", pc, REPORT_COLORS.none)
-		return
+	if restrictedBy then
+		printToColor("  Not a valid target: the lines cross the footprint of a gantry (" .. tostring(restrictedBy.getName() or "")
+			.. ") between Vantage and the killzone floor (Bheta-Decima restricted targeting).",
+			pc, REPORT_COLORS.light)
 	end
 	local function name(obj)
 		local n = tostring(obj.getName() or "")
@@ -3047,13 +3117,11 @@ function explainTerrain(pc)
 		printToColor("  No terrain on the sight lines.", pc, REPORT_COLORS.none)
 	end
 end
-
 function onPickUp(cp)
 	activeColor = cp
 	pickedUp = true
 	startLuaCoroutine(self, "movModel")
 end
-
 function movModel()
 	while (pickedUp == true) do
 		posicionLock()
@@ -3061,44 +3129,37 @@ function movModel()
 	end
 	return 1
 end
-
 function posicionLock(forceAnalysis)
 	objModel = getObjectFromGUID(GUIDModel)
 	posY = objModel.getPosition().y + 0.5
 	local mouse = self.getPosition()
 	newX, newZ = mouse.x, mouse.z
-
 	if lockEnabled then
 		newX, newZ = edgeToward(baseEllipse(objModel), mouse.x, mouse.z)
 		self.setPosition({x=newX, y=posY, z=newZ})
 	else
 		self.setPosition({x=newX, y=mouse.y, z=newZ})
 	end
-
 	self.setVelocity({0,0,0})
 	self.setAngularVelocity({0,0,0})
 	self.setRotation({0,0,0})
 	refrescaVectores(forceAnalysis)
 end
-
 function onDropped(cp)
 	if pickedUp == true then
 		pickedUp = false
-
 		if lockEnabled then
 			self.setPosition({x=newX, y=posY, z=newZ})
 		else
 			local mouseY = self.getPosition().y
 			self.setPosition({x=newX, y=mouseY, z=newZ})
 		end
-
 		self.setVelocity({0,0,0})
 		self.setAngularVelocity({0,0,0})
 		self.setRotation({0,0,0})
 		refrescaVectores()
 	end
 end
-
 function refrescaVectores(forceAnalysis)
 	if estado_cono ~= 2 then return end
 	local lambda = 1
@@ -3107,20 +3168,16 @@ function refrescaVectores(forceAnalysis)
 	local target = shrink(baseEllipse(ObjMiniTarget), ancho_linea * 0.5)
 	local pY = ObjMiniTarget.getPosition().y - sp.y + 0.05
 	local x1, z1, x2, z2 = tangentPoints(target, sp.x, sp.z)
-
-	-- Line points are local to the cone (unrotated, unit scale); each line runs
-	-- from the cone tip (0, -0.45, 0) past its tangent point by `lambda`.
 	local function extended(wx, wz)
 		local sX, sZ = wx - sp.x, wz - sp.z
 		local Cy = pY + 0.45
 		local mag = math.sqrt(sX * sX + Cy * Cy + sZ * sZ)
 		return { x = sX + lambda * sX / mag, y = pY + lambda * Cy / mag, z = sZ + lambda * sZ / mag }
 	end
-
 	dragFrames = pickedUp and dragFrames + 1 or 0
 	if forceAnalysis or dragFrames % ANALYSE_EVERY == 0 then
 		analyseTerrain(target, sp)
-		hudSet(activeColor, stateText())
+		hudSet(activeColor, stateText(true))
 		refrescaTextoRango()
 	end
 	local lineColor = colorLinea
@@ -3140,7 +3197,6 @@ function refrescaVectores(forceAnalysis)
 	end
 	self.setVectorLines(vectorLines)
 end
-
 function onNumberTyped( pc, n )
 	if n == 1 then
 		estado_cono = 1
@@ -3160,11 +3216,9 @@ function onNumberTyped( pc, n )
 	end
 	return true
 end
-
 function onDestroy()
 	hudSet(nil)
 end
-
 function onLoad(ls)
 	self.setName(
 	"Hover over and press these buttons:\n" ..
@@ -3181,7 +3235,6 @@ function onLoad(ls)
 	self.setTags({"KTUI_ToolActive"})
 	posicionLock()
 end
-
 function refrescaTextoRango()
 	local target = baseEllipse(ObjMiniTarget)
 	local lhip, cat3
@@ -3198,13 +3251,13 @@ function refrescaTextoRango()
 	local hip = math.ceil(math.sqrt((lhip * lhip) + (cat3 * cat3)))
 	self.editButton({index=0, label=hip.."''"})
 end
-
 function onObjectPickUp(selfpc, targetObj)
 	if estado_cono == 1 then
 		ObjMiniTarget = targetObj
 		activeColor = selfpc
 		estado_cono = 2
 		markerCache = nil
+		Gantry.cache = nil
 		posicionLock(true)
 	end
 end
@@ -3261,170 +3314,114 @@ end
 -- END KT_NODE_OVAL_V1 --
 ]==]
 
-MOVE_TOOL_CODE = [=[--[[ ============================================================================
-  MOVE TOOL  (Proof of Concept, v1)
-  A general Kill Team "Normal Move" helper for any operative.
-
-  What a move is
-  --------------
-  Unlike the Exodite sprint (locked facing + a single pivot), a normal move is a
-  FREE PATH: you travel up to your Move stat in as many straight legs as you
-  like, changing direction at each leg. Each leg's distance rounds UP to the
-  whole inch when spent (so a 1.5" leg costs 2"). Movement is measured in full
-  3D, so climbing or dropping onto terrain automatically costs distance.
-
-  Controls
-  --------
-  While a move is active, for the driving player:
-    1 = -1" to the max move   (injured, difficult terrain, etc.)
-    2 = +1" to the max move   (charge, terrain bonus, etc.)
-    9 = finish (commits the current leg, applies the move)
-    0 = cancel the whole move
-  Mouse (via an invisible click catcher pinned to the model):
-    LEFT-click  = commit the current leg and start the next one
-    RIGHT-click = undo the last leg (or cancel from the first leg)
-  You aim with your pointer the whole time; the ghost follows the cursor,
-  clamped to the remaining budget. Hovering the ghost over a building places it
-  on top (the pointer already returns the surface under the cursor), and the
-  climb is charged automatically as part of the 3D leg distance. Use 1/2 to
-  hand-apply any extra rule-based cost on top.
-
-  Preview
-  -------
-  A grey circle shows the remaining reach from the current point. Committed legs
-  are drawn dim; the active leg is green; a cyan ghost of the base (with a front
-  marker) shows where the model lands.
-
-  Injection-safe loading
-  -----------------------
-  Can be APPENDED to a model that already has its own script:
-    * onLoad / onPickUp / onScriptingButtonDown / onNumberTyped are CHAINED.
-    * It never WRITES self.script_state (only reads it to size the base ghost).
-    * The click catcher is a transparent button pinned to the model, sized to the
-      current reach (resized live as the 1/2 keys change it) and removed by its
-      own click_function, so it never calls clearButtons().
-    * Globals it adds are uniquely named (setupMoveTool, moveOnPickUp,
-      moveCatcherClick, moveScriptingButton + chained handlers).
-
-  Assumes 1 TTS unit = 1 inch. Change UNITS_PER_INCH if your table scale differs.
-============================================================================ ]]
-
--- ------------------------------------------------------------------ tuning ---
-local MOVE_DEFAULT   = 6        -- fallback Move stat when none can be read (inches)
-local DASH_INCHES    = 3        -- Dash action always starts from this budget (inches)
-local UNITS_PER_INCH = 1        -- world units per inch (KT-UI table = 1)
-
--- Click-catcher: a transparent button pinned to the model, covering the CURRENT
--- leg's REMAINING reach + a margin (a disc centred on curPos), so hovering it
--- counts as hovering the model (the number ROW works with no key binding) and it
--- only locks a small area, not the table. As budget is spent (or the 1/2 keys
--- change it) the catcher re-centres and shrinks (resizeCatcher) to what's left.
-local CATCHER_MARGIN_IN    = 1           -- inches of catch area past the reach
--- button-units per inch. TUNING KNOB: raise = bigger catcher, lower = smaller.
--- (14000/9 rendered ~2-3x too wide -- 40" for an 8" move; ~450 targets it.)
+MOVE_TOOL_CODE = [=[;(function()
+local MOVE_DEFAULT   = 6
+local DASH_INCHES    = 3
+local CHARGE_BONUS   = 2
+local UNITS_PER_INCH = 1
+local CATCHER_MODE         = "player_ui"
+local CATCHER_MARGIN_IN    = 0.25
+local CATCHER_MIN_REACH_IN = 1.5
+local CATCHER_SHAPE        = "round"
+local CATCHER_STRIPS       = 12
+local CATCHER_LIFT_IN      = 0.6
 local CATCHER_UNITS_PER_IN = 450
-
--- Default base footprint (mm); used only when a model exposes no base metadata.
+local CATCHER_HELPER_SCALE = 0.4
+local CATCHER_HELPER_SINK_IN = 6.0
+local CATCHER_UI_UNITS_PER_IN = 100
+local CATCHER_HELPER_TAG   = "KTMoveCatcher"
+local CURSOR_CATCHER_IN   = 2.0
+local CURSOR_RECENTER_IN  = 0.6
+local CURSOR_MIN_INTERVAL = 0.1
+local CATCHER_TOOLTIP      = "Left click: step (click again = finish)\nRight click: undo\n1: -1\"   2: +1\"\n3: auto / free move\n9: finish   0: cancel"
+local function catcherModeNow()
+	local m = Global.getVar("KT_MOVE_CATCHER_MODE")
+	if m == "button" or m == "player_ui" then return m end
+	return CATCHER_MODE
+end
+local function catcherDebug() return Global.getVar("KT_MOVE_CATCHER_DEBUG") == true end
+local VECTOR_GRID_IN     = 0.05
+local DRAW_EVERY_N_TICKS = 2
 local DEF_BASE_MM_LONG = 32
 local DEF_BASE_MM_WIDE = 32
 local BASE_MM_LONG   = DEF_BASE_MM_LONG
 local BASE_MM_WIDE   = DEF_BASE_MM_WIDE
 local MM_TO_INCH     = 0.0393701
-
--- KTUI minis face the OPPOSITE way to their transform "forward"; offset the
--- ghost facing by this when a KTUI base is detected (see refreshBaseDims).
 local KTUI_FACING_OFFSET = 180
-
--- Drawing
 local PREVIEW_HZ     = 30
 local LINE_HEIGHT    = 0.20
 local LINE_THICKNESS = 0.12
-local COL_LEG        = { 0.20, 0.85, 0.30 }  -- active leg (green)
-local COL_LEG_DONE   = { 0.12, 0.45, 0.18 }  -- committed legs (dim green)
-local COL_RANGE      = { 0.55, 0.55, 0.55 }  -- grey remaining-reach circle
-local COL_GHOST      = { 0.30, 0.90, 1.00 }  -- cyan destination footprint
-
-local READOUT_FONT   = 70       -- font size of the live readout text
-local VERT_RANGE     = 6        -- +/- inches shown by the 3D range column (key 3; max KT climb/drop)
-local RANGE_RING_STEP = 0.5    -- vertical gap (inches) between the cylinder rings
-
--- Ignore a 2nd left-click within this many seconds of the previous accepted one:
--- a jittery mouse can fire a stray double-click that commits an extra step (+1").
--- Real clicks -- stepping, and the same-spot finish click -- are always well over
--- this apart, so only accidental double-clicks are swallowed.
+local COL_LEG        = { 0.20, 0.85, 0.30 }
+local COL_LEG_DONE   = { 0.12, 0.45, 0.18 }
+local COL_RANGE      = { 0.55, 0.55, 0.55 }
+local COL_GHOST      = { 0.30, 0.90, 1.00 }
+local COL_TOUCH      = { 1.00, 0.55, 0.00 }
+local COL_BLOCKED    = { 0.95, 0.10, 0.10 }
+local COL_DOOR       = { 0.25, 0.55, 1.00 }
+local AUTO_PENALTY    = true
+local PATH_LIFTS_IN   = { 0.1, 0.5 }
+local CLIMB_IGNORE_IN = 0.25
+local CLIMB_MIN_COST  = 2
+local DROP_FREE_IN    = 2
+local TOP_PROBE_IN    = 12
+local ACCESS_COST     = 1
+local RAZOR_WIRE_COST = 1
+local OPENING_NAMES   = { "open door", "breached wall", "open hatchway" }
+local WALL_NAMES      = { "closed door", "breachable wall", "closed hatchway", "hatchway closed" }
+local PATH_IGNORE_TYPES = { Scripting = true, Surface = true, Hand = true, Card = true, Deck = true,
+                            Dice = true, Tile = true }
+local PATH_IGNORE_TAGS  = { "KTUIMini", "KTUI_ToolActive", "KT24Token", "KT_Objective", "KTMoveCatcher" }
+local PATH_BOARD_MIN_SIDE = 12
 local CLICK_DEBOUNCE_SEC = 0.2
-
--- A leg shorter than this (inches) counts as "no move" -> finish, not a step, and
--- the readout shows 0 additional. This is the "cancel" window: bring the ghost back
--- within this of the model to zero the next leg. Kept small (0.05") so the 0.05-0.1"
--- band is still available as a 0.1" step; also absorbs the same-spot finish residual
--- (sub-pixel / parallax off the catcher plane, ~0.000x").
 local FINISH_EPS_IN = 0.05
-
--- --------------------------------------------------------------- constants ---
 local PHASE_IDLE = "idle"
 local PHASE_MOVE = "move"
-
--- ------------------------------------------------------------------- state ---
 local phase        = PHASE_IDLE
 local controlColor = nil
-
-local baseMove     = MOVE_DEFAULT   -- the model's Move stat (inches)
-local modifier     = 0              -- +/- inches from the 1/2 keys
-local adjustQueue  = 0              -- queued 1/2 presses, applied in the tick loop
-local usedInches   = 0              -- budget already spent (rounded up per leg)
-local baseHeading  = 0              -- ghost facing (degrees; movement doesn't turn)
+local baseMove     = MOVE_DEFAULT
+local injuredCut   = 0
+local modifier     = 0
+local adjustQueue  = 0
+local usedInches   = 0
+local baseHeading  = 0
 local facingOffset = 0
-local startPos     = nil            -- Vector, where the move began
-local curPos       = nil            -- Vector, current committed point (3D)
-local committedLegs = {}            -- { {a=,b=}, ... }
+local startPos     = nil
+local curPos       = nil
+local committedLegs = {}
 local history      = {}
-local rangeMode    = "flat"         -- "flat" circle or "3d" vertical column (key 3)
-local lastLeftClickAt = -1          -- os.clock() of the last accepted left-click (debounce)
-
--- live preview cache
-local prevRaw      = 0              -- inches of the active leg
-local prevEndPos   = nil            -- Vector end of the active leg
-
+local autoMode     = true
+local lastLeftClickAt = -1
+local prevRaw      = 0
+local prevEndPos   = nil
+local prevTerrain  = nil
+local dashMode     = false
+local chargeMode   = false
+local fallbackMode = false
 local loopHandle    = nil
 local catcherActive = false
-local lastMoveKey   = nil       -- guard: only edit the catcher when the reach/centre changes
-local resizeCatcher  -- fwd decl; defined with the catcher, called from tick()
-
--- readout
+local catcherHelper = nil
+local catcherSpawning = false
+local activeCatcherMode = nil
+local lastMoveKey   = nil
+local resizeCatcher
+local followCursor
 local readoutText = nil
-local lastSig     = nil             -- last draw signature (skip identical frames)
-
--- --------------------------------------------------------------- utilities ---
+local lastSig     = nil
+local ticksSinceDraw = 0
+local hudText     = nil
+local lastAreaKey = nil
+local lastAreaOnHelper = false
 local function toUnits(inches) return inches * UNITS_PER_INCH end
 local function toInches(units) return units / UNITS_PER_INCH end
-
--- Ceil inches to the 1-decimal precision the HUD shows. Both the readout and the
--- whole-inch charge are CEILINGS -- just at different accuracy (1 vs 0 decimals) --
--- so they always agree and never grant free movement (round-to-nearest would
--- shave up to ~0.05"). The tiny epsilon only absorbs float noise on a clean whole.
 local function ceilToShown(inches) return math.ceil((inches - 1e-6) * 10) / 10 end
-
 local function headingOf(x, z) return math.deg(math.atan2(x, z)) end
 local function dirFromHeading(h)
 	local r = math.rad(h)
 	return { x = math.sin(r), z = math.cos(r) }
 end
-
 local function msg(pc, text, col)
 	if pc and Player[pc] then Player[pc].broadcast(text, col or { 1, 1, 1 }) end
 end
-
--- Active-move registry: one Global var per player color holding the GUID of the
--- model that player is currently moving (or "" for none), so the global
--- +1"/-1"/finish/cancel game-keys can reach that model even when the cursor is
--- aimed away from it (past the click-catcher).
---
--- IMPORTANT: use PRIMITIVE string vars, never a shared table. A table stored via
--- Global.setVar is OWNED by the script that created it; another model's script
--- (or the same model after a reload()) crashes with "Attempt to perform
--- operations with resources owned by different scripts" when it re-stores it.
--- Strings are copied across scripts, so they are safe to share.
 local function setActiveMove(pc, on)
 	if not pc then return end
 	local key = "KT_MOVE_ACTIVE_" .. pc
@@ -3434,8 +3431,6 @@ local function setActiveMove(pc, on)
 		Global.setVar(key, "")
 	end
 end
-
--- ---------------------------------------------------------------- base dims --
 local function parseBaseString(s)
 	local a, b = tostring(s):match("(%d+%.?%d*)%s*[xX]%s*(%d+%.?%d*)")
 	if a and b then return tonumber(a), tonumber(b) end
@@ -3443,11 +3438,9 @@ local function parseBaseString(s)
 	if n then return n, n end
 	return nil, nil
 end
-
 local function refreshBaseDims()
 	BASE_MM_LONG, BASE_MM_WIDE = DEF_BASE_MM_LONG, DEF_BASE_MM_WIDE
 	facingOffset = 0
-
 	local ss = self.script_state
 	if ss and ss ~= "" then
 		local ok, data = pcall(function() return JSON.decode(ss) end)
@@ -3461,7 +3454,6 @@ local function refreshBaseDims()
 			end
 		end
 	end
-
 	local gmOk, gm = pcall(function() return self.getGMNotes() end)
 	if gmOk and gm and gm ~= "" then
 		local ok, data = pcall(function() return JSON.decode(gm) end)
@@ -3473,30 +3465,18 @@ local function refreshBaseDims()
 			end
 		end
 	end
-
 	local bOk, b = pcall(function() return self.getBoundsNormalized() end)
 	if bOk and b and b.size and b.size.x > 0 and b.size.z > 0 then
 		local wmm = b.size.x / MM_TO_INCH
 		local lmm = b.size.z / MM_TO_INCH
-		-- Reject a polluted read: getBoundsNormalized can balloon to the whole
-		-- reach area if a leftover click-catcher BUTTON is counted in the bounds
-		-- (seen on blank models). A real base -- even a winged/oval model -- is
-		-- well under 120mm, so anything bigger keeps the sane default instead of
-		-- an area-sized ghost.
 		if wmm <= 120 and lmm <= 120 then
 			BASE_MM_WIDE, BASE_MM_LONG = wmm, lmm
 		end
 	end
 end
-
 local function halfLong() return (BASE_MM_LONG * 0.5) * MM_TO_INCH * UNITS_PER_INCH end
 local function halfWide() return (BASE_MM_WIDE * 0.5) * MM_TO_INCH * UNITS_PER_INCH end
-
--- Read the operative's Move stat: KTUI live state first (script_state.stats.Move),
--- then datacard GMNotes (stats.Move), else the default. This is why teams don't
--- need to set a move per operative - it comes from the datacard stat.
 local function readMoveStat()
-	-- 1) KTUI live state.
 	local ss = self.script_state
 	if ss and ss ~= "" then
 		local ok, data = pcall(function() return JSON.decode(ss) end)
@@ -3506,7 +3486,6 @@ local function readMoveStat()
 			if n and n > 0 then return n end
 		end
 	end
-	-- 2) datacard GMNotes.
 	local gmOk, gm = pcall(function() return self.getGMNotes() end)
 	if gmOk and gm and gm ~= "" then
 		local ok, data = pcall(function() return JSON.decode(gm) end)
@@ -3522,30 +3501,35 @@ local function readMoveStat()
 	end
 	return MOVE_DEFAULT
 end
-
--- --------------------------------------------------------------- geometry ----
-local function maxInches() return math.max(0, baseMove + modifier) end
+local INJURED_MOVE_CUT = 2
+local INJURED_MOVE_MIN = 4
+local function injuredMoveCut(moveStat)
+	local s = state
+	if type(s) ~= "table" then
+		local ss = self.script_state
+		if not ss or ss == "" then return 0 end
+		local ok, data = pcall(function() return JSON.decode(ss) end)
+		s = ok and data or nil
+	end
+	if type(s) ~= "table" or type(s.stats) ~= "table" then return 0 end
+	local maxW = tonumber(s.stats.Wounds or s.stats.W)
+	local w = tonumber(s.wounds)
+	if not (maxW and w and maxW > 0 and w < maxW / 2) then return 0 end
+	return math.min(INJURED_MOVE_CUT, math.max(0, moveStat - INJURED_MOVE_MIN))
+end
+local function maxInches() return math.max(0, baseMove + modifier - (autoMode and injuredCut or 0)) end
 local function remainingInches() return math.max(0, maxInches() - usedInches) end
-
--- True surface height at world (x, z): a downward physics ray that ignores the
--- moving model itself, so it sees the real table/terrain/building surface even
--- when the cursor is over the (non-collider) click-catcher. When an `aimY` is
--- given (the cursor's reported height, lifted ~0.6 by the catcher) the ray picks
--- the surface NEAREST that level, so a landing point UNDER an overhang stays on
--- the lower floor instead of snapping to the overhang's top; only when aimY is
--- omitted does it keep the legacy "highest surface" pick. Only called when the
--- cursor moves (tick's signature gate), so the cast rate stays low.
 local function surfaceY(x, z, fallbackY, aimY)
 	local base = (curPos and curPos.y) or self.getPosition().y
 	local hits = Physics.cast({
 		origin       = { x = x, y = base + 25, z = z },
 		direction    = { 0, -1, 0 },
-		type         = 1,   -- ray
+		type         = 1,
 		max_distance = 60,
 	})
 	local best = nil
 	for _, h in ipairs(hits or {}) do
-		if h.hit_object ~= self and h.point then
+		if h.hit_object ~= self and h.hit_object ~= catcherHelper and h.point then
 			if aimY == nil then
 				if best == nil or h.point.y > best then best = h.point.y end
 			elseif best == nil or math.abs(h.point.y - aimY) < math.abs(best - aimY) then
@@ -3555,15 +3539,7 @@ local function surfaceY(x, z, fallbackY, aimY)
 	end
 	return best or fallbackY
 end
-
--- Active leg preview: HORIZONTAL (2D) distance from curPos toward the pointer,
--- clamped to the remaining budget. Kill Team measures the move in 2D; a vertical
--- climb/drop is a separate penalty the player applies with the 1/2 keys. The
--- ghost sits on the ACTUAL surface under its landing point (via surfaceY), so it
--- tracks terrain/buildings instead of floating on the click-catcher's plane.
 local function legPreview(pointer)
-	-- No budget left: freeze the ghost exactly at the current point so it doesn't
-	-- bob up/down with the cursor's surface height (there is nowhere left to go).
 	if remainingInches() <= 1e-6 then
 		return 0, { x = curPos.x, y = curPos.y, z = curPos.z }
 	end
@@ -3580,8 +3556,1109 @@ local function legPreview(pointer)
 	local endPos = { x = ex, y = surfaceY(ex, ez, curPos.y, pointer.y), z = ez }
 	return toInches(d), endPos
 end
-
--- ----------------------------------------------------------------- drawing ---
+local function isPathTerrain(obj)
+	if obj == nil or obj == self or obj == catcherHelper then return false end
+	if PATH_IGNORE_TYPES[obj.type] then return false end
+	if obj.type == "Board" then
+		local ok, b = pcall(obj.getBoundsNormalized)
+		if ok and b and math.min(b.size.x, b.size.z) >= PATH_BOARD_MIN_SIDE then return false end
+	end
+	for _, tag in ipairs(PATH_IGNORE_TAGS) do
+		if obj.hasTag(tag) then return false end
+	end
+	for _, tag in ipairs(obj.getTags() or {}) do
+		if tostring(tag):find("KTUIToken", 1, true) == 1 then return false end
+	end
+	return true
+end
+local function samePiece(a, b)
+	if a == b then return true end
+	local ok1, g1 = pcall(function() return a.getGUID() end)
+	local ok2, g2 = pcall(function() return b.getGUID() end)
+	return ok1 and ok2 and g1 ~= nil and g1 == g2
+end
+local function topOf(obj, x, z, fromY)
+	local hits = Physics.cast({ origin = { x = x, y = fromY + toUnits(TOP_PROBE_IN), z = z },
+		direction = { 0, -1, 0 }, type = 1, max_distance = toUnits(TOP_PROBE_IN) * 2 })
+	local best = nil
+	for _, h in ipairs(hits or {}) do
+		if h.point and samePiece(h.hit_object, obj) and (best == nil or h.point.y > best) then best = h.point.y end
+	end
+	return best
+end
+local TOP_PROBE_STEPS_IN = { 0.02, 0.06, 0.15, 0.3, 0.6 }
+local function nameStarts(obj, list)
+	local name = tostring(obj.getName() or ""):lower()
+	local first = name:find("%S") or 1
+	for _, prefix in ipairs(list) do
+		if name:sub(first, first + #prefix - 1) == prefix then return true end
+	end
+	return false
+end
+local function firstLine(obj)
+	local text = tostring(obj.getDescription() or ""):lower()
+	local start = text:find("%S") or 1
+	local stop = text:find("\n", start, true)
+	return text:sub(start, stop and stop - 1 or #text)
+end
+local function toLocalFrame(f, wx, wz)
+	local dx, dz = wx - f.x, wz - f.z
+	local c, s = math.cos(f.h), math.sin(f.h)
+	return dx * c - dz * s, dx * s + dz * c
+end
+local function openingGeometry(obj)
+	if not nameStarts(obj, OPENING_NAMES) then return nil end
+	local script = obj.script_code or ""
+	if not obj.getVectorLines or not obj.positionToWorld or
+		not script:find('__bundle_register("base-board/hatchway"', 1, true) or
+		not script:find("function refreshVectors()", 1, true) then return nil end
+	local lines = obj.getVectorLines() or {}
+	if not lines[1] and obj.call then
+		obj.call("refreshVectors")
+		lines = obj.getVectorLines() or {}
+	end
+	local points = lines[1] and lines[1].points
+	if not points or #points < 4 then return nil end
+	local size = obj.getBoundsNormalized().size
+	local c = obj.getBounds().center
+	local g = { frame = { x = c.x, z = c.z, h = math.rad(obj.getRotation().y) }, alongX = size.x >= size.z }
+	g.halfLen = (g.alongX and size.x or size.z) * 0.5
+	local lo, hi = math.huge, -math.huge
+	for _, point in ipairs(points) do
+		local world = obj.positionToWorld(point)
+		local u, v = toLocalFrame(g.frame, world.x, world.z)
+		local along = g.alongX and u or v
+		lo, hi = math.min(lo, along), math.max(hi, along)
+	end
+	if hi <= lo then return nil end
+	g.lo, g.hi = lo, hi
+	return g
+end
+local openings, openingKeys = {}, {}
+local function guidKey(obj)
+	local ok, g = pcall(function() return obj.getGUID() end)
+	return (ok and g) or tostring(obj)
+end
+local function scanOpenings()
+	openings, openingKeys = {}, {}
+	for _, obj in ipairs(getAllObjects() or {}) do
+		if nameStarts(obj, OPENING_NAMES) then
+			local g = openingGeometry(obj)
+			if g then
+				openings[guidKey(obj)] = g
+				openingKeys[guidKey(obj)] = true
+			end
+		end
+	end
+end
+local function isInsignificant(obj)
+	if obj == nil then return false end
+	if tostring(obj.getName() or ""):lower():find("insignificant", 1, true) then return true end
+	if firstLine(obj):find("insignificant", 1, true) then return true end
+	local desc = tostring(obj.getDescription() or ""):lower()
+	return desc:find("insignificant", 1, true) ~= nil and not desc:find("all other parts", 1, true)
+end
+local function isRazorWire(obj)
+	if obj == nil then return false end
+	for _, text in ipairs({ tostring(obj.getName() or ""):lower(), firstLine(obj) }) do
+		if text:find("razor wire", 1, true) or text:find("razorwire", 1, true) then return true end
+	end
+	return false
+end
+local function isWall(obj)
+	if openingKeys[guidKey(obj)] then return false end
+	local line = firstLine(obj)
+	if line:sub(1, 4) == "wall" then return true end
+	if tostring(obj.getDescription() or ""):lower():find("wall terrain", 1, true) then return true end
+	return nameStarts(obj, WALL_NAMES) or nameStarts(obj, OPENING_NAMES)
+end
+local function crossOpenings(a, b, hw)
+	local count, blocked = 0, false
+	for _, g in pairs(openings) do
+		local ua, va = toLocalFrame(g.frame, a.x, a.z)
+		local ub, vb = toLocalFrame(g.frame, b.x, b.z)
+		local alA, acA = g.alongX and ua or va, g.alongX and va or ua
+		local alB, acB = g.alongX and ub or vb, g.alongX and vb or ub
+		if (acA > 0) ~= (acB > 0) and math.abs(acA - acB) > 1e-9 then
+			local t = acA / (acA - acB)
+			local along = alA + (alB - alA) * t
+			if math.abs(along) <= g.halfLen + hw then
+				if along >= g.lo and along <= g.hi then
+					count = count + 1
+				else
+					blocked = true
+				end
+			end
+		end
+	end
+	return count, blocked
+end
+local Doors = (function()
+	local D = { segs = {} }
+	local DOOR_LEVEL_IN = 0.6
+	local MESH_DOORS = {
+		["AD671DAAEC50D82C1A73515931A59AADFE3AB5A2"] = { { 0.35, -3.40, 1.48, -3.40, 0 } },
+		["8751201E85CFFF5A52FC0377CBEB9D46D0A30182"] = {
+			{ 3.74, -0.37, 3.74, 0.51, 0 },
+			{ 3.74, -0.30, 3.74, 0.45, 2.90 },
+		},
+		["4D04F0ACACDB65108880718A329CEBBDF7CA55AE"] = { { -0.38, -2.20, 0.65, -2.20, 0 } },
+		["DE502F598CA96040DFE03B564D2F38A31D165FA8"] = { { -0.96, 1.88, 0.45, 1.88, 0 } },
+		["AB485627B5B6A87F6CBFDF62C3FAE711DF8D8EB3"] = { { -1.20, 0.90, 0.04, 0.90, 0 } },
+		["C2D85719F06A5F3F0E5FC0276D54AB8DDE12A753"] = { { 0.19, 1.30, 0.90, 1.30, 0 } },
+	}
+	local function meshKey(obj)
+		local ok, c = pcall(function() return obj.getCustomObject() end)
+		local url = ok and type(c) == "table" and c.mesh or nil
+		if type(url) ~= "string" then return nil end
+		return (url:match("(%x+)/?$") or ""):upper()
+	end
+	function D.scan()
+		D.segs = {}
+		local mx = (Global.getVar("KT_MOVE_DOOR_MIRROR") == false) and 1 or -1
+		for _, obj in ipairs(getAllObjects() or {}) do
+			if obj.getCustomObject and obj.positionToWorld then
+				local doors = MESH_DOORS[meshKey(obj) or ""]
+				for _, d in ipairs(doors or {}) do
+					local p = obj.positionToWorld({ mx * d[1], d[5] or 0, d[2] })
+					local q = obj.positionToWorld({ mx * d[3], d[5] or 0, d[4] })
+					D.segs[#D.segs + 1] = { ax = p.x, az = p.z, bx = q.x, bz = q.z, y = math.min(p.y, q.y), key = guidKey(obj) }
+				end
+			end
+		end
+	end
+	function D.cross(a, b)
+		local count, through = 0, {}
+		if b.y > a.y + toUnits(CLIMB_IGNORE_IN) then return count, through end
+		local rx, rz = b.x - a.x, b.z - a.z
+		for _, s in ipairs(D.segs) do
+			local sx, sz = s.bx - s.ax, s.bz - s.az
+			local den = rx * sz - rz * sx
+			if math.abs(den) > 1e-9 and math.abs(a.y - s.y) <= toUnits(DOOR_LEVEL_IN) then
+				local qx, qz = s.ax - a.x, s.az - a.z
+				local t = (qx * sz - qz * sx) / den
+				local u = (qx * rz - qz * rx) / den
+				if t >= 0 and t <= 1 and u >= 0 and u <= 1 then
+					count = count + 1
+					through[s.key] = true
+				end
+			end
+		end
+		return count, through
+	end
+	return D
+end)()
+local function lineTerrain(a, b)
+	local pieces, wall = {}, false
+	local function scan(origin, dir, len, forward)
+		local hits = Physics.cast({ origin = origin, direction = dir, type = 1, max_distance = len })
+		local hl = math.sqrt(dir.x * dir.x + dir.z * dir.z)
+		local ux, uz = 0, 0
+		if hl > 1e-9 then ux, uz = dir.x / hl, dir.z / hl end
+		for _, h in ipairs(hits or {}) do
+			local obj = h.hit_object
+			if h.point and isPathTerrain(obj) and not openingKeys[guidKey(obj)] and isWall(obj) then
+				wall = true
+			elseif h.point and isPathTerrain(obj) and not openingKeys[guidKey(obj)] then
+				local top = nil
+				for _, k in ipairs(TOP_PROBE_STEPS_IN) do
+					local t = topOf(obj, h.point.x + ux * toUnits(k), h.point.z + uz * toUnits(k), h.point.y)
+					if t and (top == nil or t > top) then top = t end
+				end
+				top = top or h.point.y
+				local dx, dz = h.point.x - origin.x, h.point.z - origin.z
+				local t = math.min(1, math.sqrt(dx * dx + dz * dz) / len)
+				if not forward then t = 1 - t end
+				local ok, g = pcall(function() return obj.getGUID() end)
+				local key = (ok and g) or tostring(obj)
+				local p = pieces[key]
+				if not p then
+					p = { top = top, insig = isInsignificant(obj), razor = isRazorWire(obj) }
+					pieces[key] = p
+				end
+				if top > p.top then p.top = top end
+				if forward then p.tIn = math.min(p.tIn or t, t) else p.tOut = math.max(p.tOut or t, t) end
+			end
+		end
+	end
+	local dx, dz = b.x - a.x, b.z - a.z
+	local len = math.sqrt(dx * dx + dz * dz)
+	if len < 1e-6 then return pieces, false end
+	local levels = { a.y }
+	if math.abs(b.y - a.y) > toUnits(0.05) then levels[2] = b.y end
+	for _, y in ipairs(levels) do
+		for _, liftIn in ipairs(PATH_LIFTS_IN) do
+			local lift = toUnits(liftIn)
+			local p1 = { x = a.x, y = y + lift, z = a.z }
+			local p2 = { x = b.x, y = y + lift, z = b.z }
+			scan(p1, { x = dx, y = 0, z = dz }, len, true)
+			scan(p2, { x = -dx, y = 0, z = -dz }, len, false)
+		end
+	end
+	for _, p in pairs(pieces) do
+		p.tIn, p.tOut = p.tIn or 0, p.tOut or 1
+	end
+	return pieces, wall
+end
+local Rules = (function()
+	local R = {}
+	R.STEP_IGNORE_IN     = 0.5
+	local JUMP_MIN_HEIGHT_IN = 2.1
+	local JUMP_MAX_GAP_IN    = 4.05
+	R.JUMP_IGNORE_IN     = 1
+	local GAP_SAMPLE_IN      = 0.2
+	local FLOOR_TYPES = { Surface = true, Board = true, Tile = true }
+	local function hasText(obj, words)
+		local name, line = tostring(obj.getName() or ""):lower(), firstLine(obj)
+		for _, w in ipairs(words) do
+			if name:find(w, 1, true) or line:find(w, 1, true) then return true end
+		end
+		return false
+	end
+	function R.isAccessibleFloor(obj)
+		if obj == nil or openingKeys[guidKey(obj)] then return false end
+		return hasText(obj, { "gantry", "condenser", "thermometric", "accessible" })
+	end
+	function R.freeDropLeft()
+		local used = 0
+		for _, leg in ipairs(committedLegs) do
+			used = used + ((leg.terrain and leg.terrain.dropFreeUsed) or 0)
+		end
+		return math.max(0, DROP_FREE_IN - used)
+	end
+	function R.standingOn(p)
+		local hits = Physics.cast({ origin = { x = p.x, y = p.y + toUnits(0.3), z = p.z },
+			direction = { 0, -1, 0 }, type = 1, max_distance = toUnits(0.6) })
+		local best, under = nil, nil
+		for _, h in ipairs(hits or {}) do
+			if h.point and h.hit_object ~= self and h.hit_object ~= catcherHelper
+				and (best == nil or h.point.y > best) then
+				best, under = h.point.y, h.hit_object
+			end
+		end
+		return under
+	end
+	local function isFloor(obj)
+		if obj == nil then return true end
+		if not FLOOR_TYPES[obj.type] then return false end
+		if obj.type == "Surface" then return true end
+		local ok, b = pcall(obj.getBoundsNormalized)
+		return ok and b and math.min(b.size.x, b.size.z) >= PATH_BOARD_MIN_SIDE
+	end
+	local function surface(x, z, fromY)
+		local hits = Physics.cast({ origin = { x = x, y = fromY, z = z },
+			direction = { 0, -1, 0 }, type = 1, max_distance = toUnits(40) })
+		local top, floor = nil, nil
+		for _, h in ipairs(hits or {}) do
+			local obj = h.hit_object
+			if h.point and obj ~= self and obj ~= catcherHelper then
+				if isFloor(obj) then
+					if floor == nil or h.point.y > floor then floor = h.point.y end
+					if top == nil or h.point.y > top then top = h.point.y end
+				elseif isPathTerrain(obj) and (top == nil or h.point.y > top) then
+					top = h.point.y
+				end
+			end
+		end
+		return top, floor
+	end
+	local function reach(ux, uz)
+		local f = dirFromHeading(baseHeading)
+		local c = ux * f.x + uz * f.z
+		local s = math.sqrt(math.max(0, 1 - c * c))
+		return math.sqrt((halfLong() * c) ^ 2 + (halfWide() * s) ^ 2)
+	end
+	R.reach = reach
+	function R.gaps(a, b)
+		local out = {}
+		local dx, dz = b.x - a.x, b.z - a.z
+		local len = math.sqrt(dx * dx + dz * dz)
+		if len < 1e-6 then return out end
+		local fromY = math.max(a.y, b.y) + toUnits(0.3)
+		local n = math.max(2, math.ceil(len / toUnits(GAP_SAMPLE_IN)))
+		local function at(t) return surface(a.x + dx * t, a.z + dz * t, fromY) end
+		local s, f = {}, {}
+		for i = 0, n do s[i], f[i] = at(i / n) end
+		local step, landIn = toUnits(R.STEP_IGNORE_IN), toUnits(R.JUMP_IGNORE_IN)
+		local minWidth = 2 * reach(dx / len, dz / len)
+		local function edge(k, ok, want)
+			local lo, hi = (k - 1) / n, k / n
+			for _ = 1, 5 do
+				local mid = (lo + hi) * 0.5
+				if (ok(at(mid)) == want) then lo = mid else hi = mid end
+			end
+			return (lo + hi) * 0.5
+		end
+		local cur = a.y
+		local i = 1
+		while i <= n do
+			local y = s[i]
+			if y == nil or y >= cur - step then
+				if y then cur = y end
+				i = i + 1
+			else
+				local lip = cur
+				local function landing(v) return v ~= nil and v >= lip - landIn end
+				local j = i
+				while j <= n and not landing(s[j]) do j = j + 1 end
+				if j > n then
+					cur = y
+					i = i + 1
+				else
+					local t0 = edge(i, function(v) return v ~= nil and v >= lip - step end, true)
+					local t1 = edge(j, landing, false)
+					local carried = s[j] > lip + step and (t1 - t0) * len <= minWidth + toUnits(1)
+					if not carried and (t1 - t0) * len >= minWidth then
+						local bottom, floor = math.huge, nil
+						for k = i, j - 1 do
+							if s[k] and s[k] < bottom then bottom, floor = s[k], f[k] end
+						end
+						if bottom == math.huge then bottom = lip end
+						floor = floor or bottom
+						out[#out + 1] = { t0 = t0, t1 = t1, lip = lip, land = s[j], bottom = bottom,
+							jump = toInches(lip - floor) > JUMP_MIN_HEIGHT_IN
+								and toInches((t1 - t0) * len) <= JUMP_MAX_GAP_IN }
+					end
+					cur = s[j]
+					i = j + 1
+				end
+			end
+		end
+		return out
+	end
+	return R
+end)()
+local function climbCost(rise)
+	if rise < Rules.STEP_IGNORE_IN then return 0 end
+	return math.max(CLIMB_MIN_COST, math.ceil(rise - 1e-6))
+end
+local function dropCost(fall, budget)
+	if fall < Rules.STEP_IGNORE_IN then return 0 end
+	local free = math.min(budget.free, fall)
+	budget.free, budget.used = budget.free - free, budget.used + free
+	return math.max(0, math.ceil(fall - free - 0.05))
+end
+local CONTROL_RANGE_IN = 1
+local ENEMY_SAMPLE_IN  = 0.25
+local ENEMY_VERTICAL_IN = 1
+local enemies = {}
+local function ownerOf(obj)
+	local ss = obj.script_state
+	if type(ss) ~= "string" or ss == "" then return nil end
+	local ok, data = pcall(function() return JSON.decode(ss) end)
+	if ok and type(data) == "table" and data.owner ~= nil and data.owner ~= "" then
+		return tostring(data.owner), data
+	end
+	return nil, (ok and type(data) == "table") and data or nil
+end
+local function scanEnemies(pc)
+	enemies = {}
+	local mine = ownerOf(self)
+	if mine == nil and pc and Player[pc] and Player[pc].steam_id then mine = tostring(Player[pc].steam_id) end
+	if mine == nil then return end
+	for _, obj in ipairs(getAllObjects() or {}) do
+		if obj ~= self and obj.hasTag and obj.hasTag("KTUIMini") then
+			local owner, data = ownerOf(obj)
+			if owner and owner ~= mine then
+				local wide, long = DEF_BASE_MM_WIDE, DEF_BASE_MM_LONG
+				if data and type(data.base) == "table" and tonumber(data.base.x) and tonumber(data.base.z) then
+					wide, long = tonumber(data.base.x), tonumber(data.base.z)
+				end
+				local p, f = obj.getPosition(), obj.getTransformForward()
+				local h = headingOf(f.x, f.z)
+				enemies[#enemies + 1] = {
+					x = p.x, y = p.y, z = p.z,
+					fdir = dirFromHeading(h), sdir = dirFromHeading(h + 90),
+					a = toUnits(long * 0.5 * MM_TO_INCH + CONTROL_RANGE_IN),
+					b = toUnits(wide * 0.5 * MM_TO_INCH + CONTROL_RANGE_IN),
+				}
+			end
+		end
+	end
+end
+local function inEnemyRange(x, y, z)
+	if #enemies == 0 then return false end
+	local fdir, sdir = dirFromHeading(baseHeading), dirFromHeading(baseHeading + 90)
+	local hl, hw = halfLong(), halfWide()
+	for _, e in ipairs(enemies) do
+		if math.abs(e.y - y) <= toUnits(ENEMY_VERTICAL_IN) then
+			for i = 0, 12 do
+				local px, pz = x, z
+				if i > 0 then
+					local t = (i - 1) / 12 * 2 * math.pi
+					local fl, sl = hl * math.cos(t), hw * math.sin(t)
+					px, pz = x + fdir.x * fl + sdir.x * sl, z + fdir.z * fl + sdir.z * sl
+				end
+				local dx, dz = px - e.x, pz - e.z
+				local u = dx * e.fdir.x + dz * e.fdir.z
+				local v = dx * e.sdir.x + dz * e.sdir.z
+				if (u / e.a) ^ 2 + (v / e.b) ^ 2 < 1 then return true end
+			end
+		end
+	end
+	return false
+end
+local function legNearEnemy(a, b)
+	if #enemies == 0 then return false end
+	local dx, dz = b.x - a.x, b.z - a.z
+	local len = math.sqrt(dx * dx + dz * dz)
+	local n = math.max(1, math.ceil(len / toUnits(ENEMY_SAMPLE_IN)))
+	for i = 1, n do
+		local t = i / n
+		if inEnemyRange(a.x + dx * t, a.y + (b.y - a.y) * t, a.z + dz * t) then return true end
+	end
+	return false
+end
+local OBSTACLE_GAP_IN = 1
+local function legTerrain(a, b)
+	local dx, dz = b.x - a.x, b.z - a.z
+	local len = math.sqrt(dx * dx + dz * dz)
+	local result = { left = false, centre = false, right = false,
+		climbs = 0, climbCost = 0, dropCost = 0, accessCost = 0, razorCost = 0, penalty = 0,
+		jumps = 0, dropFreeUsed = 0 }
+	if len < 1e-6 or not autoMode then return result end
+	local sx, sz = -dz / len * halfWide(), dx / len * halfWide()
+	local all, wall = {}, false
+	local function probe(key, ox, oz)
+		local pieces, hitWall = lineTerrain({ x = a.x + ox, y = a.y, z = a.z + oz }, { x = b.x + ox, y = b.y, z = b.z + oz })
+		if hitWall then
+			result[key], wall = true, true
+		end
+		for k, p in pairs(pieces) do
+			result[key] = true
+			local q = all[k]
+			if not q then
+				all[k] = { tIn = p.tIn, tOut = p.tOut, top = p.top, insig = p.insig, razor = p.razor }
+			else
+				q.tIn, q.tOut, q.top = math.min(q.tIn, p.tIn), math.max(q.tOut, p.tOut), math.max(q.top, p.top)
+			end
+		end
+	end
+	probe("left", sx, sz)
+	probe("centre", 0, 0)
+	probe("right", -sx, -sz)
+	local doorCount, doorThrough = Doors.cross(a, b)
+	for k in pairs(doorThrough) do all[k] = nil end
+	local list = {}
+	local endOn = Rules.standingOn(b)
+	local endKey = endOn and guidKey(endOn)
+	for k, p in pairs(all) do
+		if k == endKey and b.y > p.top then p.top = b.y end
+		if not p.insig then
+			list[#list + 1] = p
+			if p.razor then result.razorCost = result.razorCost + RAZOR_WIRE_COST end
+		end
+	end
+	table.sort(list, function(p, q) return p.tIn < q.tIn end)
+	local obstacles, gapT = {}, toUnits(OBSTACLE_GAP_IN) / len
+	local carryT = gapT + 2 * Rules.reach(dx / len, dz / len) / len
+	for _, p in ipairs(list) do
+		local last = obstacles[#obstacles]
+		if last and (p.tIn <= last.tOut + gapT or (p.top > last.top and p.tIn <= last.tOut + carryT)) then
+			last.lastIn, last.from = p.tIn, math.max(last.from, last.top)
+			last.tOut, last.top = math.max(last.tOut, p.tOut), math.max(last.top, p.top)
+		else
+			obstacles[#obstacles + 1] = { tIn = p.tIn, tOut = p.tOut, top = p.top, lastIn = p.tIn, from = a.y }
+		end
+	end
+	local function floorAt(t) return a.y + (b.y - a.y) * t end
+	local fullWall = false
+	local function underRoof(t, floorY, top)
+		if t <= 0 or t >= 1 then return false end
+		local x, z = a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t
+		local hits = Physics.cast({ origin = { x = x, y = floorY + toUnits(PATH_LIFTS_IN[1]), z = z },
+			direction = { 0, 1, 0 }, type = 1, max_distance = top - floorY })
+		for _, h in ipairs(hits or {}) do
+			local ob = h.hit_object
+			if h.point and ob ~= self and isPathTerrain(ob) and not openingKeys[guidKey(ob)]
+				and not Rules.isAccessibleFloor(ob)
+				and h.point.y < top - toUnits(CLIMB_IGNORE_IN) then return true end
+		end
+		return false
+	end
+	local events = {}
+	for _, o in ipairs(obstacles) do events[#events + 1] = o end
+	for _, g in ipairs(Rules.gaps(a, b)) do
+		g.gap, g.tIn = true, g.t0
+		events[#events + 1] = g
+	end
+	table.sort(events, function(p, q) return p.tIn < q.tIn end)
+	local budget = { free = Rules.freeDropLeft(), used = 0 }
+	local function drop(fall) result.dropCost = result.dropCost + dropCost(fall, budget) end
+	local function climb(rise)
+		local c = climbCost(rise)
+		if c > 0 then result.climbs = result.climbs + 1 end
+		result.climbCost = result.climbCost + c
+		return c
+	end
+	local besideT = toUnits(0.15) / len
+	local landT = toUnits(Rules.JUMP_IGNORE_IN) / len
+	local level = a.y
+	local jumpLip, jumpEnd = nil, nil
+	for i, ev in ipairs(events) do
+		local nxt = events[i + 1]
+		if ev.gap then
+			if ev.jump then
+				local d = toInches(ev.land - level)
+				if d > Rules.JUMP_IGNORE_IN then climb(d) elseif -d > Rules.JUMP_IGNORE_IN then drop(-d) end
+				result.jumps = result.jumps + 1
+				jumpLip, jumpEnd = level, ev.t1
+			else
+				drop(toInches(level - ev.bottom))
+				climb(toInches(ev.land - ev.bottom))
+			end
+			level = ev.land
+		else
+			local o = ev
+			local after = b.y
+			if nxt then after = nxt.gap and nxt.lip or floorAt((o.tOut + nxt.tIn) * 0.5) end
+			if jumpLip and o.tIn <= jumpEnd + landT and toInches(o.top - jumpLip) <= Rules.JUMP_IGNORE_IN then
+				local fall = toInches(jumpLip - after)
+				if fall > Rules.JUMP_IGNORE_IN then drop(fall) end
+			else
+				local top = (nxt == nil and b.y > o.top) and b.y or o.top
+				local c = climb(toInches(top - level))
+				if c > 0 and not fullWall and (underRoof(o.tIn - besideT, level, o.top)
+					or (o.tOut < 1 and underRoof(o.tOut + besideT, after, o.top))) then
+					fullWall = true
+				end
+				drop(toInches(math.max(top, level) - after))
+			end
+			level = after
+		end
+	end
+	if toInches(b.y - level) >= Rules.STEP_IGNORE_IN then
+		local under = Rules.standingOn(b)
+		if not (under and isInsignificant(under)) then climb(toInches(b.y - level)) end
+	end
+	local lastEv = events[#events]
+	if (lastEv == nil or lastEv.gap) and toInches(level - b.y) >= Rules.STEP_IGNORE_IN then
+		local on = (lastEv == nil) and Rules.standingOn(a) or nil
+		if not (on and isInsignificant(on)) then drop(toInches(level - b.y)) end
+	end
+	result.dropFreeUsed = budget.used
+	local access, throughWall = crossOpenings(a, b, halfWide())
+	result.accessCost = (access + doorCount) * ACCESS_COST
+	if AUTO_PENALTY then result.penalty = result.climbCost + result.dropCost + result.accessCost + result.razorCost end
+	local fdir, sdir = dirFromHeading(baseHeading), dirFromHeading(baseHeading + 90)
+	local hl, hw2 = math.max(0, halfLong() - toUnits(0.02)), math.max(0, halfWide() - toUnits(0.02))
+	local offs = { { 0, 0 } }
+	for i = 0, 11 do
+		local t = i / 12 * 2 * math.pi
+		local fl, sl = hl * math.cos(t), hw2 * math.sin(t)
+		offs[#offs + 1] = { fdir.x * fl + sdir.x * sl, fdir.z * fl + sdir.z * sl }
+	end
+	local accessFloors, accessFloorCount = {}, 0
+	local function solidHit(h)
+		if not (h.point and isPathTerrain(h.hit_object) and not openingKeys[guidKey(h.hit_object)]) then
+			return false
+		end
+		if Rules.isAccessibleFloor(h.hit_object) then
+			local k = guidKey(h.hit_object)
+			if not accessFloors[k] then accessFloors[k], accessFloorCount = true, accessFloorCount + 1 end
+			return false
+		end
+		return true
+	end
+	local roof = false
+	if b.y - a.y > toUnits(CLIMB_IGNORE_IN) then
+		local last = obstacles[#obstacles]
+		local t = last and last.lastIn or 0
+		local fromY = last and last.from or a.y
+		t = math.max(0, t - (halfLong() + toUnits(0.05)) / len)
+		result.climbAt = t
+		local cx, cz = a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t
+		for _, off in ipairs(offs) do
+			local hits = Physics.cast({ origin = { x = cx + off[1], y = fromY + toUnits(PATH_LIFTS_IN[1]), z = cz + off[2] },
+				direction = { 0, 1, 0 }, type = 1, max_distance = math.max(0, b.y - fromY) })
+			for _, h in ipairs(hits or {}) do
+				if solidHit(h) and h.point.y < b.y - toUnits(CLIMB_IGNORE_IN) then roof = "ceiling" end
+			end
+		end
+		if not roof then
+			for _, off in ipairs(offs) do
+				local hits = Physics.cast({ origin = { x = cx + off[1], y = b.y + toUnits(0.3), z = cz + off[2] },
+					direction = { 0, -1, 0 }, type = 1, max_distance = (b.y - a.y) + toUnits(0.3) - toUnits(CLIMB_IGNORE_IN) })
+				for _, h in ipairs(hits or {}) do
+					if solidHit(h) and h.point.y > fromY + toUnits(CLIMB_IGNORE_IN) then roof = "ceiling" end
+				end
+			end
+		end
+	end
+	if a.y - b.y > toUnits(CLIMB_IGNORE_IN) then
+		for _, off in ipairs(offs) do
+			local hits = Physics.cast({ origin = { x = b.x + off[1], y = a.y + toUnits(PATH_LIFTS_IN[1]), z = b.z + off[2] },
+				direction = { 0, -1, 0 }, type = 1, max_distance = a.y - b.y })
+			for _, h in ipairs(hits or {}) do
+				if solidHit(h) and h.point.y > b.y + toUnits(CLIMB_IGNORE_IN) then roof = "roof" end
+			end
+		end
+	end
+	if accessFloorCount > 0 then
+		result.accessCost = result.accessCost + accessFloorCount * ACCESS_COST
+		if AUTO_PENALTY then result.penalty = result.penalty + accessFloorCount * ACCESS_COST end
+	end
+	if wall or throughWall or fullWall then
+		result.blocked, result.blockReason = true, "wall"
+		if throughWall or fullWall then result.left, result.centre, result.right = true, true, true end
+	elseif roof then
+		result.blocked, result.blockReason = true, roof
+		result.left, result.centre, result.right = true, true, true
+	elseif dashMode and result.climbs > 0 then
+		result.blocked, result.blockReason = true, "dash"
+	end
+	result.enemyWarn = not chargeMode and not fallbackMode and legNearEnemy(a, b)
+	result.chargeShort = chargeMode and #enemies > 0 and not inEnemyRange(b.x, b.y, b.z)
+	result.fallbackInRange = fallbackMode and inEnemyRange(b.x, b.y, b.z)
+	return result
+end
+local Levels = (function()
+	local CELL_IN      = 0.5
+	local EDGE_STEPS   = 4
+	local LEVEL_TOL_IN = 0.4
+	local MIN_RISE_IN  = 0.6
+	local UNDER_IN     = 0.15
+	local HEIGHT_WINDOW = 7
+	local MIN_LINE_IN  = 1
+	local COVER_MARGIN_IN = 0.05
+	local COVER_STEP_IN   = 0.1
+	local COVER_STEPS     = 6
+	local WALL_IN      = 0.15
+	local AREA_IN      = 32
+	local SLICE_SEC    = 0.015
+	local COL_UNDER    = { 0.92, 0.92, 0.92 }
+	local L = { version = 0, lines = nil, busy = false, sig = nil }
+	local job, sliceStart, insigCache = nil, 0, {}
+	local function yield()
+		if os.clock() - sliceStart > SLICE_SEC then coroutine.yield() end
+	end
+	local function surfaces(x, z, fromY)
+		local hits = Physics.cast({ origin = { x = x, y = fromY, z = z }, direction = { 0, -1, 0 },
+			type = 1, max_distance = toUnits(60) })
+		local out = {}
+		for _, h in ipairs(hits or {}) do
+			local o = h.hit_object
+			if h.point and o ~= nil and o ~= self and o ~= catcherHelper then
+				if isPathTerrain(o) then
+					local k = guidKey(o)
+					if insigCache[k] == nil then insigCache[k] = isInsignificant(o) end
+					out[#out + 1] = { y = h.point.y, insig = insigCache[k] }
+				elseif not (o.hasTag and o.hasTag("KTUIMini")) and o.type ~= "Figurine" then
+					out[#out + 1] = { y = h.point.y, insig = false }
+				end
+			end
+		end
+		return out
+	end
+	local function hasLevel(list, y, tol)
+		for _, s in ipairs(list or {}) do
+			if math.abs(s.y - y) <= tol then return true end
+		end
+		return false
+	end
+	local function smoothChain(chain, snapTo, refine, dirs)
+		local closed = #chain > 3 and chain[1] == chain[#chain]
+		local n = closed and #chain - 1 or #chain
+		local function snap(y)
+			local best = nil
+			for _, v in ipairs(snapTo or {}) do
+				if best == nil or math.abs(v - y) < math.abs(best - y) then best = v end
+			end
+			return best or y
+		end
+		local raw = {}
+		for i = 1, n do raw[i] = snap(chain[i][2]) end
+		local function rawAt(i)
+			if closed then return raw[(i - 1) % n + 1] end
+			return raw[math.max(1, math.min(n, i))]
+		end
+		local half = math.floor(HEIGHT_WINDOW / 2)
+		local ys = {}
+		for i = 1, n do
+			local w = {}
+			for k = -half, half do w[#w + 1] = rawAt(i + k) end
+			table.sort(w)
+			ys[i] = w[half + 1]
+		end
+		local first = 1
+		if closed then
+			for i = 1, n do
+				if ys[i] ~= ys[(i - 2) % n + 1] then first = i; break end
+			end
+		end
+		local runs, run, broken = {}, nil, false
+		for s = 0, n - 1 do
+			local i = closed and ((first - 1 + s) % n + 1) or (s + 1)
+			if run and ys[i] ~= run.y then
+				runs[#runs + 1] = run
+				run = nil
+			end
+			local x, z, d, wall = chain[i][1], chain[i][3], dirs and dirs[chain[i]], false
+			if refine and d then x, z, wall = refine(x, z, d[1], d[2], ys[i] - LINE_HEIGHT) end
+			if wall then
+				if run then runs[#runs + 1] = run end
+				run, broken = nil, true
+			else
+				run = run or { y = ys[i], pts = {} }
+				run.pts[#run.pts + 1] = { x, ys[i], z }
+			end
+		end
+		if run then runs[#runs + 1] = run end
+		local whole = closed and #runs == 1 and not broken
+		local out = {}
+		for _, r in ipairs(runs) do
+			local pts = r.pts
+			if whole then pts[#pts + 1] = pts[1] end
+			local len = 0
+			for i = 2, #pts do
+				len = len + math.sqrt((pts[i][1] - pts[i - 1][1]) ^ 2 + (pts[i][3] - pts[i - 1][3]) ^ 2)
+			end
+			if #pts > 1 and len >= toUnits(MIN_LINE_IN) then out[#out + 1] = pts end
+		end
+		return out
+	end
+	local function outlineLevel(out, g, lv, R, kept, color, yAt, refine)
+		local o, cell, tol = g.o, g.cell, g.tol
+		local function px(i) return o.x + i * cell end
+		local function pz(j) return o.z + j * cell end
+		local function dist(i, j) return math.sqrt((i * cell) ^ 2 + (j * cell) ^ 2) end
+		local function inside(i, j) return kept[i .. ":" .. j] == true and dist(i, j) <= R end
+		local y = lv.top + LINE_HEIGHT
+		local pts, adj, cut, dirs = {}, {}, {}, {}
+		local function cross(key, ia, ja, ib, jb)
+			if pts[key] then return key end
+			if not inside(ia, ja) then ia, ja, ib, jb = ib, jb, ia, ja end
+			local nb = g.s[ib .. ":" .. jb]
+			if nb == nil then cut[key] = true end
+			for _, s in ipairs(nb or {}) do
+				if s.y > lv.top + tol then cut[key] = true; break end
+			end
+			local t, dir = 1, nil
+			local da, db = dist(ia, ja), dist(ib, jb)
+			if db > R then t = math.min(t, (R - da) / (db - da)) end
+			if not cut[key] and (not hasLevel(g.s[ib .. ":" .. jb], lv.top, tol) or not kept[ib .. ":" .. jb]) then
+				local lo, hi = 0, 1
+				for _ = 1, EDGE_STEPS do
+					local m = (lo + hi) / 2
+					local x = px(ia) + (px(ib) - px(ia)) * m
+					local z = pz(ja) + (pz(jb) - pz(ja)) * m
+					if hasLevel(surfaces(x, z, g.fromY), lv.top, tol) then lo = m else hi = m end
+				end
+				t = math.min(t, hi)
+				if refine then
+					local dx, dz = px(ib) - px(ia), pz(jb) - pz(ja)
+					local len = math.sqrt(dx * dx + dz * dz)
+					dir = { dx / len, dz / len }
+				end
+			end
+			local x, z = px(ia) + (px(ib) - px(ia)) * t, pz(ja) + (pz(jb) - pz(ja)) * t
+			pts[key] = { x, yAt and (yAt(x, z) + LINE_HEIGHT) or y, z }
+			dirs[pts[key]] = dir
+			adj[key] = {}
+			return key
+		end
+		local function link(a, b)
+			if cut[a] or cut[b] then return end
+			table.insert(adj[a], b)
+			table.insert(adj[b], a)
+		end
+		for i = g.i0, g.i1 - 1 do
+			for j = g.j0, g.j1 - 1 do
+				local c0, c1, c2, c3 = inside(i, j), inside(i + 1, j), inside(i + 1, j + 1), inside(i, j + 1)
+				if c0 or c1 or c2 or c3 then
+					local e = {}
+					if c0 ~= c1 then e[#e + 1] = cross("h" .. i .. ":" .. j, i, j, i + 1, j) end
+					if c1 ~= c2 then e[#e + 1] = cross("v" .. (i + 1) .. ":" .. j, i + 1, j, i + 1, j + 1) end
+					if c3 ~= c2 then e[#e + 1] = cross("h" .. i .. ":" .. (j + 1), i, j + 1, i + 1, j + 1) end
+					if c0 ~= c3 then e[#e + 1] = cross("v" .. i .. ":" .. j, i, j, i, j + 1) end
+					if #e == 2 then link(e[1], e[2])
+					elseif #e == 4 then link(e[1], e[2]); link(e[3], e[4]) end
+				end
+			end
+			yield()
+		end
+		local used = {}
+		for start in pairs(adj) do
+			if not used[start] then
+				local chain, prev, cur = { pts[start] }, nil, start
+				used[start] = true
+				while true do
+					local nxt = nil
+					for _, key in ipairs(adj[cur]) do
+						if key ~= prev and not used[key] then nxt = key; break end
+					end
+					if not nxt then
+						if #chain > 2 then
+							for _, key in ipairs(adj[cur]) do
+								if key == start then chain[#chain + 1] = pts[start]; break end
+							end
+						end
+						break
+					end
+					used[nxt] = true
+					chain[#chain + 1] = pts[nxt]
+					prev, cur = cur, nxt
+				end
+				if #chain > 1 then
+					for _, piece in ipairs(smoothChain(chain, g.snap, refine, dirs)) do
+						out[#out + 1] = { points = piece, color = color, thickness = LINE_THICKNESS * 0.6 }
+					end
+				end
+			end
+		end
+	end
+	local function keptRegions(g, lv, R, Rc, mine)
+		local cell, tol = g.cell, g.tol
+		local function on(i, j)
+			return g.s[i .. ":" .. j] ~= nil and math.sqrt((i * cell) ^ 2 + (j * cell) ^ 2) <= R + cell
+				and hasLevel(g.s[i .. ":" .. j], lv.top, tol)
+		end
+		local kept, seen = {}, {}
+		for i = g.i0, g.i1 do
+			for j = g.j0, g.j1 do
+				local key = i .. ":" .. j
+				if not seen[key] and on(i, j) then
+					local region, stack, standable = {}, { { i, j } }, mine
+					seen[key] = true
+					while #stack > 0 do
+						local c = table.remove(stack)
+						local ci, cj = c[1], c[2]
+						region[#region + 1] = ci .. ":" .. cj
+						if not standable and math.sqrt((ci * cell) ^ 2 + (cj * cell) ^ 2) <= Rc
+							and on(ci + 1, cj) and on(ci - 1, cj) and on(ci, cj + 1) and on(ci, cj - 1) then
+							standable = true
+						end
+						for di = -1, 1 do
+							for dj = -1, 1 do
+								local nk = (ci + di) .. ":" .. (cj + dj)
+								if not seen[nk] and on(ci + di, cj + dj) then
+									seen[nk] = true
+									stack[#stack + 1] = { ci + di, cj + dj }
+								end
+							end
+						end
+					end
+					if standable then
+						for _, rk in ipairs(region) do kept[rk] = true end
+					end
+				end
+			end
+			yield()
+		end
+		return kept
+	end
+	local function compute(o, rect)
+		local out = {}
+		local g = { o = o, cell = toUnits(CELL_IN), tol = toUnits(LEVEL_TOL_IN), fromY = o.y + toUnits(30), s = {} }
+		g.i0, g.i1 = math.floor((rect.x0 - o.x) / g.cell), math.ceil((rect.x1 - o.x) / g.cell)
+		g.j0, g.j1 = math.floor((rect.z0 - o.z) / g.cell), math.ceil((rect.z1 - o.z) / g.cell)
+		local heights = {}
+		for i = g.i0, g.i1 do
+			for j = g.j0, g.j1 do
+				local list = surfaces(o.x + i * g.cell, o.z + j * g.cell, g.fromY)
+				g.s[i .. ":" .. j] = list
+				for _, s in ipairs(list) do heights[#heights + 1] = s end
+			end
+			yield()
+		end
+		table.sort(heights, function(a, b) return a.y < b.y end)
+		local levels = {}
+		for _, s in ipairs(heights) do
+			local last = levels[#levels]
+			if last and s.y - last.min <= g.tol then
+				last.ys[#last.ys + 1] = s.y
+				last.max, last.n = s.y, last.n + 1
+			else
+				levels[#levels + 1] = { min = s.y, max = s.y, ys = { s.y }, n = 1 }
+			end
+		end
+		for _, lv in ipairs(levels) do
+			lv.top = lv.ys[math.floor((#lv.ys + 1) / 2)]
+			lv.ys = nil
+		end
+		local tops = {}
+		for _, list in pairs(g.s) do
+			local hi = nil
+			for _, s in ipairs(list) do
+				if hi == nil or s.y > hi then hi = s.y end
+			end
+			if hi then
+				for li, lv in ipairs(levels) do
+					if hi <= lv.max + 1e-9 then tops[li] = (tops[li] or 0) + 1; break end
+				end
+			end
+		end
+		local ground, best = o.y, 0
+		for li, lv in ipairs(levels) do
+			if (tops[li] or 0) > best then ground, best = lv.top, tops[li] end
+		end
+		local floors = {}
+		g.snap = { ground + LINE_HEIGHT }
+		for _, lv in ipairs(levels) do
+			if lv.n >= 2 and toInches(lv.top - ground) >= MIN_RISE_IN then
+				local kept = keptRegions(g, lv, math.huge, math.huge, false)
+				if next(kept) then
+					floors[#floors + 1] = { lv = lv, kept = kept }
+					g.snap[#g.snap + 1] = lv.top + LINE_HEIGHT
+				end
+			end
+		end
+		local function isFloor(y, x, z)
+			if math.abs(y - ground) <= g.tol then return true end
+			local ci, cj = math.floor((x - o.x) / g.cell + 0.5), math.floor((z - o.z) / g.cell + 0.5)
+			for _, f in ipairs(floors) do
+				if math.abs(y - f.lv.top) <= g.tol then
+					for di = -1, 1 do
+						for dj = -1, 1 do
+							if f.kept[(ci + di) .. ":" .. (cj + dj)] then return true end
+						end
+					end
+				end
+			end
+			return false
+		end
+		local ignore = toUnits(CLIMB_IGNORE_IN)
+		for _, f in ipairs(floors) do
+			local lv = f.lv
+			local from = lv.top - toUnits(UNDER_IN)
+			local function below(x, z)
+				local y = nil
+				for _, s in ipairs(surfaces(x, z, from)) do
+					if s.y < lv.top - g.tol and isFloor(s.y, x, z) and (y == nil or s.y > y) then y = s.y end
+				end
+				return y or ground
+			end
+			local function covered(x, z, baseY)
+				local hits = Physics.cast({ origin = { x = x, y = baseY + toUnits(PATH_LIFTS_IN[1]), z = z },
+					direction = { 0, 1, 0 }, type = 1, max_distance = lv.top - baseY })
+				for _, h in ipairs(hits or {}) do
+					local ob = h.hit_object
+					if h.point and ob ~= self and isPathTerrain(ob) and not openingKeys[guidKey(ob)]
+						and h.point.y < lv.top - ignore then return true end
+				end
+				return false
+			end
+			local function walled(x0, z0, ux, uz, baseY)
+				local q = toUnits(COVER_STEP_IN)
+				local hits = Physics.cast({ origin = { x = x0 + ux * q, y = baseY + toUnits(PATH_LIFTS_IN[1]), z = z0 + uz * q },
+					direction = { x = -ux, y = 0, z = -uz }, type = 1, max_distance = q + toUnits(WALL_IN) })
+				for _, h in ipairs(hits or {}) do
+					local ob = h.hit_object
+					if h.point and ob ~= self and isPathTerrain(ob) and not openingKeys[guidKey(ob)] then return true end
+				end
+				return false
+			end
+			local function refine(x0, z0, ux, uz, baseY)
+				if walled(x0, z0, ux, uz, baseY) then return x0, z0, true end
+				for s = 0, COVER_STEPS do
+					local d = toUnits(COVER_MARGIN_IN + s * COVER_STEP_IN)
+					if not covered(x0 + ux * d, z0 + uz * d, baseY) then return x0 + ux * d, z0 + uz * d end
+				end
+				local d = toUnits(COVER_MARGIN_IN + COVER_STEPS * COVER_STEP_IN)
+				return x0 + ux * d, z0 + uz * d
+			end
+			outlineLevel(out, g, lv, math.huge, f.kept, COL_UNDER, below, refine)
+		end
+		return out
+	end
+	function L.reset()
+		L.lines, L.busy, job, insigCache = nil, false, nil, {}
+		L.version = L.version + 1
+	end
+	local cache = nil
+	local function encode(lines)
+		local parts = {}
+		for _, l in ipairs(lines) do
+			local pts = {}
+			for _, q in ipairs(l.points) do pts[#pts + 1] = string.format("%.3f,%.3f,%.3f", q[1], q[2], q[3]) end
+			parts[#parts + 1] = table.concat(pts, ";")
+		end
+		return table.concat(parts, "|")
+	end
+	local function decode(s)
+		local lines = {}
+		for seg in s:gmatch("[^|]+") do
+			local pts = {}
+			for x, y, z in seg:gmatch("(-?[%d%.]+),(-?[%d%.]+),(-?[%d%.]+)") do
+				pts[#pts + 1] = { tonumber(x), tonumber(y), tonumber(z) }
+			end
+			if #pts > 1 then lines[#lines + 1] = { points = pts, color = COL_UNDER, thickness = LINE_THICKNESS * 0.6 } end
+		end
+		return lines
+	end
+	local function area(o)
+		local lim = toUnits(AREA_IN)
+		local rect = nil
+		local hits = Physics.cast({ origin = { x = o.x, y = o.y + toUnits(30), z = o.z },
+			direction = { 0, -1, 0 }, type = 1, max_distance = toUnits(60) })
+		for _, h in ipairs(hits or {}) do
+			local ob = h.hit_object
+			if ob ~= nil and ob ~= self and (ob.type == "Board" or ob.type == "Tile") and ob.getBounds then
+				local b = ob.getBounds()
+				if b and b.size and math.min(b.size.x, b.size.z) >= toUnits(PATH_BOARD_MIN_SIDE) then
+					rect = { x0 = b.center.x - b.size.x / 2, x1 = b.center.x + b.size.x / 2,
+					         z0 = b.center.z - b.size.z / 2, z1 = b.center.z + b.size.z / 2 }
+					break
+				end
+			end
+		end
+		local n, sx, sy, sz, tx0, tx1, tz0, tz1 = 0, 0, 0, 0, math.huge, -math.huge, math.huge, -math.huge
+		for _, ob in ipairs(getAllObjects() or {}) do
+			if ob ~= self and isPathTerrain(ob) then
+				local pp = ob.getPosition()
+				if math.abs(pp.x - o.x) <= lim and math.abs(pp.z - o.z) <= lim
+					and (rect == nil or (pp.x >= rect.x0 and pp.x <= rect.x1 and pp.z >= rect.z0 and pp.z <= rect.z1)) then
+					n, sx, sy, sz = n + 1, sx + pp.x, sy + pp.y, sz + pp.z
+					local b = ob.getBounds and ob.getBounds()
+					if b and b.size then
+						tx0, tx1 = math.min(tx0, b.center.x - b.size.x / 2), math.max(tx1, b.center.x + b.size.x / 2)
+						tz0, tz1 = math.min(tz0, b.center.z - b.size.z / 2), math.max(tz1, b.center.z + b.size.z / 2)
+					end
+				end
+			end
+		end
+		if n == 0 then return nil end
+		rect = rect or { x0 = tx0, x1 = tx1, z0 = tz0, z1 = tz1 }
+		local m = toUnits(1)
+		rect = { x0 = math.max(rect.x0 - m, o.x - lim), x1 = math.min(rect.x1 + m, o.x + lim),
+		         z0 = math.max(rect.z0 - m, o.z - lim), z1 = math.min(rect.z1 + m, o.z + lim) }
+		local sig = string.format("%d:%.2f:%.2f:%.2f:%.1f:%.1f:%.1f:%.1f", n, sx, sy, sz, rect.x0, rect.x1, rect.z0, rect.z1)
+		return rect, sig
+	end
+	function L.begin(o)
+		L.version = L.version + 1
+		local rect, sig = area(o)
+		if not rect then L.lines, L.busy, job = nil, false, nil; return end
+		if cache and cache.sig == sig then
+			L.lines, L.busy, job = cache.lines, false, nil
+			return
+		end
+		local shared = Global.getVar("KT_MOVE_EDGES")
+		if type(shared) == "string" and Global.getVar("KT_MOVE_EDGES_SIG") == sig then
+			cache = { sig = sig, lines = decode(shared) }
+			L.lines, L.busy, job = cache.lines, false, nil
+			return
+		end
+		L.lines, L.busy, L.sig = nil, true, sig
+		local origin = { x = o.x, y = o.y, z = o.z }
+		job = coroutine.create(function() return compute(origin, rect) end)
+	end
+	function L.step()
+		if not job then return false end
+		sliceStart = os.clock()
+		local ok, lines = coroutine.resume(job)
+		if ok and coroutine.status(job) ~= "dead" then return false end
+		job, L.busy, L.lines = nil, false, ok and lines or nil
+		if ok then
+			cache = { sig = L.sig, lines = lines }
+			Global.setVar("KT_MOVE_EDGES", encode(lines))
+			Global.setVar("KT_MOVE_EDGES_SIG", L.sig)
+		end
+		L.version = L.version + 1
+		return true
+	end
+	return L
+end)()
 local function line(a, b, color, thick)
 	return {
 		points    = { { a.x, a.y + LINE_HEIGHT, a.z }, { b.x, b.y + LINE_HEIGHT, b.z } },
@@ -3589,8 +4666,6 @@ local function line(a, b, color, thick)
 		thickness = thick or LINE_THICKNESS,
 	}
 end
-
--- Grey remaining-reach circle on the plane of the current point.
 local function appendCircle(out, centre, radiusInches, color)
 	local r = toUnits(radiusInches)
 	if r <= 0 then return end
@@ -3601,57 +4676,43 @@ local function appendCircle(out, centre, radiusInches, color)
 	end
 	table.insert(out, { points = pts, color = color, thickness = LINE_THICKNESS * 0.6 })
 end
-
--- 3D range column (key 3): the remaining-reach circle stacked as closely spaced
--- thin rings from VERT below to VERT above the current level, joined by a few
--- vertical struts, so it reads as a cylinder while staying light. Lets the 2D
--- range be measured against the height of nearby terrain / buildings.
-local function appendRangeVolume(out, centre, radiusInches, vertInches, color)
-	local r = toUnits(radiusInches)
-	if r <= 0 then return end
-	local v    = toUnits(vertInches)
-	local yc   = centre.y + LINE_HEIGHT
-	local seg  = 32
-	local step = toUnits(RANGE_RING_STEP)
-	if step <= 0 then step = toUnits(0.5) end
-	local y = yc - v
-	while y <= yc + v + 1e-6 do
-		local pts = {}
-		for i = 0, seg do
-			local t = (i / seg) * 2 * math.pi
-			pts[#pts + 1] = { centre.x + math.cos(t) * r, y, centre.z + math.sin(t) * r }
-		end
-		table.insert(out, { points = pts, color = color, thickness = LINE_THICKNESS * 0.6 })
-		y = y + step
+local function profilePoints(a, b, climbAt)
+	local eps = toUnits(0.05)
+	if b.y < a.y - eps then
+		return { a, { x = b.x, y = a.y, z = b.z }, b }
+	elseif b.y > a.y + eps then
+		local t = climbAt or 0
+		local m = { x = a.x + (b.x - a.x) * t, z = a.z + (b.z - a.z) * t }
+		return { a, { x = m.x, y = a.y, z = m.z }, { x = m.x, y = b.y, z = m.z }, b }
 	end
-	local struts = 16
-	for i = 0, struts - 1 do
-		local t = (i / struts) * 2 * math.pi
-		local x = centre.x + math.cos(t) * r
-		local z = centre.z + math.sin(t) * r
-		table.insert(out, { points = { { x, yc - v, z }, { x, yc + v, z } }, color = color, thickness = LINE_THICKNESS * 0.6 })
+	return { a, b }
+end
+local function appendProfile(out, a, b, climbAt, color, thick)
+	local pts = profilePoints(a, b, climbAt)
+	for i = 1, #pts - 1 do
+		local p, q = pts[i], pts[i + 1]
+		if math.abs(p.x - q.x) + math.abs(p.y - q.y) + math.abs(p.z - q.z) > 1e-6 then
+			table.insert(out, line(p, q, color, thick))
+		end
 	end
 end
-
--- Corridor for one leg: centre line + two parallel edges offset by half the base
--- width, so the path shows the swept SIDES of the base (not just the centre).
-local function appendLegCorridor(out, a, b, color)
-	table.insert(out, line(a, b, color))
+local function appendLegCorridor(out, a, b, color, touch)
+	touch = touch or {}
+	local hitCol = touch.blocked and COL_BLOCKED or COL_TOUCH
+	local at = touch.climbAt
+	appendProfile(out, a, b, at, touch.centre and hitCol or color)
 	local dx, dz = b.x - a.x, b.z - a.z
 	local len = math.sqrt(dx * dx + dz * dz)
 	if len < 1e-6 then return end
-	local sx, sz = -dz / len, dx / len          -- unit perpendicular
+	local sx, sz = -dz / len, dx / len
 	local hw = halfWide()
 	local aL = { x = a.x + sx * hw, y = a.y, z = a.z + sz * hw }
 	local bL = { x = b.x + sx * hw, y = b.y, z = b.z + sz * hw }
 	local aR = { x = a.x - sx * hw, y = a.y, z = a.z - sz * hw }
 	local bR = { x = b.x - sx * hw, y = b.y, z = b.z - sz * hw }
-	table.insert(out, line(aL, bL, color, LINE_THICKNESS * 0.7))
-	table.insert(out, line(aR, bR, color, LINE_THICKNESS * 0.7))
+	appendProfile(out, aL, bL, at, touch.left and hitCol or color, LINE_THICKNESS * 0.7)
+	appendProfile(out, aR, bR, at, touch.right and hitCol or color, LINE_THICKNESS * 0.7)
 end
-
--- Closed oval base outline centred at (cx,cy,cz). No facing marker - a normal
--- move doesn't care about rotation.
 local function appendGhost(out, cx, cy, cz, heading, color)
 	local aLong = halfLong()
 	local bWide = halfWide()
@@ -3670,95 +4731,128 @@ local function appendGhost(out, cx, cy, cz, heading, color)
 	end
 	table.insert(out, { points = pts, color = color or COL_GHOST, thickness = LINE_THICKNESS * 0.8 })
 end
-
-local function redraw(active, endPos)
+local function areaLines()
 	local lines = {}
 	for _, leg in ipairs(committedLegs) do
-		appendLegCorridor(lines, leg.a, leg.b, COL_LEG_DONE)
+		appendLegCorridor(lines, leg.a, leg.b, COL_LEG_DONE, leg.terrain)
 	end
+	appendCircle(lines, curPos, remainingInches() + toInches(halfLong()), COL_RANGE)
+	if Levels.lines then
+		for _, l in ipairs(Levels.lines) do lines[#lines + 1] = l end
+	end
+	if #committedLegs > 0 then
+		appendGhost(lines, curPos.x, curPos.y, curPos.z, baseHeading, COL_LEG_DONE)
+	end
+	for _, e in ipairs(autoMode and enemies or {}) do
+		local pts = {}
+		for i = 0, 40 do
+			local t = i / 40 * 2 * math.pi
+			local fl, sl = e.a * math.cos(t), e.b * math.sin(t)
+			pts[#pts + 1] = { e.x + e.fdir.x * fl + e.sdir.x * sl, e.y + LINE_HEIGHT, e.z + e.fdir.z * fl + e.sdir.z * sl }
+		end
+		table.insert(lines, { points = pts, color = COL_TOUCH, thickness = LINE_THICKNESS * 0.6 })
+	end
+	if autoMode then
+		local near = toUnits(maxInches() + 2)
+		for _, s in ipairs(Doors.segs) do
+			local mx, mz = (s.ax + s.bx) / 2, (s.az + s.bz) / 2
+			if (mx - startPos.x) ^ 2 + (mz - startPos.z) ^ 2 <= near * near then
+				table.insert(lines, { points = { { s.ax, s.y + LINE_HEIGHT, s.az }, { s.bx, s.y + LINE_HEIGHT, s.bz } },
+					color = COL_DOOR, thickness = LINE_THICKNESS })
+			end
+		end
+	end
+	return lines
+end
+local function drawAreaOnHelper(helper, lines)
+	local p   = helper.getPosition()
+	local inv = 1 / CATCHER_HELPER_SCALE
+	local out = {}
+	for _, l in ipairs(lines) do
+		local pts = {}
+		for i, q in ipairs(l.points) do
+			pts[i] = { (q[1] - p.x) * inv, (q[2] - p.y) * inv, (q[3] - p.z) * inv }
+		end
+		out[#out + 1] = { points = pts, color = l.color, thickness = (l.thickness or LINE_THICKNESS) * inv }
+	end
+	helper.setVectorLines(out)
+end
+local function redraw(active, endPos, includeArea)
+	local lines = includeArea and areaLines() or {}
 	for _, l in ipairs(active or {}) do table.insert(lines, l) end
 	if endPos then
 		appendGhost(lines, endPos.x, endPos.y, endPos.z, baseHeading)
 	end
 	Global.setVectorLines(lines)
 end
-
 local function clearPreview() Global.setVectorLines({}) end
-
--- --------------------------------------------------- distance readout (HUD) --
--- A screen-space, top-centre readout via Global.UI. Unlike a world 3DText it is
--- NEVER hidden by terrain and is NOT written to chat. One row per player colour,
--- coloured to that player, so simultaneous moves stack (blue + red, ...) and
--- every player can read them.
---
--- Global.UI is shared, and setXml REPLACES it wholesale; another feature
--- (Chapter Tactics' fr_info_panel) also uses it. So we APPEND our container to
--- whatever UI already exists (never clobber it) and re-append if it goes
--- missing. Per-row updates use setAttribute/setValue, which don't replace the UI.
+local HUD_WARN_HEX = "FF9F1A"
+local HUD_VERSION  = "ktmove_hud_v3"
 local HUD_COLORS = { "White", "Brown", "Red", "Orange", "Yellow",
                      "Green", "Teal", "Blue", "Purple", "Pink" }
-
 local function hudColorHex(c)
 	local col = Color.fromString(c)
 	if not col then return "#FFFFFF" end
-	-- Lighten toward white so darker player colours stay readable via the outline.
 	col = col:lerp(Color.White, 0.25)
 	return "#" .. col:toHex(false)
 end
-
 local function buildHudXml()
-	-- Bare outlined text per colour (no background box, so it hugs the value and
-	-- can't stretch). A strong black outline keeps it readable over any terrain.
-	-- The layout forces each text to the container width and centres it, so it
-	-- always renders (a width-less Text can collapse to nothing in a layout).
 	local rows = ""
 	for _, c in ipairs(HUD_COLORS) do
 		rows = rows .. string.format(
 			'<Text id="ktmove_txt_%s" active="false" color="%s" fontSize="26" '
-			.. 'fontStyle="Bold" alignment="Center" preferredHeight="32" '
+			.. 'horizontalOverflow="Wrap" verticalOverflow="Overflow" '
+			.. 'fontStyle="Bold" alignment="UpperCenter" preferredHeight="130" '
 			.. 'outline="#000000" outlineSize="2 -2" raycastTarget="false"> </Text>', c, hudColorHex(c))
 	end
-	return '<Panel id="ktmove_hud" active="true" rectAlignment="UpperCenter" '
-		.. 'width="600" height="120" offsetXY="0 -80" color="#00000000" raycastTarget="false">'
+	return '<Panel id="ktmove_hud" class="' .. HUD_VERSION .. '" active="true" rectAlignment="UpperCenter" '
+		.. 'width="1000" height="260" offsetXY="0 -80" color="#00000000" raycastTarget="false">'
 		.. '<VerticalLayout childAlignment="UpperCenter" childForceExpandWidth="true" '
 		.. 'childForceExpandHeight="false" spacing="2" raycastTarget="false">'
 		.. rows
 		.. '</VerticalLayout></Panel>'
 end
-
--- Ensure our HUD container exists in the (possibly shared) Global UI WITHOUT
--- wiping anything else already there. Called at move start (once), not per frame.
 local function ensureHud()
 	local cur = ""
 	pcall(function() cur = Global.UI.getXml() or "" end)
 	if type(cur) ~= "string" then cur = "" end
-	if cur:find("ktmove_hud", 1, true) then return end
+	if cur:find(HUD_VERSION, 1, true) then return end
+	local s = cur:find('<Panel id="ktmove_hud"', 1, true)
+	if s then
+		local e = cur:find("</VerticalLayout></Panel>", s, true)
+		cur = cur:sub(1, s - 1) .. (e and cur:sub(e + #"</VerticalLayout></Panel>") or "")
+	end
 	pcall(function() Global.UI.setXml(cur .. buildHudXml()) end)
+	Wait.frames(function()
+		if controlColor and hudText then
+			local c, t = controlColor, hudText
+			pcall(function()
+				Global.UI.setAttribute("ktmove_txt_" .. c, "active", "true")
+				Global.UI.setValue("ktmove_txt_" .. c, t)
+			end)
+		end
+	end, 5)
 end
-
 local function hudShow(color, text)
 	if not color then return end
+	text = text or " "
+	if text == hudText then return end
+	hudText = text
 	pcall(function()
 		Global.UI.setAttribute("ktmove_txt_" .. color, "active", "true")
-		Global.UI.setValue("ktmove_txt_" .. color, text or " ")
+		Global.UI.setValue("ktmove_txt_" .. color, text)
 	end)
 end
-
 local function hudHide(color)
+	hudText = nil
 	if not color then return end
 	pcall(function()
 		Global.UI.setAttribute("ktmove_txt_" .. color, "active", "false")
 		Global.UI.setValue("ktmove_txt_" .. color, " ")
 	end)
 end
-
--- ------------------------------------------------------------- update loop ---
 local function tick()
 	if phase ~= PHASE_MOVE or not controlColor then return end
-
-	-- Drain queued 1/2 budget presses. The key handler only ADDS to the queue
-	-- (cheapest possible), so no press is ever lost even when hit faster than the
-	-- frame rate; here we apply the whole accumulated total at once.
 	if adjustQueue ~= 0 then
 		local applied = adjustQueue
 		if maxInches() + applied < usedInches then
@@ -3767,150 +4861,313 @@ local function tick()
 		modifier = modifier + applied
 		adjustQueue = 0
 	end
-
+	if Levels.busy then Levels.step() end
 	local pointer = Player[controlColor].getPointerPosition()
 	if not pointer then return end
-	resizeCatcher()   -- match the catch area to the CURRENT leg's remaining reach (no-op unless it changed)
-
-	-- Skip the whole rebuild when nothing that affects the drawing changed
-	-- (pointer still + no budget / leg / mode change). This keeps the tool light
-	-- instead of re-sending all vector lines and text every frame.
-	-- With no budget left the ghost is frozen at curPos (see legPreview), so drop
-	-- the pointer from the signature: roaming the cursor over terrain of different
-	-- heights must NOT rebuild the draw or make the ghost bob up/down.
+	resizeCatcher()
+	followCursor(pointer)
+	local areaOnHelper = (catcherHelper ~= nil)
+	if areaOnHelper then
+		local areaKey = string.format("%.3f_%.3f_%.3f_%d_%d_%s_%d_%d",
+			curPos.x, curPos.y, curPos.z, usedInches, modifier, tostring(autoMode), #committedLegs, Levels.version)
+		if areaKey ~= lastAreaKey then
+			lastAreaKey = areaKey
+			drawAreaOnHelper(catcherHelper, areaLines())
+		end
+	end
+	if areaOnHelper ~= lastAreaOnHelper then
+		lastAreaOnHelper = areaOnHelper
+		lastSig = nil
+	end
 	local px, py, pz = pointer.x, pointer.y, pointer.z
 	if remainingInches() <= 1e-6 then px, py, pz = 0, 0, 0 end
-	local sig = string.format("%.2f_%.2f_%.2f_%d_%d_%s_%d",
-		px, py, pz, usedInches, modifier, rangeMode, #committedLegs)
+	local g = toUnits(VECTOR_GRID_IN)
+	local sig = string.format("%d_%d_%d_%d_%d_%s_%d_%d",
+		math.floor(px / g + 0.5), math.floor(py / g + 0.5), math.floor(pz / g + 0.5),
+		usedInches, modifier, tostring(autoMode), #committedLegs, Levels.version)
+	ticksSinceDraw = ticksSinceDraw + 1
 	if sig == lastSig then return end
+	if lastSig ~= nil and ticksSinceDraw < DRAW_EVERY_N_TICKS then return end
 	lastSig = sig
-
+	ticksSinceDraw = 0
 	local active = {}
 	readoutText = nil
-
-	-- Remaining-reach range from the current point (flat circle, or a 3D column).
-	-- Range shows where the base EDGE can reach: the centre's travel budget plus
-	-- the base half-length, so the ring lands at the operative's max footprint
-	-- rather than where the centre stops.
-	local reach = remainingInches() + toInches(halfLong())
-	if rangeMode == "3d" then
-		appendRangeVolume(active, curPos, reach, VERT_RANGE, COL_RANGE)
-	else
-		appendCircle(active, curPos, reach, COL_RANGE)
-	end
-
 	local raw, e = legPreview(pointer)
 	prevRaw, prevEndPos = raw, e
-	appendLegCorridor(active, curPos, e, COL_LEG)
-
-	-- Live total shows the distance CEIL'd to one decimal (committed whole inches +
-	-- the current leg). A leg below FINISH_EPS_IN reads as 0 here because a click
-	-- there FINISHES (no step), so a sub-threshold hover doesn't look like it costs
-	-- the next whole inch -- you can bring the ghost back onto the model to cancel.
+	local terrain = legTerrain(curPos, e)
+	prevTerrain = terrain
+	appendLegCorridor(active, curPos, e, COL_LEG, terrain)
+	if e.y < curPos.y - toUnits(CLIMB_IGNORE_IN) then
+		appendGhost(active, e.x, curPos.y, e.z, baseHeading, terrain.blocked and COL_BLOCKED or COL_GHOST)
+	end
 	local legShown = (raw < FINISH_EPS_IN) and 0 or ceilToShown(raw)
-	local liveTotal = usedInches + legShown
-	readoutText = string.format('%.1f" / %d"', liveTotal, maxInches())
-		.. (modifier ~= 0 and string.format(" (%+d)", modifier) or "")
-
-	redraw(active, e)
+	local penalty  = (raw < FINISH_EPS_IN) and 0 or terrain.penalty
+	local liveTotal = usedInches + legShown + penalty
+	local costs = {}
+	if penalty > 0 and terrain.climbCost > 0 then costs[#costs + 1] = string.format('+%d" climb', terrain.climbCost) end
+	if penalty > 0 and terrain.dropCost > 0 then costs[#costs + 1] = string.format('+%d" drop', terrain.dropCost) end
+	if penalty > 0 and terrain.accessCost > 0 then costs[#costs + 1] = string.format('+%d" access', terrain.accessCost) end
+	if penalty > 0 and terrain.razorCost > 0 then costs[#costs + 1] = string.format('+%d" razor wire', terrain.razorCost) end
+	if raw >= FINISH_EPS_IN and (terrain.jumps or 0) > 0 then costs[#costs + 1] = "jump" end
+	local blockText = nil
+	if raw >= FINISH_EPS_IN and terrain.blocked then
+		blockText = (terrain.blockReason == "wall") and "  - blocked by a wall"
+			or (terrain.blockReason == "roof") and "  - can't drop through terrain"
+			or (terrain.blockReason == "ceiling") and "  - can't climb through terrain"
+			or "  - no climbing on a Dash"
+	end
+	readoutText = (autoMode and "" or "[FREE] ") .. ((autoMode and fallbackMode) and "(Fall Back) " or "")
+		.. string.format('%.1f" / %d"', liveTotal, maxInches())
+	local warns = {}
+	if blockText then
+		warns[1] = blockText:gsub('^%s+', '')
+	else
+		readoutText = readoutText
+			.. (#costs > 0 and ("  (" .. table.concat(costs, " ") .. ")") or "")
+			.. (modifier ~= 0 and string.format(" (%+d)", modifier) or "")
+			.. ((autoMode and injuredCut > 0) and string.format(' (injured -%d")', injuredCut) or "")
+		if liveTotal > maxInches() + 1e-6 then warns[#warns + 1] = "- too far" end
+		if raw >= FINISH_EPS_IN and terrain.chargeShort then warns[#warns + 1] = "- not in control range of an enemy" end
+		if raw >= FINISH_EPS_IN and terrain.fallbackInRange then warns[#warns + 1] = "- must end outside enemy control range" end
+		if raw >= FINISH_EPS_IN and terrain.enemyWarn then warns[#warns + 1] = "- blocked by control range" end
+	end
+	for _, w in ipairs(warns) do
+		readoutText = readoutText .. "\n<color=#" .. HUD_WARN_HEX .. ">" .. w .. "</color>"
+	end
+	redraw(active, e, not areaOnHelper)
 	hudShow(controlColor, readoutText)
 end
-
 local function startLoop()
 	if loopHandle then return end
 	loopHandle = Wait.time(tick, 1 / PREVIEW_HZ, -1)
 end
-
 local function stopLoop()
 	if loopHandle then
 		Wait.stop(loopHandle)
 		loopHandle = nil
 	end
 end
-
--- --------------------------------------------------------- click catcher ----
--- A transparent button pinned to the model, covering the CURRENT leg's reach (a
--- disc of radius = REMAINING budget + margin, centred on curPos). LEFT-click =
--- step, RIGHT-click = undo. Because it is a button ON the model, hovering it
--- counts as hovering the model, so the number ROW works with no binding. It only
--- locks that small area (not the table); as you spend budget it re-centres on
--- the new point and shrinks to what's left, so it never claims more than needed.
-
--- Half-reach (inches) of the catch disc for the CURRENT leg: remaining budget +
--- margin, floored so a nearly-spent move still has a clickable area.
 local function catcherReachIn()
-	local r = remainingInches() + CATCHER_MARGIN_IN
-	return (r < 3) and 3 or r
+	local r = remainingInches() + toInches(halfLong()) + CATCHER_MARGIN_IN
+	return (r < CATCHER_MIN_REACH_IN) and CATCHER_MIN_REACH_IN or r
 end
-
 local function catcherKey()
 	if not curPos then return "none" end
 	return string.format("%.2f:%.2f:%.2f", curPos.x, curPos.z, catcherReachIn())
 end
-
--- Remove every catcher button currently on the model. Collect indices first and
--- remove high->low: removeButton(index) reshuffles the remaining indices, so
--- removing while iterating by index can skip a button (leaving a stale catcher).
 local function clearCatcherButtons()
 	local idx = {}
 	for _, b in ipairs(self.getButtons() or {}) do
-		if b.click_function == "moveCatcherClick" then idx[#idx + 1] = b.index end
+		if b.click_function == "moveCatcherClick" or b.click_function == "moveFollowerClick" then
+			idx[#idx + 1] = b.index
+		end
 	end
 	table.sort(idx, function(a, b) return a > b end)
 	for _, i in ipairs(idx) do self.removeButton(i) end
 end
-
--- (Re)create the catcher as a FRESH button at the model CENTRE, sized to the
--- current leg's remaining reach. The model steps to each committed leg (see
--- commitLeg), so a CENTRED button always sits on the operative's current spot --
--- rotation/scale-proof, no offset math, and the catch area stays the reachable
--- bubble. We remove+recreate rather than editButton because editing a button's
--- size/position does not reliably rebuild its invisible click hitbox in TTS.
-local function placeCatcher()
+local function placeCatcherButton()
 	clearCatcherButtons()
 	local sc   = self.getScale()
 	local span = 2 * catcherReachIn() * CATCHER_UNITS_PER_IN
+	local col  = catcherDebug() and { 0.2, 1, 0.2, 0.25 } or { 0, 0, 0, 0 }
+	local lp   = self.positionToLocal({ curPos.x, curPos.y + toUnits(CATCHER_LIFT_IN), curPos.z })
 	self.createButton({
 		click_function = "moveCatcherClick",
 		function_owner = self,
 		label          = "",
-		position       = { 0, 0.6 / (sc.y ~= 0 and sc.y or 1), 0 },
+		position       = { -lp.x, lp.y, lp.z },
 		rotation       = { 0, 0, 0 },
 		width          = span / (sc.x ~= 0 and sc.x or 1),
 		height         = span / (sc.z ~= 0 and sc.z or 1),
 		font_size      = 100,
-		color          = { 0, 0, 0, 0 },
-		tooltip        = "Left: step (double=finish)  Right: undo  1:-1\"  2:+1\"  3:3D range  0:cancel",
+		color          = col,
+		hover_color    = col,
+		press_color    = col,
+		tooltip        = CATCHER_TOOLTIP,
 	})
 end
-
+local function catcherRects(r)
+	if CATCHER_SHAPE ~= "round" then
+		return { { z = 0, width = 2 * r, depth = 2 * r } }
+	end
+	local n, out = CATCHER_STRIPS, {}
+	local h = 2 * r / n
+	for i = 0, n - 1 do
+		local y0, y1 = -r + i * h, -r + (i + 1) * h
+		local ym = (y0 <= 0 and y1 >= 0) and 0 or math.min(math.abs(y0), math.abs(y1))
+		out[#out + 1] = {
+			z     = (y0 + y1) / 2,
+			width = 2 * math.sqrt(math.max(0, r * r - ym * ym)),
+			depth = h * 1.04,
+		}
+	end
+	return out
+end
+local function catcherUiXml()
+	local inv  = 1 / CATCHER_HELPER_SCALE
+	local u    = CATCHER_UI_UNITS_PER_IN
+	local col  = catcherDebug() and "#33FF3340" or "#00000001"
+	local lift = -toUnits(CATCHER_HELPER_SINK_IN + CATCHER_LIFT_IN) * u * inv
+	local parts = {}
+	for i, s in ipairs(catcherRects(catcherReachIn())) do
+		parts[#parts + 1] = string.format(
+			'<Panel id="ktMoveCatcher%d" visibility="%s" color="%s" raycastTarget="true" '
+			.. 'width="%d" height="%d" position="0 %.1f %.1f" rotation="0 0 0" scale="%.4f %.4f %.4f" '
+			.. 'onClick="%s/moveCatcherUIClick" tooltip="%s"></Panel>',
+			i, controlColor or "", col,
+			math.floor(toUnits(s.width) * u + 0.5), math.floor(toUnits(s.depth) * u + 0.5),
+			toUnits(s.z) * u * inv, lift, inv, inv, inv, self.getGUID(),
+			(CATCHER_TOOLTIP:gsub('"', "&quot;"):gsub("\n", "&#10;")))
+	end
+	return table.concat(parts)
+end
+local function destroyOwnHelpers()
+	local ok, list = pcall(getObjectsWithTag, CATCHER_HELPER_TAG)
+	if not ok or type(list) ~= "table" then return end
+	local me, active = self.getGUID(), {}
+	for _, c in ipairs(HUD_COLORS) do
+		local g = Global.getVar("KT_MOVE_ACTIVE_" .. c)
+		if type(g) == "string" and g ~= "" then active[g] = true end
+	end
+	for _, o in ipairs(list) do
+		if o ~= nil and o ~= catcherHelper then
+			local owner = o.getMemo()
+			if owner == me or not active[owner] then o.destruct() end
+		end
+	end
+end
+local function helperSpot()
+	return { curPos.x, curPos.y - toUnits(CATCHER_HELPER_SINK_IN), curPos.z }
+end
+local function placeCatcherHelper()
+	if catcherHelper ~= nil then
+		catcherHelper.setPosition(helperSpot())
+		catcherHelper.UI.setXml(catcherUiXml())
+		return
+	end
+	if catcherSpawning then return end
+	catcherSpawning = true
+	local s   = CATCHER_HELPER_SCALE
+	local pos = helperSpot()
+	spawnObjectData({
+		data = {
+			Name      = "BlockSquare",
+			Transform = { posX = pos[1], posY = pos[2], posZ = pos[3], rotX = 0, rotY = 0, rotZ = 0,
+			              scaleX = s, scaleY = s, scaleZ = s },
+			Nickname  = "KT move catcher",
+			Memo      = self.getGUID(),
+			Tags      = { CATCHER_HELPER_TAG },
+			Locked    = true,
+			Tooltip   = false,
+			DragSelectable = false,
+		},
+		callback_function = function(o)
+			catcherSpawning = false
+			if not catcherActive or not curPos then o.destruct(); return end
+			o.setLock(true)
+			local debug = catcherDebug()
+			o.interactable = (Global.getVar("KT_MOVE_HELPER_INTERACTABLE") == true)
+			o.setColorTint(debug and { 1, 0.1, 0.1, 0.8 } or { 0, 0, 0, 0 })
+			o.setName("KT move catcher")
+			o.setMemo(self.getGUID())
+			o.addTag(CATCHER_HELPER_TAG)
+			catcherHelper = o
+			o.setPosition(helperSpot())
+			o.UI.setXml(catcherUiXml())
+			if debug then
+				local hp = o.getPosition()
+				msg(controlColor, string.format(
+					"[move debug] helper %s at %.2f, %.2f, %.2f  scale %.2f  interactable=%s  catch %.1f\" wide",
+					o.getGUID(), hp.x, hp.y, hp.z, CATCHER_HELPER_SCALE, tostring(o.interactable),
+					2 * catcherReachIn()), { 0.6, 1, 0.6 })
+			end
+		end,
+	})
+end
+local function placeCatcher()
+	if activeCatcherMode == "button" then
+		placeCatcherButton()
+	else
+		placeCatcherHelper()
+	end
+end
 local function createCatcher()
 	if catcherActive then return end
-	placeCatcher()
 	catcherActive = true
+	activeCatcherMode = catcherModeNow()
+	clearCatcherButtons()
+	destroyOwnHelpers()
+	if catcherDebug() then
+		msg(controlColor, "[move debug] catcher mode: " .. activeCatcherMode, { 0.6, 1, 0.6 })
+	end
+	placeCatcher()
 	lastMoveKey   = catcherKey()
 end
-
--- Re-centre + resize the catcher to the CURRENT leg's reachable area (a disc of
--- radius = remaining budget around curPos). Guarded so it only rebuilds when the
--- reach/centre actually changes (a leg commits, a 1/2 budget change, or a
--- step-back), never per frame -- so there is no cursor-follow lag. Assigns the
--- forward-declared upvalue so tick() (defined earlier) can call it.
 resizeCatcher = function()
 	if not catcherActive or not curPos then return end
 	local key = catcherKey()
-	if key == lastMoveKey then return end   -- nothing changed -> no rebuild (no lag)
+	if key == lastMoveKey then return end
 	lastMoveKey = key
 	placeCatcher()
+	if catcherDebug() then
+		msg(controlColor, string.format("[move debug] catch area should now be %.1f\" wide", 2 * catcherReachIn()), { 0.6, 1, 0.6 })
+	end
 end
-
+local followerAt, followerKey, followerTime = nil, nil, -1
+local function followerIndex()
+	for _, b in ipairs(self.getButtons() or {}) do
+		if b.click_function == "moveFollowerClick" then return b.index end
+	end
+	return nil
+end
+local function clearFollower()
+	followerAt, followerKey = nil, nil
+	clearCatcherButtons()
+end
+followCursor = function(pointer)
+	if not catcherActive or activeCatcherMode == "button" or not pointer then return end
+	local key = catcherKey()
+	if followerAt and key == followerKey then
+		local dx, dz = pointer.x - followerAt.x, pointer.z - followerAt.z
+		if dx * dx + dz * dz < toUnits(CURSOR_RECENTER_IN) ^ 2 then return end
+	end
+	local now = os.clock()
+	if followerAt and key == followerKey and now - followerTime < CURSOR_MIN_INTERVAL then return end
+	followerTime = now
+	followerAt   = { x = pointer.x, z = pointer.z }
+	followerKey  = key
+	local lp  = self.positionToLocal({ pointer.x, pointer.y + toUnits(CATCHER_LIFT_IN + 0.1), pointer.z })
+	local pos = { -lp.x, lp.y, lp.z }
+	local idx = followerIndex()
+	if idx then
+		self.editButton({ index = idx, position = pos })
+		return
+	end
+	local sc   = self.getScale()
+	local span = CURSOR_CATCHER_IN * CATCHER_UNITS_PER_IN
+	local col  = catcherDebug() and { 0.2, 0.5, 1, 0.35 } or { 0, 0, 0, 0 }
+	self.createButton({
+		click_function = "moveFollowerClick",
+		function_owner = self,
+		label          = "",
+		position       = pos,
+		rotation       = { 0, 0, 0 },
+		width          = span / ((sc.x ~= 0) and sc.x or 1),
+		height         = span / ((sc.z ~= 0) and sc.z or 1),
+		font_size      = 100,
+		color          = col,
+		hover_color    = col,
+		press_color    = col,
+		tooltip        = CATCHER_TOOLTIP,
+	})
+end
 local function removeCatcher()
 	if not catcherActive then return end
-	clearCatcherButtons()
 	catcherActive = false
+	clearFollower()
+	if catcherHelper ~= nil then catcherHelper.destruct() end
+	catcherHelper = nil
 end
-
--- ------------------------------------------------------------ history/undo ---
 local function pushHistory()
 	table.insert(history, {
 		pos      = { x = curPos.x, y = curPos.y, z = curPos.z },
@@ -3919,23 +5176,43 @@ local function pushHistory()
 		legs     = #committedLegs,
 	})
 end
-
 local function restoreFrom(s)
 	curPos      = { x = s.pos.x, y = s.pos.y, z = s.pos.z }
-	-- Move the model back to the restored point (it steps with each leg).
-	self.setPosition({ curPos.x, curPos.y, curPos.z })
 	usedInches  = s.used
 	modifier    = s.modifier
 	while #committedLegs > s.legs do table.remove(committedLegs) end
 end
-
--- ------------------------------------------------------------ state changes --
 local function applyToModel()
+	local PLACE_LIFT_IN, PLACE_SCAN_UP_IN = 0.1, 0.5
+	local top    = curPos.y + toUnits(PLACE_SCAN_UP_IN)
+	local yaw    = math.rad(self.getRotation().y)
+	local cy, sy = math.cos(yaw), math.sin(yaw)
+	local hl, hw = halfLong() * 0.9, halfWide() * 0.9
+	local best   = curPos.y
+	for i = 0, 8 do
+		local lx, lz = 0, 0
+		if i > 0 then
+			local a = (i - 1) * math.pi / 4
+			lx, lz = math.sin(a) * hw, math.cos(a) * hl
+		end
+		local hits = Physics.cast({
+			origin       = { x = curPos.x + lx * cy + lz * sy, y = top, z = curPos.z - lx * sy + lz * cy },
+			direction    = { 0, -1, 0 },
+			type         = 1,
+			max_distance = toUnits(PLACE_SCAN_UP_IN + 1),
+		})
+		for _, h in ipairs(hits or {}) do
+			local o = h.hit_object
+			if o ~= self and o ~= catcherHelper and h.point and h.point.y > best
+				and not (o and o.hasTag and o.hasTag("KTUIMini")) then
+				best = h.point.y
+			end
+		end
+	end
 	local r = self.getRotation()
-	self.setPosition({ curPos.x, curPos.y, curPos.z })
-	self.setRotation({ r.x, r.y, r.z })   -- movement doesn't change facing
+	self.setPosition({ curPos.x, best + toUnits(PLACE_LIFT_IN), curPos.z })
+	self.setRotation({ r.x, r.y, r.z })
 end
-
 local function finishMove(pc, text)
 	stopLoop()
 	clearPreview()
@@ -3943,31 +5220,23 @@ local function finishMove(pc, text)
 	hudHide(pc or controlColor)
 	setActiveMove(pc or controlColor, false)
 	applyToModel()
-	msg(pc, text or string.format('Move complete: %d" used.', usedInches), COL_LEG)
+	msg(pc, text or string.format('%s complete: %d" used.',
+		(autoMode and fallbackMode) and "Fall Back" or "Move", usedInches), COL_LEG)
 	phase        = PHASE_IDLE
 	controlColor = nil
 	history      = {}
 end
-
 local function cancelMove(pc)
 	stopLoop()
 	clearPreview()
 	removeCatcher()
 	hudHide(pc or controlColor)
 	setActiveMove(pc or controlColor, false)
-	-- Return the model to where the move began (it steps with each committed leg).
-	if startPos then self.setPosition({ startPos.x, startPos.y, startPos.z }) end
 	phase        = PHASE_IDLE
 	controlColor = nil
 	history      = {}
 	if pc then msg(pc, "Move cancelled.", COL_RANGE) end
 end
-
--- A quiet teardown for when the player physically PICKS UP the model mid-move:
--- stop the preview, drop the HUD/catcher and clear the active flag, but DON'T
--- snap the model back and DON'T broadcast a "cancelled" message -- the pickup is
--- a deliberate manual reposition, not a cancel, so it shouldn't give false
--- "Move cancelled" feedback.
 local function abortMove()
 	stopLoop()
 	clearPreview()
@@ -3978,8 +5247,7 @@ local function abortMove()
 	controlColor = nil
 	history      = {}
 end
-
-local function beginMove(pc, forcedBase)
+local function beginMove(pc, forcedBase, mode)
 	refreshBaseDims()
 	controlColor = pc
 	local p      = self.getPosition()
@@ -3987,14 +5255,28 @@ local function beginMove(pc, forcedBase)
 	curPos       = { x = p.x, y = p.y, z = p.z }
 	local fwd    = self.getTransformForward()
 	baseHeading  = headingOf(fwd.x, fwd.z) + facingOffset
-	baseMove     = forcedBase or readMoveStat()
+	chargeMode   = (mode == "charge")
+	dashMode     = (not chargeMode) and (forcedBase ~= nil)
+	local moveStat = readMoveStat()
+	baseMove     = forcedBase or (moveStat + (chargeMode and CHARGE_BONUS or 0))
+	injuredCut   = forcedBase and 0 or injuredMoveCut(moveStat)
+	scanOpenings()
+	Doors.scan()
+	scanEnemies(pc)
+	fallbackMode = (mode == nil) and (forcedBase == nil) and inEnemyRange(p.x, p.y, p.z)
 	modifier     = 0
 	adjustQueue  = 0
 	usedInches   = 0
-	rangeMode    = "flat"
+	autoMode     = true
+	Levels.reset()
+	Levels.begin(startPos)
 	committedLegs = {}
 	history      = {}
 	lastSig      = nil
+	ticksSinceDraw = 0
+	hudText      = nil
+	lastAreaKey  = nil
+	lastAreaOnHelper = false
 	lastLeftClickAt = -1
 	phase        = PHASE_MOVE
 	startLoop()
@@ -4002,49 +5284,51 @@ local function beginMove(pc, forcedBase)
 	ensureHud()
 	setActiveMove(pc, true)
 end
-
-local function commitLeg(rawIn, endPos)
+local function commitLeg(rawIn, endPos, terrain)
 	if rawIn <= 1e-6 then return false end
+	terrain = terrain or legTerrain(curPos, endPos)
+	if terrain.blocked then
+		local why = {
+			wall = "Walls can't be crossed: go through an open door, breach, hatchway or doorway (or over a wall with no floor behind it).",
+			roof = "Can't move down through terrain: go around it (drop off an edge to a clear spot).",
+			ceiling = "Can't climb up through terrain: go around it (climb at an edge with nothing above).",
+			dash = "A Dash can't climb: pick a path that doesn't climb over terrain (dropping down is fine).",
+		}
+		msg(controlColor, why[terrain.blockReason] or why.dash, COL_BLOCKED)
+		return false
+	end
+	local cost = math.ceil(ceilToShown(rawIn) - 1e-6) + terrain.penalty
+	if usedInches + cost > maxInches() then
+		msg(controlColor, string.format('That step costs %d" (with +%d" terrain): only %d" left.',
+			cost, terrain.penalty, remainingInches()), COL_TOUCH)
+		return false
+	end
 	pushHistory()
 	table.insert(committedLegs, {
 		a = { x = curPos.x, y = curPos.y, z = curPos.z },
 		b = { x = endPos.x, y = endPos.y, z = endPos.z },
+		terrain = terrain,
 	})
-	usedInches = usedInches + math.ceil(ceilToShown(rawIn) - 1e-6)
+	usedInches = usedInches + cost
 	curPos     = { x = endPos.x, y = endPos.y, z = endPos.z }
-	-- Step the model to the committed point so the (centred) catcher rides with
-	-- it -- keeps the catch area on the operative's real spot, rotation-proof.
-	self.setPosition({ curPos.x, curPos.y, curPos.z })
-	-- Each committed step lands flat; the next increment starts in 2D again.
-	-- (3D is only needed while measuring a climb/drop; re-toggle with 3 if so.)
-	rangeMode  = "flat"
 	return true
 end
-
--- LEFT-click: commit the current leg and start the next. A click that would
--- commit a ZERO-length leg finishes the move instead - this happens when the
--- budget is spent (ghost can't advance) or when you click again without moving
--- the cursor (a "double-click" to confirm). Recompute from the live pointer so a
--- double-click faster than a tick still reads the true leg length.
 local function advance(pc)
 	local pointer = Player[pc] and Player[pc].getPointerPosition()
 	if pointer then
 		local raw, e = legPreview(pointer)
 		prevRaw, prevEndPos = raw, e
+		prevTerrain = nil
 	end
 	if not prevEndPos then return end
 	if prevRaw < FINISH_EPS_IN then
-		-- Finish only if we've already moved or the budget is spent; otherwise
-		-- ignore, so a stray click at the very start doesn't end the move instantly.
 		if #committedLegs > 0 or remainingInches() <= 0 then
-			finishMove(pc, string.format('Move complete: %d" used.', usedInches))
+			finishMove(pc)
 		end
 		return
 	end
-	commitLeg(prevRaw, prevEndPos)
+	commitLeg(prevRaw, prevEndPos, prevTerrain)
 end
-
--- RIGHT-click: undo the last leg (or cancel from the first).
 local function stepBack(pc)
 	if #history == 0 then
 		cancelMove(pc)
@@ -4054,24 +5338,26 @@ local function stepBack(pc)
 	restoreFrom(s)
 	msg(pc, "Stepped back.", COL_LEG)
 end
-
--- Key 9: commit the current leg (if any) and finish.
 local function finishNow(pc)
-	if prevEndPos then commitLeg(prevRaw, prevEndPos) end
-	finishMove(pc, string.format('Move complete: %d" used.', usedInches))
+	if prevEndPos and prevRaw >= FINISH_EPS_IN and not commitLeg(prevRaw, prevEndPos, prevTerrain) then
+		return
+	end
+	finishMove(pc)
 end
-
--- Handle a number key. IMPORTANT: TTS can merge rapid same-key presses on the
--- number row into a single multi-digit number (two quick 1s arrive as 11), so
--- for the budget keys we DECOMPOSE the number into its digits and queue each one
--- (11 -> two -1; 12 -> -1 then +1). The tick loop applies the summed total, so
--- no press is lost no matter how fast you tap. 1 = -1", 2 = +1".
+local function toggleAutoMode(pc)
+	autoMode = not autoMode
+	prevTerrain = nil
+	if autoMode then
+		msg(pc, "Auto move: terrain costs, walls and enemy control range are applied.", COL_LEG)
+	else
+		msg(pc, "Free move: no terrain or enemy rules, distance only. Use 1/2 for any cost by hand. Press 3 for auto.", COL_TOUCH)
+	end
+end
 local function handleDigit(pc, number)
 	if phase ~= PHASE_MOVE then return false end
 	if controlColor and pc ~= controlColor then return false end
-	-- Deliberate single-press commands.
 	if number == 3 then
-		rangeMode = (rangeMode == "3d") and "flat" or "3d"
+		toggleAutoMode(pc)
 		return true
 	elseif number == 9 then
 		finishNow(pc)
@@ -4087,82 +5373,67 @@ local function handleDigit(pc, number)
 	end
 	return matched
 end
-
--- ----------------------------------------------------------------- wiring ----
--- Invisible catcher handler. altClick == true means a right-click (undo).
 function moveCatcherClick(_, playerColor, altClick)
 	if phase ~= PHASE_MOVE then return end
 	if controlColor and playerColor ~= controlColor then return end
 	if altClick then
 		stepBack(playerColor)
 	else
-		-- Debounce accidental double-clicks (jittery mice): swallow a left-click that
-		-- lands within CLICK_DEBOUNCE_SEC of the last accepted one so it can't eat an
-		-- extra step. Intentional step/finish clicks are always well over this apart.
 		local now = os.clock()
 		if now - lastLeftClickAt < CLICK_DEBOUNCE_SEC then return end
 		lastLeftClickAt = now
 		advance(playerColor)
 	end
 end
-
+function moveCatcherUIClick(player, mouseButton, _id)
+	if mouseButton == "-3" then return end
+	moveCatcherClick(nil, player and player.color, mouseButton == "-2")
+end
+function moveFollowerClick(obj, playerColor, altClick)
+	moveCatcherClick(obj, playerColor, altClick)
+end
 function moveScriptingButton(index, playerColor)
 	handleDigit(playerColor, index == 10 and 0 or index)
 end
-
--- Hotkey entry point (called on the HOVERED model by the global hotkey below).
 function moveHotkeyTrigger(params)
 	if phase == PHASE_IDLE then beginMove((params or {}).color) end
 end
-
--- Dash is identical to Move but always starts from a fixed DASH_INCHES budget
--- instead of the model's Move stat.
 function dashHotkeyTrigger(params)
 	if phase == PHASE_IDLE then beginMove((params or {}).color, DASH_INCHES) end
 end
-
--- Per-action entry points for the global game-keys, called on the active-move
--- model. The +/-1" nudges only ADD to the per-tick queue (like the number keys),
--- so presses are coalesced and applied once per tick (no redraw-per-press cost),
--- yet each press is captured instantly (no number-row multi-digit input wait).
+function chargeHotkeyTrigger(params)
+	if phase == PHASE_IDLE then beginMove((params or {}).color, nil, "charge") end
+end
 function moveAdjustPlus(params)
 	local pc = (params or {}).color
 	if phase ~= PHASE_MOVE then return end
 	if controlColor and pc and pc ~= controlColor then return end
 	adjustQueue = adjustQueue + 1
 end
-
 function moveAdjustMinus(params)
 	local pc = (params or {}).color
 	if phase ~= PHASE_MOVE then return end
 	if controlColor and pc and pc ~= controlColor then return end
 	adjustQueue = adjustQueue - 1
 end
-
 function moveFinishHotkey(params)
 	local pc = (params or {}).color
 	if phase ~= PHASE_MOVE then return end
 	if controlColor and pc and pc ~= controlColor then return end
 	finishNow(pc)
 end
-
 function moveCancelHotkey(params)
 	local pc = (params or {}).color
 	if phase ~= PHASE_MOVE then return end
 	if controlColor and pc and pc ~= controlColor then return end
 	cancelMove(pc)
 end
-
 function moveToggleRangeHotkey(params)
 	local pc = (params or {}).color
 	if phase ~= PHASE_MOVE then return end
 	if controlColor and pc and pc ~= controlColor then return end
-	rangeMode = (rangeMode == "3d") and "flat" or "3d"
+	toggleAutoMode(pc or controlColor)
 end
-
--- Resolve the model a player is currently moving: prefer the active-move
--- registry (works even when the cursor is aimed away from it), fall back to the
--- hovered object.
 local function moveAdjustDispatch(color, hovered, fn)
 	local obj = nil
 	local guid = Global.getVar("KT_MOVE_ACTIVE_" .. color)
@@ -4170,18 +5441,17 @@ local function moveAdjustDispatch(color, hovered, fn)
 	if obj == nil and hovered ~= nil and hovered.call ~= nil then obj = hovered end
 	if obj ~= nil and obj.call ~= nil then obj.call(fn, { color = color }) end
 end
-
 function setupMoveTool()
+	destroyOwnHelpers()
 	self.addContextMenuItem("Move", function(pc)
 		if phase == PHASE_IDLE then beginMove(pc) end
 	end, false)
 	self.addContextMenuItem("Dash", function(pc)
 		if phase == PHASE_IDLE then beginMove(pc, DASH_INCHES) end
 	end, false)
-	-- Optional keyboard shortcuts. Registered ONCE globally (guarded via Global
-	-- vars) so they aren't re-registered by every model; each callback starts the
-	-- action on whatever model the player is HOVERING. Bind keys under
-	-- Options -> Controls -> Game Keys ("KT: Move/Dash (hovered model)").
+	self.addContextMenuItem("Charge", function(pc)
+		if phase == PHASE_IDLE then beginMove(pc, nil, "charge") end
+	end, false)
 	if Global.getVar("KT_MOVE_HOTKEY") ~= true then
 		Global.setVar("KT_MOVE_HOTKEY", true)
 		addHotkey("KT: Move (hovered model)", function(color, hovered)
@@ -4198,9 +5468,14 @@ function setupMoveTool()
 			end
 		end, false)
 	end
-	-- Per-action game-keys (instant, rebindable). They feed the SAME per-tick queue
-	-- as the number keys and reach the active-move model via the registry, so
-	-- binding them sidesteps the number row's built-in multi-digit input wait.
+	if Global.getVar("KT_CHARGE_HOTKEY") ~= true then
+		Global.setVar("KT_CHARGE_HOTKEY", true)
+		addHotkey("KT: Charge (hovered model)", function(color, hovered)
+			if hovered ~= nil and hovered.call ~= nil then
+				hovered.call("chargeHotkeyTrigger", { color = color })
+			end
+		end, false)
+	end
 	if Global.getVar("KT_MOVE_PLUS_HOTKEY") ~= true then
 		Global.setVar("KT_MOVE_PLUS_HOTKEY", true)
 		addHotkey("KT: Move +1 inch", function(color, hovered)
@@ -4227,40 +5502,34 @@ function setupMoveTool()
 	end
 	if Global.getVar("KT_MOVE_RANGE_HOTKEY") ~= true then
 		Global.setVar("KT_MOVE_RANGE_HOTKEY", true)
-		addHotkey("KT: Move toggle 3D range", function(color, hovered)
+		addHotkey("KT: Move toggle auto / free", function(color, hovered)
 			moveAdjustDispatch(color, hovered, "moveToggleRangeHotkey")
 		end, false)
 	end
 end
-
 function moveOnPickUp(playerColor)
-	-- A manual pickup is NOT a cancel: tear down the preview/HUD/catcher quietly
-	-- and leave the model where the player drops it (no snap-back, no callout).
 	if phase ~= PHASE_IDLE then abortMove() end
 end
-
 local _move_prev_onLoad = onLoad
 function onLoad(...)
-	-- pcall-guard the host's onLoad: a broken host extender (e.g. a third-party
-	-- KTUI / Command Node extender that errors inside its own refreshUI) must not
-	-- abort loading and drop the Move tool. Our setup always runs; the host keeps
-	-- whatever it managed to complete before the error.
 	if _move_prev_onLoad then pcall(_move_prev_onLoad, ...) end
 	setupMoveTool()
 end
-
 local _move_prev_onPickUp = onPickUp
 function onPickUp(...)
 	if _move_prev_onPickUp then _move_prev_onPickUp(...) end
 	moveOnPickUp(...)
 end
-
+local _move_prev_onDestroy = onDestroy
+function onDestroy(...)
+	if _move_prev_onDestroy then pcall(_move_prev_onDestroy, ...) end
+	if phase ~= PHASE_IDLE then abortMove() end
+end
 local _move_prev_onScriptingButtonDown = onScriptingButtonDown
 function onScriptingButtonDown(...)
 	if _move_prev_onScriptingButtonDown then _move_prev_onScriptingButtonDown(...) end
 	moveScriptingButton(...)
 end
-
 local _move_prev_onNumberTyped = onNumberTyped
 function onNumberTyped(playerColor, number, alt)
 	if phase ~= PHASE_IDLE and (not controlColor or playerColor == controlColor) then
@@ -4269,267 +5538,90 @@ function onNumberTyped(playerColor, number, alt)
 	end
 	if _move_prev_onNumberTyped then return _move_prev_onNumberTyped(playerColor, number, alt) end
 end
+end)()
 ]=]
 
-SPRINT_TOOL_CODE = [=[--[[ ============================================================================
-  SPRINT MOVEMENT TOOL  (Proof of Concept, v2)
-  For the Exodite Dragon Masters (Draconic Steeds) team.
-
-  What a sprint is
-  ----------------
-  A sprint is up to two STRAIGHT legs with a SINGLE pivot between (or before)
-  them. The straight distance travelled is capped at 9" total; pivots are free
-  and limited to +/-45 degrees. Unlike the standard KT move tool, direction is
-  locked to the model's facing and turns only happen at the one allowed pivot.
-
-  Legal shapes
-  ------------
-    * move                      (one straight leg, < 9", no pivot)
-    * move -> pivot -> move      (classic: turn once mid-sprint)
-    * move -> pivot              (first leg used 8-9", no budget left to move on)
-    * pivot -> move              (pivot BEFORE moving, then up to 9" straight)
-  Only ONE pivot is ever allowed. Straight legs count toward the 9" budget
-  (each rounded UP to the whole inch when spent); pivots cost nothing.
-
-  Controls
-  --------
-  Number input works two ways, with NO key binding needed either way:
-    * NUMPAD - TTS "scripting buttons" (which default to the numpad); these
-      fire anywhere, even while aiming at the table.
-    * Number ROW - via onNumberTyped, which fires while your pointer is over
-      the model. During a sprint the invisible click catcher covers the travel
-      corridor, so the row registers anywhere the model could move.
-  While a sprint is active, for the driving player:
-    1 = straight move            (first step only)
-    2 = pivot from FRONT of base
-    3 = pivot from CENTRE of base
-    4 = pivot from BACK of base
-    9 = confirm / finish straight, no (further) pivot
-    0 = cancel the whole sprint  (any step)
-  (9 and 0 are used for finish/cancel - kept apart from the 1-4 mode keys so
-   they aren't hit by accident, matching the standard move tool.)
-  Mouse (via an invisible click catcher pinned to the model):
-    LEFT-click  = apply / commit the current step (and advance)
-    RIGHT-click = step back one (undo), or cancel from the first step
-  You aim with your pointer the whole time; the click is captured at your
-  current aim point so the distance/angle you see is what you get.
-
-  Straight steps support BACKWARD movement: drag the line behind the model to
-  reverse. Backward is capped at 3" total for the whole sprint (forward still
-  uses the separate 9" budget). Per the errata a sprint can't move BOTH forward
-  and backward: the first straight leg that moves locks the direction, so if it
-  went backward the second leg can only go backward (and vice versa).
-
-  The model itself does NOT move mid-sprint: committed legs/pivots are shown as
-  corridors + a ghost and the model lands in one go when the sprint finishes.
-  So it can pivot "through" other models/terrain between the legs (Exodite FAQ)
-  without having to be physically placed at the pivot point.
-
-  Step flow
-  ---------
-    idle --Begin--> S1 --(straight)--> PIVOT --(pivot)--> S2 --(straight)--> done
-                       \--(pivot first)------------------> S2 --------------> done
-  * S1  : default straight; press 2/3/4 to make it a pivot, 1 to go back to
-          straight. Left-click commits. If committed straight -> PIVOT step.
-          If committed as a pivot (pivot-first) -> jumps straight to S2.
-  * PIVOT: press 2/3/4 to choose the pivot anchor, drag to turn (+/-45deg).
-          Left-click commits -> S2 (or finishes if <1" budget remains).
-          Press 9 here to finish with NO pivot (just the first leg) - e.g. a
-          short 2" straight shuffle and done.
-  * S2  : straight only. Left-click (or 9) finishes. Right-click backs up.
-
-  Preview
-  -------
-  Each straight leg is drawn as a corridor: a centre line plus two parallel
-  edge lines offset by half the base width, showing the swept path of the base.
-  A cyan ghost of the base (oval) is drawn at the destination, oriented to the
-  final heading, so you can see exactly where the model lands.
-
-  Injection-safe loading
-  -----------------------
-  This file can be APPENDED to a model that already has its own script (e.g. a
-  KTUI mini) without breaking it:
-    * onLoad / onPickUp / onScriptingButtonDown / onNumberTyped are CHAINED
-      (host runs first).
-    * It never WRITES self.script_state, so saved state (wounds, roles, base,
-      etc.) is untouched. It only READS script_state to size the base ghost.
-    * The click catcher is a transparent button pinned to the model, sized to
-      just past the reach (not the whole table), and removed by its own
-      click_function so it never calls clearButtons().
-    * Globals it adds are uniquely named (setupSprintTool, sprintOnPickUp,
-      sprintCatcherClick, sprintScriptingButton + chained handlers).
-
-  Assumes 1 TTS unit = 1 inch (KT-UI table convention). Change UNITS_PER_INCH
-  if your table scale differs. POC: uses Global vector lines, so run one sprint
-  at a time.
-============================================================================ ]]
-
--- ------------------------------------------------------------------ tuning ---
-local MAX_INCHES     = 9        -- total straight distance cap
-local MAX_PIVOT_DEG  = 45       -- max single turn, left or right
-local MAX_BACK_INCHES = 3       -- total BACKWARD straight distance cap
-local UNITS_PER_INCH = 1        -- world units per inch (KT-UI table = 1)
-
--- Click-catcher: a transparent button pinned to the model, covering ONLY the area
--- the model can actually travel this step -- a NARROW rectangle aligned to the
--- model's facing that runs the forward budget (+ margin) ahead and the backward
--- budget (+ margin) behind, base-width wide, centred on the committed sprint
--- point (the model itself stays put until the end). Because it is a button ON
--- the model, hovering it counts as hovering the model, so the number ROW
--- (onNumberTyped) works across the reach with NO key binding. It locks only
--- this slim corridor, not a big disc over the whole table. It is rebuilt ONLY
--- when the reach/committed point changes (a leg is committed or a step-back
--- happens), NOT every frame -- so no lag.
-local CATCHER_MARGIN_IN    = 2           -- inches of catch area past the reach (~1" felt short at 1)
-local CATCHER_SIDE_MARGIN_IN = 2.5       -- inches of catch area either side of the base (corridor width)
--- button-units per inch. TUNING KNOB: raise = bigger catcher, lower = smaller.
--- (14000/9 rendered ~2-3x too wide -- 30" for a ~10" reach; ~450 targets it.)
+SPRINT_TOOL_CODE = [[local MAX_INCHES     = 9
+local MAX_PIVOT_DEG  = 45
+local MAX_BACK_INCHES = 3
+local UNITS_PER_INCH = 1
+local CATCHER_MARGIN_IN    = 2
+local CATCHER_SIDE_MARGIN_IN = 2.5
 local CATCHER_UNITS_PER_IN = 450
-
--- Leap (Exodite special move): reposition the base freely by aiming, with FREE
--- 360 rotation, clamped so ANY part of the base stays within MAX_LEAP_INCHES of
--- ANY part of the original footprint (edge-to-edge gap). Rotation is STEPPED:
--- each tap of 1/2 (numpad OR number row) turns the base LEAP_ROT_STEP degrees.
--- Taps are BATCHED: every tap adds/subtracts one step to a pending counter that
--- is flushed to curHeading on the next preview tick, so rapid taps within a
--- frame all count (n taps = n steps) instead of being swallowed. This keeps the
--- turn smooth regardless of how fast you tap.
-local MAX_LEAP_INCHES   = 1     -- max edge-to-edge gap from the original base
-local LEAP_ROT_STEP     = 5     -- degrees turned per 1/2 tap (numpad or number row)
-local LEAP_STEPS        = 32    -- oval perimeter samples for the gap clamp
-
--- Pivot/Turn aiming: how far past +/-45deg the pointer may stray before the
--- ghost hides (so aiming behind the model doesn't snap to a weird 45deg turn).
-local PIVOT_AIM_TOL = 22        -- degrees of tolerance outside the turn cone
-
--- Live distance/angle readout drawn as a 3DText object near the ghost.
-local READOUT_FONT  = 70        -- font size of the readout text
-
--- Default base footprint (mm), used only when a model exposes NO base metadata.
--- Long axis (z) runs along the model's facing. The tool prefers each model's
--- ACTUAL base: KTUI script_state.base, then datacard GMNotes "Base", then the
--- physical footprint (so models with different base sizes all work).
-local DEF_BASE_MM_LONG = 75     -- oval length (front-to-back), mm
-local DEF_BASE_MM_WIDE = 42     -- oval width (side-to-side), mm
+local MAX_LEAP_INCHES   = 1
+local LEAP_ROT_STEP     = 5
+local LEAP_STEPS        = 32
+local PIVOT_AIM_TOL = 22
+local DEF_BASE_MM_LONG = 75
+local DEF_BASE_MM_WIDE = 42
 local BASE_MM_LONG   = DEF_BASE_MM_LONG
 local BASE_MM_WIDE   = DEF_BASE_MM_WIDE
 local MM_TO_INCH     = 0.0393701
-
--- Baseline facing offset (degrees) added to a KTUI mini's transform-forward.
--- The common/correct Exodite sculpts run head-first at 0, so the default is 0.
--- Mirrored/alternate models come out reversed -- the player flips them with the
--- "Rotate base 90" menu item, which stores a per-model kt_front (e.g. 180) that
--- is ADDED to this. Plain objects (no KTUI base) always use 0.
 local KTUI_FACING_OFFSET = 0
-
--- Drawing
-local PREVIEW_HZ     = 60       -- preview / rotation refresh rate (Hz)
-local LINE_HEIGHT    = 0.20     -- how high above the base to draw the preview
+local PREVIEW_HZ     = 60
+local LINE_HEIGHT    = 0.20
 local LINE_THICKNESS = 0.12
-local COL_LEG        = { 0.20, 0.85, 0.30 }  -- active leg / corridor (green)
-local COL_LEG_DONE   = { 0.12, 0.45, 0.18 }  -- already-committed legs (dim)
-local COL_PIVOT      = { 1.00, 0.75, 0.10 }  -- amber pivot marker / prompts
-local COL_LIMIT      = { 0.55, 0.55, 0.55 }  -- grey +/-45 guide lines
-local COL_GHOST      = { 0.30, 0.90, 1.00 }  -- cyan destination footprint
-local COL_ORIG       = { 0.55, 0.55, 0.55 }  -- grey original footprint (Leap)
-
--- --------------------------------------------------------------- constants ---
+local COL_LEG        = { 0.20, 0.85, 0.30 }
+local COL_LEG_DONE   = { 0.12, 0.45, 0.18 }
+local COL_PIVOT      = { 1.00, 0.75, 0.10 }
+local COL_LIMIT      = { 0.55, 0.55, 0.55 }
+local COL_GHOST      = { 0.30, 0.90, 1.00 }
+local COL_ORIG       = { 0.55, 0.55, 0.55 }
 local PHASE_IDLE  = "idle"
-local PHASE_S1    = "s1"        -- first step: straight OR pivot (mode-selectable)
-local PHASE_PIVOT = "pivot"     -- middle step: pivot only
-local PHASE_S2    = "s2"        -- last step: straight only
-local PHASE_LEAP  = "leap"      -- Exodite Leap: free reposition + free rotate
-
--- ------------------------------------------------------------------- state ---
+local PHASE_S1    = "s1"
+local PHASE_PIVOT = "pivot"
+local PHASE_S2    = "s2"
+local PHASE_LEAP  = "leap"
 local phase        = PHASE_IDLE
-local controlColor = nil        -- player driving the current sprint
-
--- committed cumulative transform (updated as each step is applied)
-local startY       = 0          -- model Y (kept constant)
-local startPos     = nil        -- where the sprint began (for cancel restore)
-local startHeading = nil        -- visual heading at the start (for cancel restore)
-local curPos       = nil        -- Vector, committed planar position
-local curHeading   = 0          -- committed heading (degrees)
-local spentInches  = 0          -- straight budget already used (rounded up)
-local backSpent    = 0          -- BACKWARD straight distance used (raw inches)
-local rawStraight  = 0          -- exact straight distance travelled (for readout)
-local facingOffset = 0          -- deg added to transform-forward -> visual facing
-local committedLegs = {}         -- { {a=,b=,heading=}, ... } straight corridors
-local legDir       = 0          -- direction lock: 0 = none yet, 1 = forward only, -1 = backward only
-
--- current step's selected mode
---   S1:    "straight" | "pivotFront" | "pivotCenter" | "pivotBack"
---   PIVOT: pivotOrigin is used instead ("front" | "center" | "back")
+local controlColor = nil
+local startY       = 0
+local startPos     = nil
+local startHeading = nil
+local curPos       = nil
+local curHeading   = 0
+local spentInches  = 0
+local backSpent    = 0
+local rawStraight  = 0
+local facingOffset = 0
+local committedLegs = {}
+local legDir       = 0
 local s1Mode       = "straight"
 local pivotOrigin  = "center"
-local turnOnly     = false      -- "Turn" action: a single pivot, no movement
+local turnOnly     = false
 local history      = {}
-
--- Leap state (Exodite special move)
-local leapOrig        = nil     -- original planar centre {x,z} (fixed anchor)
-local leapOrigHeading = 0       -- original heading (the footprint doesn't turn)
-local leapOrigPts     = nil     -- cached original oval perimeter points
-local leapPendingRot  = 0       -- net rotation steps tapped since the last tick
-                                -- (+ = clockwise, - = anticlockwise); flushed in tick()
-
--- Live readout (distance/angle) shown as a screen-space HUD (Global.UI), shared
--- with the Move tool via the same ktmove_hud container, so it never occludes
--- terrain and always renders top-centre in the driving player's colour.
-local readoutText    = nil      -- text to show this tick (nil = hide)
-local readoutPos     = nil      -- world {x,z} of the measurement (unused by the HUD)
-
--- live preview cache (refreshed every tick; used by commit/confirm)
-local prevStraight = 0          -- signed inches of the active straight leg
-local prevEndPos   = nil        -- Vector end of the active preview
-local prevHeading  = 0          -- heading at the end of the active preview
-
+local leapOrig        = nil
+local leapOrigHeading = 0
+local leapOrigPts     = nil
+local leapPendingRot  = 0
+local readoutText    = nil
+local readoutPos     = nil
+local prevStraight = 0
+local prevEndPos   = nil
+local prevHeading  = 0
 local loopHandle    = nil
 local lastReport    = nil
 local catcherActive = false
-local catcherTooltip = nil       -- tooltip for the current catcher (varies by Sprint/Turn/Leap)
-local lastCatcherKey = nil       -- guard: only rebuild the catcher when its shape/placement changes
-local syncCatcher                -- fwd decl; defined with the catcher, called from tick()
-local applyToModel               -- fwd decl; places the model at the final sprint result
-
--- --------------------------------------------------------------- utilities ---
+local catcherTooltip = nil
+local lastCatcherKey = nil
+local syncCatcher
+local applyToModel
 local function toUnits(inches) return inches * UNITS_PER_INCH end
 local function toInches(units) return units / UNITS_PER_INCH end
-
--- Ceil inches to the 1-decimal precision the HUD shows. The readout and the
--- whole-inch charge (spentInches ceil) are both CEILINGS -- just at different
--- accuracy (1 vs 0 decimals) -- so they always agree and never grant free
--- movement. The tiny epsilon only absorbs float noise on a clean whole value.
--- (Backward travel is raw-tracked/capped, so it keeps its raw readout.)
 local function ceilToShown(inches) return math.ceil((inches - 1e-6) * 10) / 10 end
-
--- Heading (degrees) of a planar vector, matching TTS yaw: forward = (sin,0,cos)
 local function headingOf(x, z) return math.deg(math.atan2(x, z)) end
-
--- Unit planar direction for a given heading (degrees)
 local function dirFromHeading(h)
 	local r = math.rad(h)
 	return { x = math.sin(r), z = math.cos(r) }
 end
-
--- Normalise an angle difference into [-180, 180]
 local function wrap180(a) return (a + 180) % 360 - 180 end
-
 local function clamp(v, lo, hi)
 	if v < lo then return lo end
 	if v > hi then return hi end
 	return v
 end
-
 local function msg(pc, text, col)
 	if pc and Player[pc] then Player[pc].broadcast(text, col or { 1, 1, 1 }) end
 end
-
--- Active-sprint registry: one Global var per player colour holding the GUID of
--- the model that player is currently sprinting (or "" for none), so the mode /
--- rotate / finish / cancel game-keys can reach that model even when the cursor
--- is aimed at the table, past the click catcher. PRIMITIVE strings only (a table
--- stored via Global.setVar is owned by the creating script and crashes another
--- model's script on re-store); strings copy safely across scripts.
 local function setActiveSprint(pc, on)
 	if not pc then return end
 	local key = "KT_SPRINT_ACTIVE_" .. pc
@@ -4539,66 +5631,30 @@ local function setActiveSprint(pc, on)
 		Global.setVar(key, "")
 	end
 end
-
--- Is this player currently acting on THIS model? (used to gate "Begin")
-local function isTargeted(playerColor, hoveredObject)
-	if hoveredObject == self then return true end
-	local p = Player[playerColor]
-	if not p then return false end
-	for _, o in ipairs(p.getSelectedObjects() or {}) do
-		if o == self then return true end
-	end
-	return false
-end
-
--- ---------------------------------------------------------------- base dims --
--- Figure out the model's ACTUAL base so the ghost + corridor match it (and so
--- future models with different bases just work). Tries, in order:
---   1) KTUI live state:  script_state.base = { x = width, z = length } (mm)
---   2) datacard GMNotes: "Base" = "LxW" (oval) or a number (round), in mm
---   3) physical footprint: getBoundsNormalized() (world inches -> mm)
---   4) the DEF_BASE_MM_* fallback.
--- Only KTUI state (1) also applies the mesh-facing offset (see above).
 local function parseBaseString(s)
-	-- "75x42" / "75 x 42" -> length 75, width 42 ; a lone number -> round base.
 	local a, b = tostring(s):match("(%d+%.?%d*)%s*[xX]%s*(%d+%.?%d*)")
 	if a and b then return tonumber(a), tonumber(b) end
 	local n = tonumber(s)
 	if n then return n, n end
 	return nil, nil
 end
-
 local function refreshBaseDims()
 	BASE_MM_LONG, BASE_MM_WIDE = DEF_BASE_MM_LONG, DEF_BASE_MM_WIDE
 	facingOffset = 0
-
-	-- 1) KTUI live state.
 	local ss = self.script_state
 	if ss and ss ~= "" then
 		local ok, data = pcall(function() return JSON.decode(ss) end)
 		if ok and type(data) == "table" and type(data.base) == "table" then
-			local bx = tonumber(data.base.x)   -- width  (side-to-side)
-			local bz = tonumber(data.base.z)   -- length (front-to-back)
+			local bx = tonumber(data.base.x)
+			local bz = tonumber(data.base.z)
 			if bx and bx > 0 and bz and bz > 0 then
 				BASE_MM_WIDE, BASE_MM_LONG = math.min(bx, bz), math.max(bx, bz)
-				-- Facing = transform-forward + KTUI_FACING_OFFSET (default 0, i.e.
-				-- correct sculpts run head-first) + a per-model kt_front offset
-				-- (0/90/180/270, cycled by the "Rotate base 90" menu item) that
-				-- corrects mirrored/alternate sculpts so Sprint/Turn/Leap don't run
-				-- tail-first. Absent kt_front = 0 = no change.
 				local ktf = tonumber(data.kt_front) or 0
 				facingOffset = KTUI_FACING_OFFSET + ktf
-				-- The ghost + corridor always run long-along-heading (an oval's
-				-- front is on its long axis), so LONG/WIDE come from max/min rather
-				-- than x/z: "Rotate base 90" swaps x/z in state, while the command
-				-- node sets an arbitrary kt_front from its own heading without
-				-- swapping, so x/z can't tell which one runs along the front.
 				return
 			end
 		end
 	end
-
-	-- 2) datacard GMNotes "Base".
 	local gmOk, gm = pcall(function() return self.getGMNotes() end)
 	if gmOk and gm and gm ~= "" then
 		local ok, data = pcall(function() return JSON.decode(gm) end)
@@ -4610,24 +5666,15 @@ local function refreshBaseDims()
 			end
 		end
 	end
-
-	-- 3) physical footprint (adapts to any model's real size).
 	local bOk, b = pcall(function() return self.getBoundsNormalized() end)
 	if bOk and b and b.size and b.size.x > 0 and b.size.z > 0 then
 		BASE_MM_WIDE = b.size.x / MM_TO_INCH
 		BASE_MM_LONG = b.size.z / MM_TO_INCH
 	end
 end
-
 local function halfLong() return (BASE_MM_LONG * 0.5) * MM_TO_INCH * UNITS_PER_INCH end
 local function halfWide() return (BASE_MM_WIDE * 0.5) * MM_TO_INCH * UNITS_PER_INCH end
-
--- --------------------------------------------------------------- geometry ----
 local function remainingInches() return math.max(0, MAX_INCHES - spentInches) end
-
--- Remaining budget usable in each direction, honouring the errata lock: a
--- sprint can't mix forward and backward legs, so once a straight leg has moved
--- one way the other direction's budget is 0.
 local function fwdAvail()
 	if legDir < 0 then return 0 end
 	return remainingInches()
@@ -4636,23 +5683,16 @@ local function backAvail()
 	if legDir > 0 then return 0 end
 	return math.max(0, MAX_BACK_INCHES - backSpent)
 end
-
--- Straight leg preview from curPos along curHeading toward the pointer. Allows
--- BACKWARD movement (negative projection); magnitude clamped to the remaining
--- budget in the allowed direction(s). Returns signed inches, the end Vector,
--- and the (unchanged) heading.
 local function straightPreview(pointer)
 	local fdir  = dirFromHeading(curHeading)
 	local px, pz = pointer.x - curPos.x, pointer.z - curPos.z
-	local proj  = px * fdir.x + pz * fdir.z          -- signed world units
+	local proj  = px * fdir.x + pz * fdir.z
 	local remFwdU  = toUnits(fwdAvail())
 	local remBackU = toUnits(backAvail())
 	local d        = clamp(proj, -remBackU, remFwdU)
 	local endPos = { x = curPos.x + fdir.x * d, y = curPos.y, z = curPos.z + fdir.z * d }
 	return toInches(d), endPos, curHeading
 end
-
--- The fixed anchor point of a pivot for a given origin, at (pos, heading).
 local function pivotAnchor(origin, pos, heading)
 	local fdir = dirFromHeading(heading)
 	local hl   = halfLong()
@@ -4661,28 +5701,20 @@ local function pivotAnchor(origin, pos, heading)
 	elseif origin == "back" then
 		return { x = pos.x - fdir.x * hl, z = pos.z - fdir.z * hl }
 	end
-	return { x = pos.x, z = pos.z }                  -- centre
+	return { x = pos.x, z = pos.z }
 end
-
--- Pivot preview: turn the facing toward the pointer, clamped to +/-45deg,
--- rotating about the chosen anchor. Aiming works in TWO cones: the FRONT cone
--- aims the front of the base at the pointer (normal turn); the BACK cone aims
--- the REAR of the base at the pointer (inverse turn), so pointing behind the
--- model turns it toward you instead of snapping to max. Between the cones (the
--- sides) there is no valid aim. Returns new heading, new centre Vector, the
--- anchor point, the signed turn delta, and whether the aim is valid.
 local function pivotPreview(pointer, origin, pos, heading)
 	local anchor  = pivotAnchor(origin, pos, heading)
 	local desired = headingOf(pointer.x - anchor.x, pointer.z - anchor.z)
-	local raw     = wrap180(desired - heading)          -- front-aim angle
-	local rawBack = wrap180(raw - 180)                  -- rear-aim angle
+	local raw     = wrap180(desired - heading)
+	local rawBack = wrap180(raw - 180)
 	local base, valid
 	if math.abs(raw) <= MAX_PIVOT_DEG + PIVOT_AIM_TOL then
-		base, valid = raw, true                         -- front cone: aim the front
+		base, valid = raw, true
 	elseif math.abs(rawBack) <= MAX_PIVOT_DEG + PIVOT_AIM_TOL then
-		base, valid = rawBack, true                     -- back cone: aim the rear (inverse)
+		base, valid = rawBack, true
 	else
-		base, valid = 0, false                          -- side dead zone: no aim
+		base, valid = 0, false
 	end
 	local delta   = clamp(base, -MAX_PIVOT_DEG, MAX_PIVOT_DEG)
 	local newH    = heading + delta
@@ -4698,10 +5730,6 @@ local function pivotPreview(pointer, origin, pos, heading)
 	end
 	return newH, newPos, anchor, delta, valid
 end
-
--- --------------------------------------------------------------------- leap ---
--- Sample the model's oval base perimeter (planar {x,z}) at a centre/heading.
--- Used to measure the edge-to-edge gap for the Leap clamp.
 local function ovalPerimeter(cx, cz, heading, steps)
 	local aLong = halfLong()
 	local bWide = halfWide()
@@ -4719,10 +5747,6 @@ local function ovalPerimeter(cx, cz, heading, steps)
 	end
 	return pts
 end
-
--- Smallest distance between two sampled perimeters (world units). Once the two
--- ovals separate this equals the edge-to-edge gap; while overlapping it stays
--- near zero, which is fine for the clamp (overlap is always a legal Leap).
 local function minPerimeterGap(ptsA, ptsB)
 	local best = math.huge
 	for _, a in ipairs(ptsA) do
@@ -4734,11 +5758,6 @@ local function minPerimeterGap(ptsA, ptsB)
 	end
 	return math.sqrt(best)
 end
-
--- Clamp a desired Leap centre so the base's edge stays within MAX_LEAP_INCHES of
--- the original footprint. The ghost slides along the original->pointer line: if
--- the far end is legal it's used as-is, otherwise a binary search finds the
--- furthest legal point on that line for the current (ghost) heading.
 local function clampLeapPos(desired, heading)
 	local dx = desired.x - leapOrig.x
 	local dz = desired.z - leapOrig.z
@@ -4762,8 +5781,6 @@ local function clampLeapPos(desired, heading)
 	end
 	return { x = leapOrig.x + ux * lo, y = startY, z = leapOrig.z + uz * lo }
 end
-
--- ----------------------------------------------------------------- drawing ---
 local function line(a, b, color, thick)
 	local ay = (a.y or curPos.y) + LINE_HEIGHT
 	local by = (b.y or curPos.y) + LINE_HEIGHT
@@ -4773,9 +5790,6 @@ local function line(a, b, color, thick)
 		thickness = thick or LINE_THICKNESS,
 	}
 end
-
--- Corridor for a straight leg: centre line + two parallel edges offset by half
--- the base width, showing the swept path of the base.
 local function appendCorridor(out, a, b, heading, color)
 	local side = dirFromHeading(heading + 90)
 	local hw   = halfWide()
@@ -4787,11 +5801,6 @@ local function appendCorridor(out, a, b, heading, color)
 	table.insert(out, line(aL, bL, color, LINE_THICKNESS * 0.7))
 	table.insert(out, line(aR, bR, color, LINE_THICKNESS * 0.7))
 end
-
--- Grey full-range straight guide: the swept corridor of the base over the whole
--- reachable straight distance - the two base SIDES (no centre line) plus a
--- half-oval cap of the base at EACH end (forward tip and backward tip), so you
--- can see exactly how far the base reaches either way.
 local function appendRangeGuide(out, pos, heading, fwdInches, backInches, color)
 	local fdir = dirFromHeading(heading)
 	local side = dirFromHeading(heading + 90)
@@ -4799,16 +5808,14 @@ local function appendRangeGuide(out, pos, heading, fwdInches, backInches, color)
 	local aL   = halfLong()
 	local f    = toUnits(fwdInches)
 	local b    = toUnits(backInches)
-	local cf   = { x = pos.x + fdir.x * f, z = pos.z + fdir.z * f }   -- centre at max forward
-	local cb   = { x = pos.x - fdir.x * b, z = pos.z - fdir.z * b }   -- centre at max backward
+	local cf   = { x = pos.x + fdir.x * f, z = pos.z + fdir.z * f }
+	local cb   = { x = pos.x - fdir.x * b, z = pos.z - fdir.z * b }
 	local thin = LINE_THICKNESS * 0.6
 	local y    = pos.y + LINE_HEIGHT
-	-- Left / right swept edges (base sides).
 	table.insert(out, line({ x = cb.x + side.x * hw, y = pos.y, z = cb.z + side.z * hw },
 	                       { x = cf.x + side.x * hw, y = pos.y, z = cf.z + side.z * hw }, color, thin))
 	table.insert(out, line({ x = cb.x - side.x * hw, y = pos.y, z = cb.z - side.z * hw },
 	                       { x = cf.x - side.x * hw, y = pos.y, z = cf.z - side.z * hw }, color, thin))
-	-- Half-oval cap of the base at each end (t sweeps 180deg through the tip).
 	local steps = 20
 	local function cap(centre, tStart)
 		local pts = {}
@@ -4820,13 +5827,9 @@ local function appendRangeGuide(out, pos, heading, fwdInches, backInches, color)
 		end
 		table.insert(out, { points = pts, color = color, thickness = thin })
 	end
-	if f > 1e-3 then cap(cf, -math.pi / 2) end   -- forward half (front tip)
-	if b > 1e-3 then cap(cb,  math.pi / 2) end   -- rear half (back tip)
+	if f > 1e-3 then cap(cf, -math.pi / 2) end
+	if b > 1e-3 then cap(cb,  math.pi / 2) end
 end
-
--- Grey reachable cone (a "range map"): the sector the base's front tip can reach
--- by pivoting up to +/-spanDeg and then spending the remaining straight budget.
--- Drawn as an outer arc plus the two side edges from the model centre.
 local function appendReachCone(out, pos, heading, spanDeg, radiusInches, color)
 	local r = toUnits(radiusInches)
 	local y = (pos.y or curPos.y) + LINE_HEIGHT
@@ -4843,16 +5846,11 @@ local function appendReachCone(out, pos, heading, spanDeg, radiusInches, color)
 	table.insert(out, { points = { { pos.x, y, pos.z }, { pos.x + dL.x * r, y, pos.z + dL.z * r } }, color = color, thickness = LINE_THICKNESS * 0.6 })
 	table.insert(out, { points = { { pos.x, y, pos.z }, { pos.x + dR.x * r, y, pos.z + dR.z * r } }, color = color, thickness = LINE_THICKNESS * 0.6 })
 end
-
--- Pivot helper: a small cross drawn at the pivot anchor point. (The allowed
--- turn range is shown separately by the grey reach cone.)
 local function appendPivotGuides(out, anchor, heading, y)
 	local m = 0.35
 	table.insert(out, line({ x = anchor.x - m, y = y, z = anchor.z }, { x = anchor.x + m, y = y, z = anchor.z }, COL_PIVOT))
 	table.insert(out, line({ x = anchor.x, y = y, z = anchor.z - m }, { x = anchor.x, y = y, z = anchor.z + m }, COL_PIVOT))
 end
-
--- Closed oval outline (the base) centred at (cx,cy,cz), long axis along heading.
 local function appendGhost(out, cx, cy, cz, heading, color)
 	local aLong = halfLong()
 	local bWide = halfWide()
@@ -4870,12 +5868,9 @@ local function appendGhost(out, cx, cy, cz, heading, color)
 		})
 	end
 	table.insert(out, { points = pts, color = color or COL_GHOST, thickness = LINE_THICKNESS * 0.8 })
-
-	-- Front marker: a small chevron ">" at the front edge, pointing along the
-	-- heading, so the model's facing (and any rotation) is easy to read.
 	local col = color or COL_GHOST
 	local m   = math.max(0.18, math.min(aLong, bWide) * 0.55)
-	local fex = cx + fdir.x * aLong           -- centre of the front edge
+	local fex = cx + fdir.x * aLong
 	local fez = cz + fdir.z * aLong
 	local y   = cy + LINE_HEIGHT
 	local apex  = { fex + fdir.x * m, y, fez + fdir.z * m }
@@ -4883,15 +5878,11 @@ local function appendGhost(out, cx, cy, cz, heading, color)
 	local barbR = { fex - sdir.x * m * 0.8, y, fez - sdir.z * m * 0.8 }
 	table.insert(out, { points = { barbL, apex, barbR }, color = col, thickness = LINE_THICKNESS })
 end
-
--- Draw everything: committed legs (dim) + the active preview + the end ghost.
 local function redraw(active, endPos, endHeading)
 	local lines = {}
 	for _, leg in ipairs(committedLegs) do
 		appendCorridor(lines, leg.a, leg.b, leg.heading, COL_LEG_DONE)
 	end
-	-- The model stays at its start until the sprint ends, so mark the committed
-	-- mid-sprint footprint (where the pivot / second leg starts from).
 	if (phase == PHASE_PIVOT or phase == PHASE_S2) and not turnOnly then
 		appendGhost(lines, curPos.x, curPos.y, curPos.z, curHeading, COL_LEG_DONE)
 	end
@@ -4901,32 +5892,16 @@ local function redraw(active, endPos, endHeading)
 	end
 	Global.setVectorLines(lines)
 end
-
 local function clearPreview() Global.setVectorLines({}) end
-
--- --------------------------------------------------------- distance readout --
--- The live distance/angle is shown as a screen-space HUD in the Global UI
--- instead of a world-space 3DText, so terrain never hides it. The Global UI is
--- SHARED (Chapter Tactics' fr_info_panel, the Move tool's HUD, etc.), so we
--- APPEND our container (id ktmove_hud) to whatever UI already exists and reuse
--- it if present -- we never clobber the rest. The Move tool builds the EXACT
--- same container, so the two tools share one HUD. Per-row updates use
--- setAttribute/setValue, which don't replace the UI.
 local HUD_COLORS = { "White", "Brown", "Red", "Orange", "Yellow",
                      "Green", "Teal", "Blue", "Purple", "Pink" }
-
 local function hudColorHex(c)
 	local col = Color.fromString(c)
 	if not col then return "#FFFFFF" end
-	-- Lighten toward white so darker player colours stay readable via the outline.
 	col = col:lerp(Color.White, 0.25)
 	return "#" .. col:toHex(false)
 end
-
 local function buildHudXml()
-	-- Bare outlined text per colour (no background box, so it hugs the value and
-	-- can't stretch). The layout forces each text to the container width and
-	-- centres it, so it always renders (a width-less Text can collapse to nothing).
 	local rows = ""
 	for _, c in ipairs(HUD_COLORS) do
 		rows = rows .. string.format(
@@ -4941,9 +5916,6 @@ local function buildHudXml()
 		.. rows
 		.. '</VerticalLayout></Panel>'
 end
-
--- Ensure our HUD container exists in the (possibly shared) Global UI WITHOUT
--- wiping anything else already there. Called on begin (once), not per frame.
 local function ensureHud()
 	local cur = ""
 	pcall(function() cur = Global.UI.getXml() or "" end)
@@ -4951,7 +5923,6 @@ local function ensureHud()
 	if cur:find("ktmove_hud", 1, true) then return end
 	pcall(function() Global.UI.setXml(cur .. buildHudXml()) end)
 end
-
 local function hudShow(color, text)
 	if not color then return end
 	pcall(function()
@@ -4959,7 +5930,6 @@ local function hudShow(color, text)
 		Global.UI.setValue("ktmove_txt_" .. color, text or " ")
 	end)
 end
-
 local function hudHide(color)
 	if not color then return end
 	pcall(function()
@@ -4967,13 +5937,9 @@ local function hudHide(color)
 		Global.UI.setValue("ktmove_txt_" .. color, " ")
 	end)
 end
-
--- Injection-safe wrappers so the begin/finish/cancel call sites read the same as
--- before but now drive the shared screen-space HUD.
 local function ensureDistText()
 	ensureHud()
 end
-
 local function updateDistText()
 	if readoutText then
 		hudShow(controlColor, readoutText)
@@ -4981,15 +5947,9 @@ local function updateDistText()
 		hudHide(controlColor)
 	end
 end
-
 local function destroyDistText()
 	hudHide(controlColor)
 end
-
--- ------------------------------------------------------------- update loop ---
--- Grey reach cones from a pivot anchor: pivot +/-45, then spend the remaining
--- straight budget forward and/or backward. A direction the lock has ruled out
--- (or with no budget left) gets no cone.
 local function appendPivotReach(out, anchor)
 	local fdir = dirFromHeading(curHeading)
 	local anchorFwdU = (anchor.x - curPos.x) * fdir.x + (anchor.z - curPos.z) * fdir.z
@@ -5008,19 +5968,15 @@ local function s1Origin()
 	if s1Mode == "pivotBack" then return "back" end
 	return "center"
 end
-
 local function tick()
 	if phase == PHASE_IDLE or not controlColor then return end
 	local pointer = Player[controlColor].getPointerPosition()
 	if not pointer then return end
-	syncCatcher()   -- match the catch area to the current step's reach (no-op unless it changed)
-
+	syncCatcher()
 	local active = {}
 	local endPos, endHeading
 	readoutText, readoutPos = nil, nil
-
 	if phase == PHASE_S1 and s1Mode == "straight" then
-		-- Grey full-range guide: the whole straight budget you could still spend.
 		appendRangeGuide(active, curPos, curHeading, fwdAvail(), backAvail(), COL_LIMIT)
 		local d, e, h = straightPreview(pointer)
 		prevStraight, prevEndPos, prevHeading = d, e, h
@@ -5028,33 +5984,26 @@ local function tick()
 		endPos, endHeading = e, h
 		readoutText = string.format('%.1f"', (d >= 0) and ceilToShown(d) or math.abs(d)) .. (d < 0 and " back" or "")
 		readoutPos  = { x = (curPos.x + e.x) * 0.5, y = curPos.y, z = (curPos.z + e.z) * 0.5 }
-
 	elseif phase == PHASE_S1 then
 		local nh, np, anchor, delta, valid = pivotPreview(pointer, s1Origin(), curPos, curHeading)
-		-- Grey reachable cones from the pivot anchor (moves with the mode): pivot
-		-- +/-45, then spend the straight budget FORWARD or BACKWARD.
 		appendPivotReach(active, anchor)
 		appendPivotGuides(active, anchor, curHeading, curPos.y)
 		if valid then
 			prevStraight, prevEndPos, prevHeading = 0, np, nh
 			endPos, endHeading = np, nh
 		else
-			prevEndPos = nil   -- side dead zone: hide ghost, block commit
+			prevEndPos = nil
 		end
-
 	elseif phase == PHASE_PIVOT then
 		local nh, np, anchor, delta, valid = pivotPreview(pointer, pivotOrigin, curPos, curHeading)
-		-- Reach cones from the pivot anchor (moves with the chosen mode): forward
-		-- and/or backward, only in the direction(s) the lock still allows.
 		appendPivotReach(active, anchor)
 		appendPivotGuides(active, anchor, curHeading, curPos.y)
 		if valid then
 			prevStraight, prevEndPos, prevHeading = 0, np, nh
 			endPos, endHeading = np, nh
 		else
-			prevEndPos = nil   -- side dead zone: hide ghost, block commit
+			prevEndPos = nil
 		end
-
 	elseif phase == PHASE_S2 then
 		appendRangeGuide(active, curPos, curHeading, fwdAvail(), backAvail(), COL_LIMIT)
 		local d, e, h = straightPreview(pointer)
@@ -5063,58 +6012,29 @@ local function tick()
 		endPos, endHeading = e, h
 		readoutText = string.format('%.1f"', (d >= 0) and ceilToShown(d) or math.abs(d)) .. (d < 0 and " back" or "")
 		readoutPos  = { x = (curPos.x + e.x) * 0.5, y = curPos.y, z = (curPos.z + e.z) * 0.5 }
-
 	elseif phase == PHASE_LEAP then
-		-- Rotation is STEPPED and BATCHED: handleDigit only accumulates taps into
-		-- leapPendingRot; we flush the whole batch to curHeading ONCE here so any
-		-- number of taps landing between two ticks all register (n taps = n steps).
 		if leapPendingRot ~= 0 then
 			curHeading = curHeading + leapPendingRot * LEAP_ROT_STEP
 			leapPendingRot = 0
 		end
-		-- Here we just clamp the aimed position to the current heading and preview.
 		local pos = clampLeapPos(pointer, curHeading)
 		prevStraight, prevEndPos, prevHeading = 0, pos, curHeading
-		-- Grey ghost = original footprint (the 1" anchor); cyan = destination.
 		appendGhost(active, leapOrig.x, startY, leapOrig.z, leapOrigHeading, COL_ORIG)
 		endPos, endHeading = pos, curHeading
 	end
-
 	redraw(active, endPos, endHeading)
 	updateDistText()
 end
-
 local function startLoop()
 	if loopHandle then return end
 	loopHandle = Wait.time(tick, 1 / PREVIEW_HZ, -1)
 end
-
 local function stopLoop()
 	if loopHandle then
 		Wait.stop(loopHandle)
 		loopHandle = nil
 	end
 end
-
--- --------------------------------------------------------- click catcher ----
--- A static transparent RECTANGLE button on the model, aligned to the sprint's
--- CURRENT heading and sized to the area the base can actually travel THIS step:
--- the forward budget (+ margin) ahead and the backward budget (+ margin) behind,
--- only a base-width-ish corridor wide (pivot steps use a square over the swing).
--- LEFT-click = apply, RIGHT-click = back. Because it is a button ON the model,
--- hovering it counts as hovering the model, so the number ROW works with no
--- binding. It is rebuilt only when the reach or the sprint's committed position/
--- heading changes (a leg commits / step-back), never per frame -- so no lag.
---
--- The model itself stays put until the sprint finishes (so it can "pivot
--- through" other models/terrain mid-sprint). The button therefore can't simply
--- ride along at the model's origin: it is placed at the committed sprint point
--- (curPos/curHeading) via TTS's own positionToLocal, and its rotation is derived
--- from the SAME conversion, so position and rotation always agree on the local
--- frame (no hand-rolled axis math that can come out mirrored).
-
--- Remove every catcher button currently on the model (high->low: removeButton
--- reshuffles indices, so removing while iterating by index can skip one).
 local function clearCatcherButtons()
 	local idx = {}
 	for _, b in ipairs(self.getButtons() or {}) do
@@ -5123,10 +6043,6 @@ local function clearCatcherButtons()
 	table.sort(idx, function(a, b) return a > b end)
 	for _, i in ipairs(idx) do self.removeButton(i) end
 end
-
--- Forward / backward reach (inches) of the catch rectangle for a STRAIGHT step:
--- the remaining forward / backward budget (honouring the direction lock) +
--- margin, each floored so a nearly-spent sprint still has a clickable area.
 local function catcherReach()
 	local fwd  = fwdAvail() + CATCHER_MARGIN_IN
 	local back = backAvail() + CATCHER_MARGIN_IN
@@ -5134,38 +6050,19 @@ local function catcherReach()
 	if back < 2 then back = 2 end
 	return fwd, back
 end
-
--- Does the CURRENT step aim a PIVOT (needs the wide +/-45 front/rear swing area)
--- rather than a straight leg (narrow forward/back corridor)? True for the pivot
--- step and for step 1 when its mode is a pivot.
 local function catcherIsPivot()
 	if phase == PHASE_PIVOT then return true end
 	if phase == PHASE_S1 and s1Mode ~= "straight" then return true end
 	return false
 end
-
--- Half-span (inches) of the centred square used while aiming a pivot: the
--- larger remaining budget (+ margin) plus a base half-length, so the +/-45 cones
--- and the base tips all stay inside the clickable area. Floored so a spent
--- sprint still has room to click.
 local function catcherPivotReach()
 	local r = math.max(fwdAvail(), backAvail()) + CATCHER_MARGIN_IN + toInches(halfLong())
 	return (r < 4) and 4 or r
 end
-
--- The world point / heading the catcher is centred on. Leap keeps the catcher
--- on the original footprint (its aim is relative to that, and rotate taps must
--- not rebuild it); Sprint/Turn use the committed sprint point.
 local function catcherAnchor()
 	if phase == PHASE_LEAP then return startPos.x, startPos.z, startHeading end
 	return curPos.x, curPos.z, curHeading
 end
-
--- Convert a world point + heading into the model's LOCAL button frame. The
--- rotation is measured by converting a second point one inch along the heading,
--- so it is expressed in exactly the same (possibly mirrored) frame as the
--- position. Scale is multiplied back out of the direction so a non-unit model
--- scale doesn't skew the angle.
 local function toButtonFrame(wx, wz, heading)
 	local sc = self.getScale()
 	local d  = dirFromHeading(heading)
@@ -5175,15 +6072,6 @@ local function toButtonFrame(wx, wz, heading)
 	local dz = (lq.z - lp.z) * sc.z
 	return lp, headingOf(dx, dz)
 end
-
--- (Re)create the catcher as a FRESH button sized to the CURRENT step:
---   * straight leg -> a NARROW rectangle aligned to the sprint's current heading,
---     shifted so it runs `fwd` inches ahead and `back` inches behind the
---     committed point -- covering only the travel corridor.
---   * pivot/turn   -> a square centred on the committed point covering the full
---     +/-45 swing, so you can click anywhere in the front OR rear cone.
--- remove+recreate because editing a button does not reliably rebuild its
--- invisible click hitbox in TTS.
 local function placeCatcher()
 	clearCatcherButtons()
 	local sc     = self.getScale()
@@ -5198,14 +6086,10 @@ local function placeCatcher()
 		widthIn, depthIn, offIn = 2 * r, 2 * r, 0
 	else
 		local fwd, back = catcherReach()
-		widthIn = 2 * halfWide() + 2 * CATCHER_SIDE_MARGIN_IN   -- side-to-side corridor
-		depthIn = fwd + back                                    -- front-to-back run
-		offIn   = (fwd - back) * 0.5                            -- shift forward of centre
+		widthIn = 2 * halfWide() + 2 * CATCHER_SIDE_MARGIN_IN
+		depthIn = fwd + back
+		offIn   = (fwd - back) * 0.5
 	end
-	-- Centre of the hitbox in WORLD space, then into the model's local frame.
-	-- NB: button POSITION is in the object's local units (positionToLocal already
-	-- divides out scale), but WIDTH/HEIGHT use a separate UI scale (hence
-	-- CATCHER_UNITS_PER_IN), so the shift must NOT be multiplied by uPerIn.
 	local fdir = dirFromHeading(heading)
 	local lp, rotY = toButtonFrame(ax + fdir.x * toUnits(offIn), az + fdir.z * toUnits(offIn), heading)
 	self.createButton({
@@ -5221,16 +6105,12 @@ local function placeCatcher()
 		tooltip        = catcherTooltip,
 	})
 end
-
--- Signature of everything the catcher's shape/placement depends on; the catcher
--- is only rebuilt when this changes.
 local function catcherKey()
 	local fwd, back = catcherReach()
 	local ax, az, heading = catcherAnchor()
 	return string.format("%s|%.3f|%.3f|%.3f|%.3f|%.2f",
 		tostring(catcherIsPivot()), fwd, back, ax, az, heading)
 end
-
 local function createCatcher(tooltip)
 	if catcherActive then return end
 	catcherTooltip = tooltip or "Left: apply   Right: back   1/2/3/4: mode   9: finish   0: cancel"
@@ -5238,11 +6118,6 @@ local function createCatcher(tooltip)
 	catcherActive  = true
 	lastCatcherKey = catcherKey()
 end
-
--- Resize/reshape/re-place the catcher for the current step. Guarded so it only
--- rebuilds when the reach, the shape (straight corridor vs pivot swing) or the
--- committed sprint point actually changes -- e.g. a leg commits, a step-back,
--- or switching to/from a pivot mode -- never per frame, so there is no lag.
 syncCatcher = function()
 	if not catcherActive then return end
 	local key = catcherKey()
@@ -5250,14 +6125,11 @@ syncCatcher = function()
 	lastCatcherKey = key
 	placeCatcher()
 end
-
 local function removeCatcher()
 	if not catcherActive then return end
 	clearCatcherButtons()
 	catcherActive = false
 end
-
--- ------------------------------------------------------------ history/undo ---
 local function pushHistory()
 	table.insert(history, {
 		phase       = phase,
@@ -5272,7 +6144,6 @@ local function pushHistory()
 		pivotOrigin = pivotOrigin,
 	})
 end
-
 local function restoreFrom(s)
 	curPos      = { x = s.pos.x, y = s.pos.y, z = s.pos.z }
 	curHeading  = s.heading
@@ -5285,19 +6156,11 @@ local function restoreFrom(s)
 	s1Mode       = s.s1Mode
 	pivotOrigin  = s.pivotOrigin
 end
-
--- ------------------------------------------------------------ state changes --
--- Only called when the action FINISHES: mid-sprint the model never moves (the
--- ghost/corridors show the committed path), so it can pivot "through" other
--- models or terrain and continue, and lands in one go at the end.
 applyToModel = function()
 	local r = self.getRotation()
 	self.setPosition({ curPos.x, startY, curPos.z })
-	-- curHeading is the VISUAL facing; convert back to the model's transform
-	-- rotation (undo the KTUI mesh offset) so the mini doesn't spin 180.
 	self.setRotation({ r.x, curHeading - facingOffset, r.z })
 end
-
 local function finishSprint(pc, text)
 	stopLoop()
 	clearPreview()
@@ -5310,14 +6173,12 @@ local function finishSprint(pc, text)
 	controlColor = nil
 	history      = {}
 end
-
 local function cancelSprint(pc)
 	stopLoop()
 	clearPreview()
 	removeCatcher()
 	destroyDistText()
 	setActiveSprint(pc or controlColor, false)
-	-- the model never moved mid-sprint, but restore defensively (e.g. physics nudge)
 	if startPos then
 		local r = self.getRotation()
 		self.setPosition({ startPos.x, startY, startPos.z })
@@ -5328,7 +6189,6 @@ local function cancelSprint(pc)
 	history      = {}
 	if pc then msg(pc, "Sprint cancelled.", COL_LIMIT) end
 end
-
 local function beginSprint(pc)
 	refreshBaseDims()
 	controlColor = pc
@@ -5357,9 +6217,6 @@ local function beginSprint(pc)
 	msg(pc, "Sprint: drag to aim. 1=straight, 2/3/4=pivot front/centre/back. "
 		.. "Left=apply, right=back, 9=finish straight, 0=cancel.", COL_PIVOT)
 end
-
--- "Turn": a single pivot only (no movement). Starts straight in the pivot step;
--- 2/3/4 pick the anchor, drag to turn (+/-45deg), left-click applies & finishes.
 local function beginTurn(pc)
 	refreshBaseDims()
 	controlColor = pc
@@ -5388,11 +6245,6 @@ local function beginTurn(pc)
 	msg(pc, "Turn: 2/3/4 = pivot from front/centre/back, drag to turn (+/-45deg). "
 		.. "Left=apply, right/0=cancel.", COL_PIVOT)
 end
-
--- "Leap" (Exodite special move): reposition the base freely by aiming, clamped
--- so any part of the base stays within 1" of any part of the original footprint,
--- with 360 rotation via STEPPED taps of 1/2 (numpad or number row), each turning
--- LEAP_ROT_STEP degrees. Left-click applies; right-click / 0 cancels.
 local function beginLeap(pc)
 	refreshBaseDims()
 	controlColor = pc
@@ -5422,7 +6274,6 @@ local function beginLeap(pc)
 	msg(pc, 'Leap: aim to move (auto-clamped to 1").  Tap 1/2 = rotate '
 		.. string.format('%d', LEAP_ROT_STEP) .. "deg.  Left=apply, right/0=cancel.", COL_PIVOT)
 end
-
 local function commitStraight(d, endPos)
 	table.insert(committedLegs, {
 		a = { x = curPos.x, y = curPos.y, z = curPos.z },
@@ -5436,19 +6287,14 @@ local function commitStraight(d, endPos)
 	else
 		spentInches = spentInches + math.ceil(math.abs(d) - 1e-6)
 	end
-	-- Errata: a sprint can't move both forward and backward. The first leg that
-	-- actually moves locks the direction for the rest of the sprint.
 	if legDir == 0 and math.abs(d) > 1e-3 then
 		legDir = (d < 0) and -1 or 1
 	end
 end
-
 local function commitPivot(newHeading, newPos)
 	curPos     = { x = newPos.x, y = curPos.y, z = newPos.z }
 	curHeading = newHeading
 end
-
--- LEFT-click: apply the current step and advance.
 local function advance(pc)
 	if phase == PHASE_S1 then
 		if s1Mode == "straight" then
@@ -5459,20 +6305,15 @@ local function advance(pc)
 			phase       = PHASE_PIVOT
 			pivotOrigin = "center"
 			lastReport  = nil
-			-- Callout: distance moved only (the next step is the pivot).
 			msg(pc, string.format('Moved: %.1f"%s.', moved, prevStraight < 0 and " back" or ""), COL_LEG)
 		else
-			-- pivot-first: this pivot IS the single pivot; jump to the final
-			-- leg. No callout - the pivot angle isn't useful info.
 			if not prevEndPos then return end
 			pushHistory()
 			commitPivot(prevHeading, prevEndPos)
 			phase      = PHASE_S2
 			lastReport = nil
 		end
-
 	elseif phase == PHASE_PIVOT then
-		-- Applying the pivot: no callout (angle isn't useful info).
 		if not prevEndPos then return end
 		pushHistory()
 		commitPivot(prevHeading, prevEndPos)
@@ -5480,16 +6321,13 @@ local function advance(pc)
 		if turnOnly then
 			finishSprint(pc, "Turn complete.")
 		elseif fwdAvail() < 1 and backAvail() < 0.1 then
-			-- nothing left to move in the allowed direction
 			finishSprint(pc, string.format('Sprint complete: %.1f" total.', rawStraight))
 		else
 			phase = PHASE_S2
 		end
-
 	elseif phase == PHASE_S2 then
 		if prevEndPos then commitStraight(prevStraight, prevEndPos) end
 		finishSprint(pc, string.format('Sprint complete: %.1f" total.', rawStraight))
-
 	elseif phase == PHASE_LEAP then
 		if prevEndPos then
 			curPos     = { x = prevEndPos.x, y = curPos.y, z = prevEndPos.z }
@@ -5498,8 +6336,6 @@ local function advance(pc)
 		finishSprint(pc, "Leap complete.")
 	end
 end
-
--- RIGHT-click: undo one step (or cancel from the first step).
 local function stepBack(pc)
 	if #history == 0 then
 		cancelSprint(pc)
@@ -5510,11 +6346,6 @@ local function stepBack(pc)
 	lastReport = nil
 	msg(pc, "Stepped back.", COL_PIVOT)
 end
-
--- Key 9: lock in the current step and finish. In a straight step it commits the
--- current straight move (so a short "2" and stop" needs no exact end aim). In
--- the pivot step it APPLIES the current pivot and finishes (skips the final
--- straight leg) - i.e. "apply this rotation and stop here".
 local function finishStraightNoPivot(pc)
 	if phase == PHASE_PIVOT then
 		if prevEndPos then commitPivot(prevHeading, prevEndPos) end
@@ -5530,8 +6361,6 @@ local function finishStraightNoPivot(pc)
 		finishSprint(pc, string.format('Sprint complete: %.1f".', rawStraight))
 	end
 end
-
--- Number-key mode selection for the current step.
 local function selectMode(pc, key)
 	if phase == PHASE_S1 then
 		if key == 1 then s1Mode = "straight"
@@ -5549,25 +6378,13 @@ local function selectMode(pc, key)
 		lastReport = nil
 		msg(pc, "Pivot anchor: " .. pivotOrigin, COL_PIVOT)
 	end
-	-- PHASE_S2 is straight-only: number keys 1-4 do nothing.
 end
-
--- Unified digit handler (0-9), shared by the numpad scripting buttons and the
--- number ROW (onNumberTyped). Returns true if it consumed the digit.
 local function handleDigit(pc, digit)
 	if phase == PHASE_IDLE then return false end
 	if controlColor and pc ~= controlColor then return false end
 	if phase == PHASE_LEAP then
-		-- Deliberate single-press commands first: 9 = apply, 0 = cancel.
 		if digit == 9 then advance(pc); return true
 		elseif digit == 0 then cancelSprint(pc); return true end
-		-- Stepped + BATCHED rotation. CRITICAL: TTS merges rapid same-key presses
-		-- on the number ROW into ONE multi-digit number (three quick 1s arrive as
-		-- 111, not three 1s), so an exact `digit == 1` test DROPS fast taps -- which
-		-- is why they "didn't register". We DECOMPOSE the number into its digits and
-		-- queue each one: every 1 = -1 step, every 2 = +1 step (11 -> two -1;
-		-- 12 -> -1 then +1). The tick loop applies the summed total, so no tap is
-		-- lost no matter how fast you tap.
 		local matched = false
 		for d in tostring(digit):gmatch("%d") do
 			if d == "1" then leapPendingRot = leapPendingRot - 1; matched = true
@@ -5586,33 +6403,17 @@ local function handleDigit(pc, digit)
 	end
 	return true
 end
-
--- ----------------------------------------------------------------- wiring ----
-
--- Invisible catcher handler. altClick == true means a right-click.
 function sprintCatcherClick(_, playerColor, altClick)
 	if phase == PHASE_IDLE then return end
 	if controlColor and playerColor ~= controlColor then return end
 	if altClick then stepBack(playerColor) else advance(playerColor) end
 end
-
--- TTS scripting buttons = the NUMPAD by default (index 10 == the "0" key). No
--- hover needed, so this works while aiming at the table. Every digit (incl. the
--- Leap 1/2 rotate) is a discrete TAP routed straight to handleDigit -- there is
--- no held-key state, so a press always registers.
 function sprintScriptingButton(index, playerColor)
 	local digit = index == 10 and 0 or index
 	handleDigit(playerColor, digit)
 end
-
--- Release handler kept as a harmless no-op: the numpad rotate keys are now
--- stepped taps (see sprintScriptingButton), so nothing needs to happen on key-up.
 function sprintScriptingButtonUp(index, playerColor)
 end
-
--- Hotkey entry points, called on the HOVERED model by the global hotkeys in
--- setupSprintTool. Each begins its action only when idle. Mirrors the Move/Dash
--- hotkeys in move-tool.lua.
 function sprintHotkeyTrigger(params)
 	if phase == PHASE_IDLE then beginSprint((params or {}).color) end
 end
@@ -5622,36 +6423,24 @@ end
 function leapHotkeyTrigger(params)
 	if phase == PHASE_IDLE then beginLeap((params or {}).color) end
 end
-
--- Named-hotkey entry points on the model for the in-action controls (mode /
--- rotate / finish / cancel). They mirror the number-row / numpad inputs but as
--- rebindable game keys, and are phase-guarded so each only fires when its step
--- is live: mode keys during a Sprint/Turn step, rotate keys during a Leap.
 function sprintKeyMode(params)
 	local p = params or {}
 	if phase == PHASE_IDLE or phase == PHASE_LEAP then return end
 	if controlColor and p.color and p.color ~= controlColor then return end
 	selectMode(p.color, p.key)
 end
-
 function sprintKeyRotate(params)
 	local p = params or {}
 	if phase ~= PHASE_LEAP then return end
 	if controlColor and p.color and p.color ~= controlColor then return end
 	leapPendingRot = leapPendingRot + (p.dir or 0)
 end
-
 function sprintKeyFinish(params)
 	handleDigit((params or {}).color, 9)
 end
-
 function sprintKeyCancel(params)
 	handleDigit((params or {}).color, 0)
 end
-
--- Resolve the model a player is currently sprinting: prefer the active-sprint
--- registry (works even when the cursor is aimed away, past the catcher), fall
--- back to the hovered object. Then call fn on it with { color = ..., ...extra }.
 local function sprintKeyDispatch(color, hovered, fn, extra)
 	local obj = nil
 	local guid = Global.getVar("KT_SPRINT_ACTIVE_" .. color)
@@ -5662,10 +6451,6 @@ local function sprintKeyDispatch(color, hovered, fn, extra)
 	if extra then for k, v in pairs(extra) do params[k] = v end end
 	obj.call(fn, params)
 end
-
--- Registers the context-menu items plus optional keyboard shortcuts. Advancing/
--- cancelling happen via clicks and number keys, so only the entry points live in
--- the menu.
 function setupSprintTool()
 	self.addContextMenuItem("Sprint", function(pc)
 		if phase == PHASE_IDLE then beginSprint(pc) end
@@ -5676,12 +6461,6 @@ function setupSprintTool()
 	self.addContextMenuItem("Leap", function(pc)
 		if phase == PHASE_IDLE then beginLeap(pc) end
 	end, false)
-	-- Optional keyboard shortcuts. Registered ONCE globally (guarded via Global
-	-- vars) so they aren't re-registered by every model; each callback starts the
-	-- action on whatever model the player is HOVERING. Bind keys under
-	-- Options -> Controls -> Game Keys ("KT: Sprint/Turn/Leap (hovered model)").
-	-- Sprint/Turn/Leap only exist on MOUNTED operatives, so these keys only act on
-	-- models that carry this tool.
 	if Global.getVar("KT_SPRINT_HOTKEY") ~= true then
 		Global.setVar("KT_SPRINT_HOTKEY", true)
 		addHotkey("KT: Sprint (hovered model)", function(color, hovered)
@@ -5706,9 +6485,6 @@ function setupSprintTool()
 			end
 		end, false)
 	end
-	-- In-action controls as rebindable game keys (mode / rotate / finish / cancel),
-	-- routed to the ACTIVE sprint model via the registry so they work while the
-	-- cursor is aimed at the table. Bind under Options -> Controls -> Game Keys.
 	if Global.getVar("KT_SPRINT_MODE1_HOTKEY") ~= true then
 		Global.setVar("KT_SPRINT_MODE1_HOTKEY", true)
 		addHotkey("KT: Sprint/Turn straight (mode 1)", function(color, hovered)
@@ -5758,11 +6534,6 @@ function setupSprintTool()
 		end, false)
 	end
 end
-
--- A quiet teardown for when the player physically PICKS UP the model mid-sprint:
--- stop the preview, drop the HUD/catcher, but DON'T snap the model back and
--- DON'T broadcast a "cancelled" message -- the pickup is a deliberate manual
--- reposition, not a cancel, so it shouldn't give false "Sprint cancelled" feedback.
 local function abortSprint()
 	stopLoop()
 	clearPreview()
@@ -5773,50 +6544,29 @@ local function abortSprint()
 	controlColor = nil
 	history      = {}
 end
-
--- A manual pickup is NOT a cancel: tear down the preview/HUD/catcher quietly and
--- leave the model where the player drops it (no snap-back, no callout).
 function sprintOnPickUp(playerColor)
 	if phase ~= PHASE_IDLE then abortSprint() end
 end
-
--- onLoad / onPickUp / onScriptingButtonDown are CHAINED: any pre-existing
--- handler runs first, then ours. Standalone the previous handler is nil, so
--- only ours runs. Appended onto a host model (e.g. a KTUI mini) the host's
--- handlers still run, so nothing is lost. This is why the tool is injection-safe.
 local _sprint_prev_onLoad = onLoad
 function onLoad(...)
-	-- pcall-guard the host's onLoad: a broken host extender (e.g. a third-party
-	-- KTUI / Command Node extender that errors inside its own refreshUI) must not
-	-- abort loading and drop the Sprint tool. Our setup always runs; the host keeps
-	-- whatever it managed to complete before the error.
 	if _sprint_prev_onLoad then pcall(_sprint_prev_onLoad, ...) end
 	setupSprintTool()
 end
-
 local _sprint_prev_onPickUp = onPickUp
 function onPickUp(...)
 	if _sprint_prev_onPickUp then _sprint_prev_onPickUp(...) end
 	sprintOnPickUp(...)
 end
-
 local _sprint_prev_onScriptingButtonDown = onScriptingButtonDown
 function onScriptingButtonDown(...)
 	if _sprint_prev_onScriptingButtonDown then _sprint_prev_onScriptingButtonDown(...) end
 	sprintScriptingButton(...)
 end
-
 local _sprint_prev_onScriptingButtonUp = onScriptingButtonUp
 function onScriptingButtonUp(...)
 	if _sprint_prev_onScriptingButtonUp then _sprint_prev_onScriptingButtonUp(...) end
 	sprintScriptingButtonUp(...)
 end
-
--- Number ROW typed while hovering the model (no binding needed). The catcher is
--- a transparent button pinned to the model sized to the reach, so hovering
--- anywhere in it counts as hovering the model and the number ROW works across
--- the whole reach. We consume the row here and return true so the host's default
--- (e.g. setting wounds) is suppressed; when idle we defer to the host.
 local _sprint_prev_onNumberTyped = onNumberTyped
 function onNumberTyped(playerColor, number, alt)
 	if phase ~= PHASE_IDLE and (not controlColor or playerColor == controlColor) then
@@ -5825,15 +6575,8 @@ function onNumberTyped(playerColor, number, alt)
 	end
 	if _sprint_prev_onNumberTyped then return _sprint_prev_onNumberTyped(playerColor, number, alt) end
 end
-]=]
+]]
 
--- kt-datacards: Load Stats to Model
--- Card stores operative data in GMNotes (JSON).
--- Context menu "Load stats" finds a KTUIMini on top,
--- shows a weapon selection popup (if multiple weapons),
--- compares current vs new, reports diffs, and applies changes.
-
--- Persistent state for selection flow
 local pendingData = nil
 local pendingModel = nil
 local pendingPlayerColor = nil
@@ -5841,69 +6584,37 @@ local selectionData = nil
 local groupSelections = {}
 local exclusiveSets = {}
 local activeSet = 1
-
--- Faction-rule "Choose upgrades" flow. Mounted operatives pick N of the
--- <archetype> UPGRADE options embedded in GMNotes.upgrades = {select, options}.
 local upgradeOptions = nil
 local upgradeChosen = {}
 local upgradeSelect = 2
 local upgradeModel = nil
 local upgradeData = nil
 local upgradePlayerColor = nil
-
--- Context menu order (TTS shows items top -> bottom in REGISTRATION order):
---   1. Update card        reserved top slot (self-update lives in the updater
---                          tools; not wired here yet -- see TODO).
---   2. Load everything    one button: stats (+loadout) -> faction upgrades ->
---                          operative counters -> movement. Excludes Rotate base.
---   3. Load stats          stats + weapons; ALWAYS forces the loadout popup when present.
---   4. Movement           Move (non-mounted) or Sprint/Turn/Leap (mounted).
---   5. Faction specifics   e.g. Choose upgrades (chapter tactics / gore tank / counters).
---   6. Special            low-frequency extras (Rotate base 90), always last.
 function onLoad()
-    -- 1. TODO: "Update card" self-update item belongs here, at the very top.
-
-    -- 2. One-button setup: stats + loadout + faction rules + movement.
     self.addContextMenuItem("Load everything", loadEverything)
-
-    -- 3. Stats only. Always prompts the loadout selection when the operative has
-    --    one (there is no silent "apply all" anymore).
     self.addContextMenuItem("Load stats", loadStatsToModel)
-
-    -- 4. Movement action for the model on top (keyword-gated by embedded code).
     if type(SPRINT_TOOL_CODE) == "string" and hasKeyword("MOUNTED") then
         self.addContextMenuItem("Add sprint action", addSprintAction)
     end
     if type(MOVE_TOOL_CODE) == "string" and not hasKeyword("MOUNTED") then
         self.addContextMenuItem("Add Move Action", addMoveAction)
     end
-
-    -- 5. Faction specifics.
     if hasUpgrades() then
         self.addContextMenuItem("Choose upgrades", chooseUpgrades)
     end
-
-    -- 6. Special (always last).
     if hasOvalBase() then
         self.addContextMenuItem("Special: Rotate base 90", rotateBase90)
     end
 end
-
--- helpers
-
--- Object types we accept as a "model" that can receive stats. Any of these can
--- be turned into a KTUI extender mini on the fly.
 local MODEL_TYPES = {
     Custom_Model      = true,
     Figurine_Custom   = true,
     Custom_Assetbundle= true,
     Figurine          = true,
 }
-
 function isModelLike(obj)
     return obj ~= nil and MODEL_TYPES[obj.type] == true
 end
-
 function findModelOnCard()
     local pos = self.getPosition()
     local hits = Physics.cast({
@@ -5923,22 +6634,15 @@ function findModelOnCard()
     end
     return nil
 end
-
 function trunc(s, n)
     if s == nil then return "" end
     s = tostring(s)
     if #s <= n then return s end
     return s:sub(1, n) .. "..."
 end
-
 function valEq(a, b)
     return tostring(a) == tostring(b)
 end
-
--- Parse a base-size stat into (x, z) millimetres. Round bases are a single
--- number (e.g. 32 -> 32,32); oval bases are "AxB" (e.g. "75x42" -> 75,42). The
--- KTUI extender draws base.x and base.z independently, so an oval base ring/mesh
--- falls out for free once the two dimensions are split. Returns nil,nil on junk.
 function parseBaseSize(raw)
     if type(raw) == "number" then
         return raw, raw
@@ -5953,7 +6657,6 @@ function parseBaseSize(raw)
     end
     return nil, nil
 end
-
 function tableEq(a, b)
     if type(a) ~= "table" or type(b) ~= "table" then return valEq(a, b) end
     if #a ~= #b then return false end
@@ -5968,7 +6671,6 @@ function tableEq(a, b)
     end
     return true
 end
-
 function rebuildDescription(data)
     local lines = {}
     table.insert(lines, string.format(
@@ -6008,9 +6710,6 @@ function rebuildDescription(data)
     end
     return table.concat(lines, "\n")
 end
-
--- weapon selection popup
-
 function findSetForGroup(g)
     for s, set in ipairs(exclusiveSets) do
         for _, sg in ipairs(set) do
@@ -6019,7 +6718,6 @@ function findSetForGroup(g)
     end
     return 1
 end
-
 function isGroupInActiveSet(g)
     if #exclusiveSets == 0 then return true end
     for _, sg in ipairs(exclusiveSets[activeSet] or {}) do
@@ -6027,13 +6725,10 @@ function isGroupInActiveSet(g)
     end
     return false
 end
-
 function buildSelectionPanelXml(selection)
     local rows = ""
     local totalOptions = 0
     local orDividers = 0
-
-    -- Track which groups start a new exclusive set (for OR dividers)
     local setStartGroups = {}
     if #exclusiveSets > 1 then
         for s = 2, #exclusiveSets do
@@ -6041,11 +6736,8 @@ function buildSelectionPanelXml(selection)
             setStartGroups[firstGroup] = true
         end
     end
-
     for g, group in ipairs(selection.groups) do
         local inActive = isGroupInActiveSet(g)
-
-        -- OR divider between exclusive sets
         if setStartGroups[g] then
             rows = rows .. '<Text id="or_div" fontSize="10" fontStyle="Bold" color="#FF6600" '
                 .. 'preferredHeight="20" alignment="MiddleCenter">---- OR ----</Text>\n'
@@ -6064,13 +6756,8 @@ function buildSelectionPanelXml(selection)
             local isOn = (inActive and o == 1) and "true" or "false"
             local textColor = inActive and "#FFFFFF" or "#666666"
             local label = option.label or ("Option " .. o)
-            -- Swap the "; " separator to " + " BEFORE XML-escaping. If escaping runs
-            -- first, an escaped entity like "&amp; " contains "; " and the separator
-            -- pass mangles it into "&amp + ", breaking the entity and the whole panel
-            -- XML (e.g. loadouts such as "dominator maul & assault shield").
             label = label:gsub("; ", " + ")
             label = label:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"):gsub('"', "&quot;")
-
             rows = rows .. string.format(
                 '<Toggle id="sel_%d_%d" isOn="%s" '
                 .. 'onValueChanged="onSelectionToggle" '
@@ -6082,9 +6769,7 @@ function buildSelectionPanelXml(selection)
             totalOptions = totalOptions + 1
         end
     end
-
     local headerText = #selection.groups > 1 and "Select Loadout" or "Select Weapon"
-
     return string.format([[
 <Panel id="selectionPanel" active="true"
        width="224" height="%d"
@@ -6113,18 +6798,14 @@ function buildSelectionPanelXml(selection)
 </Panel>
 ]], 64 + totalOptions * 22 + #selection.groups * 20 + orDividers * 22, headerText, rows)
 end
-
 function onSelectionToggle(player, value, id)
     local g, o = id:match("sel_(%d+)_(%d+)")
     g, o = tonumber(g), tonumber(o)
     if not g or not o then return end
-
-    -- Handle exclusive set switching
     if #exclusiveSets > 1 and value == "True" then
         local clickedSet = findSetForGroup(g)
         if clickedSet ~= activeSet then
             activeSet = clickedSet
-            -- Deselect and dim toggles in other sets; brighten active set
             for s, set in ipairs(exclusiveSets) do
                 if s ~= activeSet then
                     for _, sg in ipairs(set) do
@@ -6150,10 +6831,8 @@ function onSelectionToggle(player, value, id)
             end
         end
     end
-
     if value == "True" then
         groupSelections[g] = o
-        -- Radio behavior: turn off other options in same group
         if selectionData and selectionData.groups and selectionData.groups[g] then
             for i = 1, #selectionData.groups[g] do
                 if i ~= o then
@@ -6162,27 +6841,20 @@ function onSelectionToggle(player, value, id)
             end
         end
     else
-        -- Prevent deselecting the current selection (radio: always one selected)
         if groupSelections[g] == o then
             self.UI.setAttribute(id, "isOn", "true")
         end
     end
 end
-
 function onApplySelection(player, value, id)
     self.UI.setXml("")
     if not pendingData or not pendingModel or not selectionData then return end
-
-    -- Collect weapon indices from selections + fixed weapons
     local weaponSet = {}
-
     if selectionData.fixed then
         for _, idx in ipairs(selectionData.fixed) do
-            weaponSet[idx + 1] = true  -- Convert 0-based to Lua 1-based
+            weaponSet[idx + 1] = true
         end
     end
-
-    -- Determine which groups to include (active set only, or all if no exclusive sets)
     local activeGroups = {}
     if #exclusiveSets > 0 then
         for _, g in ipairs(exclusiveSets[activeSet] or {}) do
@@ -6193,7 +6865,6 @@ function onApplySelection(player, value, id)
             activeGroups[g] = true
         end
     end
-
     for g, group in ipairs(selectionData.groups) do
         if activeGroups[g] then
             local sel = groupSelections[g] or 1
@@ -6205,8 +6876,6 @@ function onApplySelection(player, value, id)
             end
         end
     end
-
-    -- Filter weapons to selected set
     local selectedWeapons = {}
     for i, w in ipairs(pendingData.weapons) do
         if weaponSet[i] then
@@ -6214,12 +6883,8 @@ function onApplySelection(player, value, id)
         end
     end
     pendingData.weapons = selectedWeapons
-
-    -- Rebuild description with filtered weapons
     pendingData.description = rebuildDescription(pendingData)
-
     local changes = diffAndApply(pendingModel, pendingData, pendingPlayerColor)
-
     if #changes == 0 then
         broadcastToColor("Already up to date.", pendingPlayerColor, Color.White)
     elseif #changes == 1 then
@@ -6231,16 +6896,13 @@ function onApplySelection(player, value, id)
         end
         broadcastToColor(msg, pendingPlayerColor, Color.Green)
     end
-
     local pc = pendingPlayerColor
     pendingData = nil
     pendingModel = nil
     pendingPlayerColor = nil
     selectionData = nil
-    -- Advance the "Load everything" chain (no-op unless active).
     if loadEverythingActive then afterStatsLoaded(pc) end
 end
-
 function onCancelSelection(player, value, id)
     self.UI.setXml("")
     cancelLoadEverything()
@@ -6250,14 +6912,6 @@ function onCancelSelection(player, value, id)
     pendingPlayerColor = nil
     selectionData = nil
 end
-
--- diff and apply
-
--- Backfill the minimal state that the KTUI extender model script expects so a
--- plain model becomes KTUI-compatible after loading stats. This only fills
--- missing fields, so it never overwrites an existing extender mini's data.
--- Only the bare basics needed by the extender (onLoad / refreshUI /
--- refreshVectors) are set here -- not the full Command Node feature set.
 function ensureKtuiState(ms, data)
     ms.stats = ms.stats or {}
     ms.info  = ms.info or {}
@@ -6273,14 +6927,8 @@ function ensureKtuiState(ms, data)
     if ms.items         == nil then ms.items = {} end
     if ms.attachments   == nil then ms.attachments = {} end
     if ms.holding       == nil then ms.holding = false end
-    -- uiHeight/uiAngle are read unguarded by the real KT UI extender's refreshUI
-    -- (e.g. `"0 0 -"..tostring(state.uiHeight*100)`). A nil or non-number here is
-    -- the classic "attempt to concatenate a nil value at refreshUI" crash, so we
-    -- force them to valid numbers on every apply -- never leave them as-is.
     if type(ms.uiHeight) ~= "number" or ms.uiHeight <= 0 then ms.uiHeight = 2 end
     if type(ms.uiAngle)  ~= "number" then ms.uiAngle = 0 end
-    -- getUIPosition() returns nil for an out-of-range index -> the same refreshUI
-    -- concat crash when the in-place refresh runs without onLoad's default.
     if type(ms.uiPositionIndex) ~= "number" then ms.uiPositionIndex = 1 end
     if ms.display_arrows == nil then ms.display_arrows = false end
     if ms.base          == nil then
@@ -6293,26 +6941,15 @@ function ensureKtuiState(ms, data)
         if slug == "" then slug = "operative" end
         ms.modelid = "ktui-" .. slug
     end
-    -- owner is assigned in diffAndApply (baked into script_state) so the table
-    -- Save/Load Positions + Ready Operatives can find the model.
 end
-
 function diffAndApply(model, data, playerColor, replaceScript, modelScript)
     local changes = {}
-
     local msRaw = model.script_state
     local ms = {}
     if msRaw and msRaw ~= "" then
         local ok, parsed = pcall(function() return JSON.decode(msRaw) end)
         if ok and parsed then ms = parsed end
     end
-
-    -- What kind of model is this?
-    --  * isKtui    : already a KTUI mini of ANY kind (ours OR the original
-    --                KT UI extender's).
-    --  * isManaged : specifically OUR mini (we tag those "KTUIMiniDatacard").
-    -- Plain models and original-extender minis get our script installed; our own
-    -- mini is only re-stamped when its script version is out of date.
     local isKtui    = model.hasTag("KTUIMini")
     local isManaged = model.hasTag("KTUIMiniDatacard")
     local ktuiOutdated = false
@@ -6321,14 +6958,9 @@ function diffAndApply(model, data, playerColor, replaceScript, modelScript)
         pcall(function() modelVer = model.getVar("KT_MODELSCRIPT_VERSION") end)
         ktuiOutdated = modelVer ~= KTUI_MODELSCRIPT_VERSION
     end
-
     ms.stats = ms.stats or {}
     ms.info  = ms.info or {}
-
     ensureKtuiState(ms, data)
-
-    -- 1. Core stats
-    local oldMaxWounds = ms.stats["Wounds"]
     local statMap = {
         { key = "APL",    src = data.stats.APL    },
         { key = "Move",   src = data.stats.Move   },
@@ -6343,9 +6975,6 @@ function diffAndApply(model, data, playerColor, replaceScript, modelScript)
             ms.stats[s.key] = new
         end
     end
-
-    -- Base size: physical base diameter (mm) used for the extender's base ring.
-    -- Update it on every apply so swapping operatives resizes the ring.
     if data.stats and data.stats.Base ~= nil then
         local bx, bz = parseBaseSize(data.stats.Base)
         if bx then
@@ -6354,9 +6983,6 @@ function diffAndApply(model, data, playerColor, replaceScript, modelScript)
                 if valEq(x, z) then return tostring(x) end
                 return string.format("%sx%s", tostring(x), tostring(z))
             end
-            -- Store the long dimension on Z (front-back). "Rotate base 90" can
-            -- later swap x/z to put the long axis left-right instead. Round bases
-            -- (bx==bz) are orientation-independent.
             if not valEq(bx, bz) then
                 bx, bz = math.min(bx, bz), math.max(bx, bz)
             end
@@ -6370,53 +6996,37 @@ function diffAndApply(model, data, playerColor, replaceScript, modelScript)
             ms.stats.Base = data.stats.Base
         end
     end
-
-    -- Always reset wounds to full when loading stats
     if data.stats.Wounds then
         ms.wounds = data.stats.Wounds
-        -- The real KT UI extender reads MAX wounds from the abbreviated key
-        -- `state.stats.W` (not `Wounds`). Keep it in sync so switching operatives
-        -- updates the fancy wound bar instead of showing the previous op's max.
         ms.stats.W = data.stats.Wounds
     end
-
-    -- 2. Name
     if data.name and ms.info.name ~= data.name then
         table.insert(changes, string.format("Name: %s -> %s", trunc(ms.info.name, 30), data.name))
         ms.info.name = data.name
         ms.info.modelType = data.name
     end
-
-    -- 3. Keywords
     if data.keywords and not tableEq(ms.info.categories, data.keywords) then
         table.insert(changes, "Keywords updated")
         ms.info.categories = data.keywords
     end
-
-    -- 4. Weapons (always clear and replace)
     if data.weapons then
         local weaponNames = {}
         for _, w in ipairs(data.weapons) do
             table.insert(weaponNames, w.plain_name or "?")
         end
         table.insert(changes, string.format("Weapons: %s", table.concat(weaponNames, ", ")))
-
         ms.info.weapons = data.weapons
-
         local ups = {}
         for _, w in ipairs(data.weapons) do
             table.insert(ups, w.plain_name or w.name)
         end
         ms.info.upgrades = ups
-
         if data.weapon_rules then
             ms.info.rules = data.weapon_rules
         else
             ms.info.rules = {}
         end
     end
-
-    -- 5. Abilities
     if data.abilities then
         local oldA = ms.info.abilities or {}
         if not tableEq(oldA, data.abilities) then
@@ -6426,8 +7036,6 @@ function diffAndApply(model, data, playerColor, replaceScript, modelScript)
             ms.info.abilities = data.abilities
         end
     end
-
-    -- 6. Actions
     if data.actions then
         local oldAc = ms.info.actions or {}
         if not tableEq(oldAc, data.actions) then
@@ -6437,8 +7045,6 @@ function diffAndApply(model, data, playerColor, replaceScript, modelScript)
             ms.info.actions = data.actions
         end
     end
-
-    -- 7. Description
     if data.description then
         local oldDesc = model.getDescription()
         if oldDesc ~= data.description then
@@ -6448,35 +7054,19 @@ function diffAndApply(model, data, playerColor, replaceScript, modelScript)
             end
         end
     end
-
-    -- 8. Nickname (order + wounds + name)
     if data.stats and data.stats.Wounds then
         local w = data.stats.Wounds
         local cur = model.getName()
         local wStr = string.format("{%d/%d}", w, w)
-        -- Extract order prefix (e.g. "[FF5500]E[-] ") if present
         local prefix = cur:match("^(%[%x+%].-%[%-%]%s*)") or ""
         cur = prefix .. wStr .. " " .. (data.name or cur)
         model.setName(cur)
     end
-
-    -- Write back
-    -- A plain model (no KTUI tag), a model scripted by the ORIGINAL extender
-    -- (KTUIMini without our KTUIMiniDatacard tag) or our OWN managed mini on an
-    -- old version gets the current composed script + this card's movement block
-    -- (re)installed, so "Load stats" alone fully scripts a model. Our script is a
-    -- superset of the original extender's. Command-node replacement always
-    -- reinstalls. playerColor (optional) assigns the KTUI owner on a (re)stamp.
     local installedScript = modelScript or withMovementBlock(KTUI_MODELSCRIPT)
     local isForeign = isKtui and not isManaged
     local needsScript = (replaceScript or (not isKtui) or isForeign or ktuiOutdated)
         and installedScript ~= nil and installedScript ~= ""
     if #changes > 0 or needsScript then
-        -- Bake the KTUI owner into the persisted state (never a post-reload call).
-        -- The table-level Save/Load Positions + Ready Operatives SKIP any model whose
-        -- getOwningPlayer() is nil, so state.owner must be a seated player's steam_id
-        -- AND must survive every reload in the chain. Keep an existing owner, else
-        -- assign the loader; loadState restores it, so it persists (no race).
         if not ms.owner or ms.owner == "" then
             local prev
             if isKtui then pcall(function() prev = model.call("getOwningPlayer") end) end
@@ -6488,9 +7078,6 @@ function diffAndApply(model, data, playerColor, replaceScript, modelScript)
         end
         model.script_state = JSON.encode(ms)
         if needsScript then
-            -- Install (plain model) or upgrade (our managed mini on an old version)
-            -- the composed KTUI script + tags, then reload. State (owner/wounds) is
-            -- preserved via the script_state we just wrote.
             model.setLuaScript(installedScript)
             if not model.hasTag("KTUIMini") then model.addTag("KTUIMini") end
             model.addTag("KTUIMiniDatacard")
@@ -6498,26 +7085,12 @@ function diffAndApply(model, data, playerColor, replaceScript, modelScript)
                 or ((ktuiOutdated or isForeign) and "Upgraded KTUI script" or "Prepared model for KTUI extender"))
             model.reload()
         else
-            -- Already a KTUI mini (ours OR the real extender): refresh in place so
-            -- the existing script/UI is preserved.
-            --
-            -- First heal the real extender's malformed getWoundPanelWidth (see
-            -- healExtenderScript). If we detect it, patch this model's OWN copy of
-            -- the script (never the extender object) and reload so the corrected
-            -- chunk re-parses; onLoad rebuilds the fancy UI from the script_state we
-            -- just wrote. This is what makes repeat loads consistent.
             local healed, didHeal = healExtenderScript(model.getLuaScript() or "")
             if didHeal then
                 model.setLuaScript(healed)
                 pcall(function() model.reload() end)
                 table.insert(changes, "Patched extender UI script")
             else
-                -- Redraw the base ring (refreshVectors) AND the status UI
-                -- (refreshUI). Each is guarded so one failure can't halt the apply.
-                -- Fall back to a full reload() only if the in-place refresh throws;
-                -- reload re-runs the extender's onLoad -> loadState, which re-reads
-                -- the valid script_state we just wrote (uiHeight etc. guaranteed
-                -- present), rebuilding the fancy UI cleanly.
                 local ok = pcall(function()
                     model.call("loadState")
                     pcall(function() model.call("refreshVectors") end)
@@ -6529,12 +7102,8 @@ function diffAndApply(model, data, playerColor, replaceScript, modelScript)
             end
         end
     end
-
     return changes
 end
-
--- main entry
-
 function reportChanges(changes, playerColor)
     if #changes == 0 then
         broadcastToColor("Already up to date.", playerColor, Color.White)
@@ -6548,14 +7117,11 @@ function reportChanges(changes, playerColor)
         broadcastToColor(msg, playerColor, Color.Green)
     end
 end
-
 function showSelectionPanel(data, model, playerColor)
     pendingData = data
     pendingModel = model
     pendingPlayerColor = playerColor
     selectionData = data.selection
-
-    -- Initialize exclusive sets (convert 0-based to 1-based)
     exclusiveSets = {}
     if data.selection.exclusive_sets then
         for _, set in ipairs(data.selection.exclusive_sets) do
@@ -6567,8 +7133,6 @@ function showSelectionPanel(data, model, playerColor)
         end
     end
     activeSet = 1
-
-    -- Pre-select first option in each group of the active set
     groupSelections = {}
     if #exclusiveSets > 0 then
         for _, g in ipairs(exclusiveSets[activeSet]) do
@@ -6579,22 +7143,15 @@ function showSelectionPanel(data, model, playerColor)
             groupSelections[g] = 1
         end
     end
-
     self.UI.setXml(buildSelectionPanelXml(data.selection))
     broadcastToColor("Choose options, then click Apply.", playerColor, Color.Yellow)
 end
-
--- True only when this card's operative has faction-rule upgrade choices in its
--- GMNotes. Operatives without upgrades get no "Choose upgrades" context item.
 function hasUpgrades()
     local ok, data = pcall(function() return JSON.decode(self.getGMNotes() or "") end)
     if not ok or type(data) ~= "table" then return false end
     local up = data.upgrades
     return up ~= nil and type(up.options) == "table" and #up.options > 0
 end
-
--- True when this card's operative has the given keyword (e.g. "MOUNTED"),
--- read from GMNotes.keywords. Used to gate the "Add sprint action" item.
 function hasKeyword(kw)
     local ok, data = pcall(function() return JSON.decode(self.getGMNotes() or "") end)
     if not ok or type(data) ~= "table" or type(data.keywords) ~= "table" then return false end
@@ -6604,46 +7161,12 @@ function hasKeyword(kw)
     end
     return false
 end
-
--- The card's model script plus its movement block (Sprint/Turn/Leap for
--- MOUNTED operatives, else Move/Dash), as stamped by "Load stats".
 function withMovementBlock(script)
     if type(script) ~= "string" or script == "" then return script end
     local movement = (hasKeyword("MOUNTED") and SPRINT_TOOL_CODE) or MOVE_TOOL_CODE
     if type(movement) ~= "string" or movement == "" then return script end
     return script .. "\n\n" .. movement
 end
-
--- Generic in-place injector/updater for a TAGGED block of Lua on a MODEL.
--- Strips any existing block delimited by `startMarker` .. `endMarker` (any
--- version) and appends the current `code`. When the tag is ABSENT (an older
--- model, or a first install) it simply appends -- so it works as both installer
--- and updater, and still overwrites/extends models that predate the tags. The
--- host script and script_state are left intact. Returns true if a block existed
--- (i.e. this was an update rather than a fresh install).
--- Convention going forward: wrap every injectable function block in the model
--- source with `-- START KT_<NAME> --` / `-- END KT_<NAME> --` so it can be
--- find/replaced in place with an improved version.
-
--- Heal a known defect in the third-party "KT Command Node UI Extender" script
--- that the extender object stamps onto models. Its getWoundPanelWidth() is
--- written with bare `if` where it needs `elseif`:
---     if wounds <= 7 then  return 60
---     if wounds <= 10 then return 80      -- should be elseif
---     if wounds <= 14 then return 100     -- should be elseif
---     elseif wounds <= 18 then return 120
---     else return 140 end
---     end
--- Those two bare ifs nest instead of chaining, so the function is 2 `end`s short.
--- On its own the missing ends are tolerated at end-of-file, but as soon as we
--- append our movement tool the deficit swallows the start of the appended code
--- and a callee inside refreshUI resolves to nil ("attempt to call a nil value"
--- -- the model loads once, then breaks the next time it is loaded).
---
--- We cannot edit the extender object, but every model carries its OWN copy of the
--- script, so we patch that copy: converting the two bare ifs to `elseif` makes the
--- two existing `end`s correctly close the if-chain and the function. Returns the
--- (possibly healed) code plus a boolean telling whether anything changed.
 function healExtenderScript(code)
     if type(code) ~= "string" or code == "" then return code, false end
     if not code:find("getWoundPanelWidth", 1, true) then return code, false end
@@ -6652,12 +7175,9 @@ function healExtenderScript(code)
     healed, b = healed:gsub("(return%s+80%s+)if(%s+wounds%s*<=%s*14%s+then)", "%1elseif%2")
     return healed, (a + b) > 0
 end
-
 function injectBlock(model, startMarker, endMarker, code)
     local lua = model.getLuaScript() or ""
     local existed = false
-    -- 1) Remove EVERY current-format block (startMarker..endMarker). Looping so
-    --    that several stacked copies (from older always-append builds) all go.
     while true do
         local s = lua:find(startMarker, 1, true)
         if not s then break end
@@ -6671,11 +7191,6 @@ function injectBlock(model, startMarker, endMarker, code)
             break
         end
     end
-    -- 2) Remove any LEGACY bare-marker block. Older builds appended the tool with
-    --    just "-- KT_<NAME>_V1" and no END marker, always at the END of the
-    --    script, so strip from the first legacy marker to the end (this clears
-    --    however many copies accumulated). Derived from startMarker:
-    --    "-- START KT_SPRINT_TOOL_" -> "-- KT_SPRINT_TOOL_V1".
     local legacyMarker = startMarker:gsub("START ", "") .. "V1"
     local ls = lua:find(legacyMarker, 1, true)
     if ls then
@@ -6683,17 +7198,11 @@ function injectBlock(model, startMarker, endMarker, code)
         lua = lua:sub(1, ls - 1)
     end
     lua = lua:gsub("%s+$", "")
-    -- Heal a malformed foreign extender script (see healExtenderScript) BEFORE
-    -- appending so the extender's missing `end`s can't swallow our code.
     lua = healExtenderScript(lua)
     model.setLuaScript(lua .. "\n\n" .. code)
     Wait.frames(function() if model ~= nil then model.reload() end end, 10)
     return existed
 end
-
--- Append the movement tool (SPRINT_TOOL_CODE, embedded on mounted cards) to the
--- model on top, adding "Sprint", "Turn" and "Leap" context items to it.
--- Injection-safe: the tool chains onLoad/onPickUp and never writes script_state.
 function addSprintAction(playerColor)
     if type(SPRINT_TOOL_CODE) ~= "string" or SPRINT_TOOL_CODE == "" then
         broadcastToColor("Sprint tool code missing - regenerate the cards.", playerColor, Color.Orange)
@@ -6704,7 +7213,6 @@ function addSprintAction(playerColor)
         broadcastToColor("Place the model on this card first.", playerColor, Color.Orange)
         return
     end
-    -- Re-running installs the CURRENT version (doubles as an updater).
     local updating = injectBlock(model, "-- START KT_SPRINT_TOOL_", "-- END KT_SPRINT_TOOL_", SPRINT_TOOL_CODE)
     if updating then
         broadcastToColor("Sprint action updated to the latest version.", playerColor, {0.2, 0.85, 0.3})
@@ -6712,10 +7220,6 @@ function addSprintAction(playerColor)
         broadcastToColor("Sprint action added. Right-click the model -> Sprint / Turn / Leap.", playerColor, {0.2, 0.85, 0.3})
     end
 end
-
--- Append the Move tool (MOVE_TOOL_CODE, embedded on non-mounted cards) to the
--- model on top, adding a "Move" context item to it. Injection-safe: the tool
--- chains onLoad/onPickUp and never writes script_state.
 function addMoveAction(playerColor)
     if type(MOVE_TOOL_CODE) ~= "string" or MOVE_TOOL_CODE == "" then
         broadcastToColor("Move tool code missing - regenerate the cards.", playerColor, Color.Orange)
@@ -6726,7 +7230,6 @@ function addMoveAction(playerColor)
         broadcastToColor("Place the model on this card first.", playerColor, Color.Orange)
         return
     end
-    -- Re-running installs the CURRENT version (doubles as an updater).
     local updating = injectBlock(model, "-- START KT_MOVE_TOOL_", "-- END KT_MOVE_TOOL_", MOVE_TOOL_CODE)
     if updating then
         broadcastToColor("Move action updated to the latest version.", playerColor, {0.2, 0.85, 0.3})
@@ -6734,20 +7237,12 @@ function addMoveAction(playerColor)
         broadcastToColor("Move action added. Right-click the model -> Move.", playerColor, {0.2, 0.85, 0.3})
     end
 end
-
--- True only when this card's operative uses an oval base (two different base
--- dimensions). Round-base operatives get no "Rotate base 90" context item.
 function hasOvalBase()
     local ok, data = pcall(function() return JSON.decode(self.getGMNotes() or "") end)
     if not ok or type(data) ~= "table" then return false end
     local bx, bz = parseBaseSize(data.stats and data.stats.Base)
     return bx ~= nil and bz ~= nil and not valEq(bx, bz)
 end
-
--- Rotate the oval base 90 degrees (KT UI compatible). The KT UI extender stores
--- base = { x, z } (axis-aligned, no rotation field), so swapping x<->z is the only
--- orientation it can render. We patch the model's OWN state and reload its OWN
--- script -- never setLuaScript -- so the KT UI extender is preserved.
 function rotateBase90(playerColor)
     local model = findModelOnCard()
     if not model then
@@ -6769,18 +7264,12 @@ function rotateBase90(playerColor)
         broadcastToColor("This operative has a round base -- nothing to rotate.", playerColor, Color.Orange)
         return
     end
-    ms.base = { x = bz, z = bx }   -- swap = rotate the oval RING 90 degrees
-    -- Also rotate the operative FRONT: Sprint/Turn/Leap derive their heading from
-    -- the transform + a per-model kt_front offset (0/90/180/270). Bumping it here
-    -- keeps the movement direction aligned with the (now-rotated) long axis and
-    -- lets players correct sculpts that otherwise run tail-first. KTUI ignores
-    -- this key but preserves it (loadState/saveState round-trip the whole table).
+    ms.base = { x = bz, z = bx }
     ms.kt_front = ((tonumber(ms.kt_front) or 0) + 90) % 360
     model.script_state = JSON.encode(ms)
     model.reload()
     broadcastToColor(string.format("Base rotated 90 (now %sx%s, front +%d).", tostring(bz), tostring(bx), ms.kt_front), playerColor, Color.Green)
 end
-
 function proceedLoad(playerColor, data, model, ignoreWeapons)
     if (not ignoreWeapons) and data.selection and data.selection.groups and #data.selection.groups > 0 then
         showSelectionPanel(data, model, playerColor)
@@ -6790,85 +7279,45 @@ function proceedLoad(playerColor, data, model, ignoreWeapons)
         pendingData = nil
         pendingModel = nil
         pendingPlayerColor = nil
-        -- No loadout popup: the stats step finished synchronously, so advance the
-        -- "Load everything" chain now (no-op unless it is active).
         if loadEverythingActive then afterStatsLoaded(playerColor) end
     end
 end
-
--- ===== "Load everything" orchestrator =====
--- One click runs the full setup IN ORDER: load stats (forcing the loadout popup
--- when the operative has one) -> apply faction upgrades if any -> faction-rule
--- popup if any (chapter tactics / gore tanks) -> operative counters if any ->
--- movement. The stats, upgrade and faction-rule steps use ASYNC selection
--- popups, so the chain is advanced from their Apply handlers, guarded by this
--- flag; the counters + movement steps are synchronous. Any Cancel aborts the
--- chain. The individual menu items still work standalone. (Rotate base excluded.)
---
--- Each stats/counters/movement step rewrites the model's Lua and reload()s it
--- (~10 frames later). Reloads that stack in the same frame make TTS leave TWO
--- overlapping copies of the model, so between every mutate+reload step we WAIT a
--- short window for the previous reload to settle. Each step re-acquires the
--- model via findModelOnCard(), so it always works on the freshly reloaded object.
 loadEverythingActive = false
-local LOAD_EVERYTHING_STEP_FRAMES = 45   -- window between mutate+reload steps (the composed KTUI script is large -> reload needs longer to settle)
-
--- Run nextFn(playerColor) after a short settle window, if the chain is still active.
+local LOAD_EVERYTHING_STEP_FRAMES = 45
 function loadEverythingWait(nextFn, playerColor)
     if not loadEverythingActive then return end
     Wait.frames(function()
         if loadEverythingActive then nextFn(playerColor) end
     end, LOAD_EVERYTHING_STEP_FRAMES)
 end
-
 function loadEverything(playerColor)
     loadEverythingActive = true
-    loadStatsToModel(playerColor)          -- continues via afterStatsLoaded(...)
+    loadStatsToModel(playerColor)
 end
-
--- After the STATS step (called from onApplySelection and the sync path above).
 function afterStatsLoaded(playerColor)
     if not loadEverythingActive then return end
     if hasUpgrades() then
-        chooseUpgrades(playerColor)        -- async -> continues via afterUpgradesLoaded
+        chooseUpgrades(playerColor)
     else
-        -- Stats just reloaded the model; settle before the next step.
         loadEverythingWait(afterFactionRuleStep, playerColor)
     end
 end
-
--- After the UPGRADES step (Exodite <archetype> UPGRADE picks). Continue to the
--- faction-rule popup step.
 function afterUpgradesLoaded(playerColor)
     if not loadEverythingActive then return end
-    -- Upgrades just refreshed/reloaded the model; settle before the next step.
     loadEverythingWait(afterFactionRuleStep, playerColor)
 end
-
--- Faction-rule popup step (e.g. AoD "Chapter Tactics", Goremongers "Gore Tanks"),
--- generated as applyFactionRule() on teams that use the select-1/2 popup. It is
--- an ASYNC popup: its Apply handler resumes via afterFactionRuleLoaded and its
--- Cancel aborts the chain. Cards without a popup skip straight ahead.
 function afterFactionRuleStep(playerColor)
     if not loadEverythingActive then return end
     if type(applyFactionRule) == "function" then
-        applyFactionRule(playerColor)      -- async -> continues via afterFactionRuleLoaded
+        applyFactionRule(playerColor)
     else
         afterFactionRuleLoaded(playerColor)
     end
 end
-
--- After the FACTION-RULE popup (or when there is none). Continue to counters.
 function afterFactionRuleLoaded(playerColor)
     if not loadEverythingActive then return end
     loadEverythingWait(afterCountersStep, playerColor)
 end
-
--- Operative counters are injected by an APPENDED feature block. A card may have
--- the MULTI counter menu (addOperativeCountersToModel, e.g. Exodite) OR the
--- SINGLE counter (addOperativeCounterToModel, e.g. Goremongers "Gore Tank") --
--- run whichever exists. Both are synchronous (model rewrite + reload), so settle
--- before movement; when neither exists, go straight to movement.
 function afterCountersStep(playerColor)
     if not loadEverythingActive then return end
     local didCounter = false
@@ -6886,8 +7335,6 @@ function afterCountersStep(playerColor)
         afterCountersLoaded(playerColor)
     end
 end
-
--- After the COUNTERS step. Adds the movement action (the final step) and ends.
 function afterCountersLoaded(playerColor)
     if not loadEverythingActive then return end
     loadEverythingActive = false
@@ -6897,14 +7344,9 @@ function afterCountersLoaded(playerColor)
         addMoveAction(playerColor)
     end
 end
-
--- Abort the chain (called from the Cancel handlers of either popup).
 function cancelLoadEverything()
     loadEverythingActive = false
 end
-
--- ===== Faction-rule upgrades (mounted operatives pick N of M) =====
-
 function chooseUpgrades(playerColor)
     local raw = self.getGMNotes()
     local ok, data = pcall(function() return JSON.decode(raw or "") end)
@@ -6931,7 +7373,6 @@ function chooseUpgrades(playerColor)
     self.UI.setXml(buildUpgradePanelXml(up.options, upgradeSelect))
     broadcastToColor(string.format("Select %d upgrades, then click Apply.", upgradeSelect), playerColor, Color.Yellow)
 end
-
 function buildUpgradePanelXml(options, selectN)
     local rows = ""
     for i, opt in ipairs(options) do
@@ -6960,19 +7401,16 @@ function buildUpgradePanelXml(options, selectN)
 </Panel>
 ]], h, selectN, rows)
 end
-
 function _upgradeCount()
     local n = 0
     for _ in pairs(upgradeChosen) do n = n + 1 end
     return n
 end
-
 function onUpgradeToggle(player, value, id)
     local i = tonumber(id:match("upg_(%d+)"))
     if not i then return end
     if value == "True" then
         if _upgradeCount() >= upgradeSelect then
-            -- Enforce the limit: bounce this toggle back off.
             self.UI.setAttribute(id, "isOn", "false")
             broadcastToColor(string.format("Pick exactly %d -- deselect one first.", upgradeSelect), upgradePlayerColor, Color.Orange)
             return
@@ -6982,7 +7420,6 @@ function onUpgradeToggle(player, value, id)
         upgradeChosen[i] = nil
     end
 end
-
 function onApplyUpgrades(player, value, id)
     if _upgradeCount() ~= upgradeSelect then
         broadcastToColor(string.format("Select exactly %d upgrades.", upgradeSelect), upgradePlayerColor, Color.Orange)
@@ -7007,10 +7444,8 @@ function onApplyUpgrades(player, value, id)
     upgradeModel = nil
     upgradeData = nil
     upgradeOptions = nil
-    -- Advance the "Load everything" chain to the movement step (no-op unless active).
     if loadEverythingActive then afterUpgradesLoaded(pc) end
 end
-
 function onCancelUpgrades(player, value, id)
     self.UI.setXml("")
     cancelLoadEverything()
@@ -7020,45 +7455,17 @@ function onCancelUpgrades(player, value, id)
     upgradeData = nil
     upgradeOptions = nil
 end
-
-function loadStatsToModelAll(playerColor)
-    local raw = self.getGMNotes()
-    if raw == nil or raw == "" then
-        broadcastToColor("No stat data on this card.", playerColor, Color.Red)
-        return
-    end
-
-    local ok, data = pcall(function() return JSON.decode(raw) end)
-    if not ok or data == nil then
-        broadcastToColor("Failed to parse card data.", playerColor, Color.Red)
-        return
-    end
-
-    -- Base (incl. oval) applies in its default orientation; use "Rotate base 90"
-    -- afterwards if a mesh needs the oval turned.
-    local modelAll = findModelOnCard()
-    if modelAll == nil then
-        broadcastToColor("Place a model on this card first.", playerColor, Color.Orange)
-        return
-    end
-    proceedLoad(playerColor, data, modelAll, true)
-end
-
 function loadStatsToModel(playerColor)
     local raw = self.getGMNotes()
     if raw == nil or raw == "" then
         broadcastToColor("No stat data on this card.", playerColor, Color.Red)
         return
     end
-
     local ok, data = pcall(function() return JSON.decode(raw) end)
     if not ok or data == nil then
         broadcastToColor("Failed to parse card data.", playerColor, Color.Red)
         return
     end
-
-    -- Base (incl. oval) applies in its default orientation; use "Rotate base 90"
-    -- afterwards if a mesh needs the oval turned.
     local model = findModelOnCard()
     if model == nil then
         broadcastToColor("Place a model on this card first.", playerColor, Color.Orange)

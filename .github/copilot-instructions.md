@@ -103,11 +103,66 @@ Order prefix (`[FF5500]E[-]`) + wounds (`{8/8}`) + operative name
 - `findModelOnCard()` uses `Physics.cast` to find models on card
 - `injectBlock()` installs/updates a tagged block on the model (`-- START/END KT_<NAME> --`,
   replace-in-place or append for old models); movement embeds via `MOVE_TOOL_CODE`/`SPRINT_TOOL_CODE`
-- Movement tools: `move-tool.lua` (Move + Dash) steps the model per leg with a centred
-  click-catcher; `sprint-movement-tool.lua` (Sprint/Turn/Leap, MOUNTED only) keeps the model
+- Movement tools: `move-tool.lua` (Move + Dash) keeps the model put until the move finishes
+  (ghost-only preview of committed legs, like Sprint); its click-catcher is
+  per-player object XML UI (`visibility` = driver) on a tiny hidden, non-interactable helper
+  object (tag `KTMoveCatcher`), so opponents click through it (`CATCHER_MODE = "button"` is the
+  legacy shared-button fallback); `sprint-movement-tool.lua` (Sprint/Turn/Leap, MOUNTED only) keeps the model
   put until the action finishes (ghost-only preview, so it can pivot "through" models) and places
   its catcher at the committed sprint point via `positionToLocal`. Sprint enforces the errata
-  direction lock: the first moving leg fixes forward-only or backward-only for the rest
+  direction lock: the first moving leg fixes forward-only or backward-only for the rest.
+  Move/Dash colours corridor lines orange where they run into terrain at foot level and
+  auto-charges each crossed obstacle's climb (ceil, min 2"; pieces within 1" are ONE climb, and so
+  is a HIGHER piece within a base length + 1" of the one it is on: it carries on from that top
+  instead of dropping only to climb again, e.g. barricade -> ruin) /
+  drop (2" free per ACTION, shared by all legs via `terrain.dropFreeUsed`, rest rounded UP like a
+  climb -- the old round-down / 0.2" Volkus exception is gone; 0.05" mesh noise is ignored)
+  (`AUTO_PENALTY`, `legTerrain`), plus +1" per razor wire piece crossed (`isRazorWire`:
+  name / first description line); a Dash may not climb (red lines, step refused). The `Rules`
+  module: steps under 0.5" are no climb/drop; gaps the base fits in (surface sampled along the
+  leg) are dropped into + climbed out of, unless JUMPED (lip >2" above the floor, gap <=4":
+  landing height diff <=1" incl. its rampart ignored, readout "(jump)"); Accessible floors
+  (name / first desc line "gantry", "condenser", "accessible") are climbed / dropped THROUGH
+  for +1" (a building's full-wall check ignores them, so a gantry's own legs don't block a climb
+  from under it). Bheta-Decima hazardous areas (printed sea) are not modelled. At the end of a
+  Move/Dash/Charge the model is placed on the HIGHEST surface under its whole base (centre + 8
+  rim points, max 0.5" above the landing) + 0.1", so rough floors don't flip it. A building's full wall can't be climbed over where a floor / roof is
+  right behind or in front of it (upward ray from the floor beside the wall hits terrain below
+  the wall top): blocked as a wall. Injured
+  (KTUI `state.wounds < stats.Wounds / 2`) = -2" on Move/Charge, never below a 4" Move
+  (`injuredMoveCut`; Dash unaffected). Key **3** toggles AUTO (all terrain/enemy/injured rules)
+  / FREE (distance only, costs by hand with 1/2; `autoMode`, readout shows `[FREE]`, every move
+  starts in AUTO). HUD readout: warnings and block reasons in orange (Unity rich text `<color>`); a blocked step shows only the distance and why; rows wrap to 2 lines and shrink to fit. Raised areas' edges (`Levels`): ALL terrain on the killzone board (within 32"
+  of the model) is traced ONCE, at a move start, spread over ticks, and shared between models as
+  a Global STRING (`KT_MOVE_EDGES` + `KT_MOVE_EDGES_SIG`, a signature of the terrain; tables
+  can't be shared between object scripts); traced again only when terrain moved / was added /
+  removed. Lines are only drawn where an edge overhangs (a wall face flush with the edge, found
+  by a short foot-level ray, gets none):
+  downward rays on a 0.5" grid find levels; each raised level's edge is traced straight down
+  onto the surface below it (thin white line) so players see where the base clears an overhang
+  to climb. The surface below is found with a ray starting just under the level (a ray returns
+  one hit per object, so a stronghold's lower floor is hidden from above) and only counts the
+  ground / standable floors; line heights lock to those (median, split where the floor below
+  changes); each edge point is pushed outward past overhangs (trims, lips) with the same upward
+  test the climb check uses, so a base placed against the line can climb. Edges against
+  something higher (an upper floor, a wall) and areas too narrow to stand on are skipped. The
+  reach itself stays the plain circle (dynamic reach parked on `wip/dynamic-reach-levels`).
+  The whole tool runs inside `;(function() ... end)()` because Lua allows only
+  200 locals per function and it is appended to the model script. Close
+  Quarters walls block; open doors/breaches/hatchways are passable through their outline span
+  at +1" (Accessible, `crossOpenings`, centre line must pass the open span). Doors that are only
+  part of a building's mesh (Volkus strongholds / large ruins, Octarius door buildings) are
+  listed per mesh id (`Doors`, MESH_DOORS: door line in mesh coordinates, x mirrored as TTS does;
+  test-node "Debug: mirror doors" flips it): centre crossing it at the door's level (5th value,
+  mesh y of its floor; level legs and drops only, never climbs) = +1", no climb over that
+  building -- Stronghold 2 also lists the rampart opening above its door (drop through it:
+  +1" + drop, no rampart climb); drawn as a blue line during a move. Paths draw
+  horizontal + vertical (`profilePoints`); a drop's vertical column must be clear (no dropping
+  through a roof). Move/Dash within 1" of an enemy is WARNED (orange "blocked by control range", not refused: visibility can't be automated) (KTUI `script_state.owner`
+  differs); a Move that starts in control range is a **Fall Back** (`fallbackMode`: may pass
+  through, readout/finish say "Fall Back", warns if it ends in range); **Charge** (Move + 2") may
+  enter enemy control range and should end in it (warned "not in control range of an enemy", not
+  enforced); context item + rebindable hotkey "KT: Charge (hovered model)".
 - **Base facing (`kt_front`)** — Sprint/Turn/Leap derive the start heading from the model's
   transform-forward + `sprint-movement-tool.lua`'s `KTUI_FACING_OFFSET` (now **0** = head-first
   by default) + a per-model `kt_front` offset (0/90/180/270) stored in the KTUI mini's
@@ -117,8 +172,16 @@ Order prefix (`[FF5500]E[-]`) + wounds (`{8/8}`) + operative name
   state. Rotating the model *transform* can't fix it (the heading turns with the mesh). (PR #72)
 - **KTUI model script** — composed by `pipeline/utils/ktui_model_script.py` from the vendored
   extender script as tagged blocks `KT_MODELSCRIPT` (patched base), `KT_TARGETING`
-  (`ktui-target-cone.lua`: oval-aware lines, light/heavy cover + obscured, keys 1/2/3) and
-  `KT_EXTENSION`; loaders append one `KT_MOVE_TOOL`/`KT_SPRINT_TOOL` block. Cards, the command
+  (`ktui-target-cone.lua`: oval-aware lines, light/heavy cover + obscured, keys 1/2/3/4; a
+  rampart is only a wall of the SAME object as the Vantage floor under it -- separate terrain on
+  a platform keeps its own type; Bheta-Decima restricted targeting: Vantage <-> killzone floor
+  with a line crossing a "gantry"-named piece's top-down footprint, not one either operative is
+  on/in, appends orange "(Not a valid target)" to the HUD) and
+  `KT_EXTENSION`; loaders append one `KT_MOVE_TOOL`/`KT_SPRINT_TOOL` block. Our own scripts
+  (move/sprint tools, cone, card loader) are embedded COMMENT-STRIPPED
+  (`pipeline/utils/lua_minify.py` `read_lua`): ~640 cards each carry them, and the manager bag
+  (`Kill Team Card Boxes*.json`) must stay under GitHub's 100 MB push limit. Pipeline code is
+  not a hash-tracked input, so a change there needs `--step generate_tts --force`. Cards, the command
   node and our extender board all stamp it; card **Load stats** also replaces scripts from the
   original extender (KTUIMini without our `KTUIMiniDatacard` tag).
 - **Our KTUI extender board** — `ktui-extender-board.lua` on a copy of the base table's

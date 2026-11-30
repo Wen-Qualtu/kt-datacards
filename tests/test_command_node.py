@@ -9,6 +9,7 @@ import pytest
 
 from pipeline.steps import extract_stats, generate_tts, tts_impl
 from pipeline.utils.ktui_model_script import compose_command_node_loader, compose_ktui_model_script
+from pipeline.utils.lua_minify import read_lua
 from tools.build_command_node import ROOT, SCRIPT, build_save
 from tools.check_gmnotes_parity import BASELINE, gmnotes_manifest
 
@@ -502,8 +503,8 @@ def test_shared_helper_includes_composed_model_and_card_loader():
     assert setup["chaos-cult"]["applies_to"] == ["MUTANT", "TORMENT"]
     assert setup["chaos-cult"]["operative_select_count"] == {"MUTANT": 1, "TORMENT": 2}
     scripts = CONFIG / "defaults" / "tts-script"
-    assert (scripts / "move-tool.lua").read_text(encoding="utf-8") in helper
-    assert (scripts / "sprint-movement-tool.lua").read_text(encoding="utf-8") in helper
+    assert read_lua(scripts / "move-tool.lua") in helper
+    assert read_lua(scripts / "sprint-movement-tool.lua") in helper
 
 
 def test_pipeline_shared_loader_matches_existing_composition(tmp_path):
@@ -617,7 +618,7 @@ def test_targeting_cone_is_embedded_instead_of_fetched():
     shared = compose_ktui_model_script(CONFIG)
     assert "KTMT%20Target%20Cone.lua" not in shared
     assert "ktLocalScript(KT_TARGET_CONE_CODE, function(req)" in shared
-    assert (CONFIG / "defaults" / "tts-script" / "ktui-target-cone.lua").read_text(encoding="utf-8") in shared
+    assert read_lua(CONFIG / "defaults" / "tts-script" / "ktui-target-cone.lua") in shared
 
 
 @pytest.mark.skipif(not shutil.which("npx"), reason="npx is required for Lua geometry integration")
@@ -714,8 +715,7 @@ assert(env.tooCloseState and hudText == 'Target within 2" - all cover is ignored
     "selection forces analysis even between throttled drag frames")
 env.pickedUp = false
 selectTarget(model(10, 18, 3))
-assert(env.vantageState and hudText == "Cover check doesn't currently work with Vantage",
-    "installed cone warns about Vantage on selection")
+assert(hudText == "No cover", "installed cone checks cover for a raised target on selection: " .. tostring(hudText))
 assert(coroutineStarts == 0, "selection never requires a cone drag")
 selectTarget(model(10, 22))
 env.onPickUp("Red")
@@ -730,6 +730,677 @@ print("target selection lifecycle passed")
     )
     assert result.stdout.strip() == "target selection lifecycle passed", result.stderr
     assert not result.stderr
+
+
+MOVE_TOOL_HARNESS = r'''
+local clock = 0
+os.clock = function() clock = clock + 1; return clock end   -- no click debounce
+decoded = {
+    me = {owner = "me", base = {x = 32, z = 32}, stats = {Move = 6}},
+    enemy = {owner = "foe", base = {x = 32, z = 32}},
+}
+JSON = {decode = function(s) return decoded[s] end}
+enemyObjects = {}
+local vars, loop = {KT_MOVE_CATCHER_MODE = "button"}, nil
+hud, said, placed = nil, {}, nil
+pointer = {x = 0, y = 1, z = 4}
+Global = {
+    getVar = function(k) return vars[k] end, setVar = function(k, v) vars[k] = v end,
+    setVectorLines = function() end,
+    UI = {getXml = function() return "ktmove_hud" end, setXml = function() end,
+          setAttribute = function() end,
+          setValue = function(_, text) hudRaw = text; hud = (text:gsub("<color=#%x+>", ""):gsub("</color>", ""):gsub("\n", "  ")) end},
+}
+Player = {Red = {steam_id = "me", broadcast = function(text) said[#said + 1] = text end,
+                 getPointerPosition = function() return pointer end}}
+Physics = {cast = function() return {} end}
+getObjectsWithTag = function() return {} end
+getAllObjects = function() return enemyObjects end
+Wait = {time = function(fn) loop = fn; return 1 end, stop = function() end, frames = function() end}
+self = {
+    script_state = "me", getGUID = function() return "mover" end, getGMNotes = function() return "" end,
+    getPosition = function() return {x = 0, y = 1, z = 0} end,
+    getRotation = function() return {x = 0, y = 0, z = 0} end,
+    getTransformForward = function() return {x = 0, y = 0, z = 1} end,
+    setPosition = function(p) placed = p end, setRotation = function() end,
+    getButtons = function() return {} end, removeButton = function() end, createButton = function() end,
+    getScale = function() return {x = 1, y = 1, z = 1} end,
+    positionToLocal = function(p) return {x = p[1], y = p[2], z = p[3]} end,
+}
+function frames() for _ = 1, 3 do loop() end end
+'''
+
+
+def run_move_tool(body):
+    move = (CONFIG / "defaults" / "tts-script" / "move-tool.lua").read_text(encoding="utf-8")
+    script = "math.atan2 = math.atan2 or math.atan\n" + move + MOVE_TOOL_HARNESS + body
+    return subprocess.run(
+        [shutil.which("npx"), "--yes", "--package=fengari-node-cli", "fengari", "-"],
+        input=script, cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
+    )
+
+
+@pytest.mark.skipif(not shutil.which("npx"), reason="npx is required for Lua movement integration")
+def test_move_tool_key_3_toggles_between_auto_and_free_move():
+    result = run_move_tool(r'''
+-- An enemy 3" straight ahead (out of control range at the start): the path to 4" runs into it.
+enemyObjects = {{
+    script_state = "enemy", hasTag = function(tag) return tag == "KTUIMini" end,
+    getName = function() return "Enemy" end, getDescription = function() return "" end,
+    getPosition = function() return {x = 0, y = 1, z = 3} end,
+    getTransformForward = function() return {x = 0, y = 0, z = 1} end,
+}}
+
+moveHotkeyTrigger({color = "Red"})
+frames()
+assert(hud == '4.0" / 6"  - blocked by control range', "auto warns about enemy control range: " .. tostring(hud))
+assert(hudRaw:find('<color=#FF9F1A>- blocked by control range', 1, true), "... in orange: " .. hudRaw)
+assert(hudRaw:find('"\n<color=#FF9F1A>- blocked', 1, true), "... on its own line below the distance: " .. hudRaw)
+
+moveScriptingButton(3, "Red")
+assert(said[#said]:find("Free move", 1, true), "key 3 announces free move")
+frames()
+assert(hud == '[FREE] 4.0" / 6"', "free ignores the enemy and marks the readout: " .. tostring(hud))
+moveCatcherClick(nil, "Red", false)
+frames()
+moveScriptingButton(9, "Red")
+assert(placed and placed[3] == 4, "free move commits past the enemy")
+
+moveHotkeyTrigger({color = "Red"})
+frames()
+assert(hud == '4.0" / 6"  - blocked by control range', "every move starts in auto: " .. tostring(hud))
+-- Only a warning: the step can be taken.
+moveCatcherClick(nil, "Red", false)
+frames()
+assert(hud == '4.0" / 6"', "the step past the enemy was taken: " .. tostring(hud))
+print("auto/free toggle passed")
+''')
+    assert result.stdout.strip() == "auto/free toggle passed", result.stderr
+
+
+@pytest.mark.skipif(not shutil.which("npx"), reason="npx is required for Lua movement integration")
+def test_move_tool_injured_operative_moves_2_less_but_not_below_4():
+    result = run_move_tool(r'''
+pointer = {x = 0, y = 1, z = 20}   -- far away: the ghost stops at the budget
+local function budget(trigger)
+    trigger({color = "Red"})
+    frames()
+    local shown = hud
+    moveScriptingButton(0, "Red")
+    return shown
+end
+
+state = {stats = {Move = 6, Wounds = 10}, wounds = 4}   -- KTUI live state: injured
+assert(budget(moveHotkeyTrigger) == '4.0" / 4" (injured -2")', "injured move: " .. tostring(hud))
+assert(budget(chargeHotkeyTrigger) == '6.0" / 6" (injured -2")', "injured charge: " .. tostring(hud))
+assert(budget(dashHotkeyTrigger) == '3.0" / 3"', "a dash is not shortened: " .. tostring(hud))
+
+moveHotkeyTrigger({color = "Red"})
+moveScriptingButton(3, "Red")
+frames()
+assert(hud == '[FREE] 6.0" / 6"', "free move ignores injured: " .. tostring(hud))
+moveScriptingButton(0, "Red")
+
+state.wounds = 5
+assert(budget(moveHotkeyTrigger) == '6.0" / 6"', "half wounds is not injured: " .. tostring(hud))
+
+state.wounds = 4
+decoded.me.stats.Move = 5
+assert(budget(moveHotkeyTrigger) == '4.0" / 4" (injured -1")', "never below 4\": " .. tostring(hud))
+print("injured move passed")
+''')
+    assert result.stdout.strip() == "injured move passed", result.stderr
+
+
+@pytest.mark.skipif(not shutil.which("npx"), reason="npx is required for Lua movement integration")
+def test_move_tool_replaces_an_older_hud_left_in_the_table_ui():
+    result = run_move_tool(r'''
+-- The table still has an older move tool's HUD (small rows) after another
+-- feature's UI; the new HUD must replace it and keep the other UI.
+local old = '<Panel id="ktmove_hud" active="true" width="600" height="120">'
+    .. '<VerticalLayout><Text id="ktmove_txt_Red" preferredHeight="32"> </Text></VerticalLayout></Panel>'
+local xml = '<Panel id="fr_info_panel"></Panel>' .. old
+local col = {}
+function col:lerp() return self end
+function col:toHex() return "FFFFFF" end
+Color = {fromString = function() return col end, White = col}
+Global.UI.getXml = function() return xml end
+Global.UI.setXml = function(s) xml = s end
+moveHotkeyTrigger({color = "Red"})
+frames()
+assert(xml:find('<Panel id="fr_info_panel"></Panel>', 1, true) == 1, "other UI kept: " .. xml:sub(1, 80))
+assert(not xml:find('width="600"', 1, true), "the old HUD is removed")
+assert(select(2, xml:gsub('id="ktmove_hud"', '')) == 1, "exactly one HUD")
+assert(xml:find("ktmove_hud_v3", 1, true), "the current HUD is added")
+local before = xml
+moveScriptingButton(0, "Red")
+moveHotkeyTrigger({color = "Red"})
+frames()
+assert(xml == before, "an up-to-date HUD is left alone")
+print("hud replace passed")
+''')
+    assert result.stdout.strip() == "hud replace passed", result.stderr
+
+
+@pytest.mark.skipif(not shutil.which("npx"), reason="npx is required for Lua movement integration")
+def test_move_tool_door_in_a_building_mesh_costs_1_inch_not_a_climb():
+    result = run_move_tool(r'''
+os.clock = function() return 0 end
+-- A Volkus Stronghold (one mesh, door listed by its mesh id): here just its
+-- 3" high wall slab across x -3..3, z -3.5..-3.3 on the board (y = 1). The
+-- door in mesh coordinates is x 0.35..1.48 at z -3.40; TTS mirrors x, so in
+-- the world it is x -1.48..-0.35.
+local bld = {type = "Generic", hasTag = function() return false end, getTags = function() return {} end,
+    getGUID = function() return "bld" end, getName = function() return "Stronghold" end,
+    getDescription = function() return "" end,
+    getPosition = function() return {x = 0, y = 2.5, z = -3.4} end,
+    getBounds = function() return {center = {x = 0, y = 2.5, z = -3.4}, size = {x = 6, y = 3, z = 0.2}} end,
+    getCustomObject = function() return {mesh = "https://example/ugc/1/AD671DAAEC50D82C1A73515931A59AADFE3AB5A2/"} end,
+    positionToWorld = function(p) return {x = p[1], y = 1 + p[2], z = p[3]} end}
+local board = {type = "Surface", hasTag = function() return false end}
+enemyObjects = {bld}
+local x0, x1, z0, z1, top = -3, 3, -3.5, -3.3, 4
+-- Behind the wall at x 0..3 the building has a Vantage floor (top y 3.6,
+-- underside 3.5; the wall rises 0.4" above it as a rampart).
+local function underFloor(x, z) return x >= 0 and x <= 3 and z >= -6 and z < -3.5 end
+Physics = {cast = function(p)
+    local o, d = p.origin, p.direction
+    local dx, dy, dz = d.x or d[1], d.y or d[2], d.z or d[3]
+    if dy < 0 then
+        local hits = {{point = {x = o.x, y = 1, z = o.z}, hit_object = board}}
+        if underFloor(o.x, o.z) and o.y > 3.6 then
+            table.insert(hits, 1, {point = {x = o.x, y = 3.6, z = o.z}, hit_object = bld})
+        end
+        if o.x >= x0 and o.x <= x1 and o.z >= z0 and o.z <= z1 and o.y > top then
+            table.insert(hits, 1, {point = {x = o.x, y = top, z = o.z}, hit_object = bld})
+        end
+        return hits
+    end
+    if dy > 0 then
+        if underFloor(o.x, o.z) and o.y < 3.5 and 3.5 - o.y <= p.max_distance then
+            return {{point = {x = o.x, y = 3.5, z = o.z}, hit_object = bld}}
+        end
+        return {}
+    end
+    if o.y >= top then return {} end
+    local n = math.sqrt(dx * dx + dz * dz)
+    dx, dz = dx / n, dz / n
+    local tmin, tmax = -math.huge, math.huge
+    for _, s in ipairs({{o.x, dx, x0, x1}, {o.z, dz, z0, z1}}) do
+        if math.abs(s[2]) < 1e-12 then
+            if s[1] < s[3] or s[1] > s[4] then return {} end
+        else
+            local t1, t2 = (s[3] - s[1]) / s[2], (s[4] - s[1]) / s[2]
+            tmin, tmax = math.max(tmin, math.min(t1, t2)), math.min(tmax, math.max(t1, t2))
+        end
+    end
+    if tmax < tmin or tmin < 0 or tmin > p.max_distance then return {} end
+    return {{point = {x = o.x + dx * tmin, y = o.y, z = o.z + dz * tmin}, hit_object = bld}}
+end}
+self.getPosition = function() return {x = -0.9, y = 1, z = -2} end
+local drawn
+Global.setVectorLines = function(lines) drawn = lines end
+
+-- Straight through the door: 3" + 1" (Accessible), no climb.
+pointer = {x = -0.9, y = 1, z = -5}
+moveHotkeyTrigger({color = "Red"})
+frames()
+assert(hud == '4.0" / 6"  (+1" access)', "through the door: " .. tostring(hud))
+local door = false
+for _, l in ipairs(drawn) do
+    if l.color[3] == 1 and l.color[1] == 0.25 then
+        door = math.abs(l.points[1][1] + 0.35) < 1e-6 and math.abs(l.points[2][1] + 1.48) < 1e-6
+    end
+end
+assert(door, "the door is drawn (blue) on the doorway, mirrored on x")
+
+-- Over the wall where there is a floor behind it: that goes through the
+-- Vantage -- blocked.
+pointer = {x = 1.5, y = 1, z = -5}
+frames()
+assert(hud:find('blocked by a wall', 1, true), "over a full wall under a floor: " .. hud)
+assert(not hud:find('climb', 1, true) and not hud:find('drop', 1, true),
+    "a blocked step shows only the distance and why: " .. hud)
+-- Over the wall where nothing is behind it: a climb.
+pointer = {x = -2.5, y = 1, z = -5}
+frames()
+assert(hud:find('climb', 1, true) and not hud:find('access', 1, true) and not hud:find('blocked', 1, true),
+    "over an open stretch of wall it is a climb: " .. hud)
+moveScriptingButton(0, "Red")
+
+-- Dropping off the wall top right above the door: a drop, not the door.
+self.getPosition = function() return {x = -0.9, y = 4, z = -3.4} end
+pointer = {x = -0.9, y = 1, z = -6}
+moveHotkeyTrigger({color = "Red"})
+frames()
+assert(hud:find('drop', 1, true) and not hud:find('access', 1, true),
+    "a drop over a ground-floor door is no door crossing: " .. hud)
+moveScriptingButton(0, "Red")
+
+-- A Vantage modelled at 2.92" (nominal 3"): the drop counts as 3" (1" cost).
+top = 3.92
+self.getPosition = function() return {x = -2.5, y = 3.92, z = -3.4} end
+pointer = {x = -2.5, y = 1, z = -6}
+moveHotkeyTrigger({color = "Red"})
+frames()
+assert(hud:find('+1" drop', 1, true), "a 2.92\" drop counts as 3\": " .. hud)
+moveScriptingButton(0, "Red")
+print("building door passed")
+''')
+    assert result.stdout.strip() == "building door passed", result.stderr
+
+
+@pytest.mark.skipif(not shutil.which("npx"), reason="npx is required for Lua movement integration")
+def test_move_tool_traces_raised_edges_onto_the_surface_below():
+    move = (CONFIG / "defaults" / "tts-script" / "move-tool.lua").read_text(encoding="utf-8")
+    result = run_move_tool("MOVE_SRC = " + lua_literal(move) + "\n" + r'''
+os.clock = function() return 0 end   -- never yield: the edges are found in one tick
+-- Board at y = 1. A stronghold (ONE object, like the TTS model): first floor
+-- x 2..6, z -2..2 at y = 3 and a top floor x 2..4, z -2..2 at y = 5 -- a ray
+-- returns one hit per object, so from above it only sees the top floor there.
+-- Also a 1" Insignificant fire step (x -1..1, z -5..-3) and a 0.5" wide
+-- barricade (x -3..-2.5, z -2..2), both with top y = 2, and a solid crate
+-- (x -1..1, z 3..5, top y = 2.5) whose sides are wall faces down to the board.
+local function piece(name, desc, x0, x1, z0, z1, top)
+    local c = {x = (x0 + x1) / 2, y = (1 + top) / 2, z = (z0 + z1) / 2}
+    return {type = "Generic", hasTag = function() return false end, getTags = function() return {} end,
+        getGUID = function() return name end, getName = function() return name end,
+        getDescription = function() return desc end, getPosition = function() return c end,
+        getBounds = function() return {center = c, size = {x = x1 - x0, y = top - 1, z = z1 - z0}} end}
+end
+local board = {type = "Surface", hasTag = function() return false end}
+local stronghold = piece("Stronghold", "", 2, 6.5, -2, 2, 5)
+local crate = piece("Crate", "", -1, 1, 3, 5, 2.5)
+local boxes = {
+    {piece("Fire step", "Insignificant", -1, 1, -5, -3, 2), -1, 1, -5, -3, 2},
+    {piece("Barricade", "Barricade", -3, -2.5, -2, 2, 2), -3, -2.5, -2, 2, 2},
+    {crate, -1, 1, 3, 5, 2.5},
+}
+enemyObjects = {stronghold, crate, boxes[1][1], boxes[2][1]}   -- all objects on the table
+local samples = 0
+Physics = {cast = function(p)
+    local o, d = p.origin, p.direction
+    local dy = d.y or d[2]
+    if dy < 0 and o.y > 30 then samples = samples + 1 end   -- the edge tracer's sampling rays
+    if dy > 0 then
+        -- Up: the crate is solid from the board up; the floors' undersides, and a
+        -- trim strip hanging under the first floor's edge (x 6..6.5, y 2.2..2.5)
+        -- that the climb check would hit.
+        if o.x >= -1 and o.x <= 1 and o.z >= 3 and o.z <= 5 and o.y < 1.05 then
+            return {{point = {x = o.x, y = 1.05, z = o.z}, hit_object = crate}}
+        end
+        if o.z < -2 or o.z > 2 then return {} end
+        local under = nil
+        if o.x >= 2 and o.x <= 4 and o.y < 4.8 then under = 4.8 end
+        if o.x >= 2 and o.x <= 6 and o.y < 2.8 then under = 2.8 end
+        if o.x > 6 and o.x <= 6.5 and o.y < 2.2 then under = 2.2 end
+        if under and under - o.y <= p.max_distance then
+            return {{point = {x = o.x, y = under, z = o.z}, hit_object = stronghold}}
+        end
+        return {}
+    end
+    if dy == 0 then
+        -- Foot level: only the crate has sides down to the board.
+        local dx, dz = d.x or d[1], d.z or d[3]
+        local n = math.sqrt(dx * dx + dz * dz)
+        dx, dz = dx / n, dz / n
+        if o.y >= 2.5 then return {} end
+        local tmin, tmax = -math.huge, math.huge
+        for _, s in ipairs({{o.x, dx, -1, 1}, {o.z, dz, 3, 5}}) do
+            if math.abs(s[2]) < 1e-12 then
+                if s[1] < s[3] or s[1] > s[4] then return {} end
+            else
+                local t1, t2 = (s[3] - s[1]) / s[2], (s[4] - s[1]) / s[2]
+                tmin, tmax = math.max(tmin, math.min(t1, t2)), math.min(tmax, math.max(t1, t2))
+            end
+        end
+        if tmax < tmin or tmin < 0 or tmin > p.max_distance then return {} end
+        return {{point = {x = o.x + dx * tmin, y = o.y, z = o.z + dz * tmin}, hit_object = crate}}
+    end
+    local hits = {{point = {x = o.x, y = 1, z = o.z}, hit_object = board}}
+    for _, b in ipairs(boxes) do
+        if o.x >= b[2] and o.x <= b[3] and o.z >= b[4] and o.z <= b[5] and o.y > b[6] then
+            table.insert(hits, 1, {point = {x = o.x, y = b[6], z = o.z}, hit_object = b[1]})
+        end
+    end
+    if o.z >= -2 and o.z <= 2 then
+        if o.x >= 2 and o.x <= 4 and o.y > 5 then
+            table.insert(hits, 1, {point = {x = o.x, y = 5, z = o.z}, hit_object = stronghold})
+        elseif o.x >= 2 and o.x <= 6 and o.y > 3 and not (o.y < 5 and math.abs(o.z) < 0.1) then
+            -- (a small gap in the first floor's mesh at z = 0: a ray from under the
+            -- top floor falls through it to the board -- must not spike the line)
+            table.insert(hits, 1, {point = {x = o.x, y = 3, z = o.z}, hit_object = stronghold})
+        elseif o.x > 6 and o.x <= 6.5 and o.y > 2.5 then
+            table.insert(hits, 1, {point = {x = o.x, y = 2.5, z = o.z}, hit_object = stronghold})
+        end
+    end
+    return hits
+end}
+local drawn
+Global.setVectorLines = function(lines) drawn = lines end
+pointer = {x = 0, y = 1, z = 1}
+
+moveHotkeyTrigger({color = "Red"})
+frames()
+local circle, under = false, {}
+for _, l in ipairs(drawn) do
+    if l.color[1] == 0.55 and #l.points == 49 then circle = true end
+    if l.color[1] == 0.92 then
+        for _, q in ipairs(l.points) do
+            assert(q[2] == l.points[1][2], "every traced line is flat (height locked)")
+            under[#under + 1] = q
+        end
+    end
+end
+assert(circle, "the plain reach circle is drawn")
+local function any(test)
+    for _, q in ipairs(under) do
+        if test(q[1], q[2], q[3]) then return true end
+    end
+    return false
+end
+local function near(a, b) return math.abs(a - b) <= 0.1 end
+assert(any(function(x, y, z) return near(x, 4) and math.abs(z) < 1.5 and near(y, 3.2) end),
+    "the top floor's edge over the first floor is traced ON the first floor")
+assert(not any(function(x, y, z) return near(x, 4) and math.abs(z) < 1.5 and near(y, 1.2) end),
+    "... not on the killzone floor")
+assert(any(function(x, y, z) return near(x, 2) and math.abs(z) < 1.5 and near(y, 1.2) end),
+    "the edges over open ground are traced on the ground")
+assert(any(function(x, y, z) return math.abs(x - 6.55) <= 0.1 and math.abs(z) < 1.5 and near(y, 1.2) end),
+    "the first floor's edge is traced on the ground just past the trim under it (the climb check hits it)")
+assert(not any(function(x, y, z) return x > 5.8 and x < 6.4 and math.abs(z) < 1.5 end),
+    "... not at the top surface's edge, where the base would still be under the trim")
+assert(any(function(x, y, z) return near(z, -5) and math.abs(x) < 0.8 and near(y, 1.2) end),
+    "the fire step's edge is traced")
+assert(not any(function(x, y, z) return x < -2 and x > -3.5 end),
+    "the barricade top is too narrow to stand on: not traced")
+assert(not any(function(x, y, z) return x > -1.5 and x < 1.5 and z > 2.5 and z < 5.5 end),
+    "the crate's sides are wall faces down to the board: nothing to clear, no line")
+local first = 0
+for _, l in ipairs(drawn) do if l.color[1] == 0.92 then first = first + 1 end end
+
+-- Traced once per move, not per step: a committed step casts no sampling rays.
+local traced, lines = samples, #drawn
+pointer = {x = 0, y = 1, z = -1}
+frames()
+moveCatcherClick(nil, "Red", false)
+frames()
+assert(samples == traced, "a step reuses the move's edges: " .. (samples - traced) .. " new sampling rays")
+-- ... and a new move from the same spot reuses them at once.
+moveScriptingButton(0, "Red")
+moveHotkeyTrigger({color = "Red"})
+frames()
+local again = 0
+for _, l in ipairs(drawn) do if l.color[1] == 0.92 then again = again + 1 end end
+assert(samples - traced <= 1 and again == first,
+    "a new move from the same spot reuses the traced edges (only the board-finding ray): "
+    .. (samples - traced) .. " rays, " .. again .. "/" .. first .. " lines")
+traced = samples
+moveScriptingButton(0, "Red")
+
+-- Another model (a fresh script instance) reuses the trace shared via Global:
+-- no sampling rays, the same lines.
+assert(load(MOVE_SRC))()
+moveHotkeyTrigger({color = "Red"})
+frames()
+local shared = 0
+for _, l in ipairs(drawn) do if l.color[1] == 0.92 then shared = shared + 1 end end
+assert(samples - traced <= 1 and shared == first,
+    "another model reuses the shared trace: " .. (samples - traced) .. " rays, " .. shared .. "/" .. first .. " lines")
+print("raised edges passed")
+''')
+    assert result.stdout.strip() == "raised edges passed", result.stderr
+
+
+@pytest.mark.skipif(not shutil.which("npx"), reason="npx is required for Lua movement integration")
+def test_move_tool_move_starting_in_enemy_control_range_is_a_fall_back():
+    result = run_move_tool(r'''
+-- An enemy 1.5" ahead: the model starts within its control range.
+enemyObjects = {{
+    script_state = "enemy", hasTag = function(tag) return tag == "KTUIMini" end,
+    getName = function() return "Enemy" end, getDescription = function() return "" end,
+    getPosition = function() return {x = 0, y = 1, z = 1.5} end,
+    getTransformForward = function() return {x = 0, y = 0, z = 1} end,
+}}
+
+pointer = {x = 0, y = 1, z = 0.5}
+moveHotkeyTrigger({color = "Red"})
+frames()
+assert(hud == '(Fall Back) 0.5" / 6"  - must end outside enemy control range', "ending in range warns: " .. tostring(hud))
+assert(hudRaw:find('<color=#FF9F1A>- must end outside', 1, true), "... in orange")
+pointer = {x = 0, y = 1, z = -4}
+frames()
+assert(hud == '(Fall Back) 4.0" / 6"', "falling back out of range is allowed: " .. tostring(hud))
+moveCatcherClick(nil, "Red", false)
+frames()
+moveScriptingButton(9, "Red")
+assert(placed and placed[3] == -4 and said[#said] == 'Fall Back complete: 4" used.', "fall back finishes: " .. tostring(said[#said]))
+
+pointer = {x = 0, y = 1, z = -2}
+dashHotkeyTrigger({color = "Red"})
+frames()
+assert(hud == '2.0" / 3"  - blocked by control range', "a dash in control range is warned about: " .. tostring(hud))
+print("fall back passed")
+''')
+    assert result.stdout.strip() == "fall back passed", result.stderr
+
+
+@pytest.mark.skipif(not shutil.which("npx"), reason="npx is required for Lua movement integration")
+def test_move_tool_razor_wire_costs_1_inch_extra_to_cross():
+    result = run_move_tool(r'''
+-- A 1" high piece across the path from z = 1.5 to 2.5 on a board at y = 1.
+local piece = {type = "Generic", name = "Barricade", desc = "",
+    hasTag = function() return false end, getTags = function() return {} end,
+    getGUID = function() return "piece" end}
+piece.getName = function() return piece.name end
+piece.getDescription = function() return piece.desc end
+local z0, z1, top = 1.5, 2.5, 2
+Physics = {cast = function(p)
+    local o, d = p.origin, p.direction
+    local dx, dy, dz = d.x or d[1], d.y or d[2], d.z or d[3]
+    if dy < 0 then   -- straight down: the piece's top
+        if o.z >= z0 and o.z <= z1 and o.y > top then
+            return {{point = {x = o.x, y = top, z = o.z}, hit_object = piece}}
+        end
+        return {}
+    end
+    if dy > 0 or o.y >= top then return {} end
+    local entry = (dz > 0) and z0 or z1
+    if (entry - o.z) * dz > 0 and math.abs(entry - o.z) <= p.max_distance then
+        return {{point = {x = o.x, y = o.y, z = entry}, hit_object = piece}}
+    end
+    return {}
+end}
+pointer = {x = 0, y = 1, z = 3}
+
+moveHotkeyTrigger({color = "Red"})
+frames()
+assert(hud == '5.0" / 6"  (+2" climb)', "plain obstacle: " .. tostring(hud))
+moveScriptingButton(0, "Red")
+
+piece.name = "Razor Wire"
+moveHotkeyTrigger({color = "Red"})
+frames()
+assert(hud == '6.0" / 6"  (+2" climb +1" razor wire)', "razor wire by name: " .. tostring(hud))
+moveScriptingButton(3, "Red")
+frames()
+assert(hud == '[FREE] 3.0" / 6"', "free ignores razor wire: " .. tostring(hud))
+moveScriptingButton(0, "Red")
+
+piece.name, piece.desc = "Fence", "Razorwire\nExposed"
+moveHotkeyTrigger({color = "Red"})
+frames()
+assert(hud == '6.0" / 6"  (+2" climb +1" razor wire)', "razor wire by description: " .. tostring(hud))
+print("razor wire passed")
+''')
+    assert result.stdout.strip() == "razor wire passed", result.stderr
+
+
+@pytest.mark.skipif(not shutil.which("npx"), reason="npx is required for Lua movement integration")
+def test_move_tool_jumps_gaps_drop_budget_chained_climbs_and_accessible_floors():
+    result = run_move_tool(r'''
+os.clock = function() return 0 end
+decoded.me.stats.Move = 12
+-- Box terrain on a board at y = 1: { x0, x1, z0, z1, y0, y1 }.
+local board = {type = "Surface", hasTag = function() return false end}
+local boxes = {}
+local function box(name, x0, x1, z0, z1, y0, y1)
+    local o = {type = "Generic", hasTag = function() return false end, getTags = function() return {} end,
+        getGUID = function() return name end, getName = function() return name end,
+        getDescription = function() return "" end}
+    boxes[#boxes + 1] = {o = o, x0 = x0, x1 = x1, z0 = z0, z1 = z1, y0 = y0, y1 = y1}
+end
+Physics = {cast = function(p)
+    local o, d = p.origin, p.direction
+    local dx, dy, dz = d.x or d[1], d.y or d[2], d.z or d[3]
+    local maxd, hits = p.max_distance or 1e9, {}
+    local function inside(b) return o.x >= b.x0 and o.x <= b.x1 and o.z >= b.z0 and o.z <= b.z1 end
+    if dy < 0 then
+        for _, b in ipairs(boxes) do
+            if inside(b) and o.y > b.y1 and o.y - b.y1 <= maxd then
+                hits[#hits + 1] = {point = {x = o.x, y = b.y1, z = o.z}, hit_object = b.o}
+            end
+        end
+        if o.y - 1 <= maxd then hits[#hits + 1] = {point = {x = o.x, y = 1, z = o.z}, hit_object = board} end
+        return hits
+    end
+    if dy > 0 then
+        for _, b in ipairs(boxes) do
+            if inside(b) and o.y < b.y0 and b.y0 - o.y <= maxd then
+                hits[#hits + 1] = {point = {x = o.x, y = b.y0, z = o.z}, hit_object = b.o}
+            end
+        end
+        return hits
+    end
+    local n = math.sqrt(dx * dx + dz * dz)
+    dx, dz = dx / n, dz / n
+    for _, b in ipairs(boxes) do
+        if o.y >= b.y0 and o.y <= b.y1 then
+            local tmin, tmax, ok = -math.huge, math.huge, true
+            for _, s in ipairs({{o.x, dx, b.x0, b.x1}, {o.z, dz, b.z0, b.z1}}) do
+                if math.abs(s[2]) < 1e-12 then
+                    if s[1] < s[3] or s[1] > s[4] then ok = false end
+                else
+                    local t1, t2 = (s[3] - s[1]) / s[2], (s[4] - s[1]) / s[2]
+                    tmin, tmax = math.max(tmin, math.min(t1, t2)), math.min(tmax, math.max(t1, t2))
+                end
+            end
+            if ok and tmax >= tmin and tmin >= 0 and tmin <= maxd then
+                hits[#hits + 1] = {point = {x = o.x + dx * tmin, y = o.y, z = o.z + dz * tmin}, hit_object = b.o}
+            end
+        end
+    end
+    return hits
+end}
+local function readout(from, to)
+    self.getPosition = function() return from end
+    pointer = to
+    moveHotkeyTrigger({color = "Red"})
+    frames()
+    return hud
+end
+local function done() moveScriptingButton(0, "Red") end
+
+-- Jump: Vantage 3" up, a 3" gap to the next one at the same height: free.
+boxes = {}
+box("A", -3, 3, -3, 1, 1, 4)
+box("B", -3, 3, 4, 8, 1, 4)
+assert(readout({x = 0, y = 4, z = 0}, {x = 0, y = 4, z = 5}) == '5.0" / 12"  (jump)', "jump: " .. hud)
+done()
+-- A 5" gap is too wide to jump: drop in (3", 2" free) and climb out (3").
+boxes = {}
+box("A", -3, 3, -3, 1, 1, 4)
+box("B", -3, 3, 6, 10, 1, 4)
+assert(readout({x = 0, y = 4, z = 0}, {x = 0, y = 4, z = 7}) == '11.0" / 12"  (+3" climb +1" drop)',
+    "wide gap: " .. hud)
+done()
+-- Platforms only 1.5" up: no jumping, drop in (free) and climb out (2").
+boxes = {}
+box("A", -3, 3, -3, 1, 1, 2.5)
+box("B", -3, 3, 4, 8, 1, 2.5)
+assert(readout({x = 0, y = 2.5, z = 0}, {x = 0, y = 2.5, z = 5}) == '7.0" / 12"  (+2" climb)', "low gap: " .. hud)
+done()
+
+-- Only 2" of drop is free per ACTION: a 3" drop (2" free), then a 2" barricade
+-- (climb 2", its 2" drop now costs 2").
+boxes = {}
+box("A", -3, 3, -3, 1, 1, 4)
+box("Barricade", -3, 3, 5, 5.5, 1, 3)
+assert(readout({x = 0, y = 4, z = 0}, {x = 0, y = 1, z = 3}) == '4.0" / 12"  (+1" drop)', "first drop: " .. hud)
+moveCatcherClick(nil, "Red", false)
+pointer = {x = 0, y = 1, z = 7}
+frames()
+assert(hud == '12.0" / 12"  (+2" climb +2" drop)', "free drop used up: " .. hud)
+done()
+
+-- A drop beyond the free 2" is rounded UP (2.5" -> 1"; a Volkus 3" Vantage
+-- modelled at 2.9" -> 1"); mesh noise just over 2" is free.
+for _, c in ipairs({{3.5, '4.0" / 12"  (+1" drop)'}, {3.9, '4.0" / 12"  (+1" drop)'}, {3.03, '3.0" / 12"'}}) do
+    boxes = {}
+    box("Ledge", -3, 3, -3, 1, 1, c[1])
+    assert(readout({x = 0, y = c[1], z = 0}, {x = 0, y = 1, z = 3}) == c[2], "drop " .. c[1] .. ": " .. hud)
+    done()
+end
+-- Two pieces within 1" of each other are one climb (1.6" up: 2"); a 0.4" step is no climb.
+boxes = {}
+box("Crate", -3, 3, 1, 1.5, 1, 2)
+box("Crate 2", -3, 3, 2.1, 2.6, 1, 2.6)
+box("Plate", -3, 3, 5, 6, 1, 1.4)
+assert(readout({x = 0, y = 1, z = 0}, {x = 0, y = 1, z = 8}) == '10.0" / 12"  (+2" climb)', "chained: " .. hud)
+done()
+-- A barricade with a higher ruin 2.2" behind it (within a base + 1"): carry on
+-- from the barricade top, one climb to the ruin (no drop + second climb).
+boxes = {}
+box("Barricade", -3, 3, 2, 2.3, 1, 3)
+box("Ruin", -3, 3, 4.5, 10, 1, 4)
+assert(readout({x = 0, y = 1, z = 0}, {x = 0, y = 4, z = 6}) == '9.0" / 12"  (+3" climb)', "barricade to ruin: " .. hud)
+done()
+-- Like the table: a 0.9" barricade, then ONE ruin whose low plinth is all the
+-- foot-level lines measure; the move ends on its floor 3" up. The ruin still
+-- counts as higher, so it is one climb from the barricade top to the end (3").
+boxes = {}
+box("Barricade", -3, 3, 2, 2.3, 1, 1.9)
+box("Ruin", -3, 3, 4.5, 10, 1, 1.2)
+boxes[#boxes + 1] = {o = boxes[#boxes].o, x0 = -3, x1 = 3, z0 = 5.6, z1 = 10, y0 = 3.8, y1 = 4}
+assert(readout({x = 0, y = 1, z = 0}, {x = 0, y = 4, z = 6}) == '9.0" / 12"  (+3" climb)', "ruin floor: " .. hud)
+done()
+-- Only the side line crosses the barricade (the centre passes beside it): same.
+boxes = {}
+box("Barricade", 0.3, 3, 2, 2.3, 1, 3)
+-- (angled like the table's: a part of it reaches back beside the start)
+boxes[#boxes + 1] = {o = boxes[#boxes].o, x0 = 0.55, x1 = 3, z0 = 0, z1 = 2, y0 = 1, y1 = 3}
+box("Ruin", -3, 3, 4.5, 10, 1, 4)
+assert(readout({x = 0, y = 1, z = 0}, {x = 0, y = 4, z = 6}) == '9.0" / 12"  (+3" climb)', "beside: " .. hud)
+done()
+-- The same ruin 4" behind it: drop off the barricade (free) and climb again.
+boxes = {}
+box("Barricade", -3, 3, 2, 2.3, 1, 3)
+box("Ruin", -3, 3, 6.3, 10, 1, 4)
+assert(readout({x = 0, y = 1, z = 0}, {x = 0, y = 4, z = 7}) == '12.0" / 12"  (+5" climb)',
+    "barricade then far ruin: " .. hud)
+done()
+
+-- An Accessible gantry floor is climbed up THROUGH for +1"; another floor blocks.
+boxes = {}
+box("Gantry (long)", -3, 3, 2, 6, 3.8, 4)
+assert(readout({x = 0, y = 1, z = 3}, {x = 0, y = 4, z = 5}) == '6.0" / 12"  (+3" climb +1" access)',
+    "gantry: " .. hud)
+done()
+boxes = {}
+box("Crate stack", -3, 3, 2, 6, 3.8, 4)
+assert(readout({x = 0, y = 1, z = 3}, {x = 0, y = 4, z = 5}):find("can't climb through terrain", 1, true),
+    "a plain floor still blocks: " .. hud)
+done()
+-- Crossing a gantry's leg (same piece) under its floor isn't a full wall.
+boxes = {}
+box("Gantry (long)", -3, 3, 1, 6, 3.5, 4)
+box("Gantry (long)", -3, 3, 4, 4.5, 1, 4)
+assert(readout({x = 0, y = 1, z = 2}, {x = 0, y = 4, z = 5}) == '7.0" / 12"  (+3" climb +1" access)',
+    "gantry leg: " .. hud)
+done()
+print("jumps passed")
+''')
+    assert result.stdout.strip() == "jumps passed", result.stderr
 
 
 @pytest.mark.skipif(not shutil.which("npx"), reason="npx is required for Lua geometry integration")
@@ -839,6 +1510,18 @@ local function terrain(name, z1, z2, opts)
         if (opts.rotY or 0) % 180 == 90 then sx, sz = sz, sx end
         return {offset = {x = 0, y = 0, z = 0}, size = {x = sx, y = o.maxY - o.minY, z = sz}}
     end
+    if opts.outline then
+        o.script_code = '__bundle_register("base-board/hatchway", function refreshVectors()'
+        local drawn = not opts.initiallyHidden
+        o.getVectorLines = function() return drawn and {{points = opts.outline}} or {} end
+        o.call = function(fn) assert(fn == "refreshVectors"); drawn = true; o.initialized = true end
+        o.positionToWorld = function(p)
+            local pos, h = o.getPosition(), math.rad(opts.rotY or 0)
+            local x, z = p.x * (opts.scaleX or 1), p.z * (opts.scaleZ or 1)
+            return {x = pos.x + x * math.cos(h) + z * math.sin(h), y = pos.y + p.y,
+                z = pos.z - x * math.sin(h) + z * math.cos(h)}
+        end
+    end
     return o
 end
 -- Mock TTS ray: one hit per box, where the ray ENTERS it (none if it starts inside).
@@ -861,7 +1544,7 @@ Physics = {cast = function(p)
             end
         end
         if ok and lo <= hi and lo > 0 and lo <= p.max_distance then
-            hits[#hits + 1] = {hit_object = b, point = {x = o.x + u.x * lo, y = o.y + u.y * lo, z = o.z + u.z * lo}}
+            hits[#hits + 1] = {hit_object = b.owner or b, point = {x = o.x + u.x * lo, y = o.y + u.y * lo, z = o.z + u.z * lo}}
         end
     end
     return hits
@@ -870,8 +1553,12 @@ local lines, label
 local hud = {}
 Color = setmetatable({fromString = function() return {lerp = function(c) return c end, toHex = function() return "FFFFFF" end} end,
     White = {}}, {__call = function() return {} end})
-Global = {UI = {getXml = function() return "" end, setXml = function() end,
-    setAttribute = function(id, k, v) hud[id .. "." .. k] = v end, setValue = function(id, v) hud[id] = v end}}
+-- Like TTS: writes right after setXml are lost until the new XML has loaded.
+local hudLoading = false
+Global = {UI = {getXml = function() return "" end, setXml = function() hudLoading = true end,
+    setAttribute = function(id, k, v) if not hudLoading then hud[id .. "." .. k] = v end end,
+    setValue = function(id, v) if not hudLoading then hud[id] = v end end}}
+Wait = {frames = function(fn) hudLoading = false; fn() end}
 activeColor = "Red"
 local conePosition = {x = 0, y = 1.5, z = 0.03}
 self = {
@@ -922,25 +1609,98 @@ end
 -- A low barricade near the target blocks a level shot.
 check("portable barricade, level shot", 8, {solid("Portable barricade", -2, 2, 6.5, 6.8, 1, 1.3)}, "light", false)
 check("heavy barricade", 8, {solid("Heavy barricade", -2, 2, 6.5, 6.8, 1, 1.3)}, "heavy", false)
--- More than 1" of height between the bases: no auto result, default lines.
-objModel = model(0, -0.6, 4)
-ObjMiniTarget = model(0, 8)
-boxes = {solid("Heavy Wall", -2, 2, 6.5, 6.8, 1, 5)}
-refrescaVectores()
-assert(vantageState and coverState == nil and not obscuredState, "height gap: no auto cover")
-assert(lines[1].color == "user" and lines[2] == nil, "height gap: default colour, no arc")
-assert(hud["ktmove_txt_Red"] == "Cover check doesn't currently work with Vantage", "height gap readout: " .. hud["ktmove_txt_Red"])
-objModel = model(0, -0.6)
-check("back to level", 8, {}, nil, false)
-assert(not vantageState, "level again: auto cover")
--- Both bases on Vantage at the same height above the table: still no auto result.
+-- Vantage. The killzone floor is the table top (y = 1); a building is a solid
+-- block up to its Vantage floor at y = 4 plus optional rampart boxes above it.
 local tableTop = terrain("Table", -20, 20, {kind = "Surface", minX = -20, maxX = 20, top = 1})
-objModel = model(0, -0.6, 4)
-ObjMiniTarget = model(0, 8, 4)
-boxes = {tableTop, solid("Light parapet", -2, 2, 6.5, 6.8, 4, 4.5)}
-refrescaVectores()
-assert(vantageState and coverState == nil, "both on Vantage: no auto cover")
-assert(hud["ktmove_txt_Red"] == "Cover check doesn't currently work with Vantage", "both on Vantage readout")
+local LARGE_RUIN = "Large Ruin\nA The upper level is Vantage terrain.\nB The upper rampart is Light terrain.\nAll other parts of it are Heavy terrain."
+local STRONGHOLD = "Stronghold\nA The upper level(s) is Vantage terrain.\nAll other parts of it are Heavy terrain."
+local function building(name, description, z1, z2, ramparts)
+    local o = solid(name, -3, 3, z1, z2, 1, 4)
+    o.getDescription = function() return description or "" end
+    local list = {o}
+    for _, r in ipairs(ramparts or {}) do
+        list[#list + 1] = {owner = o, minX = -3, maxX = 3, minZ = r[1], maxZ = r[2], minY = 4, maxY = r[3] or 5.5}
+    end
+    return list
+end
+local function scene(...)
+    local all = {tableTop}
+    for _, group in ipairs({...}) do for _, b in ipairs(group) do all[#all + 1] = b end end
+    return all
+end
+local function vantage(name, shooter, target, pieces, cover, obscured, hudText)
+    boxes, objModel, ObjMiniTarget = pieces, shooter, target
+    refrescaVectores(true)
+    assert(coverState == cover, name .. ": cover " .. tostring(coverState))
+    assert(obscuredState == obscured, name .. ": obscured " .. tostring(obscuredState))
+    if hudText then assert(hud["ktmove_txt_Red"] == hudText, name .. ": readout " .. hud["ktmove_txt_Red"]) end
+end
+local ground = model(0, -0.6)
+-- Shot at from below (errata examples): the target's Vantage is Light cover,
+-- its own Heavy walls neither give cover nor obscure...
+vantage("from below: light from the Vantage", ground, model(0, 7.5, 4),
+    scene(building("Large Ruin", LARGE_RUIN, 6, 10)), "light", false, "Light cover")
+-- ...a Heavy rampart above the lines within its 1" makes it Heavy cover...
+vantage("from below: heavy rampart", ground, model(0, 7.2, 4),
+    scene(building("Stronghold", STRONGHOLD, 6, 10, {{6, 6.2}})), "heavy", false)
+-- ...a Light one (large ruin) stays Light.
+vantage("from below: light rampart", ground, model(0, 7.2, 4),
+    scene(building("Large Ruin", LARGE_RUIN, 6, 10, {{6, 6.2}})), "light", false)
+-- A separate wall below the target's floor isn't visible to it: no cover.
+vantage("from below: wall under the floor", ground, model(0, 7.2, 4),
+    scene(building("Heavy, Vantage", nil, 6.2, 10), {solid("Heavy Wall", -3, 3, 5.9, 6.1, 1, 3.9)}), "light", false)
+-- Vantage to Vantage at the same height: the target's rampart decides.
+local perched = model(0, -0.6, 4)
+local home = building("Heavy, Vantage", nil, -2, 1)
+vantage("vantage to vantage: light rampart", perched, model(0, 7.2, 4),
+    scene(home, building("Large Ruin", LARGE_RUIN, 6, 10, {{6, 6.2}})), "light", false)
+vantage("vantage to vantage: heavy rampart", perched, model(0, 7.2, 4),
+    scene(home, building("Stronghold", STRONGHOLD, 6, 10, {{6, 6.2}})), "heavy", false)
+-- A lip under 1" high (the small one-level stronghold) is Insignificant: no cover.
+vantage("vantage to vantage: low lip is insignificant", perched, model(0, 7.2, 4),
+    scene(home, building("Stronghold", STRONGHOLD, 6, 10, {{6, 6.2, 4.5}})), nil, false)
+-- A rampart of another building in between is Light: it doesn't obscure...
+vantage("vantage to vantage: rampart between", perched, model(0, 7.2, 4),
+    scene(home, building("Heavy, Vantage", nil, 3.2, 4, {{3, 3.2}}), building("Large Ruin", LARGE_RUIN, 6, 10, {{6, 6.2}})),
+    "light", false)
+-- ...but a full-height Heavy wall in between still does.
+vantage("vantage to vantage: heavy wall between", perched, model(0, 7.2, 4),
+    scene(home, {solid("Heavy Wall", -3, 3, 3, 3.2, 1, 5.5)}, building("Large Ruin", LARGE_RUIN, 6, 10, {{6, 6.2}})),
+    "light", true)
+-- Separate Heavy terrain standing on the target's Vantage (crates on a gantry)
+-- isn't a rampart: it keeps its own type.
+vantage("vantage to vantage: heavy crates on the platform", perched, model(0, 7.2, 4),
+    scene(home, building("Heavy, Vantage", nil, 6, 10), {solid("G3: Heavy Terrain", -3, 3, 6, 6.3, 4, 5.5)}),
+    "heavy", false)
+-- Bheta-Decima: Vantage to the killzone floor across a gantry's footprint (the
+-- lines pass under it) makes the target not valid; the shooter's own gantry and
+-- floor-to-floor shots aren't.
+local function gantryShot(name, shooter, pieces, blocked)
+    Gantry.cache = nil
+    vantage(name, shooter, model(0, 12), pieces, nil, false)
+    local shown = hud["ktmove_txt_Red"]:find("(Not a valid target)", 1, true) ~= nil
+    assert(shown == blocked, name .. ": " .. hud["ktmove_txt_Red"])
+end
+local myGantry = building("Gantry", "Vantage", -2, 1)
+gantryShot("gantry between", perched, scene(myGantry, {solid("Gantry", -3, 3, 5, 7, 3.5, 4)}), true)
+gantryShot("only my gantry", perched, scene(myGantry), false)
+gantryShot("floor to floor", model(0, -0.6), scene({solid("Gantry", -3, 3, 5, 7, 3.5, 4)}), false)
+-- Shooting down from Vantage: normal cover near the target.
+vantage("down from vantage: light", perched, model(0, 8),
+    scene(home, {terrain("Light Rubble", 6.6, 6.8)}), "light", false, "Light cover")
+-- Level 1 to the top of the SAME stronghold (one piece): the target is still
+-- on its Vantage shot at from below -> Light cover.
+local keep = building("Stronghold", STRONGHOLD, 6, 10)
+keep[#keep + 1] = {owner = keep[1], minX = -3, maxX = 3, minZ = -2, maxZ = 1, minY = 1, maxY = 2.5}
+vantage("same stronghold, level 1 to top", model(0, -0.6, 2.5), model(0, 7.5, 4), scene(keep), "light", false)
+objModel = model(0, -0.6)
+-- Equipment barricades: lines through the feet only (not across the panel) are
+-- Exposed. The panel runs along z at x = 0.6; the lines here stay left of it.
+local feet = terrain("Portable barricade", 6.2, 7.2, {minX = 0.45, maxX = 0.75, rotY = 90})
+check("barricade feet only", 8, {feet}, nil, false)
+boxes, ObjMiniTarget = {feet}, model(0.75, 8)
+refrescaVectores(true)
+assert(coverState == "light", "line across the barricade panel: light cover")
 -- Both on the table itself: normal analysis.
 objModel = model(0, -0.6)
 check("level on a table", 8, {tableTop, terrain("Light Rubble", 6.6, 6.8)}, "light", false)
@@ -976,13 +1736,57 @@ local inRange = terrain("G4: Objective Marker", 5.76, 9.44, {tags = {"KT_Objecti
 inRange.minY = 1
 check("target in the G4 control range", 9, {inRange}, "light", false)
 check("objective token still ignored", 8, {terrain("Objective", 6.6, 6.8, {tags = {"KT_Objective"}})}, nil, false)
--- Open doors: lines through the centred access point (OPENING_FRACTIONS of the
--- long side) are clear; lines through the wall either side still give cover.
-check("through an open door", 8, {terrain("Open Door 3", 6.6, 6.8, {originAtEnd = true})}, nil, false)
+-- Open doors: lines through the outline the piece draws under its opening are
+-- clear; lines through the wall either side still give cover.
+local mm = 0.0393701
+local function span(lo, hi)
+    return {{x = lo, y = 0, z = -0.05}, {x = hi, y = 0, z = -0.05},
+        {x = hi, y = 0, z = 0.05}, {x = lo, y = 0, z = 0.05}}
+end
+local doorway = span(-1.2, 1.2)
+check("through an open door", 8, {terrain("Open Door 3", 6.6, 6.8, {outline = doorway})}, nil, false)
+check("open door without an outline is a wall", 8, {terrain("Open Door 3", 6.6, 6.8)}, "heavy", false)
+check("closed door outline is not an opening", 8, {terrain("Closed Door 3", 6.6, 6.8, {outline = doorway})}, "heavy", false)
+-- The real Tomb World outline spans local x=24..59.3 mm from the piece's
+-- end-placed origin, compensating for scale.
+local outline = {{x = 24 * mm / 0.4, y = 0, z = 0},
+    {x = 59.3 * mm / 0.4, y = 0, z = 0},
+    {x = 59.3 * mm / 0.4, y = 0, z = 0.2},
+    {x = 24 * mm / 0.4, y = 0, z = 0.2}}
+local measured = terrain("Breached Wall 1", 4, 4.2,
+    {originAtEnd = true, scaleX = 0.4, outline = outline, initiallyHidden = true})
+local geometry = openingGeometry(measured)
+assert(measured.initialized, "missing outline initialized")
+assert(math.abs(geometry.lo - (-3 + 24 * mm)) < 1e-6, "outline start")
+assert(math.abs(geometry.hi - (-3 + 59.3 * mm)) < 1e-6, "outline end")
+check("measured off-centre breach obscures", 8, {measured}, nil, true)
+local centered = {{x = -0.15, y = 0, z = 0}, {x = 0.15, y = 0, z = 0},
+    {x = 0.15, y = 0, z = 0.1}, {x = -0.15, y = 0, z = 0.1}}
+check("narrow measured opening obscures", 8, {terrain("Open Door", 4, 4.2, {outline = centered})}, nil, true)
+local broad = {{x = -2, y = 0, z = 0}, {x = 2, y = 0, z = 0},
+    {x = 2, y = 0, z = 0.1}, {x = -2, y = 0, z = 0.1}}
+check("wide measured opening is clear", 8, {terrain("Open Door", 4, 4.2, {outline = broad})}, nil, false)
+-- Gallowdark hatchway: a centred 35.4 x 6.1 outline (4 corners, drawn
+-- open so only 3 sides show), on a mirrored (scaleX = -1) asset bundle.
+local hx, hz = 35.4 / 2 * mm, 6.1 / 2 * mm
+local hatchway = {{x = -hx, y = 0, z = hz}, {x = hx, y = 0, z = hz},
+    {x = hx, y = 0, z = -hz}, {x = -hx, y = 0, z = -hz}}
+local rotated = terrain("Open Hatchway", -3, 3,
+    {minX = 2.9, maxX = 3.1, rotY = 90, scaleX = -1, outline = hatchway})
+local rotatedGeometry = openingGeometry(rotated)
+assert(math.abs(rotatedGeometry.lo + hx) < 1e-6 and math.abs(rotatedGeometry.hi - hx) < 1e-6,
+    "rotated mirrored hatchway outline")
+local angled = {{x = -2, y = 0, z = 0}, {x = 3, y = 0, z = 0},
+    {x = 3, y = 0, z = 0.1}, {x = -2, y = 0, z = 0.1}}
+boxes = {terrain("Open Door", 3, 7, {minX = -6, maxX = 6, outline = angled})}
+ObjMiniTarget = model(4, 8)
+analyseTerrain({x = 4, z = 8, a = 0.01, b = 0.01, h = 0}, {x = 0, z = 0.03})
+assert(coverState == "heavy" and obscuredState, "angled line leaves opening before reaching target")
+check("opening tests reset", 8, {}, nil, false)
 -- Key 4 reports the result and what each terrain piece on the sight lines does.
 local printed = {}
 printToColor = function(text) printed[#printed + 1] = text end
-boxes = {terrain("Open Door 3", 6.6, 6.8), terrain("Objective", 4.0, 4.2, {tags = {"KT_Objective"}})}
+boxes = {terrain("Open Door 3", 6.6, 6.8, {outline = doorway}), terrain("Objective", 4.0, 4.2, {tags = {"KT_Objective"}})}
 onNumberTyped("Red", 4)
 local out = table.concat(printed, "\n")
 assert(out:find("Targeting: No cover", 1, true), "explain header: " .. out)
@@ -998,14 +1802,14 @@ assert(out:find("Heavy Wall: obscures the target", 1, true), "explain obscured: 
 assert(out:find("Teleport pad: no cover (exposed terrain)", 1, true), "explain exposed: " .. out)
 check("closed door", 8, {terrain("Closed Door 3", 6.6, 6.8)}, "heavy", false)
 ObjMiniTarget = model(2, 8)
-boxes = {terrain("Open Hatchway", 6.6, 6.8)}
+boxes = {terrain("Open Hatchway", 6.6, 6.8, {outline = span(-1.35, 1.35)})}
 refrescaVectores()
 assert(coverState == "heavy", "beside the opening: wall gives cover")
 -- Same wall turned 90 degrees, shot along x.
 local conePos = self.getPosition
 self.getPosition = function() return {x = -3.4, y = 1.5, z = 0} end
 objModel = model(-4, 0)
-boxes = {terrain("Breached Wall 1", -3, 3, {minX = 2.9, maxX = 3.1, rotY = 90})}
+boxes = {terrain("Breached Wall 1", -3, 3, {minX = 2.9, maxX = 3.1, rotY = 90, outline = span(-1.35, 1.35)})}
 ObjMiniTarget = model(4, 0)
 refrescaVectores()
 assert(coverState == nil and not obscuredState, "rotated: through the breach")

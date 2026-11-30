@@ -1,6 +1,6 @@
 ---
 name: wip-features
-description: 'Roadmap + resume-state for in-progress kt-datacards features that span multiple sessions/PCs. USE WHEN: resuming or continuing work on the KTUI Extender integration or the Attack Callout feature; asking "where did we leave off"; picking up on another machine; deciding the next step for these two features. Points at the branches, files, decisions, and next actions so work can continue without re-deriving context.'
+description: 'Roadmap + resume-state for in-progress kt-datacards features that span multiple sessions/PCs. USE WHEN: resuming or continuing work on the KTUI Extender integration, the Attack Callout feature, smart targeting lines or the terrain-aware Move/Dash/Charge tool; asking "where did we leave off"; picking up on another machine; deciding the next step for these features. Points at the branches, files, decisions, and next actions so work can continue without re-deriving context.'
 ---
 
 # WIP / Open Features
@@ -238,11 +238,10 @@ crosses/near; we already use ray, sphere, and box casts (`move-tool.lua` L275,
   set-tag OR terrain nickname, EXCLUDING `KTUIMini`/`Operative`/`KTUIToken*`/`KT24Token`/`KT_Objective`.
 - Survey scripts (temp, not committed): `$TEMP/kt-split/survey_terrain.py`, `seed_terrain_map.py`.
 
-**RESUME HERE (2026-11-24, branch `fix/targeting-initial-draw`).**
-- Production is being reverted to the ORIGINAL upstream cone on `fix/revert-targeting-to-upstream`
-  (PR to main, `EMBED_TARGET_CONE = False` in `pipeline/utils/ktui_model_script.py`). When this
-  branch merges main, keep that switch and set it True to re-ship the smart cone, then run
-  `generate_tts` (composer is a generate_tts input there, so all boxes rebuild without --force).
+**Earlier resume note (2026-11-24, branch `fix/targeting-initial-draw`; superseded: the targeting
+work continues in Feature D's branch, and per-door outline openings replaced `OPENING_FRACTION`).**
+- `fix/revert-targeting-to-upstream` (`EMBED_TARGET_CONE` switch) was ABANDONED: #97 fixed the
+  first-draw bug instead, so the smart cone ships. Ignore that branch.
 - This branch = `fix/targeting-height-check` (Vantage warning, 2" message, doors/boards/G4 marker,
   key 4) + first-draw fix (`GUIDModel` baked in before the cone loads; `nameStarts` no longer uses
   `^%s*(.-)%s*$`, which threw "pattern too complex" on long table names) -- verified in TTS.
@@ -285,21 +284,27 @@ marker, `MARKER_MAX_RADIUS`, since the bounds include the 3.68" control-range de
 in that decal are NOT "standing on" the marker -- `supportsOf` never returns terrain markers) from its
 bounds (found via `getAllObjects`, cached per target pick) because sight rays don't hit it in-game
 (its collider is only the antenna; the round base is an attached child); `OPENING_NAMES` open door/breached
-wall/open hatchway = a ray crossing the centred share of the long side (`OPENING_FRACTIONS`, per
-prefix: Tomb World "open door" 40%, "breached wall" 45%, Gallowdark "open hatchway" 45% (estimate)
--- calibrated from in-game screenshots against the earlier 50% edge; mesh slices of the cached
-Tomb World .obj: door ~36-40%, breach a V of 26% at the floor to ~45% at the rim; open and closed
-share one mesh) is ignored, the wall either side counts.
+wall/open hatchway = the span of the outline the piece's `base-board/hatchway` script draws under the
+opening (first vector line, drawn on demand via `refreshVectors`, read with `positionToWorld`) is open,
+the wall either side counts; an open piece without that outline is a wall (closed states draw the same
+outline, hence the names).
 Mechelen doors/windows are unnamed -> not handled. All of this lives in the cone Lua, so models get
 it via the published `ktui-model-scripts.json` bundle / cards / command node.
-Not yet: Vantage/height effects, name→type map for untyped pieces, Conceal-order validity.
-Stopgap (`HEIGHT_CHECK`): when EITHER base is >1" above the floor (`heightAboveFloor`: downward
-ray, highest table/tile/mat >= `BOARD_MIN_SIDE` under the model; no floor found -> the lower base
-is the floor) the analysis is
-skipped -- default lines + HUD "Cover check doesn't currently work with Vantage", since one Vantage
-object mixes heavy walls (below the platform) with light parapets (above). Bases within 2": HUD
-"Target within 2" - all cover is ignored". Proper Vantage fix = per-hit height zones
-(vantage floor height per piece) + re-casting past each hit.
+Vantage (`fix/targeting-vantage`): a base > `VANTAGE_HEIGHT` (1") above the killzone floor
+(`heightAboveFloor`) is on Vantage; the piece under it (`supportsOf`) is its Vantage. Wall a line
+crosses above a Vantage floor (`throughRampart`: a downward probe 0.3" either side of the stretch
+finds a floor > 1" up and <= 2.5" below) is a rampart: Light unless the description says "other
+parts of it are Heavy" without "rampart is Light" (Volkus stronghold Heavy, large ruin / Octarius
+"On Top" Light). The target's Vantage never obscures; from below it is Light cover ("the Vantage")
+where the lines cross it within 1", walls under the target's floor are hidden, and a second pass
+of lines at the target's floor level (from its 1" zone) finds ramparts above the targeting line
+(errata "Fourthly"). Same level: the target's Vantage only counts via its rampart.
+Light/portable barricades only count where the top-down line crosses their long centre line
+(`crossesPanel`; the feet are Insignificant + Exposed).
+Not yet: name→type map for untyped pieces; Conceal/Engage orders (incl. the Vantage rule that a
+Conceal target 2"+ lower can't use Light cover); Accurate from Vantage; "connected"
+means only the piece under the base (modular buildings made of several pieces aren't joined).
+Bases within 2": HUD "Target within 2" - all cover is ignored".
 Cone keys (hover): 1 = select target, 2 = lock/unlock to base, 3 = finish, 4 = explain (player-
 facing chat report built from `analyseTerrain`'s `lastReport`: the result, then one line per terrain
 piece crossed -- light/heavy cover, obscures, open doorway, no effect, exposed; operatives, tokens,
@@ -313,6 +318,43 @@ Terrain prefix matching skips leading whitespace with `%S`, not the whole-name
 trim pattern `^%s*(.-)%s*$`: long object names on the real table cause MoonSharp's
 "pattern too complex" error and abort the first terrain scan before lines draw.
 
+---
+
+## Feature D — Terrain-aware Move / Dash / Charge (move-tool.lua)
+
+**Branch:** `feat/terrain-aware-movement-targeting` (pushed; 10 commits ahead of `main`, no PR yet).
+Includes the Vantage targeting work (`3bd39c2fa`). Full rule-by-rule behaviour is documented in
+`.github/copilot-instructions.md` (the "Movement tools" bullet). Keep that bullet and this section in sync.
+
+**RESUME HERE (2026-11-30, release prep on `feat/terrain-aware-movement-targeting`).**
+- The 2026-11-29 WIP (jumps, Accessible floors, chained climbs, drop budget, mesh doors) was checked
+  in TTS; jumps confirmed. Fixes on top of it, all with tests in `tests/test_command_node.py`:
+  1. Landing: the model is placed on the highest surface under its whole base + 0.1" (rough
+     stronghold Vantage plates flipped models). Code lives inside `applyToModel` (200-local limit).
+  2. A gantry's own legs no longer make a climb from under it a "full wall" (`underRoof` ignores
+     Accessible floors). Gantries must be NAMED "gantry": the Bheta-Decima table's are unnamed
+     (map makers' job, not worked around).
+  3. Targeting: a rampart is only a wall of the same object as the Vantage floor (`throughRampart`
+     takes obj); Heavy crates on a platform stay Heavy.
+  4. Targeting: Bheta-Decima restricted targeting (`Gantry` table in the cone): Vantage <-> killzone
+     floor, a line crossing a named gantry's footprint (not one either operative is on/in) ->
+     orange "(Not a valid target)" in the HUD + key-4 chat line. The 4" hazardous-area rule is NOT
+     modelled (printed sea; would need marker objects on the map).
+  5. Move: a HIGHER obstacle within a base length + 1" of the one the model is on is one climb
+     (carry on from the barricade top into the ruin; no drop + second climb). Same rule in
+     `Rules.gaps`. Chosen by me (user unavailable): revisit the distance if it feels too generous.
+  6. Move: the piece the move ends on counts as at least the end height (a Large Ruin's measured
+     top was its ground plate: barricade -> ruin read +2"); a chained climb's column is checked at
+     its LAST piece from the earlier pieces' top (centre beside the barricade was "can't climb
+     through terrain"). Drops: 2" free per action, the rest rounded UP (old round-down and the
+     0.2" Volkus exception removed; current rules have no round-down).
+- Cleanup: dead Lua removed (`READOUT_FONT`, sprint `isTargeted`, `loadStatsToModelAll`,
+  `oldMaxWounds`) and the orphaned `faction-rule-chapter-tactics.lua`. The move tool's "button"
+  catcher mode stays (test-node debug toggle + a test use it).
+- `generate_tts` run for all 48 teams. Embedded Lua is now comment-stripped (`lua_minify.py`):
+  the manager bag hit 100.16 MB (GitHub rejects >100 MB) and is now ~76 MB.
+  NEXT: PR to `main`; merge only after the user's explicit OK.
+- Still parked: dynamic reach on `wip/dynamic-reach-levels`; hazardous areas.
 ---
 
 ## Cross-cutting reminders

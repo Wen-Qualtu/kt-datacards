@@ -130,7 +130,6 @@ local LEAP_STEPS        = 32    -- oval perimeter samples for the gap clamp
 local PIVOT_AIM_TOL = 22        -- degrees of tolerance outside the turn cone
 
 -- Live distance/angle readout drawn as a 3DText object near the ghost.
-local READOUT_FONT  = 70        -- font size of the readout text
 
 -- Default base footprint (mm), used only when a model exposes NO base metadata.
 -- Long axis (z) runs along the model's facing. The tool prefers each model's
@@ -265,17 +264,6 @@ local function setActiveSprint(pc, on)
 	elseif Global.getVar(key) == self.getGUID() then
 		Global.setVar(key, "")
 	end
-end
-
--- Is this player currently acting on THIS model? (used to gate "Begin")
-local function isTargeted(playerColor, hoveredObject)
-	if hoveredObject == self then return true end
-	local p = Player[playerColor]
-	if not p then return false end
-	for _, o in ipairs(p.getSelectedObjects() or {}) do
-		if o == self then return true end
-	end
-	return false
 end
 
 -- ---------------------------------------------------------------- base dims --

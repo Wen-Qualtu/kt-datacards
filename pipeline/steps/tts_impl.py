@@ -32,7 +32,7 @@ import shutil
 import yaml
 from pathlib import Path
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Optional
 import sys
 
@@ -43,6 +43,7 @@ from .templates.tts_templates import (
 )
 from ..utils import paths as _paths
 from ..utils import naming
+from ..utils.lua_minify import read_lua
 from ..utils.ktui_model_script import (
     compose_command_node_loader, compose_ktui_model_script, compose_model_scripts_bundle,
 )
@@ -1718,8 +1719,7 @@ def embed_datacard_stats(bag_obj: dict, team_name: str, output_dir: Path, config
 
     # Load datacard Lua script
     lua_script_path = config_dir / "defaults" / "tts-script" / "datacard-load-stats.lua"
-    with open(lua_script_path, 'r', encoding='utf-8') as f:
-        datacard_lua_script = f.read()
+    datacard_lua_script = read_lua(lua_script_path)
 
     # Compose the KTUI model script (real extender + our extension, patched) and
     # expose it to the datacard Lua as KTUI_MODELSCRIPT. "Load stats to model"
@@ -1751,8 +1751,7 @@ def embed_datacard_stats(bag_obj: dict, team_name: str, output_dir: Path, config
     sprint_tool_prefix = ""
     sprint_tool_path = config_dir / "defaults" / "tts-script" / "sprint-movement-tool.lua"
     if sprint_tool_path.exists():
-        with open(sprint_tool_path, 'r', encoding='utf-8') as f:
-            sprint_tool_text = f.read()
+        sprint_tool_text = read_lua(sprint_tool_path)
         level = 0
         while ("]" + "=" * level + "]") in sprint_tool_text:
             level += 1
@@ -1772,8 +1771,7 @@ def embed_datacard_stats(bag_obj: dict, team_name: str, output_dir: Path, config
     move_tool_prefix = ""
     move_tool_path = config_dir / "defaults" / "tts-script" / "move-tool.lua"
     if move_tool_path.exists():
-        with open(move_tool_path, 'r', encoding='utf-8') as f:
-            move_tool_text = f.read()
+        move_tool_text = read_lua(move_tool_path)
         level = 0
         while ("]" + "=" * level + "]") in move_tool_text:
             level += 1
@@ -3356,8 +3354,11 @@ def _update_bag_timestamp(tts_data: dict) -> None:
     
     # Use UTC to stay consistent with box.modified (file mtime in UTC) in
     # team-urls.json, so the in-game up-to-date comparison isn't skewed by the
-    # generating machine's local timezone.
-    state["lastCardUpdate"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
+    # generating machine's local timezone. Stamped a few seconds ahead: the box
+    # file is written AFTER this, and its mtime crossing into the next second
+    # made the box look newer than the bag (TTS update loop).
+    stamp = datetime.now(timezone.utc) + timedelta(seconds=5)
+    state["lastCardUpdate"] = stamp.strftime("%Y-%m-%dT%H:%M:%S")
     obj["LuaScriptState"] = json.dumps(state)
 
 
