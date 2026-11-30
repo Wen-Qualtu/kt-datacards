@@ -46,11 +46,16 @@ local function isMounted(model)
 end
 
 -- Our script + the model's movement block; saved state (stats, wounds, base,
--- owner) lives in script_state and survives the swap.
+-- owner) lives in script_state and survives the swap. The reloaded model is set
+-- back EXTEND_LIFT higher so it drops onto the board instead of sticking in it.
+local EXTEND_LIFT = 0.5
+
 function extendModel(model, steamId)
   local movement = isMounted(model) and scripts.sprint or scripts.move
+  local p = model.getPosition()
   model.setLuaScript(scripts.model .. "\n\n" .. movement)
   model = model.reload()
+  model.setPosition({p.x, p.y + EXTEND_LIFT, p.z})
   model.addTag("KTUIMini")
   model.addTag("KTUIMiniDatacard")
   if steamId then

@@ -158,8 +158,9 @@ Order prefix (`[FF5500]E[-]`) + wounds (`{8/8}`) + operative name
   building -- Stronghold 2 also lists the rampart opening above its door (drop through it:
   +1" + drop, no rampart climb); drawn as a blue line during a move. Paths draw
   horizontal + vertical (`profilePoints`); a drop's vertical column must be clear (no dropping
-  through a roof). Move/Dash within 1" of an enemy is WARNED (orange "blocked by control range", not refused: visibility can't be automated) (KTUI `script_state.owner`
-  differs); a Move that starts in control range is a **Fall Back** (`fallbackMode`: may pass
+  through a roof). Move/Dash within 1" of an enemy is WARNED (orange "blocked by control range", not refused: visibility can't be automated). Enemy = another TEAM (first
+  `state.info.categories` keyword after "Operative", unique per team), or the same team with
+  another KTUI `script_state.owner` (mirror match); a Move that starts in control range is a **Fall Back** (`fallbackMode`: may pass
   through, readout/finish say "Fall Back", warns if it ends in range); **Charge** (Move + 2") may
   enter enemy control range and should end in it (warned "not in control range of an enemy", not
   enforced); context item + rebindable hotkey "KT: Charge (hovered model)".
