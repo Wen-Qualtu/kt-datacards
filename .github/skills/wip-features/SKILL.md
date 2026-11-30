@@ -343,6 +343,11 @@ Includes the Vantage targeting work (`3bd39c2fa`). Full rule-by-rule behaviour i
   5. Move: a HIGHER obstacle within a base length + 1" of the one the model is on is one climb
      (carry on from the barricade top into the ruin; no drop + second climb). Same rule in
      `Rules.gaps`. Chosen by me (user unavailable): revisit the distance if it feels too generous.
+  6. Move: the piece the move ends on counts as at least the end height (a Large Ruin's measured
+     top was its ground plate: barricade -> ruin read +2"); a chained climb's column is checked at
+     its LAST piece from the earlier pieces' top (centre beside the barricade was "can't climb
+     through terrain"). Drops: 2" free per action, the rest rounded UP (old round-down and the
+     0.2" Volkus exception removed; current rules have no round-down).
 - Cleanup: dead Lua removed (`READOUT_FONT`, sprint `isTargeted`, `loadStatsToModelAll`,
   `oldMaxWounds`) and the orphaned `faction-rule-chapter-tactics.lua`. The move tool's "button"
   catcher mode stays (test-node debug toggle + a test use it).

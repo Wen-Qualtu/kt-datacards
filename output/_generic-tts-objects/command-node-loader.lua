@@ -3934,11 +3934,9 @@ local function climbCost(rise)
 end
 local function dropCost(fall, budget)
 	if fall < Rules.STEP_IGNORE_IN then return 0 end
-	local whole = math.ceil(fall - 1e-6)
-	if whole - fall <= 0.2 then fall = whole end
 	local free = math.min(budget.free, fall)
 	budget.free, budget.used = budget.free - free, budget.used + free
-	return math.floor(fall - free + 1e-6)
+	return math.max(0, math.ceil(fall - free - 0.05))
 end
 local CONTROL_RANGE_IN = 1
 local ENEMY_SAMPLE_IN  = 0.25
@@ -4042,7 +4040,10 @@ local function legTerrain(a, b)
 	local doorCount, doorThrough = Doors.cross(a, b)
 	for k in pairs(doorThrough) do all[k] = nil end
 	local list = {}
-	for _, p in pairs(all) do
+	local endOn = Rules.standingOn(b)
+	local endKey = endOn and guidKey(endOn)
+	for k, p in pairs(all) do
+		if k == endKey and b.y > p.top then p.top = b.y end
 		if not p.insig then
 			list[#list + 1] = p
 			if p.razor then result.razorCost = result.razorCost + RAZOR_WIRE_COST end
@@ -4054,9 +4055,10 @@ local function legTerrain(a, b)
 	for _, p in ipairs(list) do
 		local last = obstacles[#obstacles]
 		if last and (p.tIn <= last.tOut + gapT or (p.top > last.top and p.tIn <= last.tOut + carryT)) then
+			last.lastIn, last.from = p.tIn, math.max(last.from, last.top)
 			last.tOut, last.top = math.max(last.tOut, p.tOut), math.max(last.top, p.top)
 		else
-			obstacles[#obstacles + 1] = { tIn = p.tIn, tOut = p.tOut, top = p.top }
+			obstacles[#obstacles + 1] = { tIn = p.tIn, tOut = p.tOut, top = p.top, lastIn = p.tIn, from = a.y }
 		end
 	end
 	local function floorAt(t) return a.y + (b.y - a.y) * t end
@@ -4114,12 +4116,13 @@ local function legTerrain(a, b)
 				local fall = toInches(jumpLip - after)
 				if fall > Rules.JUMP_IGNORE_IN then drop(fall) end
 			else
-				local c = climb(toInches(o.top - level))
+				local top = (nxt == nil and b.y > o.top) and b.y or o.top
+				local c = climb(toInches(top - level))
 				if c > 0 and not fullWall and (underRoof(o.tIn - besideT, level, o.top)
 					or (o.tOut < 1 and underRoof(o.tOut + besideT, after, o.top))) then
 					fullWall = true
 				end
-				drop(toInches(math.max(o.top, level) - after))
+				drop(toInches(math.max(top, level) - after))
 			end
 			level = after
 		end
@@ -4159,13 +4162,15 @@ local function legTerrain(a, b)
 	end
 	local roof = false
 	if b.y - a.y > toUnits(CLIMB_IGNORE_IN) then
-		local t = (#obstacles > 0) and obstacles[#obstacles].tIn or 0
+		local last = obstacles[#obstacles]
+		local t = last and last.lastIn or 0
+		local fromY = last and last.from or a.y
 		t = math.max(0, t - (halfLong() + toUnits(0.05)) / len)
 		result.climbAt = t
 		local cx, cz = a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t
 		for _, off in ipairs(offs) do
-			local hits = Physics.cast({ origin = { x = cx + off[1], y = a.y + toUnits(PATH_LIFTS_IN[1]), z = cz + off[2] },
-				direction = { 0, 1, 0 }, type = 1, max_distance = b.y - a.y })
+			local hits = Physics.cast({ origin = { x = cx + off[1], y = fromY + toUnits(PATH_LIFTS_IN[1]), z = cz + off[2] },
+				direction = { 0, 1, 0 }, type = 1, max_distance = math.max(0, b.y - fromY) })
 			for _, h in ipairs(hits or {}) do
 				if solidHit(h) and h.point.y < b.y - toUnits(CLIMB_IGNORE_IN) then roof = "ceiling" end
 			end
@@ -4175,7 +4180,7 @@ local function legTerrain(a, b)
 				local hits = Physics.cast({ origin = { x = cx + off[1], y = b.y + toUnits(0.3), z = cz + off[2] },
 					direction = { 0, -1, 0 }, type = 1, max_distance = (b.y - a.y) + toUnits(0.3) - toUnits(CLIMB_IGNORE_IN) })
 				for _, h in ipairs(hits or {}) do
-					if solidHit(h) and h.point.y > a.y + toUnits(CLIMB_IGNORE_IN) then roof = "ceiling" end
+					if solidHit(h) and h.point.y > fromY + toUnits(CLIMB_IGNORE_IN) then roof = "ceiling" end
 				end
 			end
 		end

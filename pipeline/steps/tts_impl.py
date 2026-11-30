@@ -32,7 +32,7 @@ import shutil
 import yaml
 from pathlib import Path
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Optional
 import sys
 
@@ -3354,8 +3354,11 @@ def _update_bag_timestamp(tts_data: dict) -> None:
     
     # Use UTC to stay consistent with box.modified (file mtime in UTC) in
     # team-urls.json, so the in-game up-to-date comparison isn't skewed by the
-    # generating machine's local timezone.
-    state["lastCardUpdate"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
+    # generating machine's local timezone. Stamped a few seconds ahead: the box
+    # file is written AFTER this, and its mtime crossing into the next second
+    # made the box look newer than the bag (TTS update loop).
+    stamp = datetime.now(timezone.utc) + timedelta(seconds=5)
+    state["lastCardUpdate"] = stamp.strftime("%Y-%m-%dT%H:%M:%S")
     obj["LuaScriptState"] = json.dumps(state)
 
 

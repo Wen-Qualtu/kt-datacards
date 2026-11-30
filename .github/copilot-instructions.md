@@ -115,7 +115,8 @@ Order prefix (`[FF5500]E[-]`) + wounds (`{8/8}`) + operative name
   auto-charges each crossed obstacle's climb (ceil, min 2"; pieces within 1" are ONE climb, and so
   is a HIGHER piece within a base length + 1" of the one it is on: it carries on from that top
   instead of dropping only to climb again, e.g. barricade -> ruin) /
-  drop (2" free per ACTION, shared by all legs via `terrain.dropFreeUsed`, rest rounded down)
+  drop (2" free per ACTION, shared by all legs via `terrain.dropFreeUsed`, rest rounded UP like a
+  climb -- the old round-down / 0.2" Volkus exception is gone; 0.05" mesh noise is ignored)
   (`AUTO_PENALTY`, `legTerrain`), plus +1" per razor wire piece crossed (`isRazorWire`:
   name / first description line); a Dash may not climb (red lines, step refused). The `Rules`
   module: steps under 0.5" are no climb/drop; gaps the base fits in (surface sampled along the
@@ -125,9 +126,7 @@ Order prefix (`[FF5500]E[-]`) + wounds (`{8/8}`) + operative name
   for +1" (a building's full-wall check ignores them, so a gantry's own legs don't block a climb
   from under it). Bheta-Decima hazardous areas (printed sea) are not modelled. At the end of a
   Move/Dash/Charge the model is placed on the HIGHEST surface under its whole base (centre + 8
-  rim points, max 0.5" above the landing) + 0.1", so rough floors don't flip it. Drops within
-  0.2" under a whole inch count as that inch (models come in under nominal heights: Volkus 3"
-  Vantage = 2.9-2.96"). A building's full wall can't be climbed over where a floor / roof is
+  rim points, max 0.5" above the landing) + 0.1", so rough floors don't flip it. A building's full wall can't be climbed over where a floor / roof is
   right behind or in front of it (upward ray from the floor beside the wall hits terrain below
   the wall top): blocked as a wall. Injured
   (KTUI `state.wounds < stats.Wounds / 2`) = -2" on Move/Charge, never below a 4" Move

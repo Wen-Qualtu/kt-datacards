@@ -1333,6 +1333,14 @@ frames()
 assert(hud == '12.0" / 12"  (+2" climb +2" drop)', "free drop used up: " .. hud)
 done()
 
+-- A drop beyond the free 2" is rounded UP (2.5" -> 1"; a Volkus 3" Vantage
+-- modelled at 2.9" -> 1"); mesh noise just over 2" is free.
+for _, c in ipairs({{3.5, '4.0" / 12"  (+1" drop)'}, {3.9, '4.0" / 12"  (+1" drop)'}, {3.03, '3.0" / 12"'}}) do
+    boxes = {}
+    box("Ledge", -3, 3, -3, 1, 1, c[1])
+    assert(readout({x = 0, y = c[1], z = 0}, {x = 0, y = 1, z = 3}) == c[2], "drop " .. c[1] .. ": " .. hud)
+    done()
+end
 -- Two pieces within 1" of each other are one climb (1.6" up: 2"); a 0.4" step is no climb.
 boxes = {}
 box("Crate", -3, 3, 1, 1.5, 1, 2)
@@ -1346,6 +1354,23 @@ boxes = {}
 box("Barricade", -3, 3, 2, 2.3, 1, 3)
 box("Ruin", -3, 3, 4.5, 10, 1, 4)
 assert(readout({x = 0, y = 1, z = 0}, {x = 0, y = 4, z = 6}) == '9.0" / 12"  (+3" climb)', "barricade to ruin: " .. hud)
+done()
+-- Like the table: a 0.9" barricade, then ONE ruin whose low plinth is all the
+-- foot-level lines measure; the move ends on its floor 3" up. The ruin still
+-- counts as higher, so it is one climb from the barricade top to the end (3").
+boxes = {}
+box("Barricade", -3, 3, 2, 2.3, 1, 1.9)
+box("Ruin", -3, 3, 4.5, 10, 1, 1.2)
+boxes[#boxes + 1] = {o = boxes[#boxes].o, x0 = -3, x1 = 3, z0 = 5.6, z1 = 10, y0 = 3.8, y1 = 4}
+assert(readout({x = 0, y = 1, z = 0}, {x = 0, y = 4, z = 6}) == '9.0" / 12"  (+3" climb)', "ruin floor: " .. hud)
+done()
+-- Only the side line crosses the barricade (the centre passes beside it): same.
+boxes = {}
+box("Barricade", 0.3, 3, 2, 2.3, 1, 3)
+-- (angled like the table's: a part of it reaches back beside the start)
+boxes[#boxes + 1] = {o = boxes[#boxes].o, x0 = 0.55, x1 = 3, z0 = 0, z1 = 2, y0 = 1, y1 = 3}
+box("Ruin", -3, 3, 4.5, 10, 1, 4)
+assert(readout({x = 0, y = 1, z = 0}, {x = 0, y = 4, z = 6}) == '9.0" / 12"  (+3" climb)', "beside: " .. hud)
 done()
 -- The same ruin 4" behind it: drop off the barricade (free) and climb again.
 boxes = {}
