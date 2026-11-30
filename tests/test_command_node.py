@@ -1340,6 +1340,20 @@ box("Crate 2", -3, 3, 2.1, 2.6, 1, 2.6)
 box("Plate", -3, 3, 5, 6, 1, 1.4)
 assert(readout({x = 0, y = 1, z = 0}, {x = 0, y = 1, z = 8}) == '10.0" / 12"  (+2" climb)', "chained: " .. hud)
 done()
+-- A barricade with a higher ruin 2.2" behind it (within a base + 1"): carry on
+-- from the barricade top, one climb to the ruin (no drop + second climb).
+boxes = {}
+box("Barricade", -3, 3, 2, 2.3, 1, 3)
+box("Ruin", -3, 3, 4.5, 10, 1, 4)
+assert(readout({x = 0, y = 1, z = 0}, {x = 0, y = 4, z = 6}) == '9.0" / 12"  (+3" climb)', "barricade to ruin: " .. hud)
+done()
+-- The same ruin 4" behind it: drop off the barricade (free) and climb again.
+boxes = {}
+box("Barricade", -3, 3, 2, 2.3, 1, 3)
+box("Ruin", -3, 3, 6.3, 10, 1, 4)
+assert(readout({x = 0, y = 1, z = 0}, {x = 0, y = 4, z = 7}) == '12.0" / 12"  (+5" climb)',
+    "barricade then far ruin: " .. hud)
+done()
 
 -- An Accessible gantry floor is climbed up THROUGH for +1"; another floor blocks.
 boxes = {}

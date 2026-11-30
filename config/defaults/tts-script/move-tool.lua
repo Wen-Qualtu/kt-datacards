@@ -932,6 +932,7 @@ local Rules = (function()
 		local s = math.sqrt(math.max(0, 1 - c * c))
 		return math.sqrt((halfLong() * c) ^ 2 + (halfWide() * s) ^ 2)
 	end
+	R.reach = reach
 
 	-- The gaps the leg a -> b crosses, in path order:
 	-- { t0, t1 (fractions along the leg), lip, land, bottom (heights), jump }.
@@ -975,7 +976,9 @@ local Rules = (function()
 				else
 					local t0 = edge(i, function(v) return v ~= nil and v >= lip - step end, true)
 					local t1 = edge(j, landing, false)
-					if (t1 - t0) * len >= minWidth then
+					-- A higher landing within a base length + 1": carried on from the lip (see legTerrain).
+					local carried = s[j] > lip + step and (t1 - t0) * len <= minWidth + toUnits(1)
+					if not carried and (t1 - t0) * len >= minWidth then
 						local bottom, floor = math.huge, nil
 						for k = i, j - 1 do
 							if s[k] and s[k] < bottom then bottom, floor = s[k], f[k] end
@@ -1107,9 +1110,12 @@ end
 -- penalty. The pieces the three lines cross are merged into OBSTACLES in path
 -- order: pieces within 1" of each other are ONE climb (the operative keeps
 -- climbing from one onto the next without being set down between them; the
--- whole height is rounded up once), otherwise each obstacle is its own climb
--- (from where the base stands before it) and drop (to the floor after it), so
--- a barricade then rubble 2" further is two climbs.
+-- whole height is rounded up once). A HIGHER piece within a base length + 1"
+-- of the one the operative is on is also the same climb: it carries on from
+-- that top (its base overhanging the edge) instead of dropping only to climb
+-- again (barricade, then a ruin just behind it). Otherwise each obstacle is its
+-- own climb (from where the base stands before it) and drop (to the floor
+-- after it), so a barricade then a lower rubble pile 3" further is two climbs.
 local OBSTACLE_GAP_IN = 1
 local function legTerrain(a, b)
 	local dx, dz = b.x - a.x, b.z - a.z
@@ -1153,9 +1159,10 @@ local function legTerrain(a, b)
 	end
 	table.sort(list, function(p, q) return p.tIn < q.tIn end)
 	local obstacles, gapT = {}, toUnits(OBSTACLE_GAP_IN) / len
+	local carryT = gapT + 2 * Rules.reach(dx / len, dz / len) / len
 	for _, p in ipairs(list) do
 		local last = obstacles[#obstacles]
-		if last and p.tIn <= last.tOut + gapT then
+		if last and (p.tIn <= last.tOut + gapT or (p.top > last.top and p.tIn <= last.tOut + carryT)) then
 			last.tOut, last.top = math.max(last.tOut, p.tOut), math.max(last.top, p.top)
 		else
 			obstacles[#obstacles + 1] = { tIn = p.tIn, tOut = p.tOut, top = p.top }

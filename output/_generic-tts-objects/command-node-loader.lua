@@ -3868,6 +3868,7 @@ local Rules = (function()
 		local s = math.sqrt(math.max(0, 1 - c * c))
 		return math.sqrt((halfLong() * c) ^ 2 + (halfWide() * s) ^ 2)
 	end
+	R.reach = reach
 	function R.gaps(a, b)
 		local out = {}
 		local dx, dz = b.x - a.x, b.z - a.z
@@ -3906,7 +3907,8 @@ local Rules = (function()
 				else
 					local t0 = edge(i, function(v) return v ~= nil and v >= lip - step end, true)
 					local t1 = edge(j, landing, false)
-					if (t1 - t0) * len >= minWidth then
+					local carried = s[j] > lip + step and (t1 - t0) * len <= minWidth + toUnits(1)
+					if not carried and (t1 - t0) * len >= minWidth then
 						local bottom, floor = math.huge, nil
 						for k = i, j - 1 do
 							if s[k] and s[k] < bottom then bottom, floor = s[k], f[k] end
@@ -4048,9 +4050,10 @@ local function legTerrain(a, b)
 	end
 	table.sort(list, function(p, q) return p.tIn < q.tIn end)
 	local obstacles, gapT = {}, toUnits(OBSTACLE_GAP_IN) / len
+	local carryT = gapT + 2 * Rules.reach(dx / len, dz / len) / len
 	for _, p in ipairs(list) do
 		local last = obstacles[#obstacles]
-		if last and p.tIn <= last.tOut + gapT then
+		if last and (p.tIn <= last.tOut + gapT or (p.top > last.top and p.tIn <= last.tOut + carryT)) then
 			last.tOut, last.top = math.max(last.tOut, p.tOut), math.max(last.top, p.top)
 		else
 			obstacles[#obstacles + 1] = { tIn = p.tIn, tOut = p.tOut, top = p.top }

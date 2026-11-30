@@ -112,7 +112,9 @@ Order prefix (`[FF5500]E[-]`) + wounds (`{8/8}`) + operative name
   its catcher at the committed sprint point via `positionToLocal`. Sprint enforces the errata
   direction lock: the first moving leg fixes forward-only or backward-only for the rest.
   Move/Dash colours corridor lines orange where they run into terrain at foot level and
-  auto-charges each crossed obstacle's climb (ceil, min 2"; pieces within 1" are ONE climb) /
+  auto-charges each crossed obstacle's climb (ceil, min 2"; pieces within 1" are ONE climb, and so
+  is a HIGHER piece within a base length + 1" of the one it is on: it carries on from that top
+  instead of dropping only to climb again, e.g. barricade -> ruin) /
   drop (2" free per ACTION, shared by all legs via `terrain.dropFreeUsed`, rest rounded down)
   (`AUTO_PENALTY`, `legTerrain`), plus +1" per razor wire piece crossed (`isRazorWire`:
   name / first description line); a Dash may not climb (red lines, step refused). The `Rules`

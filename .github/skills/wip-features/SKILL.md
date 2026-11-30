@@ -340,6 +340,9 @@ Includes the Vantage targeting work (`3bd39c2fa`). Full rule-by-rule behaviour i
      floor, a line crossing a named gantry's footprint (not one either operative is on/in) ->
      orange "(Not a valid target)" in the HUD + key-4 chat line. The 4" hazardous-area rule is NOT
      modelled (printed sea; would need marker objects on the map).
+  5. Move: a HIGHER obstacle within a base length + 1" of the one the model is on is one climb
+     (carry on from the barricade top into the ruin; no drop + second climb). Same rule in
+     `Rules.gaps`. Chosen by me (user unavailable): revisit the distance if it feels too generous.
 - Cleanup: dead Lua removed (`READOUT_FONT`, sprint `isTargeted`, `loadStatsToModelAll`,
   `oldMaxWounds`) and the orphaned `faction-rule-chapter-tactics.lua`. The move tool's "button"
   catcher mode stays (test-node debug toggle + a test use it).
