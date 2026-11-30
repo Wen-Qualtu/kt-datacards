@@ -3953,13 +3953,29 @@ local function ownerOf(obj)
 end
 local function scanEnemies(pc)
 	enemies = {}
-	local mine = ownerOf(self)
+	local function teamOf(data)
+		local cats = type(data) == "table" and type(data.info) == "table" and data.info.categories
+		for _, k in ipairs(type(cats) == "table" and cats or {}) do
+			local key = tostring(k):upper()
+			if key ~= "OPERATIVE" then return key end
+		end
+		return nil
+	end
+	local mine, myData = ownerOf(self)
 	if mine == nil and pc and Player[pc] and Player[pc].steam_id then mine = tostring(Player[pc].steam_id) end
-	if mine == nil then return end
+	local myTeam = teamOf(myData)
+	if mine == nil and myTeam == nil then return end
 	for _, obj in ipairs(getAllObjects() or {}) do
 		if obj ~= self and obj.hasTag and obj.hasTag("KTUIMini") then
 			local owner, data = ownerOf(obj)
-			if owner and owner ~= mine then
+			local team = teamOf(data)
+			local enemy
+			if myTeam and team and team ~= myTeam then
+				enemy = true
+			else
+				enemy = owner ~= nil and mine ~= nil and owner ~= mine
+			end
+			if enemy then
 				local wide, long = DEF_BASE_MM_WIDE, DEF_BASE_MM_LONG
 				if data and type(data.base) == "table" and tonumber(data.base.x) and tonumber(data.base.z) then
 					wide, long = tonumber(data.base.x), tonumber(data.base.z)

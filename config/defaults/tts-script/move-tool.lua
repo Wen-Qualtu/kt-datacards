@@ -1016,10 +1016,10 @@ end
 
 -- ------------------------------------------------- enemy control range -------
 -- A Move/Dash may not go within control range (1") of an ENEMY operative; a
--- Charge may (and should end there). Enemies are KTUI minis whose owner
--- (script_state.owner, the owning player's Steam id) is set and differs from
--- this model's owner -- so mirror matchups work. Unowned models are ignored
--- (can't tell whose they are). Taken once at move start (they don't move then).
+-- Charge may (and should end there). Enemies are KTUI minis of ANOTHER TEAM
+-- (first keyword after "Operative"), or of the same team owned by another player
+-- (script_state.owner, the Steam id -- mirror matches). Taken once at move start
+-- (they don't move then).
 local CONTROL_RANGE_IN = 1
 local ENEMY_SAMPLE_IN  = 0.25    -- path sampling step for the control-range check
 local ENEMY_VERTICAL_IN = 1      -- enemies further apart vertically than this don't count
@@ -1037,13 +1037,32 @@ end
 
 local function scanEnemies(pc)
 	enemies = {}
-	local mine = ownerOf(self)
+	-- Team = the first keyword after "Operative" (state.info.categories, from the
+	-- datacard: unique per team). Another team is always an enemy; the same (or
+	-- an unknown) team is an enemy when another player owns it (mirror matches).
+	local function teamOf(data)
+		local cats = type(data) == "table" and type(data.info) == "table" and data.info.categories
+		for _, k in ipairs(type(cats) == "table" and cats or {}) do
+			local key = tostring(k):upper()
+			if key ~= "OPERATIVE" then return key end
+		end
+		return nil
+	end
+	local mine, myData = ownerOf(self)
 	if mine == nil and pc and Player[pc] and Player[pc].steam_id then mine = tostring(Player[pc].steam_id) end
-	if mine == nil then return end
+	local myTeam = teamOf(myData)
+	if mine == nil and myTeam == nil then return end
 	for _, obj in ipairs(getAllObjects() or {}) do
 		if obj ~= self and obj.hasTag and obj.hasTag("KTUIMini") then
 			local owner, data = ownerOf(obj)
-			if owner and owner ~= mine then
+			local team = teamOf(data)
+			local enemy
+			if myTeam and team and team ~= myTeam then
+				enemy = true
+			else
+				enemy = owner ~= nil and mine ~= nil and owner ~= mine
+			end
+			if enemy then
 				local wide, long = DEF_BASE_MM_WIDE, DEF_BASE_MM_LONG
 				if data and type(data.base) == "table" and tonumber(data.base.x) and tonumber(data.base.z) then
 					wide, long = tonumber(data.base.x), tonumber(data.base.z)

@@ -819,6 +819,40 @@ print("auto/free toggle passed")
 
 
 @pytest.mark.skipif(not shutil.which("npx"), reason="npx is required for Lua movement integration")
+def test_move_tool_enemies_are_another_team_or_another_owner():
+    result = run_move_tool(r'''
+decoded.me.info = {categories = {"Operative", "KASRKIN", "IMPERIUM"}}
+local function model(state)
+    return {
+        script_state = state, hasTag = function(tag) return tag == "KTUIMini" end,
+        getName = function() return "Model" end, getDescription = function() return "" end,
+        getPosition = function() return {x = 0, y = 1, z = 3} end,
+        getTransformForward = function() return {x = 0, y = 0, z = 1} end,
+    }
+end
+local function warned(state)
+    enemyObjects = {model(state)}
+    moveHotkeyTrigger({color = "Red"})
+    frames()
+    local shown = hud
+    moveScriptingButton(0, "Red")
+    return shown:find("control range", 1, true) ~= nil
+end
+-- Another team loaded by the same player (solo testing): an enemy.
+decoded.otherTeam = {owner = "me", info = {categories = {"Operative", "ANGEL OF DEATH", "IMPERIUM"}}}
+assert(warned("otherTeam"), "another team is an enemy, whoever owns it")
+-- The same team and owner: a friend.
+decoded.friend = {owner = "me", info = {categories = {"Operative", "KASRKIN", "IMPERIUM"}}}
+assert(not warned("friend"), "own team is no enemy")
+-- A mirror match: the same team owned by another player.
+decoded.mirror = {owner = "foe", info = {categories = {"Operative", "KASRKIN", "IMPERIUM"}}}
+assert(warned("mirror"), "same team, other player is an enemy")
+print("enemy teams passed")
+''')
+    assert result.stdout.strip() == "enemy teams passed", result.stderr
+
+
+@pytest.mark.skipif(not shutil.which("npx"), reason="npx is required for Lua movement integration")
 def test_move_tool_injured_operative_moves_2_less_but_not_below_4():
     result = run_move_tool(r'''
 pointer = {x = 0, y = 1, z = 20}   -- far away: the ghost stops at the budget
@@ -1898,6 +1932,8 @@ local function figurine(guid, state, kind)
     m.hasTag = function(t) return m.tags[t] == true end
     m.getGUID = function() return guid end
     m.call = function(fn, arg) if fn == "setOwningPlayer" then m.owner = arg end end
+    m.getPosition = function() return {x = 1, y = 2, z = 3} end
+    m.setPosition = function(p) m.placed = p end
     return m
 end
 local rider = figurine("r", {info = {categories = {"Exodite", "Mounted"}}})
@@ -1911,6 +1947,7 @@ ExtendUI(player)
 assert(rider.script == "MODEL\n\nSPRINT" and trooper.script == "MODEL\n\nMOVE", "movement by keyword")
 assert(rider.tags.KTUIMini and rider.tags.KTUIMiniDatacard and rider.reloaded == 1, "tags + reload")
 assert(rider.owner == "123" and trooper.owner == "123", "owner set")
+assert(rider.placed and rider.placed[2] == 2.5 and rider.placed[1] == 1, "dropped from just above where it was")
 assert(tile.script == nil, "only figurines")
 assert(said == "Extended KT UI on 2 model(s)", said)
 local npo = figurine("n", {})
