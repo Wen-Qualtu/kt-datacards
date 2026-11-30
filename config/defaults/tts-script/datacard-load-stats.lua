@@ -499,7 +499,6 @@ function diffAndApply(model, data, playerColor, replaceScript, modelScript)
     ensureKtuiState(ms, data)
 
     -- 1. Core stats
-    local oldMaxWounds = ms.stats["Wounds"]
     local statMap = {
         { key = "APL",    src = data.stats.APL    },
         { key = "Move",   src = data.stats.Move   },
@@ -1190,29 +1189,6 @@ function onCancelUpgrades(player, value, id)
     upgradeModel = nil
     upgradeData = nil
     upgradeOptions = nil
-end
-
-function loadStatsToModelAll(playerColor)
-    local raw = self.getGMNotes()
-    if raw == nil or raw == "" then
-        broadcastToColor("No stat data on this card.", playerColor, Color.Red)
-        return
-    end
-
-    local ok, data = pcall(function() return JSON.decode(raw) end)
-    if not ok or data == nil then
-        broadcastToColor("Failed to parse card data.", playerColor, Color.Red)
-        return
-    end
-
-    -- Base (incl. oval) applies in its default orientation; use "Rotate base 90"
-    -- afterwards if a mesh needs the oval turned.
-    local modelAll = findModelOnCard()
-    if modelAll == nil then
-        broadcastToColor("Place a model on this card first.", playerColor, Color.Orange)
-        return
-    end
-    proceedLoad(playerColor, data, modelAll, true)
 end
 
 function loadStatsToModel(playerColor)

@@ -24,6 +24,8 @@ from pathlib import Path
 
 import yaml
 
+from .lua_minify import read_lua
+
 _EXTENDER = "ktui-extender-modelscript.lua"
 _EXTENSION = "ktui-extension.lua"
 _TARGET_CONE = "ktui-target-cone.lua"
@@ -103,7 +105,7 @@ def compose_ktui_model_script(config_dir: Path) -> str:
         base, "target-cone-origin-before-load",
         r'(ktLocalScript\(KT_TARGET_CONE_CODE, function\(req\)\s*local script = )req\.text',
         r"""\g<1>'GUIDModel = "' .. self.getGUID() .. '"\\n' .. req.text""")
-    cone = (tdir / _TARGET_CONE).read_text(encoding="utf-8").replace("\r\n", "\n")
+    cone = read_lua(tdir / _TARGET_CONE)
     equals = "="
     while "]" + equals + "]" in cone:
         equals += "="
@@ -145,8 +147,8 @@ def compose_model_scripts_bundle(config_dir: Path) -> dict:
     return {
         "version": version,
         "model": f'KT_MODELSCRIPT_VERSION = "{version}"\n\n' + model,
-        "move": _tagged("KT_MOVE_TOOL_V1", (tdir / "move-tool.lua").read_text(encoding="utf-8")),
-        "sprint": _tagged("KT_SPRINT_TOOL_V1", (tdir / "sprint-movement-tool.lua").read_text(encoding="utf-8")),
+        "move": _tagged("KT_MOVE_TOOL_V1", read_lua(tdir / "move-tool.lua")),
+        "sprint": _tagged("KT_SPRINT_TOOL_V1", read_lua(tdir / "sprint-movement-tool.lua")),
     }
 
 
@@ -164,8 +166,8 @@ def compose_command_node_loader(config_dir: Path) -> str:
     script_dir = config_dir / "defaults" / "tts-script"
     scripts = {
         "KTUI_MODELSCRIPT": model_script,
-        "MOVE_TOOL_CODE": (script_dir / "move-tool.lua").read_text(encoding="utf-8"),
-        "SPRINT_TOOL_CODE": (script_dir / "sprint-movement-tool.lua").read_text(encoding="utf-8"),
+        "MOVE_TOOL_CODE": read_lua(script_dir / "move-tool.lua"),
+        "SPRINT_TOOL_CODE": read_lua(script_dir / "sprint-movement-tool.lua"),
     }
     parts = [f'KTUI_MODELSCRIPT_VERSION = "{version}"\n\n']
     for name, script in scripts.items():
@@ -173,7 +175,7 @@ def compose_command_node_loader(config_dir: Path) -> str:
         while "]" + equals + "]" in script:
             equals += "="
         parts.append(f"{name} = [{equals}[{script}]{equals}]\n\n")
-    parts.append((script_dir / "datacard-load-stats.lua").read_text(encoding="utf-8"))
+    parts.append(read_lua(script_dir / "datacard-load-stats.lua"))
     config = yaml.safe_load((config_dir / "team-config.yaml").read_text(encoding="utf-8"))
     counters = {
         team: info["operative_counter"] for team, info in config.get("teams", {}).items()

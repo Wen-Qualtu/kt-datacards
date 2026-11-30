@@ -422,17 +422,20 @@ local function canBeFloor(obj)
 	return why == nil or why:sub(1, 5) == "type " or why == "board/mat" or why == "no-cover name"
 end
 
--- Whether the stretch sIn..sOut of the ray from `a` (unit u) runs through a
--- rampart: a floor more than VANTAGE_HEIGHT above the killzone floor (floorY)
--- lies just before or after it, at most RAMPART_MAX below the line.
-local function throughRampart(a, u, sIn, sOut, floorY)
+-- Whether the stretch sIn..sOut of the ray from `a` (unit u) runs through obj's
+-- rampart: obj's own floor more than VANTAGE_HEIGHT above the killzone floor
+-- (floorY) lies just before or after it, at most RAMPART_MAX below the line.
+local function throughRampart(a, u, sIn, sOut, floorY, obj)
 	for _, s in ipairs({ sIn - RAMPART_PROBE, sOut + RAMPART_PROBE }) do
 		local p = { x = a.x + u.x * s, y = a.y + u.y * s, z = a.z + u.z * s }
 		if p.y > floorY + VANTAGE_HEIGHT then
 			local hits = Physics.cast({ origin = p, direction = { x = 0, y = -1, z = 0 }, type = 1,
 				max_distance = RAMPART_MAX }) or {}
 			for _, hit in ipairs(hits) do
-				if hit.point and hit.point.y > floorY + VANTAGE_HEIGHT and canBeFloor(hit.hit_object) then
+				-- Only the Vantage piece's own wall is its rampart; separate terrain
+				-- standing on it (crates on a gantry) keeps its own type.
+				if hit.point and hit.point.y > floorY + VANTAGE_HEIGHT and hit.hit_object == obj
+					and canBeFloor(hit.hit_object) then
 					return true
 				end
 			end
@@ -470,6 +473,65 @@ local function namedMarkers()
 		end
 	end
 	return markerCache
+end
+
+-- Bheta-Decima restricted targeting: with one operative on Vantage and the
+-- other on the killzone floor, the target isn't valid if a targeting line
+-- crosses a gantry's footprint (the gantry plus the area under it: its
+-- top-down bounds), ignoring gantries either operative is on or in. Gantries
+-- are found by name / first description line ("gantry"); unnamed ones can't be.
+-- (The 4" hazardous-area rule isn't modelled: the sea is printed on the mat.)
+local Gantry = { cache = nil }
+function Gantry.list()
+	if Gantry.cache == nil then
+		Gantry.cache = {}
+		for _, obj in ipairs(getAllObjects() or {}) do
+			if not IGNORE_TYPES[obj.type]
+				and (tostring(obj.getName() or ""):lower():find("gantry", 1, true) or firstLine(obj):find("gantry", 1, true)) then
+				Gantry.cache[#Gantry.cache + 1] = obj
+			end
+		end
+	end
+	return Gantry.cache
+end
+function Gantry.footprint(obj)
+	local size, c = obj.getBoundsNormalized().size, obj.getBounds().center
+	return { x = c.x, z = c.z, h = math.rad(obj.getRotation().y), hx = size.x * 0.5, hz = size.z * 0.5 }
+end
+function Gantry.inside(f, x, z)
+	local u, v = toLocal(f, x, z)
+	return math.abs(u) <= f.hx and math.abs(v) <= f.hz
+end
+-- Whether the top-down segment (ax, az)-(bx, bz) crosses footprint f.
+function Gantry.crosses(f, ax, az, bx, bz)
+	local u1, v1 = toLocal(f, ax, az)
+	local u2, v2 = toLocal(f, bx, bz)
+	local t0, t1 = 0, 1
+	for _, s in ipairs({ { u1, u2 - u1, f.hx }, { v1, v2 - v1, f.hz } }) do
+		local p, d, half = s[1], s[2], s[3]
+		if math.abs(d) < 1e-12 then
+			if math.abs(p) > half then return false end
+		else
+			local ta, tb = (-half - p) / d, (half - p) / d
+			if ta > tb then ta, tb = tb, ta end
+			t0, t1 = math.max(t0, ta), math.min(t1, tb)
+			if t0 > t1 then return false end
+		end
+	end
+	return true
+end
+-- The gantry (if any) blocking the lines from sp to the target's facing points.
+function Gantry.blocking(target, sp)
+	local s, t = objModel.getPosition(), ObjMiniTarget.getPosition()
+	for _, obj in ipairs(Gantry.list()) do
+		local f = Gantry.footprint(obj)
+		if not Gantry.inside(f, s.x, s.z) and not Gantry.inside(f, t.x, t.z) then
+			for _, p in ipairs(facingPoints(target, sp.x, sp.z)) do
+				if Gantry.crosses(f, sp.x, sp.z, p[1], p[2]) then return obj end
+			end
+		end
+	end
+	return nil
 end
 
 -- Adds the stretch where the segment from `a` (unit direction u, length len)
@@ -630,7 +692,7 @@ function analyseTerrain(target, sp)
 		entry.solid = true
 		local kind = entry.kind
 		local yIn, yOut = o.y + u.y * sIn, o.y + u.y * sOut
-		if math.max(yIn, yOut) > floorY + VANTAGE_HEIGHT and throughRampart(o, u, sIn, sOut, floorY) then
+		if math.max(yIn, yOut) > floorY + VANTAGE_HEIGHT and throughRampart(o, u, sIn, sOut, floorY, obj) then
 			kind = rampartKind(obj)
 			entry.rampart = kind
 		end
@@ -702,6 +764,8 @@ function analyseTerrain(target, sp)
 		end
 	end
 	coverState = heavy and "heavy" or (light and "light" or nil)
+	restrictedBy = nil
+	if (shooterUp > VANTAGE_HEIGHT) ~= targetOnVantage then restrictedBy = Gantry.blocking(target, sp) end
 end
 
 -- Cover/obscured readout in the shared top-centre HUD the move tools use
@@ -763,10 +827,11 @@ local function hudSet(color, text)
 	end
 end
 
-local function stateText()
+local function stateText(rich)
 	local text = coverState == "heavy" and "Heavy cover" or (coverState == "light" and "Light cover" or "No cover")
 	if tooCloseState then text = "Target within 2\" - all cover is ignored" end
 	if obscuredState then text = text .. "  +  Obscured" end
+	if restrictedBy and rich then text = text .. "  <color=#FF9F1A>(Not a valid target)</color>" end
 	return text
 end
 
@@ -800,6 +865,11 @@ function explainTerrain(pc)
 	end
 	analyseTerrain(shrink(baseEllipse(ObjMiniTarget), 0.02), self.getPosition())
 	printToColor("Targeting: " .. stateText(), pc, { 1, 1, 1 })
+	if restrictedBy then
+		printToColor("  Not a valid target: the lines cross the footprint of a gantry (" .. tostring(restrictedBy.getName() or "")
+			.. ") between Vantage and the killzone floor (Bheta-Decima restricted targeting).",
+			pc, REPORT_COLORS.light)
+	end
 	local function name(obj)
 		local n = tostring(obj.getName() or "")
 		return n:find("%S") and n or "Unnamed terrain"
@@ -891,7 +961,7 @@ function refrescaVectores(forceAnalysis)
 	dragFrames = pickedUp and dragFrames + 1 or 0
 	if forceAnalysis or dragFrames % ANALYSE_EVERY == 0 then
 		analyseTerrain(target, sp)
-		hudSet(activeColor, stateText())
+		hudSet(activeColor, stateText(true))
 		refrescaTextoRango()
 	end
 	local lineColor = colorLinea
@@ -976,6 +1046,7 @@ function onObjectPickUp(selfpc, targetObj)
 		activeColor = selfpc
 		estado_cono = 2
 		markerCache = nil
+		Gantry.cache = nil
 		posicionLock(true)
 	end
 end

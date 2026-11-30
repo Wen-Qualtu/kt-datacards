@@ -120,7 +120,10 @@ Order prefix (`[FF5500]E[-]`) + wounds (`{8/8}`) + operative name
   leg) are dropped into + climbed out of, unless JUMPED (lip >2" above the floor, gap <=4":
   landing height diff <=1" incl. its rampart ignored, readout "(jump)"); Accessible floors
   (name / first desc line "gantry", "condenser", "accessible") are climbed / dropped THROUGH
-  for +1". Bheta-Decima hazardous areas (printed sea) are not modelled. Drops within
+  for +1" (a building's full-wall check ignores them, so a gantry's own legs don't block a climb
+  from under it). Bheta-Decima hazardous areas (printed sea) are not modelled. At the end of a
+  Move/Dash/Charge the model is placed on the HIGHEST surface under its whole base (centre + 8
+  rim points, max 0.5" above the landing) + 0.1", so rough floors don't flip it. Drops within
   0.2" under a whole inch count as that inch (models come in under nominal heights: Volkus 3"
   Vantage = 2.9-2.96"). A building's full wall can't be climbed over where a floor / roof is
   right behind or in front of it (upward ray from the floor beside the wall hits terrain below
@@ -168,8 +171,16 @@ Order prefix (`[FF5500]E[-]`) + wounds (`{8/8}`) + operative name
   state. Rotating the model *transform* can't fix it (the heading turns with the mesh). (PR #72)
 - **KTUI model script** — composed by `pipeline/utils/ktui_model_script.py` from the vendored
   extender script as tagged blocks `KT_MODELSCRIPT` (patched base), `KT_TARGETING`
-  (`ktui-target-cone.lua`: oval-aware lines, light/heavy cover + obscured, keys 1/2/3) and
-  `KT_EXTENSION`; loaders append one `KT_MOVE_TOOL`/`KT_SPRINT_TOOL` block. Cards, the command
+  (`ktui-target-cone.lua`: oval-aware lines, light/heavy cover + obscured, keys 1/2/3/4; a
+  rampart is only a wall of the SAME object as the Vantage floor under it -- separate terrain on
+  a platform keeps its own type; Bheta-Decima restricted targeting: Vantage <-> killzone floor
+  with a line crossing a "gantry"-named piece's top-down footprint, not one either operative is
+  on/in, appends orange "(Not a valid target)" to the HUD) and
+  `KT_EXTENSION`; loaders append one `KT_MOVE_TOOL`/`KT_SPRINT_TOOL` block. Our own scripts
+  (move/sprint tools, cone, card loader) are embedded COMMENT-STRIPPED
+  (`pipeline/utils/lua_minify.py` `read_lua`): ~640 cards each carry them, and the manager bag
+  (`Kill Team Card Boxes*.json`) must stay under GitHub's 100 MB push limit. Pipeline code is
+  not a hash-tracked input, so a change there needs `--step generate_tts --force`. Cards, the command
   node and our extender board all stamp it; card **Load stats** also replaces scripts from the
   original extender (KTUIMini without our `KTUIMiniDatacard` tag).
 - **Our KTUI extender board** — `ktui-extender-board.lua` on a copy of the base table's

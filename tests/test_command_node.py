@@ -9,6 +9,7 @@ import pytest
 
 from pipeline.steps import extract_stats, generate_tts, tts_impl
 from pipeline.utils.ktui_model_script import compose_command_node_loader, compose_ktui_model_script
+from pipeline.utils.lua_minify import read_lua
 from tools.build_command_node import ROOT, SCRIPT, build_save
 from tools.check_gmnotes_parity import BASELINE, gmnotes_manifest
 
@@ -502,8 +503,8 @@ def test_shared_helper_includes_composed_model_and_card_loader():
     assert setup["chaos-cult"]["applies_to"] == ["MUTANT", "TORMENT"]
     assert setup["chaos-cult"]["operative_select_count"] == {"MUTANT": 1, "TORMENT": 2}
     scripts = CONFIG / "defaults" / "tts-script"
-    assert (scripts / "move-tool.lua").read_text(encoding="utf-8") in helper
-    assert (scripts / "sprint-movement-tool.lua").read_text(encoding="utf-8") in helper
+    assert read_lua(scripts / "move-tool.lua") in helper
+    assert read_lua(scripts / "sprint-movement-tool.lua") in helper
 
 
 def test_pipeline_shared_loader_matches_existing_composition(tmp_path):
@@ -617,7 +618,7 @@ def test_targeting_cone_is_embedded_instead_of_fetched():
     shared = compose_ktui_model_script(CONFIG)
     assert "KTMT%20Target%20Cone.lua" not in shared
     assert "ktLocalScript(KT_TARGET_CONE_CODE, function(req)" in shared
-    assert (CONFIG / "defaults" / "tts-script" / "ktui-target-cone.lua").read_text(encoding="utf-8") in shared
+    assert read_lua(CONFIG / "defaults" / "tts-script" / "ktui-target-cone.lua") in shared
 
 
 @pytest.mark.skipif(not shutil.which("npx"), reason="npx is required for Lua geometry integration")
@@ -1351,6 +1352,13 @@ box("Crate stack", -3, 3, 2, 6, 3.8, 4)
 assert(readout({x = 0, y = 1, z = 3}, {x = 0, y = 4, z = 5}):find("can't climb through terrain", 1, true),
     "a plain floor still blocks: " .. hud)
 done()
+-- Crossing a gantry's leg (same piece) under its floor isn't a full wall.
+boxes = {}
+box("Gantry (long)", -3, 3, 1, 6, 3.5, 4)
+box("Gantry (long)", -3, 3, 4, 4.5, 1, 4)
+assert(readout({x = 0, y = 1, z = 2}, {x = 0, y = 4, z = 5}) == '7.0" / 12"  (+3" climb +1" access)',
+    "gantry leg: " .. hud)
+done()
 print("jumps passed")
 ''')
     assert result.stdout.strip() == "jumps passed", result.stderr
@@ -1620,6 +1628,24 @@ vantage("vantage to vantage: rampart between", perched, model(0, 7.2, 4),
 vantage("vantage to vantage: heavy wall between", perched, model(0, 7.2, 4),
     scene(home, {solid("Heavy Wall", -3, 3, 3, 3.2, 1, 5.5)}, building("Large Ruin", LARGE_RUIN, 6, 10, {{6, 6.2}})),
     "light", true)
+-- Separate Heavy terrain standing on the target's Vantage (crates on a gantry)
+-- isn't a rampart: it keeps its own type.
+vantage("vantage to vantage: heavy crates on the platform", perched, model(0, 7.2, 4),
+    scene(home, building("Heavy, Vantage", nil, 6, 10), {solid("G3: Heavy Terrain", -3, 3, 6, 6.3, 4, 5.5)}),
+    "heavy", false)
+-- Bheta-Decima: Vantage to the killzone floor across a gantry's footprint (the
+-- lines pass under it) makes the target not valid; the shooter's own gantry and
+-- floor-to-floor shots aren't.
+local function gantryShot(name, shooter, pieces, blocked)
+    Gantry.cache = nil
+    vantage(name, shooter, model(0, 12), pieces, nil, false)
+    local shown = hud["ktmove_txt_Red"]:find("(Not a valid target)", 1, true) ~= nil
+    assert(shown == blocked, name .. ": " .. hud["ktmove_txt_Red"])
+end
+local myGantry = building("Gantry", "Vantage", -2, 1)
+gantryShot("gantry between", perched, scene(myGantry, {solid("Gantry", -3, 3, 5, 7, 3.5, 4)}), true)
+gantryShot("only my gantry", perched, scene(myGantry), false)
+gantryShot("floor to floor", model(0, -0.6), scene({solid("Gantry", -3, 3, 5, 7, 3.5, 4)}), false)
 -- Shooting down from Vantage: normal cover near the target.
 vantage("down from vantage: light", perched, model(0, 8),
     scene(home, {terrain("Light Rubble", 6.6, 6.8)}), "light", false, "Light cover")

@@ -240,10 +240,8 @@ crosses/near; we already use ray, sphere, and box casts (`move-tool.lua` L275,
 
 **Earlier resume note (2026-11-24, branch `fix/targeting-initial-draw`; superseded: the targeting
 work continues in Feature D's branch, and per-door outline openings replaced `OPENING_FRACTION`).**
-- Production is being reverted to the ORIGINAL upstream cone on `fix/revert-targeting-to-upstream`
-  (PR to main, `EMBED_TARGET_CONE = False` in `pipeline/utils/ktui_model_script.py`). When this
-  branch merges main, keep that switch and set it True to re-ship the smart cone, then run
-  `generate_tts` (composer is a generate_tts input there, so all boxes rebuild without --force).
+- `fix/revert-targeting-to-upstream` (`EMBED_TARGET_CONE` switch) was ABANDONED: #97 fixed the
+  first-draw bug instead, so the smart cone ships. Ignore that branch.
 - This branch = `fix/targeting-height-check` (Vantage warning, 2" message, doors/boards/G4 marker,
   key 4) + first-draw fix (`GUIDModel` baked in before the cone loads; `nameStarts` no longer uses
   `^%s*(.-)%s*$`, which threw "pattern too complex" on long table names) -- verified in TTS.
@@ -328,32 +326,27 @@ trim pattern `^%s*(.-)%s*$`: long object names on the real table cause MoonSharp
 Includes the Vantage targeting work (`3bd39c2fa`). Full rule-by-rule behaviour is documented in
 `.github/copilot-instructions.md` (the "Movement tools" bullet). Keep that bullet and this section in sync.
 
-**RESUME HERE (2026-11-29, last commit `89902adbf` "WIP move tool: ...").**
-- Pushed as WIP. The user still has to **test it in TTS**. Volkus, Tomb World and Gallowdark were
-  already confirmed working before this commit. This commit adds the Bheta-Decima and general
-  core-rule work below, which is NOT yet verified in game:
-  1. Accessible floors (gantry / condenser roof, name or first description line "gantry",
-     "condenser", "accessible") are climbed or dropped THROUGH for +1", with no edge-only limit.
-  2. Small steps (condenser inner ledge; fire steps) under 0.5" count as no climb and no drop.
-  3. Jumps: from a lip >2" above the floor across a gap <=4", with a landing height difference
-     <=1" including its rampart, the climb/drop is ignored. A rampart on either side is still
-     climbed. Readout shows "(jump)".
-  4. Climbs/drops: drop as soon as the base fits. Pieces within 1" count as ONE climb (min 2",
-     ceil). The 2" free drop is per ACTION (`terrain.dropFreeUsed`, shared by all legs).
-  5. Doors inside building meshes (`MESH_DOORS` per mesh id; "Debug: mirror doors" on the test
-     node flips x), building full walls blocked where a floor is behind or in front, razor wire +1".
-- Open / NOT done:
-  - Bheta-Decima hazardous areas (printed sea): not modelled. This is low priority, nice to have.
-    It could become a warning like the control-range warning if the area can be identified.
-  - The old 2021 "Ledges" tower rule is intentionally NOT built because current rules drop it.
-  - Dynamic reach on levels is parked on `wip/dynamic-reach-levels`. The reach stays a plain circle.
-- Test loop (do NOT run generate_tts for all teams per change):
-  `python -m tools.build_test_node --tool move-targeting` -> `dev/move-targeting-test-node.json`.
-  Unit tests: `$env:PYTHONPATH="."; .venv\Scripts\python.exe -m pytest tests/test_command_node.py -q`.
-- After the user OKs it in TTS: run `generate_tts` (all boxes embed the movement tools), open a PR,
-  and wait for explicit approval before merging to `main`. Mind `fix/revert-targeting-to-upstream`
-  (`EMBED_TARGET_CONE` switch) when this branch meets `main`.
-
+**RESUME HERE (2026-11-30, release prep on `feat/terrain-aware-movement-targeting`).**
+- The 2026-11-29 WIP (jumps, Accessible floors, chained climbs, drop budget, mesh doors) was checked
+  in TTS; jumps confirmed. Fixes on top of it, all with tests in `tests/test_command_node.py`:
+  1. Landing: the model is placed on the highest surface under its whole base + 0.1" (rough
+     stronghold Vantage plates flipped models). Code lives inside `applyToModel` (200-local limit).
+  2. A gantry's own legs no longer make a climb from under it a "full wall" (`underRoof` ignores
+     Accessible floors). Gantries must be NAMED "gantry": the Bheta-Decima table's are unnamed
+     (map makers' job, not worked around).
+  3. Targeting: a rampart is only a wall of the same object as the Vantage floor (`throughRampart`
+     takes obj); Heavy crates on a platform stay Heavy.
+  4. Targeting: Bheta-Decima restricted targeting (`Gantry` table in the cone): Vantage <-> killzone
+     floor, a line crossing a named gantry's footprint (not one either operative is on/in) ->
+     orange "(Not a valid target)" in the HUD + key-4 chat line. The 4" hazardous-area rule is NOT
+     modelled (printed sea; would need marker objects on the map).
+- Cleanup: dead Lua removed (`READOUT_FONT`, sprint `isTargeted`, `loadStatsToModelAll`,
+  `oldMaxWounds`) and the orphaned `faction-rule-chapter-tactics.lua`. The move tool's "button"
+  catcher mode stays (test-node debug toggle + a test use it).
+- `generate_tts` run for all 48 teams. Embedded Lua is now comment-stripped (`lua_minify.py`):
+  the manager bag hit 100.16 MB (GitHub rejects >100 MB) and is now ~76 MB.
+  NEXT: PR to `main`; merge only after the user's explicit OK.
+- Still parked: dynamic reach on `wip/dynamic-reach-levels`; hazardous areas.
 ---
 
 ## Cross-cutting reminders

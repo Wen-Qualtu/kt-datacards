@@ -240,7 +240,6 @@ local PATH_IGNORE_TYPES = { Scripting = true, Surface = true, Hand = true, Card 
 local PATH_IGNORE_TAGS  = { "KTUIMini", "KTUI_ToolActive", "KT24Token", "KT_Objective", "KTMoveCatcher" }
 local PATH_BOARD_MIN_SIDE = 12  -- Board-type objects this wide are mats/boards, not terrain
 
-local READOUT_FONT   = 70       -- font size of the live readout text
 
 -- Ignore a 2nd left-click within this many seconds of the previous accepted one:
 -- a jittery mouse can fire a stray double-click that commits an extra step (+1").
@@ -1179,6 +1178,7 @@ local function legTerrain(a, b)
 		for _, h in ipairs(hits or {}) do
 			local ob = h.hit_object
 			if h.point and ob ~= self and isPathTerrain(ob) and not openingKeys[guidKey(ob)]
+				and not Rules.isAccessibleFloor(ob)
 				and h.point.y < top - toUnits(CLIMB_IGNORE_IN) then return true end
 		end
 		return false
@@ -2602,9 +2602,39 @@ local function restoreFrom(s)
 end
 
 -- ------------------------------------------------------------ state changes --
+-- Final height: the highest floor under the WHOLE base (centre + its rim), not
+-- just the centre, plus a small lift. Rough floors (stronghold Vantage plates)
+-- otherwise leave the rim inside a bump and physics flips the model. Only hits
+-- up to 0.5" above the landing count, so an overhang isn't picked.
 local function applyToModel()
+	local PLACE_LIFT_IN, PLACE_SCAN_UP_IN = 0.1, 0.5
+	local top    = curPos.y + toUnits(PLACE_SCAN_UP_IN)
+	local yaw    = math.rad(self.getRotation().y)
+	local cy, sy = math.cos(yaw), math.sin(yaw)
+	local hl, hw = halfLong() * 0.9, halfWide() * 0.9
+	local best   = curPos.y
+	for i = 0, 8 do
+		local lx, lz = 0, 0
+		if i > 0 then
+			local a = (i - 1) * math.pi / 4
+			lx, lz = math.sin(a) * hw, math.cos(a) * hl
+		end
+		local hits = Physics.cast({
+			origin       = { x = curPos.x + lx * cy + lz * sy, y = top, z = curPos.z - lx * sy + lz * cy },
+			direction    = { 0, -1, 0 },
+			type         = 1,
+			max_distance = toUnits(PLACE_SCAN_UP_IN + 1),
+		})
+		for _, h in ipairs(hits or {}) do
+			local o = h.hit_object
+			if o ~= self and o ~= catcherHelper and h.point and h.point.y > best
+				and not (o and o.hasTag and o.hasTag("KTUIMini")) then
+				best = h.point.y
+			end
+		end
+	end
 	local r = self.getRotation()
-	self.setPosition({ curPos.x, curPos.y, curPos.z })
+	self.setPosition({ curPos.x, best + toUnits(PLACE_LIFT_IN), curPos.z })
 	self.setRotation({ r.x, r.y, r.z })   -- movement doesn't change facing
 end
 
