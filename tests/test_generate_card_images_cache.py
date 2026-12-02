@@ -38,6 +38,15 @@ def test_card_text_signature_ignores_metadata_and_whitespace() -> None:
     )
 
 
+def test_card_text_ignores_kt_app_icon_control_chars() -> None:
+    kt_app = "\x07Range 6\"\n\x07Lethal 5+ STRIKE FROM ABOVE\x08 \x07This"
+    warcom = "Range 6\"\nLethal 5+ STRIKE FROM ABOVE This"
+
+    assert generate_card_images._normalize_card_text(kt_app) == (
+        generate_card_images._normalize_card_text(warcom)
+    )
+
+
 def test_card_text_signature_changes_when_card_text_changes() -> None:
     first = _pdf_with_text("Vox Operator", "same export")
     changed = _pdf_with_text("Vox Operator revised", "same export")

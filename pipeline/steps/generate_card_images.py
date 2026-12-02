@@ -126,13 +126,19 @@ def _copy_default_backside(team: str, out_path: Path, is_portrait: bool) -> bool
     return True
 
 
+# kt-app PDFs carry icon glyphs as control characters (\x07, \x08) that warcom
+# PDFs don't, so a track switch alone must not count as a text change.
+_CONTROL_CHARS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+
+
+def _normalize_card_text(text: str) -> str:
+    return re.sub(r"\s+", " ", _CONTROL_CHARS.sub("", text)).strip()
+
+
 def _card_text_signature(pdf_bytes: bytes, team: str, is_portrait: bool) -> str:
     with fitz.open(stream=pdf_bytes, filetype="pdf") as doc:
         page_count = doc.page_count
-        text = "\x01".join(
-            re.sub(r"\s+", " ", page.get_text()).strip()
-            for page in doc
-        )
+        text = "\x01".join(_normalize_card_text(page.get_text()) for page in doc)
     signature = hashlib.sha256(f"{page_count}\x00{text}".encode("utf-8")).hexdigest()
     if page_count == 1:
         orientation = "portrait" if is_portrait else "landscape"

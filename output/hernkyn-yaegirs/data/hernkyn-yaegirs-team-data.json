@@ -1,6 +1,6 @@
 {
   "team": "hernkyn-yaegirs",
-  "generated_at": "2026-10-28T13:54:44.308745+00:00",
+  "generated_at": "2026-12-02T12:09:41.557701+00:00",
   "datacards": [
     {
       "name": "YAEGIR THEYN",
@@ -15,27 +15,63 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/5",
+            "WR": "Range 8\""
+          }
         },
         {
           "name": "Bolt shotgun (short range)",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/4",
-          "special_rules": "Range 6\""
+          "special_rules": "Range 6\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/4",
+            "WR": "Range 6\""
+          }
         },
         {
           "name": "Bolt shotgun (long range)",
           "attacks": "4",
           "hit": "5+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "5+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         },
         {
           "name": "Plasma knife",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Lethal 5+"
+          "special_rules": "Lethal 5+",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/5",
+            "WR": "Lethal 5+"
+          }
         }
       ],
       "passive_abilities": [
@@ -55,17 +91,24 @@
         "LEADER",
         "THEYN"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 5,
+        "Save": 4,
+        "Wounds": 9,
+        "Base": 28
+      },
+      "abilities": [
+        {
+          "name": "Veteran Adventurer",
+          "text": "In the Ready step of each Strategy phase after the first, if this operative is in the killzone and isn't within control range of enemy operatives, you gain 1 Resourceful point."
+        },
+        {
+          "name": "Outright Conviction",
+          "text": "The first time this operative would be incapacitated during the battle, it's not incapacitated, has 1 wound remaining and cannot be incapacitated for the remainder of the action. All remaining attack dice are discarded (including yours if this operative is fighting or retaliating)."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "YAEGIR BLADEKYN",
@@ -80,14 +123,36 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Range 6\", Lethal 5+, Limited 1, Silent"
+          "special_rules": "Range 6\", Lethal 5+, Limited 1, Silent",
+          "type": "ranged",
+          "weapon_rules": {
+            "Limited x": "After an operative uses this weapon a number of times in the battle equal to x, they no longer have it. If it's used multiple times in one action (e.g. Blast), treat this as one use.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Silent": "An operative can perform the Shoot action with this weapon while it has a Conceal order."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/5",
+            "WR": "Range 6\", Lethal 5+, Limited 1, Silent"
+          }
         },
         {
           "name": "Dual plasma knives",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Ceaseless, Lethal 5+"
+          "special_rules": "Ceaseless, Lethal 5+",
+          "type": "ranged",
+          "weapon_rules": {
+            "Ceaseless": "You can re-roll any of your attack dice results of one result (e.g. results of 2)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/5",
+            "WR": "Ceaseless, Lethal 5+"
+          }
         }
       ],
       "passive_abilities": [
@@ -106,18 +171,24 @@
         "LEAGUES OF VOTANN",
         "BLADEKYN"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged"
-        ],
-        "weapon_rule_names": [
-          "Limited x",
-          "Range x",
-          "Silent",
-          "Ceaseless"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 5,
+        "Save": 4,
+        "Wounds": 8,
+        "Base": 28
+      },
+      "abilities": [
+        {
+          "name": "Stalker",
+          "text": "This operative can perform the Charge action while it has a Conceal order."
+        },
+        {
+          "name": "Irrepressible Hardiness",
+          "text": "If this operative is incapacitated during the Fight action, you can strike the enemy operative in that sequence with one of your unresolved successes before this operative is removed from the killzone."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "YAEGIR BOMBAST",
@@ -132,13 +203,32 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Range 9\", Ceaseless, Lethal 5+"
+          "special_rules": "Range 9\", Ceaseless, Lethal 5+",
+          "type": "ranged",
+          "weapon_rules": {
+            "Ceaseless": "You can re-roll any of your attack dice results of one result (e.g. results of 2).",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/5",
+            "WR": "Range 9\", Ceaseless, Lethal 5+"
+          }
         },
         {
           "name": "Fists",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -157,16 +247,24 @@
         "LEAGUES OF VOTANN",
         "BOMBAST"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Ceaseless",
-          "Range x"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 5,
+        "Save": 4,
+        "Wounds": 8,
+        "Base": 28
+      },
+      "abilities": [
+        {
+          "name": "Wroughtlock Negotiation",
+          "text": "STRATEGIC GAMBIT. This operative can immediately perform a free Shoot action (you can change its order to Engage to do so)."
+        },
+        {
+          "name": "Brazen Killer",
+          "text": "Whenever this operative incapacitates an enemy operative with its wroughtlock revolvers, roll one D6 separately for each other enemy operative visible to and within 2\" of that enemy operative: if the result is higher than that other enemy operative's APL stat, subtract 1 from its APL stat until the end of its next activation."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "YAEGIR GUNNER",
@@ -181,27 +279,68 @@
           "attacks": "5",
           "hit": "4+",
           "damage": "4/5",
-          "special_rules": "Heavy (Reposition only), Piercing 1,  Bipod*"
+          "special_rules": "Heavy (Reposition only), Piercing 1,  Bipod*",
+          "type": "ranged",
+          "weapon_rules": {
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "5",
+            "HIT": "4+",
+            "DMG": "4/5",
+            "WR": "Heavy (Reposition only), Piercing 1,  Bipod*"
+          }
         },
         {
           "name": "APM launcher (breaching)",
           "attacks": "5",
           "hit": "4+",
           "damage": "3/5",
-          "special_rules": "Blast 2\", Heavy (Reposition only),  Bipod*"
+          "special_rules": "Blast 2\", Heavy (Reposition only),  Bipod*",
+          "type": "ranged",
+          "weapon_rules": {
+            "Blast x": "The target you select is the primary target. After shooting the primary target, shoot with this weapon against each secondary target in an order of your choice (roll each sequence separately). Secondary targets are other operatives visible to and within x of the primary target, e.g. Blast 2\" (they are all valid targets, regardless of a Conceal order). Secondary targets are in cover and obscured if the primary target was.",
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action."
+          },
+          "stats": {
+            "ATK": "5",
+            "HIT": "4+",
+            "DMG": "3/5",
+            "WR": "Blast 2\", Heavy (Reposition only),  Bipod*"
+          }
         },
         {
           "name": "APM launcher (high explosive)",
           "attacks": "5",
           "hit": "4+",
           "damage": "2/4",
-          "special_rules": "Blast 3\", Heavy (Reposition only),  Bipod*"
+          "special_rules": "Blast 3\", Heavy (Reposition only),  Bipod*",
+          "type": "ranged",
+          "weapon_rules": {
+            "Blast x": "The target you select is the primary target. After shooting the primary target, shoot with this weapon against each secondary target in an order of your choice (roll each sequence separately). Secondary targets are other operatives visible to and within x of the primary target, e.g. Blast 2\" (they are all valid targets, regardless of a Conceal order). Secondary targets are in cover and obscured if the primary target was.",
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action."
+          },
+          "stats": {
+            "ATK": "5",
+            "HIT": "4+",
+            "DMG": "2/4",
+            "WR": "Blast 3\", Heavy (Reposition only),  Bipod*"
+          }
         },
         {
           "name": "Fists",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -216,19 +355,20 @@
         "LEAGUES OF VOTANN",
         "GUNNER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Heavy",
-          "Piercing x",
-          "Blast x"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 5,
+        "Save": 4,
+        "Wounds": 8,
+        "Base": 28
+      },
+      "abilities": [
+        {
+          "name": "*Bipod",
+          "text": "Whenever this operative is shooting with this weapon, if it hasn't moved during the activation, or if it's a counteraction, this weapon has the Ceaseless weapon rule. Note this operative isn't restricted from moving after shooting."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "YAEGIR IRONBRAEK",
@@ -243,13 +383,31 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "3/5",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "3/5",
+            "WR": "Range 8\""
+          }
         },
         {
           "name": "Entrencher",
           "attacks": "3",
           "hit": "4+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "3/4",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -268,15 +426,24 @@
         "LEAGUES OF VOTANN",
         "IRONBRAEK"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 5,
+        "Save": 4,
+        "Wounds": 8,
+        "Base": 28
+      },
+      "abilities": [
+        {
+          "name": "Minefield",
+          "text": "You have five Minefield markers for the battle. On the reverse side, three of them are HY-Pex mines (see below) and two are blank. Set up all your Minefield markers as if they were one item of equipment. Each must be set up reverse-side down (their specifics aren't revealed), more than 2\" from other markers, access points and Accessible terrain, and more than 6\" from your opponent's drop zone and your other Minefield markers. Whenever this operative is readied, if it's not within control range of enemy operatives, you can reset one of your flipped Minefield markers that's within its control range (flip the marker back over again)."
+        },
+        {
+          "name": "HY-Pex Mines",
+          "text": "Whenever one of your reverse-side down Minefield markers is both within an enemy operative's control range and not within a friendly HERNKYN YAEGIR operative's control range, flip the marker over. If it's a blank, there's no effect. If it's a HY-Pex mine, inflict 3 damage on that enemy operative and roll one D6: if the result is less than that enemy operative's Save stat, inflict additional damage on it equal to the dice result; regardless of the result, if it isn't incapacitated, end its action (if any), even if that action's effects aren't fulfilled. If it cannot be placed, move it the minimum amount to do so. Regardless, that marker isn't removed."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "YAEGIR RIFLEKYN",
@@ -291,27 +458,71 @@
           "attacks": "4",
           "hit": "2+",
           "damage": "3/3",
-          "special_rules": "Devastating 3, Heavy, Piercing 1, Silent, Concealed Position*"
+          "special_rules": "Devastating 3, Heavy, Piercing 1, Silent, Concealed Position*",
+          "type": "ranged",
+          "weapon_rules": {
+            "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Silent": "An operative can perform the Shoot action with this weapon while it has a Conceal order."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "2+",
+            "DMG": "3/3",
+            "WR": "Devastating 3, Heavy, Piercing 1, Silent, Concealed Position*"
+          }
         },
         {
           "name": "Magna-coil rifle (mobile)",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Heavy (Reposition only), Piercing 1"
+          "special_rules": "Heavy (Reposition only), Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Heavy (Reposition only), Piercing 1"
+          }
         },
         {
           "name": "Magna-coil rifle (stationary)",
           "attacks": "4",
           "hit": "2+",
           "damage": "3/3",
-          "special_rules": "Devastating 3, Heavy, Piercing 1"
+          "special_rules": "Devastating 3, Heavy, Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "2+",
+            "DMG": "3/3",
+            "WR": "Devastating 3, Heavy, Piercing 1"
+          }
         },
         {
           "name": "Fists",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -330,20 +541,24 @@
         "LEAGUES OF VOTANN",
         "RIFLEKYN"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Devastating x",
-          "Heavy",
-          "Piercing x",
-          "Silent"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 5,
+        "Save": 4,
+        "Wounds": 8,
+        "Base": 28
+      },
+      "abilities": [
+        {
+          "name": "*Concealed Position",
+          "text": "This operative can only use this weapon the first time it's performing the Shoot action during the battle."
+        },
+        {
+          "name": "Weavewërke Cloak",
+          "text": "Whenever an operative is shooting this operative:\n• Ignore the Saturate weapon rule.\n• If you can retain any cover saves, you can retain one additional cover save, or you can retain one cover save as a critical success instead. This isn't cumulative with improved cover saves from Vantage terrain."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "YAEGIR TRACKER",
@@ -358,20 +573,51 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "3/5",
-          "special_rules": "Silent"
+          "special_rules": "Silent",
+          "type": "ranged",
+          "weapon_rules": {
+            "Silent": "An operative can perform the Shoot action with this weapon while it has a Conceal order."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "3/5",
+            "WR": "Silent"
+          }
         },
         {
           "name": "Throwing hatchet",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Range 6\", Limited 1, Rending, Silent"
+          "special_rules": "Range 6\", Limited 1, Rending, Silent",
+          "type": "ranged",
+          "weapon_rules": {
+            "Limited x": "After an operative uses this weapon a number of times in the battle equal to x, they no longer have it. If it's used multiple times in one action (e.g. Blast), treat this as one use.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead.",
+            "Silent": "An operative can perform the Shoot action with this weapon while it has a Conceal order."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/5",
+            "WR": "Range 6\", Limited 1, Rending, Silent"
+          }
         },
         {
           "name": "Hatchet",
           "attacks": "4",
           "hit": "3+",
-          "damage": "4/5"
+          "damage": "4/5",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -390,19 +636,24 @@
         "LEAGUES OF VOTANN",
         "TRACKER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Silent",
-          "Limited x",
-          "Range x",
-          "Rending"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 5,
+        "Save": 4,
+        "Wounds": 8,
+        "Base": 28
+      },
+      "abilities": [
+        {
+          "name": "Pan Spectral Visor",
+          "text": "Whenever this operative is shooting an operative within 6\" of it:\n• This operative's weapons have the Seek Light weapon rule.\n• That operative cannot be obscured."
+        },
+        {
+          "name": "Tracker",
+          "text": "Whenever this operative is shooting against or fighting against an expended operative within 6\" of it, this operative's weapons have the Punishing weapon rule."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "YAEGIR WARRIOR",
@@ -417,33 +668,77 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "3/5",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "3/5",
+            "WR": "Range 8\""
+          }
         },
         {
           "name": "Bolt shotgun (short range)",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/4",
-          "special_rules": "Range 6\""
+          "special_rules": "Range 6\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/4",
+            "WR": "Range 6\""
+          }
         },
         {
           "name": "Bolt shotgun (long range)",
           "attacks": "4",
           "hit": "5+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "5+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         },
         {
           "name": "Fists",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         },
         {
           "name": "Plasma knife",
           "attacks": "4",
           "hit": "4+",
           "damage": "3/5",
-          "special_rules": "Lethal 5+"
+          "special_rules": "Lethal 5+",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "3/5",
+            "WR": "Lethal 5+"
+          }
         }
       ],
       "passive_abilities": [
@@ -458,39 +753,41 @@
         "LEAGUES OF VOTANN",
         "WARRIOR"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "ranged",
-          "melee",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x"
-        ],
-        "selection": {
-          "groups": [
-            [
-              {
-                "label": "Bolt revolver; plasma knife",
-                "weapons": [
-                  0,
-                  4
-                ]
-              },
-              {
-                "label": "Bolt shotgun; fists",
-                "weapons": [
-                  1,
-                  2,
-                  3
-                ]
-              }
-            ]
-          ],
-          "fixed": []
+      "stats": {
+        "APL": 2,
+        "Move": 5,
+        "Save": 4,
+        "Wounds": 8,
+        "Base": 28
+      },
+      "abilities": [
+        {
+          "name": "Intrepid",
+          "text": "Whenever you spend a Resourceful point for this operative, the following take precedence:\n• If you add 1 to its APL stat, it lasts until the start of its next activation instead.\n• If it regains lost wounds, it regains up to 4 instead."
         }
+      ],
+      "actions": [],
+      "selection": {
+        "groups": [
+          [
+            {
+              "label": "Bolt revolver; plasma knife",
+              "weapons": [
+                0,
+                4
+              ]
+            },
+            {
+              "label": "Bolt shotgun; fists",
+              "weapons": [
+                1,
+                2,
+                3
+              ]
+            }
+          ]
+        ],
+        "fixed": []
       }
     }
   ],
@@ -549,27 +846,13 @@
   "operatives_selection": [
     {
       "name": "OPERATIVE SELECTION",
-      "text": "HERNKYN YAEGIRS \nKILL TEAM\nARCHETYPES: INFILTRATION, SEEK & DESTROY\nOPERATIVES\n \n↘ 1 HERNKYN YAEGIR THEYN operative \n \n↘ 9 HERNKYN YAEGIR operatives selected \nfrom the following list:\n• BLADEKYN\n• BOMBAST\n• GUNNER\n• IRONBRAEK\n• RIFLEKYN\n• TRACKER\n• WARRIOR with one of the following options:\n \n○ Bolt revolver; plasma knife\n \n○ Bolt shotgun; fists \nOther than WARRIOR operatives, your kill team \ncan only include each operative on this list once.",
-      "selection": {
-        "YAEGIR BLADEKYN": [],
-        "YAEGIR BOMBAST": [],
-        "YAEGIR GUNNER": [],
-        "YAEGIR IRONBRAEK": [],
-        "YAEGIR RIFLEKYN": [],
-        "YAEGIR TRACKER": [],
-        "YAEGIR WARRIOR": [
-          [
-            "Bolt revolver; plasma knife",
-            "Bolt shotgun; fists"
-          ]
-        ]
-      }
+      "text": "HERNKYN YAEGIRS \nKILL TEAM\nARCHETYPES: INFILTRATION, SEEK & DESTROY\nOPERATIVES\n \n↘ 1 HERNKYN YAEGIR THEYN operative \n \n↘ 9 HERNKYN YAEGIR operatives selected \nfrom the following list:\n• BLADEKYN\n• BOMBAST\n• GUNNER\n• IRONBRAEK\n• RIFLEKYN\n• TRACKER\n• WARRIOR with one of the following options:\n \n○ Bolt revolver; plasma knife\n \n○ Bolt shotgun; fists \nOther than WARRIOR operatives, your kill team \ncan only include each operative on this list once."
     }
   ],
   "strategy_ploys": [
     {
       "name": "hidden-engagement",
-      "text": "HERNKYN YAEGIR\nSTRATEGY PLOY\nHIDDEN ENGAGEMENT\nBeing experienced survivalists, Hernkyn Yaegirs are \nskilled hunters, well used to stalking and engaging their \nprey from the shadows.\nWhenever a friendly HERNKYN YAEGIR \noperative is shooting, if it’s in cover from the \ntarget’s perspective, that friendly operative’s \nweapons have the Balanced weapon rule. Note \nthat your opponent still determines the targeting \nlines for this (i.e. they decide which point of their \noperative’s base targeting lines are drawn from)."
+      "text": "HERNKYN YAEGIR\nSTRATEGY PLOY\nHIDDEN ENGAGEMENT\nBeing experienced survivalists, Hernkyn Yaegirs are \nskilled hunters, well used to stalking and engaging their \nprey from the shadows.\nWhenever a friendly HERNKYN YAEGIR \noperative is shooting, if it’s in cover from the \ntarget’s perspective, that friendly operative’s \nweapons have the Ceaseless weapon rule; if a \nweapon already has that weapon rule, it has the \nCeaseless and Balanced weapon rules. Note \nthat your opponent still determines the targeting \nlines for this (i.e. they decide which point of their \noperative’s base targeting lines are drawn from)."
     },
     {
       "name": "masterful-bladework",
@@ -584,15 +867,5 @@
       "text": "HERNKYN YAEGIR\nSTRATEGY PLOY\nIN POSITION\nHernkyn Yaegirs stalk their enemies with great patience, \nusing the surrounding terrain to conceal themselves \nfrom prying eyes.\nWhenever a friendly HERNKYN YAEGIR \noperative has a Conceal order and is in cover, \nit cannot be selected as a valid target, taking \nprecedence over all other rules (e.g. Seek, \nVantage terrain) except being within 2\"."
     }
   ],
-  "node_weapon_rules": {
-    "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
-    "Limited x": "After an operative uses this weapon a number of times in the battle equal to x, they no longer have it. If it's used multiple times in one action (e.g. Blast), treat this as one use.",
-    "Silent": "An operative can perform the Shoot action with this weapon while it has a Conceal order.",
-    "Ceaseless": "You can re-roll any of your attack dice results of one result (e.g. results of 2).",
-    "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
-    "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
-    "Blast x": "The target you select is the primary target. After shooting the primary target, shoot with this weapon against each secondary target in an order of your choice (roll each sequence separately). Secondary targets are other operatives visible to and within x of the primary target, e.g. Blast 2\" (they are all valid targets, regardless of a Conceal order). Secondary targets are in cover and obscured if the primary target was.",
-    "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
-    "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
-  }
+  "model_data_version": 1
 }

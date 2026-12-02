@@ -1,6 +1,6 @@
 {
   "team": "warpcoven",
-  "generated_at": "2026-07-25T17:15:23.311523+00:00",
+  "generated_at": "2026-12-02T12:10:53.319375+00:00",
   "datacards": [
     {
       "name": "SORCERER OF DESTINY",
@@ -15,35 +15,86 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "4/2",
-          "special_rules": "PSYCHIC, Devastating 2, Lethal 5+"
+          "special_rules": "PSYCHIC, Devastating 2, Lethal 5+",
+          "type": "ranged",
+          "weapon_rules": {
+            "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/2",
+            "WR": "PSYCHIC, Devastating 2, Lethal 5+"
+          }
         },
         {
           "name": "Inferno bolt pistol",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\", Piercing 1"
+          "special_rules": "Range 8\", Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Range 8\", Piercing 1"
+          }
         },
         {
           "name": "Warpflame pistol",
           "attacks": "4",
           "hit": "2+",
           "damage": "3/3",
-          "special_rules": "Range 6\", Piercing 1, Torrent 1\""
+          "special_rules": "Range 6\", Piercing 1, Torrent 1\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "2+",
+            "DMG": "3/3",
+            "WR": "Range 6\", Piercing 1, Torrent 1\""
+          }
         },
         {
           "name": "Force stave",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "PSYCHIC, Shock"
+          "special_rules": "PSYCHIC, Shock",
+          "type": "melee",
+          "weapon_rules": {
+            "Shock": "The first time you strike with a critical success in each sequence, also discard one of your opponent's unresolved normal successes (or one of their critical successes if there are none)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/6",
+            "WR": "PSYCHIC, Shock"
+          }
         },
         {
           "name": "Prosperine khopesh",
           "attacks": "5",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Lethal 5+"
+          "special_rules": "Lethal 5+",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "4/6",
+            "WR": "Lethal 5+"
+          }
         }
       ],
       "keywords": [
@@ -64,22 +115,24 @@
           "description": "PSYCHIC. Select one enemy operative visible to and within 9\" of this operative. Until the start of this operative’s next activation, until it's incapacitated or until this action is performed again by a friendly operative (whichever comes first), whenever that enemy operative is shooting, fighting or retaliating, your opponent must re-roll their attack dice results of 6, and whenever determining control of a marker, treat that enemy operative’s APL stat as 1 lower. Note this isn't a change to its APL stat, so any changes are cumulative with this. This operative cannot perform this action while within control range of an enemy operative."
         }
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "ranged",
-          "melee",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Devastating x",
-          "Piercing x",
-          "Range x",
-          "Torrent x",
-          "Shock"
-        ]
-      }
+      "stats": {
+        "APL": 3,
+        "Move": 6,
+        "Save": 3,
+        "Wounds": 15,
+        "Base": 32
+      },
+      "abilities": [],
+      "actions": [
+        {
+          "name": "PROTECTED BY FATE (1AP)",
+          "text": "PSYCHIC. Select one friendly WARPCOVEN operative visible to this operative. Until the start of this operative's next activation, until it's incapacitated or until this action is performed again by a friendly operative (whichever comes first), whenever an operative is shooting that selected operative, you can re-roll any of your defence dice. This operative cannot perform this action while within control range of an enemy operative."
+        },
+        {
+          "name": "RAVAGE DESTINY (1AP)",
+          "text": "PSYCHIC. Select one enemy operative visible to and within 9\" of this operative. Until the start of this operative's next activation, until it's incapacitated or until this action is performed again by a friendly operative (whichever comes first), whenever that enemy operative is shooting, fighting or retaliating, your opponent must re-roll their attack dice results of 6, and whenever determining control of a marker, treat that enemy operative's APL stat as 1 lower. Note this isn't a change to its APL stat, so any changes are cumulative with this. This operative cannot perform this action while within control range of an enemy operative."
+        }
+      ]
     },
     {
       "name": "SORCERER OF TEMPYRION",
@@ -94,35 +147,87 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "PSYCHIC, Blast 2\", Rending"
+          "special_rules": "PSYCHIC, Blast 2\", Rending",
+          "type": "ranged",
+          "weapon_rules": {
+            "Blast x": "The target you select is the primary target. After shooting the primary target, shoot with this weapon against each secondary target in an order of your choice (roll each sequence separately). Secondary targets are other operatives visible to and within x of the primary target, e.g. Blast 2\" (they are all valid targets, regardless of a Conceal order). Secondary targets are in cover and obscured if the primary target was.",
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "PSYCHIC, Blast 2\", Rending"
+          }
         },
         {
           "name": "Inferno bolt pistol",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\", Piercing 1"
+          "special_rules": "Range 8\", Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Range 8\", Piercing 1"
+          }
         },
         {
           "name": "Warpflame pistol",
           "attacks": "4",
           "hit": "2+",
           "damage": "3/3",
-          "special_rules": "Range 6\", Piercing 1, Torrent 1\""
+          "special_rules": "Range 6\", Piercing 1, Torrent 1\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "2+",
+            "DMG": "3/3",
+            "WR": "Range 6\", Piercing 1, Torrent 1\""
+          }
         },
         {
           "name": "Force stave",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "PSYCHIC, Shock"
+          "special_rules": "PSYCHIC, Shock",
+          "type": "melee",
+          "weapon_rules": {
+            "Shock": "The first time you strike with a critical success in each sequence, also discard one of your opponent's unresolved normal successes (or one of their critical successes if there are none)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/6",
+            "WR": "PSYCHIC, Shock"
+          }
         },
         {
           "name": "Prosperine khopesh",
           "attacks": "5",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Lethal 5+"
+          "special_rules": "Lethal 5+",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "4/6",
+            "WR": "Lethal 5+"
+          }
         }
       ],
       "keywords": [
@@ -143,23 +248,24 @@
           "description": "PSYCHIC. Select one friendly WARPCOVEN operative visible to and within 6\" of this operative and place your Temporal Flux marker within that operative’s control range. At the end of that operative’s next activation, if it hasn’t been incapacitated and is still wholly within 6\" of your Temporal Flux marker, remove that operative from the killzone and set it back up in a location it can be placed; when it's set back up, it must have your Temporal Flux marker within its control range (or as close as possible). Then remove your Temporal Flux marker from the killzone. If that operative isn't wholly within 6\" of your Temporal Flux marker (including if it’s incapacitated), remove that marker from the killzone."
         }
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "ranged",
-          "melee",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Blast x",
-          "Rending",
-          "Piercing x",
-          "Range x",
-          "Torrent x",
-          "Shock"
-        ]
-      }
+      "stats": {
+        "APL": 3,
+        "Move": 6,
+        "Save": 3,
+        "Wounds": 15,
+        "Base": 32
+      },
+      "abilities": [],
+      "actions": [
+        {
+          "name": "RECONSTITUTION RITUAL (1AP)",
+          "text": "PSYCHIC. Select one friendly WARPCOVEN operative visible to and within 6\" of this operative. That operative regains up to 2D3 lost wounds. This operative cannot perform this action while within control range of an enemy operative, or if a friendly operative has already performed this action during this turning point."
+        },
+        {
+          "name": "TEMPORAL FLUX (1AP)",
+          "text": "PSYCHIC. Select one friendly WARPCOVEN operative visible to and within 6\" of this operative and place your Temporal Flux marker within that operative's control range. At the end of that operative's next activation, if it hasn't been incapacitated and is still wholly within 6\" of your Temporal Flux marker, remove that operative from the killzone and set it back up in a location it can be placed; when it's set back up, it must have your Temporal Flux marker within its control range (or as close as possible). Then remove your Temporal Flux marker from the killzone. If that operative isn't wholly within 6\" of your Temporal Flux marker (including if it's incapacitated), remove that marker from the killzone."
+        }
+      ]
     },
     {
       "name": "SORCERER OF WARPFIRE",
@@ -174,42 +280,106 @@
           "attacks": "5",
           "hit": "4+",
           "damage": "2/3",
-          "special_rules": "PSYCHIC, Saturate, Seek Light, Torrent 2\""
+          "special_rules": "PSYCHIC, Saturate, Seek Light, Torrent 2\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Saturate": "The defender cannot retain cover saves.",
+            "Seek": "When selecting a valid target, operatives with a Conceal order cannot use terrain for cover. If the rule is Seek Light, they cannot use Light terrain for cover. While this can allow operatives to be targeted (assuming they're visible), it doesn't remove their cover save (if any).",
+            "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately)."
+          },
+          "stats": {
+            "ATK": "5",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": "PSYCHIC, Saturate, Seek Light, Torrent 2\""
+          }
         },
         {
           "name": "Inferno bolt pistol",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\", Piercing 1"
+          "special_rules": "Range 8\", Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Range 8\", Piercing 1"
+          }
         },
         {
           "name": "Mindburn",
           "attacks": "5",
           "hit": "4+",
           "damage": "1/1",
-          "special_rules": "PSYCHIC, Lethal 5+, Saturate, Seek Light, Mindburn*"
+          "special_rules": "PSYCHIC, Lethal 5+, Saturate, Seek Light, Mindburn*",
+          "type": "melee",
+          "weapon_rules": {
+            "Saturate": "The defender cannot retain cover saves.",
+            "Seek": "When selecting a valid target, operatives with a Conceal order cannot use terrain for cover. If the rule is Seek Light, they cannot use Light terrain for cover. While this can allow operatives to be targeted (assuming they're visible), it doesn't remove their cover save (if any)."
+          },
+          "stats": {
+            "ATK": "5",
+            "HIT": "4+",
+            "DMG": "1/1",
+            "WR": "PSYCHIC, Lethal 5+, Saturate, Seek Light, Mindburn*"
+          }
         },
         {
           "name": "Warpflame pistol",
           "attacks": "4",
           "hit": "2+",
           "damage": "3/3",
-          "special_rules": "Range 6\", Piercing 1, Torrent 1\""
+          "special_rules": "Range 6\", Piercing 1, Torrent 1\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "2+",
+            "DMG": "3/3",
+            "WR": "Range 6\", Piercing 1, Torrent 1\""
+          }
         },
         {
           "name": "Force stave",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "PSYCHIC, Shock"
+          "special_rules": "PSYCHIC, Shock",
+          "type": "melee",
+          "weapon_rules": {
+            "Shock": "The first time you strike with a critical success in each sequence, also discard one of your opponent's unresolved normal successes (or one of their critical successes if there are none)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/6",
+            "WR": "PSYCHIC, Shock"
+          }
         },
         {
           "name": "Prosperine khopesh",
           "attacks": "5",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Lethal 5+"
+          "special_rules": "Lethal 5+",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "4/6",
+            "WR": "Lethal 5+"
+          }
         }
       ],
       "keywords": [
@@ -232,24 +402,25 @@
           "description": "PSYCHIC. Select one enemy operative visible to this operative. Until the start of this operative’s next activation, until it's incapacitated or until this action is performed again by a friendly operative (whichever comes first), that enemy operative gains one of your Alight tokens (if it doesn’t already have one). Whenever a friendly WARPCOVEN operative is shooting against, fighting against or retaliating against an enemy operative that has one of your Alight tokens, that friendly operative’s weapons have the Ceaseless weapon rule. This operative cannot perform this action while within control range of an enemy operative."
         }
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "melee",
-          "ranged",
-          "melee",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Saturate",
-          "Seek",
-          "Torrent x",
-          "Piercing x",
-          "Range x",
-          "Shock"
-        ]
-      }
+      "stats": {
+        "APL": 3,
+        "Move": 6,
+        "Save": 3,
+        "Wounds": 15,
+        "Base": 32
+      },
+      "abilities": [
+        {
+          "name": "*Mindburn",
+          "text": "In the Resolve Attack Dice step, if you inflict damage with any critical successes, the operative this weapon is being used against gains one of your Mindburn tokens (if it doesn't already have one) until the end of its next activation, until it's incapacitated or until a friendly operative uses this weapon again (whichever comes first). Whenever an operative has one of your Mindburn tokens, worsen the Hit stat of its weapons by 1 (this isn't cumulative with being injured)."
+        }
+      ],
+      "actions": [
+        {
+          "name": "ALIGHT (1AP)",
+          "text": "PSYCHIC. Select one enemy operative visible to this operative. Until the start of this operative's next activation, until it's incapacitated or until this action is performed again by a friendly operative (whichever comes first), that enemy operative gains one of your Alight tokens (if it doesn't already have one). Whenever a friendly WARPCOVEN operative is shooting against, fighting against or retaliating against an enemy operative that has one of your Alight tokens, that friendly operative's weapons have the Ceaseless weapon rule. This operative cannot perform this action while within control range of an enemy operative."
+        }
+      ]
     },
     {
       "name": "RUBRIC MARINE GUNNER",
@@ -264,27 +435,69 @@
           "attacks": "5",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Piercing 1"
+          "special_rules": "Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": "Piercing 1"
+          }
         },
         {
           "name": "Soulreaper cannon (sweeping)",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Piercing 1, Torrent 1\""
+          "special_rules": "Piercing 1, Torrent 1\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": "Piercing 1, Torrent 1\""
+          }
         },
         {
           "name": "Warpflamer",
           "attacks": "4",
           "hit": "2+",
           "damage": "4/4",
-          "special_rules": "Range 8\", Saturate, Piercing 1, Torrent 2\""
+          "special_rules": "Range 8\", Saturate, Piercing 1, Torrent 2\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Saturate": "The defender cannot retain cover saves.",
+            "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "2+",
+            "DMG": "4/4",
+            "WR": "Range 8\", Saturate, Piercing 1, Torrent 2\""
+          }
         },
         {
           "name": "Fists",
           "attacks": "3",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -301,41 +514,41 @@
         "RUBRIC MARINE",
         "GUNNER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Piercing x",
-          "Torrent x",
-          "Range x",
-          "Saturate"
-        ],
-        "selection": {
-          "groups": [
-            [
-              {
-                "label": "Warpflamer; fists",
-                "weapons": [
-                  2,
-                  3
-                ]
-              },
-              {
-                "label": "Soulreaper cannon; fists",
-                "weapons": [
-                  0,
-                  1,
-                  3
-                ]
-              }
-            ]
-          ],
-          "fixed": []
+      "stats": {
+        "APL": 3,
+        "Move": 5,
+        "Save": 2,
+        "Wounds": 14,
+        "Base": 32
+      },
+      "abilities": [
+        {
+          "name": "Sorcerous Automata",
+          "text": "Whenever this operative is activated, subtract 1 from its APL stat until the end of that activation, unless a friendly WARPCOVEN SORCERER operative is within 9\" of it."
         }
+      ],
+      "actions": [],
+      "selection": {
+        "groups": [
+          [
+            {
+              "label": "Warpflamer; fists",
+              "weapons": [
+                2,
+                3
+              ]
+            },
+            {
+              "label": "Soulreaper cannon; fists",
+              "weapons": [
+                0,
+                1,
+                3
+              ]
+            }
+          ]
+        ],
+        "fixed": []
       }
     },
     {
@@ -351,13 +564,31 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Piercing 1"
+          "special_rules": "Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Piercing 1"
+          }
         },
         {
           "name": "Fists",
           "attacks": "3",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -378,15 +609,24 @@
         "RUBRIC MARINE",
         "ICON BEARER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Piercing x"
-        ]
-      }
+      "stats": {
+        "APL": 3,
+        "Move": 5,
+        "Save": 2,
+        "Wounds": 14,
+        "Base": 32
+      },
+      "abilities": [
+        {
+          "name": "Sorcerous Automata",
+          "text": "Whenever this operative is activated, subtract 1 from its APL stat until the end of that activation, unless a friendly WARPCOVEN SORCERER operative is within 9\" of it."
+        },
+        {
+          "name": "Icon Bearer",
+          "text": "Whenever determining control of a marker, treat this operative's APL stat as 1 higher. Note this isn't a change to its APL stat, so any changes are cumulative with this."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "RUBRIC MARINE WARRIOR",
@@ -401,13 +641,31 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Piercing 1"
+          "special_rules": "Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Piercing 1"
+          }
         },
         {
           "name": "Fists",
           "attacks": "3",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -428,15 +686,24 @@
         "RUBRIC MARINE",
         "WARRIOR"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Piercing x"
-        ]
-      }
+      "stats": {
+        "APL": 3,
+        "Move": 5,
+        "Save": 2,
+        "Wounds": 14,
+        "Base": 32
+      },
+      "abilities": [
+        {
+          "name": "Sorcerous Automata",
+          "text": "Whenever this operative is activated, subtract 1 from its APL stat until the end of that activation, unless a friendly WARPCOVEN SORCERER operative is within 9\" of it."
+        },
+        {
+          "name": "Slow and Purposeful",
+          "text": "Whenever this operative is shooting, if it hasn't performed the Charge or Reposition action during the activation, or if it's a counteraction, its ranged weapons have the Ceaseless weapon rule. Note this operative isn't restricted from performing these actions after shooting."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "TZAANGOR CHAMPION",
@@ -451,14 +718,34 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Brutal, Lethal 5+"
+          "special_rules": "Brutal, Lethal 5+",
+          "type": "melee",
+          "weapon_rules": {
+            "Brutal": "Your opponent can only block with critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": "Brutal, Lethal 5+"
+          }
         },
         {
           "name": "Greatblade",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Lethal 5+, Rending"
+          "special_rules": "Lethal 5+, Rending",
+          "type": "melee",
+          "weapon_rules": {
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": "Lethal 5+, Rending"
+          }
         }
       ],
       "passive_abilities": [
@@ -474,34 +761,38 @@
         "TZAANGOR",
         "CHAMPION"
       ],
-      "node": {
-        "weapon_types": [
-          "melee",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Brutal",
-          "Rending"
-        ],
-        "selection": {
-          "groups": [
-            [
-              {
-                "label": "Greataxe",
-                "weapons": [
-                  0
-                ]
-              },
-              {
-                "label": "Greatblade",
-                "weapons": [
-                  1
-                ]
-              }
-            ]
-          ],
-          "fixed": []
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 10,
+        "Base": 32
+      },
+      "abilities": [
+        {
+          "name": "Savage Brutality",
+          "text": "The first time this operative performs the Fight action during each of its activations, if it isn't incapacitated, it can immediately perform a free Fight action afterwards (you don't have to select the same enemy operative to fight against). This takes precedence over action restrictions."
         }
+      ],
+      "actions": [],
+      "selection": {
+        "groups": [
+          [
+            {
+              "label": "Greataxe",
+              "weapons": [
+                0
+              ]
+            },
+            {
+              "label": "Greatblade",
+              "weapons": [
+                1
+              ]
+            }
+          ]
+        ],
+        "fixed": []
       }
     },
     {
@@ -516,7 +807,15 @@
           "name": "Dagger",
           "attacks": "4",
           "hit": "4+",
-          "damage": "3/5"
+          "damage": "3/5",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "3/5",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -532,12 +831,20 @@
         "TZAANGOR",
         "HORN BEARER"
       ],
-      "node": {
-        "weapon_types": [
-          "melee"
-        ],
-        "weapon_rule_names": []
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 9,
+        "Base": 32
+      },
+      "abilities": [
+        {
+          "name": "BRAYHORN",
+          "text": "Until the Ready step of the next Strategy phase, add 1\" to the Move stat of friendly WARPCOVEN TZAANGOR operatives. This operative cannot perform this action while within control range of an enemy operative."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "TZAANGOR ICON BEARER",
@@ -551,7 +858,15 @@
           "name": "Dagger",
           "attacks": "4",
           "hit": "4+",
-          "damage": "3/5"
+          "damage": "3/5",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "3/5",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -571,12 +886,24 @@
         "TZAANGOR",
         "ICON BEARER"
       ],
-      "node": {
-        "weapon_types": [
-          "melee"
-        ],
-        "weapon_rule_names": []
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 9,
+        "Base": 32
+      },
+      "abilities": [
+        {
+          "name": "Herd Banner",
+          "text": "Whenever an attack dice inflicts Normal Dmg of 3 or more on a friendly WARPCOVEN TZAANGOR operative that's visible to and within 3\" of this operative, subtract 1 from that inflicted damage."
+        },
+        {
+          "name": "Icon Bearer",
+          "text": "Whenever determining control of a marker, treat this operative's APL stat as 1 higher. Note this isn't a change to its APL stat, so any changes are cumulative with this."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "TZAANGOR WARRIOR",
@@ -591,27 +918,63 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "2/3",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": "Range 8\""
+          }
         },
         {
           "name": "Chainsword",
           "attacks": "4",
           "hit": "4+",
-          "damage": "4/5"
+          "damage": "4/5",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "4/5",
+            "WR": ""
+          }
         },
         {
           "name": "Tzaangor blade & shield",
           "attacks": "4",
           "hit": "4+",
           "damage": "3/4",
-          "special_rules": "Shield*"
+          "special_rules": "Shield*",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "3/4",
+            "WR": "Shield*"
+          }
         },
         {
           "name": "Tzaangor blades",
           "attacks": "4",
           "hit": "4+",
           "damage": "4/5",
-          "special_rules": "Balanced"
+          "special_rules": "Balanced",
+          "type": "melee",
+          "weapon_rules": {
+            "Balanced": "You can re-roll one of your attack dice."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "4/5",
+            "WR": "Balanced"
+          }
         }
       ],
       "passive_abilities": [
@@ -631,43 +994,49 @@
         "TZAANGOR",
         "WARRIOR"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee",
-          "melee",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Balanced"
-        ],
-        "selection": {
-          "groups": [
-            [
-              {
-                "label": "Tzaangor blades",
-                "weapons": [
-                  3
-                ]
-              },
-              {
-                "label": "Tzaangor blade and shield",
-                "weapons": [
-                  2
-                ]
-              },
-              {
-                "label": "Autopistol; chainsword",
-                "weapons": [
-                  0,
-                  1
-                ]
-              }
-            ]
-          ],
-          "fixed": []
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 9,
+        "Base": 32
+      },
+      "abilities": [
+        {
+          "name": "Relic Hunters",
+          "text": "Once per battle, one friendly WARPCOVEN TZAANGOR WARRIOR can perform the Pick Up Marker, Place Marker or a mission action for 1 less AP if that friendly operative is within your opponent's territory."
+        },
+        {
+          "name": "*Shield",
+          "text": "This operative has a 4+ Save stat, and whenever it's fighting or retaliating with this weapon, each of your blocks can be allocated to block two unresolved successes (instead of one)."
         }
+      ],
+      "actions": [],
+      "selection": {
+        "groups": [
+          [
+            {
+              "label": "Tzaangor blades",
+              "weapons": [
+                3
+              ]
+            },
+            {
+              "label": "Tzaangor blade and shield",
+              "weapons": [
+                2
+              ]
+            },
+            {
+              "label": "Autopistol; chainsword",
+              "weapons": [
+                0,
+                1
+              ]
+            }
+          ]
+        ],
+        "fixed": []
       }
     }
   ],
@@ -686,7 +1055,7 @@
     },
     {
       "name": "sorcerous-scrolls",
-      "text": "WARPCOVEN\nFACTION EQUIPMENT\nSORCEROUS SCROLLS\nRare and dangerous scrolls from the vaults of Prospero \nallow the Sorcerers to beseech Tzeentch for even \ngreater power.\nOnce per battle, when a friendly WARPCOVEN \nSORCERER operative is activated or counteracts, \nyou can select a different BOON OF TZEENTCH for \nit to have until the end of the battle (it loses any it \npreviously had). It cannot be the same BOON OF \nTZEENTCH any other friendly operative has. Note \nthat if you use this rule when a friendly operative \ncounteracts and you select Echoes from the \nWarp, it can be used immediately to change the \noperative’s order and perform a free action during \nthat counteraction."
+      "text": "WARPCOVEN\nFACTION EQUIPMENT\nSORCEROUS SCROLLS\nRare and dangerous scrolls from the vaults of Prospero \nallow the Sorcerers to beseech Tzeentch for even \ngreater power.\nOnce per battle, when a friendly WARPCOVEN \nSORCERER operative is activated or counteracts, \nyou can select a different BOON OF TZEENTCH for \nit to have until the end of the battle (it loses any it \npreviously had). It cannot be the same BOON OF \nTZEENTCH any other friendly operative has. Note \nthat if you use this rule when a friendly operative \ncounteracts and you select Echoes from the \nWarp, it can be used immediately to change the \noperative’s order."
     }
   ],
   "faction_rules": [
@@ -696,7 +1065,7 @@
       "options": [
         {
           "name": "Echoes from the Warp",
-          "text": "An ability to predict the future allows for stronger responses to enemy movement. Once per battle, when you counteract with this operative, you can change its order, and it can perform an additional 1AP action for free during that counteraction, but both actions must be different. Warp Swell An influx of warp power grants impetus to melee strikes. Add 1 to the Normal Dmg stat of this operative’s melee weapons. Mutant Appendage Horrific though they may appear, additional limbs are useful indeed. Having an enemy operative within this operative’s control range doesn’t prevent it from performing the Pick Up Marker or mission actions. Once per activation, this operative can perform the Pick Up Marker, Place Marker or a mission action for 1 less AP."
+          "text": "An ability to predict the future allows for stronger responses to enemy movement. Whenever you counteract with this operative, you can change its order first. Warp Swell An influx of warp power grants impetus to melee strikes. Add 1 to the Normal Dmg stat of this operative’s melee weapons. Mutant Appendage Horrific though they may appear, additional limbs are useful indeed. Having an enemy operative within this operative’s control range doesn’t prevent it from performing the Pick Up Marker or mission actions. Once per activation, this operative can perform the Pick Up Marker, Place Marker or a mission action for 1 less AP."
         },
         {
           "name": "Astral Bombardment",
@@ -706,7 +1075,7 @@
     },
     {
       "name": "astartes",
-      "text": "WARPCOVEN\nFACTION RULE\nASTARTES\nThese genetically modified superhumans are made for \none purpose: war.\nDuring each friendly WARPCOVEN HERETIC \nASTARTES operative’s activation, it can perform \neither two Shoot actions or two Fight actions. If \nit’s two Shoot actions and a soulreaper cannon or \na warpflamer is selected for both, 1 additional AP \nmust be spent for the second action. You cannot \nselect the same PSYCHIC ranged weapon more \nthan once per activation.\nEach friendly WARPCOVEN HERETIC ASTARTES \noperative can counteract regardless of its order."
+      "text": "WARPCOVEN\nFACTION RULE\nASTARTES\nThese genetically modified superhumans are made for \none purpose: war.\nDuring each friendly WARPCOVEN HERETIC \nASTARTES operative’s activation, it can perform \neither two Shoot actions or two Fight actions. If \nit’s two Shoot actions and a soulreaper cannon or \na warpflamer is selected for both, 1 additional AP \nmust be spent for the second action. You cannot \nselect the same PSYCHIC ranged weapon more \nthan once per activation.\nEach friendly WARPCOVEN HERETIC ASTARTES \noperative can counteract regardless of its order. \nWhenever a friendly WARPCOVEN SORCERER \ndoes, it can perform an additional 1AP action for \nfree during that counteraction, but both actions \nmust be different and you cannot perform a Fight \nand Shoot action during the same counteraction."
     }
   ],
   "firefight_ploys": [
@@ -730,42 +1099,7 @@
   "operatives_selection": [
     {
       "name": "OPERATIVE SELECTION",
-      "text": "WARPCOVEN KILL TEAM\nARCHETYPE: RECON, SECURITY\nOPERATIVES\n \n↘ 5 WARPCOVEN operatives selected from the \nfollowing list:\n• SORCERER OF DESTINY1\n• SORCERER OF TEMPYRION1\n• SORCERER OF WARPFIRE1\n• RUBRIC MARINE GUNNER with one of the \nfollowing options:\n \n○ Warpflamer; fists\n \n○ Soulreaper cannon2; fists\n• RUBRIC MARINE ICON BEARER\n• RUBRIC MARINE WARRIOR\n• TZAANGOR CHAMPION3 with one of the \nfollowing options:\n \n○ Greataxe\n \n○ Greatblade\n• TZAANGOR HORN BEARER3\n• TZAANGOR ICON BEARER3\n• TZAANGOR WARRIOR3 with one of the \nfollowing options:\n \n○Tzaangor blades\n \n○ Tzaangor blade & shield\n \n○ Autopistol; chainsword\nCONTINUES ON OTHER SIDE\n\n---\n\nYou must select at least one friendly SORCERER \noperative. Other than WARRIOR operatives, your \nkill team can only include each operative on this \nlist once.\n1 With force stave, PSYCHIC weapons on their \ndatacard and one of the following options:\n• Inferno bolt pistol\n• Prosperine khopesh\n• Warpflame pistol2\n2 Your kill team can only include up to \none warpflame pistol and up to one \nsoulreaper cannon.\n3 These operatives count as half a selection each, \nmeaning you can select both of them and it’s \ntreated as one selection in total.",
-      "selection": {
-        "RUBRIC MARINE ICON BEARER": [],
-        "SORCERER OF DESTINY": [],
-        "SORCERER OF TEMPYRION": [],
-        "SORCERER OF WARPFIRE": [],
-        "RUBRIC MARINE GUNNER": [
-          [
-            "Warpflamer; fists",
-            "Soulreaper cannon2; fists"
-          ]
-        ],
-        "RUBRIC MARINE WARRIOR": [],
-        "TZAANGOR HORN BEARER": [],
-        "TZAANGOR ICON BEARER": [],
-        "TZAANGOR CHAMPION": [
-          [
-            "Greataxe",
-            "Greatblade"
-          ]
-        ],
-        "TZAANGOR WARRIOR": [
-          [
-            "Tzaangor blades",
-            "Tzaangor blade & shield",
-            "Autopistol; chainsword"
-          ]
-        ],
-        "PSYCHIC": [
-          [
-            "Inferno bolt pistol",
-            "Prosperine khopesh",
-            "Warpflame pistol2"
-          ]
-        ]
-      }
+      "text": "WARPCOVEN KILL TEAM\nARCHETYPE: RECON, SECURITY\nOPERATIVES\n \n↘ 5 WARPCOVEN operatives selected from the \nfollowing list:\n• SORCERER OF DESTINY1\n• SORCERER OF TEMPYRION1\n• SORCERER OF WARPFIRE1\n• RUBRIC MARINE GUNNER with one of the \nfollowing options:\n \n○ Warpflamer; fists\n \n○ Soulreaper cannon2; fists\n• RUBRIC MARINE ICON BEARER\n• RUBRIC MARINE WARRIOR\n• TZAANGOR CHAMPION3 with one of the \nfollowing options:\n \n○ Greataxe\n \n○ Greatblade\n• TZAANGOR HORN BEARER3\n• TZAANGOR ICON BEARER3\n• TZAANGOR WARRIOR3 with one of the \nfollowing options:\n \n○Tzaangor blades\n \n○ Tzaangor blade & shield\n \n○ Autopistol; chainsword\nCONTINUES ON OTHER SIDE\n\n---\n\nYou must select at least one friendly SORCERER \noperative. Other than WARRIOR operatives, your \nkill team can only include each operative on this \nlist once.\n1 With force stave, PSYCHIC weapons on their \ndatacard and one of the following options:\n• Inferno bolt pistol\n• Prosperine khopesh\n• Warpflame pistol2\n2 Your kill team can only include up to \none warpflame pistol and up to one \nsoulreaper cannon.\n3 These operatives count as half a selection each, \nmeaning you can select both of them and it’s \ntreated as one selection in total."
     }
   ],
   "strategy_ploys": [
@@ -786,17 +1120,5 @@
       "text": "WARPCOVEN\nSTRATEGY PLOY\nSAVAGE HERD\nThough bestial of form, the Tzaangor possess great \ncunning to match their savagery, particularly when \nfighting in the presence of a powerful Sorcerer.\nFriendly WARPCOVEN TZAANGOR operatives’ \nmelee weapons have the Accurate 1 weapon rule. \nWhenever a friendly WARPCOVEN TZAANGOR \noperative is assisted by a friendly WARPCOVEN \noperative, or is fighting while visible to and within \n6\" of a friendly WARPCOVEN SORCERER \noperative, that friendly WARPCOVEN \nTZAANGOR operative's melee weapons also have \nthe Severe weapon rule."
     }
   ],
-  "node_weapon_rules": {
-    "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
-    "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
-    "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
-    "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately).",
-    "Shock": "The first time you strike with a critical success in each sequence, also discard one of your opponent's unresolved normal successes (or one of their critical successes if there are none).",
-    "Blast x": "The target you select is the primary target. After shooting the primary target, shoot with this weapon against each secondary target in an order of your choice (roll each sequence separately). Secondary targets are other operatives visible to and within x of the primary target, e.g. Blast 2\" (they are all valid targets, regardless of a Conceal order). Secondary targets are in cover and obscured if the primary target was.",
-    "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead.",
-    "Saturate": "The defender cannot retain cover saves.",
-    "Seek": "When selecting a valid target, operatives with a Conceal order cannot use terrain for cover. If the rule is Seek Light, they cannot use Light terrain for cover. While this can allow operatives to be targeted (assuming they're visible), it doesn't remove their cover save (if any).",
-    "Brutal": "Your opponent can only block with critical successes.",
-    "Balanced": "You can re-roll one of your attack dice."
-  }
+  "model_data_version": 1
 }

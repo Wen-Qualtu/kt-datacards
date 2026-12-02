@@ -1,52 +1,52 @@
 {
   "team": "hierotek-circle",
   "pipeline_version": "2.0",
-  "last_updated": "2026-11-30T11:48:00.790560+00:00",
+  "last_updated": "2026-12-02T12:30:26.447775+00:00",
   "steps": {
     "content_analysis": {
       "outputs": {
         "content.json": {
           "path": "layers/integration/hierotek-circle/content/hierotek-circle-content.json",
-          "hash": "fb68f2ac8bcb9ec2896ddd3db7e5ad4b103ab6766840437aebdda43d576b272b",
-          "modified": "2026-08-26T15:18:09.585367+00:00"
+          "hash": "d54256af8fa4570d153cb6ca8a208dc9c7192559fa614a8ed4d5a64a4f4cd9fd",
+          "modified": "2026-12-02T12:09:56.915707+00:00"
         }
       },
-      "completed": "2026-08-26T15:18:10.484687+00:00",
+      "completed": "2026-12-02T12:09:57.023741+00:00",
       "inputs": {
         "layers/integration/hierotek-circle/manifest.json": "dd3103672ef9876d7e3cbe0821276d16e1385ff57c137b5710953d89d11154d4",
-        "config/team-config.yaml": "f519a4a58a2c96dcda0d1bf7cbb5f51e71f5194eb68396b61ad6697a5593e2d3",
-        "layers/integration/hierotek-circle/hierotek-circle-datacard-apprentek.pdf": "726fcb378349a5a3e1424c9fe3fe9f95ad3e10035f12ce84385728b491900a21",
-        "layers/integration/hierotek-circle/hierotek-circle-datacard-chronomancer-1.pdf": "24265214e59b75d5e8599835bd0a5d4edcf97db5ba84265d3018b9f466c9261c",
-        "layers/integration/hierotek-circle/hierotek-circle-datacard-chronomancer-2.pdf": "fa53f69d23a38722a13ed0976bf15d154a5f9b7784cbf4303981a94040042b5c",
-        "layers/integration/hierotek-circle/hierotek-circle-datacard-chronomancer-3.pdf": "5008154d7653d4a2e9e2d071b5e133b7ef61d8c866e03adc574b45fe0bf598d6",
-        "layers/integration/hierotek-circle/hierotek-circle-datacard-deathmark.pdf": "3c423efd6290c2b82117e3621f60662b672200de9fa03780e1bf3695b151de49",
-        "layers/integration/hierotek-circle/hierotek-circle-datacard-immortal-despotek.pdf": "5eac7a2bd160445a8015afaa11d430d35ab2bca68ba9458cd35315e0c5f76cd9",
-        "layers/integration/hierotek-circle/hierotek-circle-datacard-immortal-guardian.pdf": "99121660c27f931192db70f0a2290e3c54c22b83bfd727bc0e578b87c05dae70",
-        "layers/integration/hierotek-circle/hierotek-circle-datacard-plasmacyte-accelerator.pdf": "198a2c2251c6cc796a48f66f3e1517afdc66a6432fbc28cae943c1087858ba2c",
-        "layers/integration/hierotek-circle/hierotek-circle-datacard-plasmacyte-reanimator.pdf": "a534ce1ec0778214e047861cdb85d152fbefe14290176ec30191251849ebfd83",
-        "layers/integration/hierotek-circle/hierotek-circle-datacard-psychomancer-1.pdf": "c7452598868748ea48804d91e75693fe457ea8f163d1b4879b01ba2be993c7fc",
-        "layers/integration/hierotek-circle/hierotek-circle-datacard-psychomancer-2.pdf": "e4d21a646267b7c9c9e0cd6d560a726f4fbea2f9b1f919477ffc4515117f206f",
-        "layers/integration/hierotek-circle/hierotek-circle-datacard-psychomancer-3.pdf": "ff8a840c92dfe1d9cba31de3280079e54008a614417b7173d566182f11375571",
-        "layers/integration/hierotek-circle/hierotek-circle-datacard-technomancer-1.pdf": "7112de7ad8d9592a3be505647e98cbd36efaca365bd19e9b88ecec318a518f06",
-        "layers/integration/hierotek-circle/hierotek-circle-datacard-technomancer-2.pdf": "607e6b75a8c8c75c5cbd9a957fbad2392741157d8f6c544cb068f128d1626f29",
-        "layers/integration/hierotek-circle/hierotek-circle-datacard-technomancer-3.pdf": "500a12cf1b3055206eeb8a151a94d26777cb33b4b7b63d3e994a6047224a4be7",
-        "layers/integration/hierotek-circle/hierotek-circle-equipment-magnification-conduits.pdf": "280c5a3e067f47f22dce8487a62628d54b94234aed4bcda7e7e4ea6a2a41960d",
-        "layers/integration/hierotek-circle/hierotek-circle-equipment-phase-shifter.pdf": "60e359a51bbf6d82d3b3973719bd92e0f501c66e8555e9cec00371da50b8ee8f",
-        "layers/integration/hierotek-circle/hierotek-circle-equipment-tesla-weave.pdf": "bf629cc0a68a5f35cd70aef101cd4820c42dfa4ffae5c3fb14bd4c9bfaea3c79",
-        "layers/integration/hierotek-circle/hierotek-circle-equipment-tesseract-cube.pdf": "0016d678741265d824608867b6c9fd91fa0fc5c64d494c9ef00e843674beace6",
-        "layers/integration/hierotek-circle/hierotek-circle-faction-rule-living-metal.pdf": "7746436591e565bc50c3b049c424f116bb144cc336f5dcab72dbcc676207c975",
-        "layers/integration/hierotek-circle/hierotek-circle-faction-rule-magnify.pdf": "47aac9df82fd780a30b915cfd83013b695bd64484b5c8cc422eadca001135b70",
-        "layers/integration/hierotek-circle/hierotek-circle-faction-rule-reanimation-protocols.pdf": "ca6c597ea336f703fcfb99dbfcdd53d588e7bba93c2d4139e3ad90c30df1f76e",
-        "layers/integration/hierotek-circle/hierotek-circle-firefight-ploy-cortical-control.pdf": "d593e6e40a25229d6ed467117f3bf14f17dc4bd0f8468b76ab4439b513cecd07",
-        "layers/integration/hierotek-circle/hierotek-circle-firefight-ploy-dimensional-ambush.pdf": "544aabcffaefb05a8b0476ad1a694dfe95bfd314d381de921464cd96322a7dc0",
-        "layers/integration/hierotek-circle/hierotek-circle-firefight-ploy-living-lightning.pdf": "795e264c3f8ff06a9c70c05971640ad0f697642792b339fc14d860c178ba010b",
-        "layers/integration/hierotek-circle/hierotek-circle-firefight-ploy-reanimated-function.pdf": "b3c6a16d6577690f02f277653aad4b6d3044da551a3e8df3ba850373054bf79b",
-        "layers/integration/hierotek-circle/hierotek-circle-operatives-selection-operative-selection.pdf": "01f9f106ba0e07bb96d5731f1dd406e86f7e31015ee9042e5d5ab5ed178ab8ab",
-        "layers/integration/hierotek-circle/hierotek-circle-strategy-ploy-command-underlings.pdf": "f070c853e25a0c6afd35cf7b9e8d1383367d016866db9e0631e0280625865ff7",
-        "layers/integration/hierotek-circle/hierotek-circle-strategy-ploy-methodical-elimination.pdf": "ed95e0f4248e0bd78acfb34c984c317ec3c74a1b3e10f8c1c394e01b14026c33",
-        "layers/integration/hierotek-circle/hierotek-circle-strategy-ploy-relentless-onslaught.pdf": "d464fea4f8bf046685f02ed706e9f53dae30602421651b3a6e6faae674c48fee",
-        "layers/integration/hierotek-circle/hierotek-circle-strategy-ploy-undying-androids.pdf": "5e8c3364120669a023b6c1824f783ae13ad48b26c746c67969f41c4711e8cf77",
-        "layers/integration/hierotek-circle/hierotek-circle-token-guide-token-guide.pdf": "3b28beb6019eb0ebb38130e2ae37479198c10e3e164ccd0290343bbeab162059"
+        "config/team-config.yaml": "b1b298df3441797113db36d9524566fa76c836df085b140b54eaac01e26fd9f9",
+        "layers/integration/hierotek-circle/hierotek-circle-datacard-apprentek.pdf": "3a54041ec082f04da3520abbd993d2bd91d72191919eef77e21abba505ab5c3d",
+        "layers/integration/hierotek-circle/hierotek-circle-datacard-chronomancer-1.pdf": "1b385b4006fd201716990e77221446e3fb8fce21d050c089b99779d8ff437642",
+        "layers/integration/hierotek-circle/hierotek-circle-datacard-chronomancer-2.pdf": "428c97c3d6995f52b39357595750b43af10a482c66f12af97987f8d7dda413db",
+        "layers/integration/hierotek-circle/hierotek-circle-datacard-chronomancer-3.pdf": "b44ede1eeac80a1b674ad0b148fc86754511de9a702f8f431db3723b57df0918",
+        "layers/integration/hierotek-circle/hierotek-circle-datacard-deathmark.pdf": "1017c9533c84668ca5616c7fcd311d4c4bc409d26a2b39ffe53fcc4c242a50dc",
+        "layers/integration/hierotek-circle/hierotek-circle-datacard-immortal-despotek.pdf": "9c98226b12fff18db136e2b8e890202f70fb523d638c4b00eccb02f2ab914244",
+        "layers/integration/hierotek-circle/hierotek-circle-datacard-immortal-guardian.pdf": "3216c45a4659d5ea4df3b81a1dabc8cb46445fb216bb42c3bbe9960a82cd5754",
+        "layers/integration/hierotek-circle/hierotek-circle-datacard-plasmacyte-accelerator.pdf": "d44cfff78fc33031671d9f0b7ba3c5240c99659c59238e45792a968d804d081d",
+        "layers/integration/hierotek-circle/hierotek-circle-datacard-plasmacyte-reanimator.pdf": "ef02598fde00a0ecc3476fc6b6e3c63747e7f196ee3cb84a53f9be4e4d63e969",
+        "layers/integration/hierotek-circle/hierotek-circle-datacard-psychomancer-1.pdf": "d95dc4df8fe22cb588671b8690d9f9c57624a246c412d9a71d263066efb4593c",
+        "layers/integration/hierotek-circle/hierotek-circle-datacard-psychomancer-2.pdf": "dd1a5df293de3e78c49d699b627396a741ead3baaede888c0f2ee8f578d6f9a0",
+        "layers/integration/hierotek-circle/hierotek-circle-datacard-psychomancer-3.pdf": "6e1f81c63b0681d5cdbfec2e8ffeca713cc94ec2353e8a2f056a629ac095e33a",
+        "layers/integration/hierotek-circle/hierotek-circle-datacard-technomancer-1.pdf": "8a7b17f795886eee64bc4c8fd3fd05c8f7960bbbf88887ce0d09fdb270b536e9",
+        "layers/integration/hierotek-circle/hierotek-circle-datacard-technomancer-2.pdf": "9764e3fce437f6160c305658586a604b4fc0ec494739fef33cad15749ad76468",
+        "layers/integration/hierotek-circle/hierotek-circle-datacard-technomancer-3.pdf": "62e4eb62d79c9cbe42e9cde4fa8f3a3148162ee8403251a01954fef9a81925f5",
+        "layers/integration/hierotek-circle/hierotek-circle-equipment-magnification-conduits.pdf": "53fe939a944c5196cce4985d9e6c227ce704e7b3e3dff48b401941bc4c76865f",
+        "layers/integration/hierotek-circle/hierotek-circle-equipment-phase-shifter.pdf": "d5c0398e3f801b4074e2205ac4846f4e7408d02f55f690898e74d878f6653517",
+        "layers/integration/hierotek-circle/hierotek-circle-equipment-tesla-weave.pdf": "dfe286ba6d07a43b3b805d75540604243711dbf2a57d2788d0993fa218f48551",
+        "layers/integration/hierotek-circle/hierotek-circle-equipment-tesseract-cube.pdf": "b8aba815115068ebd7a2679fca4cabf243a9c0412d6f95b272ebb679af779a8c",
+        "layers/integration/hierotek-circle/hierotek-circle-faction-rule-living-metal.pdf": "06b1471c68a2261df30ff4e2c62ebbde32f5554e6a86e6d968efe5b985931d18",
+        "layers/integration/hierotek-circle/hierotek-circle-faction-rule-magnify.pdf": "b1f6e0b3ee3da43d6051809dfc5e858c3ef65b9e5a0439f941913a5d7bf7311d",
+        "layers/integration/hierotek-circle/hierotek-circle-faction-rule-reanimation-protocols.pdf": "1f9e2f2d550b9a3f124b10cad9efba7cebadd294dfe553b96cf0375cb7bef1f7",
+        "layers/integration/hierotek-circle/hierotek-circle-firefight-ploy-cortical-control.pdf": "a6c96666d29b8e7892e54fc83e425ba6b313486b02ee7f6becb2822ebf40b447",
+        "layers/integration/hierotek-circle/hierotek-circle-firefight-ploy-dimensional-ambush.pdf": "f3fdc8f22422ebeb324685065835f662bf8d53ecace31a9e3c968a983846bdb1",
+        "layers/integration/hierotek-circle/hierotek-circle-firefight-ploy-living-lightning.pdf": "bc654492190888d347d27aa989e75c746c360552f52f273b108f04aa41038999",
+        "layers/integration/hierotek-circle/hierotek-circle-firefight-ploy-reanimated-function.pdf": "eaed549f28b432301a170340f7011c0dbc86c224c8d0d76d557d6ef6da35cf7f",
+        "layers/integration/hierotek-circle/hierotek-circle-operatives-selection-operative-selection.pdf": "8689c4a69cbc3a5380ebb63aed478abd67a9d14753e32f2a4de0cef554883f26",
+        "layers/integration/hierotek-circle/hierotek-circle-strategy-ploy-command-underlings.pdf": "135ea5596419196c95f3cfa0f00ea318dc141cf59e5c4248fdba65587eb06379",
+        "layers/integration/hierotek-circle/hierotek-circle-strategy-ploy-methodical-elimination.pdf": "baa75ffb64d0dbd0b6f60606f6217e0c8d4ad643e81ea32df8c6fc3c3793f60f",
+        "layers/integration/hierotek-circle/hierotek-circle-strategy-ploy-relentless-onslaught.pdf": "5a198d698ee23472143e13675a15716157225b20f5056f2dfe6deb7a5b818e27",
+        "layers/integration/hierotek-circle/hierotek-circle-strategy-ploy-undying-androids.pdf": "f4c524aeb105387b3829fad8a63f4292efbee0be92496345c81558d4c4ce970d",
+        "layers/integration/hierotek-circle/hierotek-circle-token-guide-token-guide.pdf": "65ba646b55bf1a280b977aeb7e3dd87e542f5b22426a220ea94065cf5f507899"
       }
     },
     "extract_backsides": {
@@ -279,18 +279,18 @@
         "card-box-texture.jpg": {
           "path": "output/hierotek-circle/cardbox/hierotek-circle-card-box-texture.jpg",
           "hash": "eca16d91e5bff5e232a0fe94df0f4e599f5aab9eb4785c64da12535b3c9778fc",
-          "modified": "2026-07-12T18:51:30.992446+00:00"
+          "modified": "2026-12-02T12:10:12.047053+00:00"
         },
         "card-box.obj": {
           "path": "output/hierotek-circle/cardbox/hierotek-circle-card-box.obj",
           "hash": "094d162a26a5626f427ce0f06ef87394b93f6ddae867a3b629c60d5e7e8fb2dd",
-          "modified": "2026-07-12T18:51:30.996527+00:00"
+          "modified": "2026-12-02T12:10:12.886609+00:00"
         }
       },
-      "completed": "2026-07-12T18:51:31.401050+00:00",
+      "completed": "2026-12-02T12:10:13.274301+00:00",
       "inputs": {
         "layers/integration/hierotek-circle/artwork/icons/hierotek-circle-icon-token.jpg": "1fcf3861ce477ebe2935d4b9f65b61d2a2eaa4025aa1461e2249e23918e0a2d2",
-        "config/team-config.yaml": "de34c56f77a00f03ce3468a30d2ccb3477ef9c2a19dcef05ab33fa8f97148a41",
+        "config/team-config.yaml": "b1b298df3441797113db36d9524566fa76c836df085b140b54eaac01e26fd9f9",
         "config/defaults/box/card-box.obj": "094d162a26a5626f427ce0f06ef87394b93f6ddae867a3b629c60d5e7e8fb2dd",
         "config/defaults/box/card-box-texture.jpg": "b2f310b01a0d28e8806e99ce0b972e8967e3014608eacefcb6ec51597695a313"
       }
@@ -300,395 +300,430 @@
         "cards/datacards/apprentek-back.jpg": {
           "path": "output/hierotek-circle/cards/datacards/apprentek-back.jpg",
           "hash": "ffd935596a2e47c28e07c252129c0ce46ceb883225f93947c1ff466cd1101ed6",
-          "modified": "2026-08-26T15:23:37.057187+00:00"
+          "modified": "2026-12-02T12:10:36.660446+00:00"
         },
         "cards/datacards/apprentek-front.jpg": {
           "path": "output/hierotek-circle/cards/datacards/apprentek-front.jpg",
           "hash": "e6e60bad9a9ae91e127752108e3f70ba14ffdf627e845968b67a20e8e984e341",
-          "modified": "2026-08-26T15:23:37.550208+00:00"
+          "modified": "2026-12-02T12:10:36.885572+00:00"
         },
         "cards/datacards/chronomancer-card1-back.jpg": {
           "path": "output/hierotek-circle/cards/datacards/chronomancer-card1-back.jpg",
           "hash": "ffd935596a2e47c28e07c252129c0ce46ceb883225f93947c1ff466cd1101ed6",
-          "modified": "2026-08-26T15:23:37.916726+00:00"
+          "modified": "2026-12-02T12:10:36.911878+00:00"
         },
         "cards/datacards/chronomancer-card1-front.jpg": {
           "path": "output/hierotek-circle/cards/datacards/chronomancer-card1-front.jpg",
           "hash": "4fc055c4e620a2f832255ce75b45d1e614dc6346cb4b544b1090e282ac409e4d",
-          "modified": "2026-08-26T15:23:38.856199+00:00"
+          "modified": "2026-12-02T12:10:37.016223+00:00"
         },
         "cards/datacards/chronomancer-card2-back.jpg": {
           "path": "output/hierotek-circle/cards/datacards/chronomancer-card2-back.jpg",
           "hash": "ffd935596a2e47c28e07c252129c0ce46ceb883225f93947c1ff466cd1101ed6",
-          "modified": "2026-08-26T15:23:39.211615+00:00"
+          "modified": "2026-12-02T12:10:37.056021+00:00"
         },
         "cards/datacards/chronomancer-card2-front.jpg": {
           "path": "output/hierotek-circle/cards/datacards/chronomancer-card2-front.jpg",
           "hash": "a2894bff5827f21a4a7d0aa0bb2f8baee68201419c82d9294f8ff3e2dd13b149",
-          "modified": "2026-08-26T15:23:39.272658+00:00"
+          "modified": "2026-12-02T12:10:37.110391+00:00"
         },
         "cards/datacards/chronomancer-card3-back.jpg": {
           "path": "output/hierotek-circle/cards/datacards/chronomancer-card3-back.jpg",
           "hash": "ffd935596a2e47c28e07c252129c0ce46ceb883225f93947c1ff466cd1101ed6",
-          "modified": "2026-08-26T15:23:39.687717+00:00"
+          "modified": "2026-12-02T12:10:37.156450+00:00"
         },
         "cards/datacards/chronomancer-card3-front.jpg": {
           "path": "output/hierotek-circle/cards/datacards/chronomancer-card3-front.jpg",
           "hash": "053ff90493e48a3a3c668f43a1431f4e7b060e85dbfb875fe0843f758a4497bc",
-          "modified": "2026-08-26T15:23:39.690399+00:00"
+          "modified": "2026-12-02T12:10:37.205758+00:00"
         },
         "cards/datacards/deathmark-back.jpg": {
           "path": "output/hierotek-circle/cards/datacards/deathmark-back.jpg",
           "hash": "ffd935596a2e47c28e07c252129c0ce46ceb883225f93947c1ff466cd1101ed6",
-          "modified": "2026-08-26T15:23:39.709585+00:00"
+          "modified": "2026-12-02T12:10:37.241418+00:00"
         },
         "cards/datacards/deathmark-front.jpg": {
           "path": "output/hierotek-circle/cards/datacards/deathmark-front.jpg",
           "hash": "eca08be78f13a6159bb3b8d70172250720eb732ebfa81de4b6e2572d325c369a",
-          "modified": "2026-08-26T15:23:40.137969+00:00"
+          "modified": "2026-12-02T12:10:37.277740+00:00"
         },
         "cards/datacards/immortal-despotek-back.jpg": {
           "path": "output/hierotek-circle/cards/datacards/immortal-despotek-back.jpg",
           "hash": "d21160c73e6379feff98c80fc9ab0fbe99ebc5bada824a0d2b90ee29f388fee7",
-          "modified": "2026-08-26T15:23:40.140524+00:00"
+          "modified": "2026-12-02T12:10:37.579032+00:00"
         },
         "cards/datacards/immortal-despotek-front.jpg": {
           "path": "output/hierotek-circle/cards/datacards/immortal-despotek-front.jpg",
           "hash": "60c1f4fa865bfd460da0fd2cc6fa407eb92782414c7efc80df7c2320560b160f",
-          "modified": "2026-08-26T15:23:40.516611+00:00"
+          "modified": "2026-12-02T12:10:37.906819+00:00"
         },
         "cards/datacards/immortal-guardian-back.jpg": {
           "path": "output/hierotek-circle/cards/datacards/immortal-guardian-back.jpg",
           "hash": "ffd935596a2e47c28e07c252129c0ce46ceb883225f93947c1ff466cd1101ed6",
-          "modified": "2026-08-26T15:23:40.578406+00:00"
+          "modified": "2026-12-02T12:10:37.996279+00:00"
         },
         "cards/datacards/immortal-guardian-front.jpg": {
           "path": "output/hierotek-circle/cards/datacards/immortal-guardian-front.jpg",
           "hash": "6c5e6ec418cad54bfc2fa9ff303e2eb30057505d3310e32311b657705cfd7679",
-          "modified": "2026-08-26T15:23:40.580685+00:00"
+          "modified": "2026-12-02T12:10:38.014700+00:00"
         },
         "cards/datacards/plasmacyte-accelerator-back.jpg": {
           "path": "output/hierotek-circle/cards/datacards/plasmacyte-accelerator-back.jpg",
           "hash": "ffd935596a2e47c28e07c252129c0ce46ceb883225f93947c1ff466cd1101ed6",
-          "modified": "2026-08-26T15:23:40.988334+00:00"
+          "modified": "2026-12-02T12:10:38.042799+00:00"
         },
         "cards/datacards/plasmacyte-accelerator-front.jpg": {
           "path": "output/hierotek-circle/cards/datacards/plasmacyte-accelerator-front.jpg",
           "hash": "80f729ceb7a88f4541f4bfbb2135fe0b73126e42816aca3ed76aef07f16c99f3",
-          "modified": "2026-08-26T15:23:41.341104+00:00"
+          "modified": "2026-12-02T12:10:38.148777+00:00"
         },
         "cards/datacards/plasmacyte-reanimator-back.jpg": {
           "path": "output/hierotek-circle/cards/datacards/plasmacyte-reanimator-back.jpg",
           "hash": "f15e163035e6b05c5d692bcb61d55d0047e6818f71bc9405337f6c513ee2925a",
-          "modified": "2026-08-26T15:23:41.403484+00:00"
+          "modified": "2026-12-02T12:10:38.357544+00:00"
         },
         "cards/datacards/plasmacyte-reanimator-front.jpg": {
           "path": "output/hierotek-circle/cards/datacards/plasmacyte-reanimator-front.jpg",
           "hash": "22d1429e8bd3b01563f41a5b722ecfcf258c9b554d658f4893ba6450972d2332",
-          "modified": "2026-08-26T15:23:41.813795+00:00"
+          "modified": "2026-12-02T12:10:38.386875+00:00"
         },
         "cards/datacards/psychomancer-card1-back.jpg": {
           "path": "output/hierotek-circle/cards/datacards/psychomancer-card1-back.jpg",
           "hash": "ffd935596a2e47c28e07c252129c0ce46ceb883225f93947c1ff466cd1101ed6",
-          "modified": "2026-08-26T15:23:41.823980+00:00"
+          "modified": "2026-12-02T12:10:38.511674+00:00"
         },
         "cards/datacards/psychomancer-card1-front.jpg": {
           "path": "output/hierotek-circle/cards/datacards/psychomancer-card1-front.jpg",
           "hash": "0df422b98b6063653afe62277c1b20a16e6ee0b173aa0bc85bda39d0da4c3c90",
-          "modified": "2026-08-26T15:23:42.244079+00:00"
+          "modified": "2026-12-02T12:10:38.736851+00:00"
         },
         "cards/datacards/psychomancer-card2-back.jpg": {
           "path": "output/hierotek-circle/cards/datacards/psychomancer-card2-back.jpg",
           "hash": "ffd935596a2e47c28e07c252129c0ce46ceb883225f93947c1ff466cd1101ed6",
-          "modified": "2026-08-26T15:23:42.820083+00:00"
+          "modified": "2026-12-02T12:10:38.895108+00:00"
         },
         "cards/datacards/psychomancer-card2-front.jpg": {
           "path": "output/hierotek-circle/cards/datacards/psychomancer-card2-front.jpg",
           "hash": "8f37745d397dff59f88cf652337a1c4bc3f0eece2e2fddcaf85d9b5e0d20bff9",
-          "modified": "2026-08-26T15:23:43.316386+00:00"
+          "modified": "2026-12-02T12:10:39.604568+00:00"
         },
         "cards/datacards/psychomancer-card3-back.jpg": {
           "path": "output/hierotek-circle/cards/datacards/psychomancer-card3-back.jpg",
           "hash": "ffd935596a2e47c28e07c252129c0ce46ceb883225f93947c1ff466cd1101ed6",
-          "modified": "2026-08-26T15:23:43.324674+00:00"
+          "modified": "2026-12-02T12:10:39.734367+00:00"
         },
         "cards/datacards/psychomancer-card3-front.jpg": {
           "path": "output/hierotek-circle/cards/datacards/psychomancer-card3-front.jpg",
           "hash": "239608c9de1a9d08d0996f196e069cbf7b83e1b89962f400b8f17006a6731a39",
-          "modified": "2026-08-26T15:23:43.327116+00:00"
+          "modified": "2026-12-02T12:10:39.871291+00:00"
         },
         "cards/datacards/technomancer-card1-back.jpg": {
           "path": "output/hierotek-circle/cards/datacards/technomancer-card1-back.jpg",
           "hash": "ffd935596a2e47c28e07c252129c0ce46ceb883225f93947c1ff466cd1101ed6",
-          "modified": "2026-08-26T15:23:43.332482+00:00"
+          "modified": "2026-12-02T12:10:40.075976+00:00"
         },
         "cards/datacards/technomancer-card1-front.jpg": {
           "path": "output/hierotek-circle/cards/datacards/technomancer-card1-front.jpg",
           "hash": "070a734aad6bbfbd192244d3ba31e5af49f3af3a5f12b342d58ba83a2ca000ab",
-          "modified": "2026-08-26T15:23:43.740755+00:00"
+          "modified": "2026-12-02T12:10:40.159288+00:00"
         },
         "cards/datacards/technomancer-card2-back.jpg": {
           "path": "output/hierotek-circle/cards/datacards/technomancer-card2-back.jpg",
           "hash": "ffd935596a2e47c28e07c252129c0ce46ceb883225f93947c1ff466cd1101ed6",
-          "modified": "2026-08-26T15:23:44.111637+00:00"
+          "modified": "2026-12-02T12:10:40.164228+00:00"
         },
         "cards/datacards/technomancer-card2-front.jpg": {
           "path": "output/hierotek-circle/cards/datacards/technomancer-card2-front.jpg",
-          "hash": "4ea94cde2cbb27a95d36fabe29c6abac9ff9525b5a9fd79234ef9a8fc75b6fa1",
-          "modified": "2026-08-26T15:23:44.171940+00:00"
+          "hash": "244a2e53088957fc6c1a9bd23942728d8e514a7a1c18a252bcf2e38e3bec2d2d",
+          "modified": "2026-12-02T12:10:40.165179+00:00"
         },
         "cards/datacards/technomancer-card3-back.jpg": {
           "path": "output/hierotek-circle/cards/datacards/technomancer-card3-back.jpg",
           "hash": "ffd935596a2e47c28e07c252129c0ce46ceb883225f93947c1ff466cd1101ed6",
-          "modified": "2026-08-26T15:23:44.187515+00:00"
+          "modified": "2026-12-02T12:10:40.204223+00:00"
         },
         "cards/datacards/technomancer-card3-front.jpg": {
           "path": "output/hierotek-circle/cards/datacards/technomancer-card3-front.jpg",
           "hash": "726498a411ee88b353a794dae9731f1a6f32abe779b7c853b64bccfd59c964e7",
-          "modified": "2026-08-26T15:23:44.784594+00:00"
+          "modified": "2026-12-02T12:10:40.303819+00:00"
         },
         "cards/equipment/hierotek-circle-magnification-conduits-back.jpg": {
           "path": "output/hierotek-circle/cards/equipment/hierotek-circle-magnification-conduits-back.jpg",
           "hash": "1a49af19ecca99be88c751d7b3d6970ad17ade468c5ad9020992f600a60ed764",
-          "modified": "2026-08-26T15:23:44.849466+00:00"
+          "modified": "2026-12-02T12:10:40.341431+00:00"
         },
         "cards/equipment/hierotek-circle-magnification-conduits-front.jpg": {
           "path": "output/hierotek-circle/cards/equipment/hierotek-circle-magnification-conduits-front.jpg",
           "hash": "2b3d96508232d2bb9b54765d86dfef651ef162473180873c707096c4d8aaa758",
-          "modified": "2026-08-26T15:23:44.855180+00:00"
+          "modified": "2026-12-02T12:10:40.978592+00:00"
         },
         "cards/equipment/hierotek-circle-phase-shifter-back.jpg": {
           "path": "output/hierotek-circle/cards/equipment/hierotek-circle-phase-shifter-back.jpg",
           "hash": "1a49af19ecca99be88c751d7b3d6970ad17ade468c5ad9020992f600a60ed764",
-          "modified": "2026-08-26T15:23:44.864016+00:00"
+          "modified": "2026-12-02T12:10:41.099804+00:00"
         },
         "cards/equipment/hierotek-circle-phase-shifter-front.jpg": {
           "path": "output/hierotek-circle/cards/equipment/hierotek-circle-phase-shifter-front.jpg",
           "hash": "778951425b3437a66553ca155185b00e8e3756b2a27351991ff9ebd32bb9d3a9",
-          "modified": "2026-08-26T15:23:44.893296+00:00"
+          "modified": "2026-12-02T12:10:41.130206+00:00"
         },
         "cards/equipment/hierotek-circle-tesla-weave-back.jpg": {
           "path": "output/hierotek-circle/cards/equipment/hierotek-circle-tesla-weave-back.jpg",
           "hash": "1a49af19ecca99be88c751d7b3d6970ad17ade468c5ad9020992f600a60ed764",
-          "modified": "2026-08-26T15:23:45.321575+00:00"
+          "modified": "2026-12-02T12:10:41.362564+00:00"
         },
         "cards/equipment/hierotek-circle-tesla-weave-front.jpg": {
           "path": "output/hierotek-circle/cards/equipment/hierotek-circle-tesla-weave-front.jpg",
           "hash": "99a3a966384253654ab80a01c92cf9e20b4aca4afeb2d496349881e5f500257a",
-          "modified": "2026-08-26T15:23:45.351982+00:00"
+          "modified": "2026-12-02T12:10:41.636938+00:00"
         },
         "cards/equipment/hierotek-circle-tesseract-cube-back.jpg": {
           "path": "output/hierotek-circle/cards/equipment/hierotek-circle-tesseract-cube-back.jpg",
           "hash": "1a49af19ecca99be88c751d7b3d6970ad17ade468c5ad9020992f600a60ed764",
-          "modified": "2026-08-26T15:23:45.993658+00:00"
+          "modified": "2026-12-02T12:10:41.743491+00:00"
         },
         "cards/equipment/hierotek-circle-tesseract-cube-front.jpg": {
           "path": "output/hierotek-circle/cards/equipment/hierotek-circle-tesseract-cube-front.jpg",
           "hash": "afab6cbf0054adb969b2786a3ca52931f08fc9b35fc52a0761a72868e5ea7801",
-          "modified": "2026-08-26T15:23:45.999862+00:00"
+          "modified": "2026-12-02T12:10:42.478524+00:00"
         },
         "cards/faction_rules/hierotek-circle-living-metal-back.jpg": {
           "path": "output/hierotek-circle/cards/faction_rules/hierotek-circle-living-metal-back.jpg",
           "hash": "1a49af19ecca99be88c751d7b3d6970ad17ade468c5ad9020992f600a60ed764",
-          "modified": "2026-08-26T15:23:46.009729+00:00"
+          "modified": "2026-12-02T12:10:42.600807+00:00"
         },
         "cards/faction_rules/hierotek-circle-living-metal-front.jpg": {
           "path": "output/hierotek-circle/cards/faction_rules/hierotek-circle-living-metal-front.jpg",
           "hash": "6097ac6333257a53abf727be3fda9213f580478dc2e6b3133f57a19b1e727b38",
-          "modified": "2026-08-26T15:23:46.010359+00:00"
+          "modified": "2026-12-02T12:10:42.651074+00:00"
         },
         "cards/faction_rules/hierotek-circle-magnify-back.jpg": {
           "path": "output/hierotek-circle/cards/faction_rules/hierotek-circle-magnify-back.jpg",
           "hash": "1a49af19ecca99be88c751d7b3d6970ad17ade468c5ad9020992f600a60ed764",
-          "modified": "2026-08-26T15:23:46.019392+00:00"
+          "modified": "2026-12-02T12:10:42.766633+00:00"
         },
         "cards/faction_rules/hierotek-circle-magnify-front.jpg": {
           "path": "output/hierotek-circle/cards/faction_rules/hierotek-circle-magnify-front.jpg",
           "hash": "cffcbe018bd4f1fae54374745847912c218a91f39b2288b39b6994a8bb41e5c9",
-          "modified": "2026-08-26T15:23:46.048172+00:00"
+          "modified": "2026-12-02T12:10:43.468226+00:00"
         },
         "cards/faction_rules/hierotek-circle-reanimation-protocols-back.jpg": {
           "path": "output/hierotek-circle/cards/faction_rules/hierotek-circle-reanimation-protocols-back.jpg",
           "hash": "996bfdd65aa25819b0a518dc3e5776222019f3e5adc4e8c63a9d6c69512c3a9a",
-          "modified": "2026-08-26T15:23:46.478473+00:00"
+          "modified": "2026-12-02T12:10:43.539056+00:00"
         },
         "cards/faction_rules/hierotek-circle-reanimation-protocols-front.jpg": {
           "path": "output/hierotek-circle/cards/faction_rules/hierotek-circle-reanimation-protocols-front.jpg",
           "hash": "64ae1905295cfa9e308e525750e2988b983ef84ebff9fe6a5adb472a2fdd84a1",
-          "modified": "2026-08-26T15:23:46.495489+00:00"
+          "modified": "2026-12-02T12:10:44.076205+00:00"
         },
         "cards/firefight_ploys/hierotek-circle-cortical-control-back.jpg": {
           "path": "output/hierotek-circle/cards/firefight_ploys/hierotek-circle-cortical-control-back.jpg",
           "hash": "1a49af19ecca99be88c751d7b3d6970ad17ade468c5ad9020992f600a60ed764",
-          "modified": "2026-08-26T15:23:46.508800+00:00"
+          "modified": "2026-12-02T12:10:44.354092+00:00"
         },
         "cards/firefight_ploys/hierotek-circle-cortical-control-front.jpg": {
           "path": "output/hierotek-circle/cards/firefight_ploys/hierotek-circle-cortical-control-front.jpg",
           "hash": "705e455817c6874fb5ad0b195aba388eb2a232e07d62f387b82597d8886c59bd",
-          "modified": "2026-08-26T15:23:47.155376+00:00"
+          "modified": "2026-12-02T12:10:44.432418+00:00"
         },
         "cards/firefight_ploys/hierotek-circle-dimensional-ambush-back.jpg": {
           "path": "output/hierotek-circle/cards/firefight_ploys/hierotek-circle-dimensional-ambush-back.jpg",
           "hash": "1a49af19ecca99be88c751d7b3d6970ad17ade468c5ad9020992f600a60ed764",
-          "modified": "2026-08-26T15:23:47.792005+00:00"
+          "modified": "2026-12-02T12:10:44.631260+00:00"
         },
         "cards/firefight_ploys/hierotek-circle-dimensional-ambush-front.jpg": {
           "path": "output/hierotek-circle/cards/firefight_ploys/hierotek-circle-dimensional-ambush-front.jpg",
           "hash": "85e5a601a9155fc92b6255a4f1a3ef8a8fab05171ea75ddb81f9ab39a44a83c3",
-          "modified": "2026-08-26T15:23:47.808436+00:00"
+          "modified": "2026-12-02T12:10:44.656349+00:00"
         },
         "cards/firefight_ploys/hierotek-circle-living-lightning-back.jpg": {
           "path": "output/hierotek-circle/cards/firefight_ploys/hierotek-circle-living-lightning-back.jpg",
           "hash": "1a49af19ecca99be88c751d7b3d6970ad17ade468c5ad9020992f600a60ed764",
-          "modified": "2026-08-26T15:23:48.221847+00:00"
+          "modified": "2026-12-02T12:10:44.772240+00:00"
         },
         "cards/firefight_ploys/hierotek-circle-living-lightning-front.jpg": {
           "path": "output/hierotek-circle/cards/firefight_ploys/hierotek-circle-living-lightning-front.jpg",
           "hash": "05f0c6ebdb73e79bb65914699293a8596d498ef3b302f889de1d643f670f9e6d",
-          "modified": "2026-08-26T15:23:48.225005+00:00"
+          "modified": "2026-12-02T12:10:44.795584+00:00"
         },
         "cards/firefight_ploys/hierotek-circle-reanimated-function-back.jpg": {
           "path": "output/hierotek-circle/cards/firefight_ploys/hierotek-circle-reanimated-function-back.jpg",
           "hash": "1a49af19ecca99be88c751d7b3d6970ad17ade468c5ad9020992f600a60ed764",
-          "modified": "2026-08-26T15:23:48.231778+00:00"
+          "modified": "2026-12-02T12:10:44.837603+00:00"
         },
         "cards/firefight_ploys/hierotek-circle-reanimated-function-front.jpg": {
           "path": "output/hierotek-circle/cards/firefight_ploys/hierotek-circle-reanimated-function-front.jpg",
           "hash": "446c86f42e1ba8b751ecabc5fce0fc9ecb140ade4dc774b8fbd25ff328ed9c8b",
-          "modified": "2026-08-26T15:23:48.233426+00:00"
+          "modified": "2026-12-02T12:10:44.962659+00:00"
         },
         "cards/operatives_selection/hierotek-circle-operative-selection-back.jpg": {
           "path": "output/hierotek-circle/cards/operatives_selection/hierotek-circle-operative-selection-back.jpg",
           "hash": "15bdfd75c1e1a1d07f56fb6a71a0cad52e8ab6ac04af1f7a18ca5a8152d5481d",
-          "modified": "2026-08-26T15:23:48.234696+00:00"
+          "modified": "2026-12-02T12:10:44.993181+00:00"
         },
         "cards/operatives_selection/hierotek-circle-operative-selection-front.jpg": {
           "path": "output/hierotek-circle/cards/operatives_selection/hierotek-circle-operative-selection-front.jpg",
           "hash": "dba313963cf5ef706d3b1a8721c2587fa9ad5bf5754701896f751b06c6caf646",
-          "modified": "2026-08-26T15:23:48.235723+00:00"
+          "modified": "2026-12-02T12:10:45.044466+00:00"
         },
         "cards/strategy_ploys/hierotek-circle-command-underlings-back.jpg": {
           "path": "output/hierotek-circle/cards/strategy_ploys/hierotek-circle-command-underlings-back.jpg",
           "hash": "1a49af19ecca99be88c751d7b3d6970ad17ade468c5ad9020992f600a60ed764",
-          "modified": "2026-08-26T15:23:48.248844+00:00"
+          "modified": "2026-12-02T12:10:45.068303+00:00"
         },
         "cards/strategy_ploys/hierotek-circle-command-underlings-front.jpg": {
           "path": "output/hierotek-circle/cards/strategy_ploys/hierotek-circle-command-underlings-front.jpg",
           "hash": "95a84131f97ec3b4c6eae4f67b31e95b6fe09c5895cb7b46a6494d9cd0c1d193",
-          "modified": "2026-08-26T15:23:48.258106+00:00"
+          "modified": "2026-12-02T12:10:45.096980+00:00"
         },
         "cards/strategy_ploys/hierotek-circle-methodical-elimination-back.jpg": {
           "path": "output/hierotek-circle/cards/strategy_ploys/hierotek-circle-methodical-elimination-back.jpg",
           "hash": "1a49af19ecca99be88c751d7b3d6970ad17ade468c5ad9020992f600a60ed764",
-          "modified": "2026-08-26T15:23:48.928512+00:00"
+          "modified": "2026-12-02T12:10:45.122831+00:00"
         },
         "cards/strategy_ploys/hierotek-circle-methodical-elimination-front.jpg": {
           "path": "output/hierotek-circle/cards/strategy_ploys/hierotek-circle-methodical-elimination-front.jpg",
           "hash": "f76794ba6d1a9ef3777d432d2abe5cd98fd927298bc7102c560133f57b151b56",
-          "modified": "2026-08-26T15:23:49.515556+00:00"
+          "modified": "2026-12-02T12:10:45.303110+00:00"
         },
         "cards/strategy_ploys/hierotek-circle-relentless-onslaught-back.jpg": {
           "path": "output/hierotek-circle/cards/strategy_ploys/hierotek-circle-relentless-onslaught-back.jpg",
           "hash": "1a49af19ecca99be88c751d7b3d6970ad17ade468c5ad9020992f600a60ed764",
-          "modified": "2026-08-26T15:23:50.608175+00:00"
+          "modified": "2026-12-02T12:10:45.427514+00:00"
         },
         "cards/strategy_ploys/hierotek-circle-relentless-onslaught-front.jpg": {
           "path": "output/hierotek-circle/cards/strategy_ploys/hierotek-circle-relentless-onslaught-front.jpg",
           "hash": "943851fcd566bc0ca2189728e2a3a5d798e06afbf016dfdcebce52a29d0ed734",
-          "modified": "2026-08-26T15:23:50.611730+00:00"
+          "modified": "2026-12-02T12:10:45.474428+00:00"
         },
         "cards/strategy_ploys/hierotek-circle-undying-androids-back.jpg": {
           "path": "output/hierotek-circle/cards/strategy_ploys/hierotek-circle-undying-androids-back.jpg",
           "hash": "1a49af19ecca99be88c751d7b3d6970ad17ade468c5ad9020992f600a60ed764",
-          "modified": "2026-08-26T15:23:50.677335+00:00"
+          "modified": "2026-12-02T12:10:45.736197+00:00"
         },
         "cards/strategy_ploys/hierotek-circle-undying-androids-front.jpg": {
           "path": "output/hierotek-circle/cards/strategy_ploys/hierotek-circle-undying-androids-front.jpg",
           "hash": "cc3b5790296e0267ca1fff363802fb1b077902ef1a3cff3a5fd748b24d99ccd8",
-          "modified": "2026-08-26T15:23:50.679634+00:00"
+          "modified": "2026-12-02T12:10:45.857509+00:00"
         },
         "cards/token_guide/hierotek-circle-token-guide-back.jpg": {
           "path": "output/hierotek-circle/cards/token_guide/hierotek-circle-token-guide-back.jpg",
           "hash": "1a49af19ecca99be88c751d7b3d6970ad17ade468c5ad9020992f600a60ed764",
-          "modified": "2026-08-26T15:23:50.688112+00:00"
+          "modified": "2026-12-02T12:10:46.861650+00:00"
         },
         "cards/token_guide/hierotek-circle-token-guide-front.jpg": {
           "path": "output/hierotek-circle/cards/token_guide/hierotek-circle-token-guide-front.jpg",
           "hash": "bbd47141b246347e7fcb62c6be611135d202eb2900db0bfa6d36db4cac354414",
-          "modified": "2026-08-26T15:23:51.333989+00:00"
+          "modified": "2026-12-02T12:10:46.889474+00:00"
         }
       },
-      "completed": "2026-08-26T15:24:09.078601+00:00",
+      "completed": "2026-12-02T12:10:47.280629+00:00",
       "inputs": {
         "layers/integration/hierotek-circle/manifest.json": "dd3103672ef9876d7e3cbe0821276d16e1385ff57c137b5710953d89d11154d4",
-        "layers/integration/hierotek-circle/hierotek-circle-datacard-apprentek.pdf": "726fcb378349a5a3e1424c9fe3fe9f95ad3e10035f12ce84385728b491900a21",
-        "layers/integration/hierotek-circle/hierotek-circle-datacard-chronomancer-1.pdf": "24265214e59b75d5e8599835bd0a5d4edcf97db5ba84265d3018b9f466c9261c",
-        "layers/integration/hierotek-circle/hierotek-circle-datacard-chronomancer-2.pdf": "fa53f69d23a38722a13ed0976bf15d154a5f9b7784cbf4303981a94040042b5c",
-        "layers/integration/hierotek-circle/hierotek-circle-datacard-chronomancer-3.pdf": "5008154d7653d4a2e9e2d071b5e133b7ef61d8c866e03adc574b45fe0bf598d6",
-        "layers/integration/hierotek-circle/hierotek-circle-datacard-deathmark.pdf": "3c423efd6290c2b82117e3621f60662b672200de9fa03780e1bf3695b151de49",
-        "layers/integration/hierotek-circle/hierotek-circle-datacard-immortal-despotek.pdf": "5eac7a2bd160445a8015afaa11d430d35ab2bca68ba9458cd35315e0c5f76cd9",
-        "layers/integration/hierotek-circle/hierotek-circle-datacard-immortal-guardian.pdf": "99121660c27f931192db70f0a2290e3c54c22b83bfd727bc0e578b87c05dae70",
-        "layers/integration/hierotek-circle/hierotek-circle-datacard-plasmacyte-accelerator.pdf": "198a2c2251c6cc796a48f66f3e1517afdc66a6432fbc28cae943c1087858ba2c",
-        "layers/integration/hierotek-circle/hierotek-circle-datacard-plasmacyte-reanimator.pdf": "a534ce1ec0778214e047861cdb85d152fbefe14290176ec30191251849ebfd83",
-        "layers/integration/hierotek-circle/hierotek-circle-datacard-psychomancer-1.pdf": "c7452598868748ea48804d91e75693fe457ea8f163d1b4879b01ba2be993c7fc",
-        "layers/integration/hierotek-circle/hierotek-circle-datacard-psychomancer-2.pdf": "e4d21a646267b7c9c9e0cd6d560a726f4fbea2f9b1f919477ffc4515117f206f",
-        "layers/integration/hierotek-circle/hierotek-circle-datacard-psychomancer-3.pdf": "ff8a840c92dfe1d9cba31de3280079e54008a614417b7173d566182f11375571",
-        "layers/integration/hierotek-circle/hierotek-circle-datacard-technomancer-1.pdf": "7112de7ad8d9592a3be505647e98cbd36efaca365bd19e9b88ecec318a518f06",
-        "layers/integration/hierotek-circle/hierotek-circle-datacard-technomancer-2.pdf": "607e6b75a8c8c75c5cbd9a957fbad2392741157d8f6c544cb068f128d1626f29",
-        "layers/integration/hierotek-circle/hierotek-circle-datacard-technomancer-3.pdf": "500a12cf1b3055206eeb8a151a94d26777cb33b4b7b63d3e994a6047224a4be7",
-        "layers/integration/hierotek-circle/hierotek-circle-equipment-magnification-conduits.pdf": "280c5a3e067f47f22dce8487a62628d54b94234aed4bcda7e7e4ea6a2a41960d",
-        "layers/integration/hierotek-circle/hierotek-circle-equipment-phase-shifter.pdf": "60e359a51bbf6d82d3b3973719bd92e0f501c66e8555e9cec00371da50b8ee8f",
-        "layers/integration/hierotek-circle/hierotek-circle-equipment-tesla-weave.pdf": "bf629cc0a68a5f35cd70aef101cd4820c42dfa4ffae5c3fb14bd4c9bfaea3c79",
-        "layers/integration/hierotek-circle/hierotek-circle-equipment-tesseract-cube.pdf": "0016d678741265d824608867b6c9fd91fa0fc5c64d494c9ef00e843674beace6",
-        "layers/integration/hierotek-circle/hierotek-circle-faction-rule-living-metal.pdf": "7746436591e565bc50c3b049c424f116bb144cc336f5dcab72dbcc676207c975",
-        "layers/integration/hierotek-circle/hierotek-circle-faction-rule-magnify.pdf": "47aac9df82fd780a30b915cfd83013b695bd64484b5c8cc422eadca001135b70",
-        "layers/integration/hierotek-circle/hierotek-circle-faction-rule-reanimation-protocols.pdf": "ca6c597ea336f703fcfb99dbfcdd53d588e7bba93c2d4139e3ad90c30df1f76e",
-        "layers/integration/hierotek-circle/hierotek-circle-firefight-ploy-cortical-control.pdf": "d593e6e40a25229d6ed467117f3bf14f17dc4bd0f8468b76ab4439b513cecd07",
-        "layers/integration/hierotek-circle/hierotek-circle-firefight-ploy-dimensional-ambush.pdf": "544aabcffaefb05a8b0476ad1a694dfe95bfd314d381de921464cd96322a7dc0",
-        "layers/integration/hierotek-circle/hierotek-circle-firefight-ploy-living-lightning.pdf": "795e264c3f8ff06a9c70c05971640ad0f697642792b339fc14d860c178ba010b",
-        "layers/integration/hierotek-circle/hierotek-circle-firefight-ploy-reanimated-function.pdf": "b3c6a16d6577690f02f277653aad4b6d3044da551a3e8df3ba850373054bf79b",
-        "layers/integration/hierotek-circle/hierotek-circle-operatives-selection-operative-selection.pdf": "01f9f106ba0e07bb96d5731f1dd406e86f7e31015ee9042e5d5ab5ed178ab8ab",
-        "layers/integration/hierotek-circle/hierotek-circle-strategy-ploy-command-underlings.pdf": "f070c853e25a0c6afd35cf7b9e8d1383367d016866db9e0631e0280625865ff7",
-        "layers/integration/hierotek-circle/hierotek-circle-strategy-ploy-methodical-elimination.pdf": "ed95e0f4248e0bd78acfb34c984c317ec3c74a1b3e10f8c1c394e01b14026c33",
-        "layers/integration/hierotek-circle/hierotek-circle-strategy-ploy-relentless-onslaught.pdf": "d464fea4f8bf046685f02ed706e9f53dae30602421651b3a6e6faae674c48fee",
-        "layers/integration/hierotek-circle/hierotek-circle-strategy-ploy-undying-androids.pdf": "5e8c3364120669a023b6c1824f783ae13ad48b26c746c67969f41c4711e8cf77",
-        "layers/integration/hierotek-circle/hierotek-circle-token-guide-token-guide.pdf": "3b28beb6019eb0ebb38130e2ae37479198c10e3e164ccd0290343bbeab162059",
+        "layers/integration/hierotek-circle/hierotek-circle-datacard-apprentek.pdf": "3a54041ec082f04da3520abbd993d2bd91d72191919eef77e21abba505ab5c3d",
+        "layers/integration/hierotek-circle/hierotek-circle-datacard-chronomancer-1.pdf": "1b385b4006fd201716990e77221446e3fb8fce21d050c089b99779d8ff437642",
+        "layers/integration/hierotek-circle/hierotek-circle-datacard-chronomancer-2.pdf": "428c97c3d6995f52b39357595750b43af10a482c66f12af97987f8d7dda413db",
+        "layers/integration/hierotek-circle/hierotek-circle-datacard-chronomancer-3.pdf": "b44ede1eeac80a1b674ad0b148fc86754511de9a702f8f431db3723b57df0918",
+        "layers/integration/hierotek-circle/hierotek-circle-datacard-deathmark.pdf": "1017c9533c84668ca5616c7fcd311d4c4bc409d26a2b39ffe53fcc4c242a50dc",
+        "layers/integration/hierotek-circle/hierotek-circle-datacard-immortal-despotek.pdf": "9c98226b12fff18db136e2b8e890202f70fb523d638c4b00eccb02f2ab914244",
+        "layers/integration/hierotek-circle/hierotek-circle-datacard-immortal-guardian.pdf": "3216c45a4659d5ea4df3b81a1dabc8cb46445fb216bb42c3bbe9960a82cd5754",
+        "layers/integration/hierotek-circle/hierotek-circle-datacard-plasmacyte-accelerator.pdf": "d44cfff78fc33031671d9f0b7ba3c5240c99659c59238e45792a968d804d081d",
+        "layers/integration/hierotek-circle/hierotek-circle-datacard-plasmacyte-reanimator.pdf": "ef02598fde00a0ecc3476fc6b6e3c63747e7f196ee3cb84a53f9be4e4d63e969",
+        "layers/integration/hierotek-circle/hierotek-circle-datacard-psychomancer-1.pdf": "d95dc4df8fe22cb588671b8690d9f9c57624a246c412d9a71d263066efb4593c",
+        "layers/integration/hierotek-circle/hierotek-circle-datacard-psychomancer-2.pdf": "dd1a5df293de3e78c49d699b627396a741ead3baaede888c0f2ee8f578d6f9a0",
+        "layers/integration/hierotek-circle/hierotek-circle-datacard-psychomancer-3.pdf": "6e1f81c63b0681d5cdbfec2e8ffeca713cc94ec2353e8a2f056a629ac095e33a",
+        "layers/integration/hierotek-circle/hierotek-circle-datacard-technomancer-1.pdf": "8a7b17f795886eee64bc4c8fd3fd05c8f7960bbbf88887ce0d09fdb270b536e9",
+        "layers/integration/hierotek-circle/hierotek-circle-datacard-technomancer-2.pdf": "9764e3fce437f6160c305658586a604b4fc0ec494739fef33cad15749ad76468",
+        "layers/integration/hierotek-circle/hierotek-circle-datacard-technomancer-3.pdf": "62e4eb62d79c9cbe42e9cde4fa8f3a3148162ee8403251a01954fef9a81925f5",
+        "layers/integration/hierotek-circle/hierotek-circle-equipment-magnification-conduits.pdf": "53fe939a944c5196cce4985d9e6c227ce704e7b3e3dff48b401941bc4c76865f",
+        "layers/integration/hierotek-circle/hierotek-circle-equipment-phase-shifter.pdf": "d5c0398e3f801b4074e2205ac4846f4e7408d02f55f690898e74d878f6653517",
+        "layers/integration/hierotek-circle/hierotek-circle-equipment-tesla-weave.pdf": "dfe286ba6d07a43b3b805d75540604243711dbf2a57d2788d0993fa218f48551",
+        "layers/integration/hierotek-circle/hierotek-circle-equipment-tesseract-cube.pdf": "b8aba815115068ebd7a2679fca4cabf243a9c0412d6f95b272ebb679af779a8c",
+        "layers/integration/hierotek-circle/hierotek-circle-faction-rule-living-metal.pdf": "06b1471c68a2261df30ff4e2c62ebbde32f5554e6a86e6d968efe5b985931d18",
+        "layers/integration/hierotek-circle/hierotek-circle-faction-rule-magnify.pdf": "b1f6e0b3ee3da43d6051809dfc5e858c3ef65b9e5a0439f941913a5d7bf7311d",
+        "layers/integration/hierotek-circle/hierotek-circle-faction-rule-reanimation-protocols.pdf": "1f9e2f2d550b9a3f124b10cad9efba7cebadd294dfe553b96cf0375cb7bef1f7",
+        "layers/integration/hierotek-circle/hierotek-circle-firefight-ploy-cortical-control.pdf": "a6c96666d29b8e7892e54fc83e425ba6b313486b02ee7f6becb2822ebf40b447",
+        "layers/integration/hierotek-circle/hierotek-circle-firefight-ploy-dimensional-ambush.pdf": "f3fdc8f22422ebeb324685065835f662bf8d53ecace31a9e3c968a983846bdb1",
+        "layers/integration/hierotek-circle/hierotek-circle-firefight-ploy-living-lightning.pdf": "bc654492190888d347d27aa989e75c746c360552f52f273b108f04aa41038999",
+        "layers/integration/hierotek-circle/hierotek-circle-firefight-ploy-reanimated-function.pdf": "eaed549f28b432301a170340f7011c0dbc86c224c8d0d76d557d6ef6da35cf7f",
+        "layers/integration/hierotek-circle/hierotek-circle-operatives-selection-operative-selection.pdf": "8689c4a69cbc3a5380ebb63aed478abd67a9d14753e32f2a4de0cef554883f26",
+        "layers/integration/hierotek-circle/hierotek-circle-strategy-ploy-command-underlings.pdf": "135ea5596419196c95f3cfa0f00ea318dc141cf59e5c4248fdba65587eb06379",
+        "layers/integration/hierotek-circle/hierotek-circle-strategy-ploy-methodical-elimination.pdf": "baa75ffb64d0dbd0b6f60606f6217e0c8d4ad643e81ea32df8c6fc3c3793f60f",
+        "layers/integration/hierotek-circle/hierotek-circle-strategy-ploy-relentless-onslaught.pdf": "5a198d698ee23472143e13675a15716157225b20f5056f2dfe6deb7a5b818e27",
+        "layers/integration/hierotek-circle/hierotek-circle-strategy-ploy-undying-androids.pdf": "f4c524aeb105387b3829fad8a63f4292efbee0be92496345c81558d4c4ce970d",
+        "layers/integration/hierotek-circle/hierotek-circle-token-guide-token-guide.pdf": "65ba646b55bf1a280b977aeb7e3dd87e542f5b22426a220ea94065cf5f507899",
         "layers/integration/hierotek-circle/card-backside/hierotek-circle-backside-portrait.jpg": "1a49af19ecca99be88c751d7b3d6970ad17ade468c5ad9020992f600a60ed764",
         "config/defaults/card-backside/default-backside-portrait.jpg": "f00ff15fa70005b9f804de08519e2e83485d7eaf78dfacea65dcef0eb1a29c22",
         "layers/integration/hierotek-circle/card-backside/hierotek-circle-backside-landscape.jpg": "ffd935596a2e47c28e07c252129c0ce46ceb883225f93947c1ff466cd1101ed6",
         "config/defaults/card-backside/default-backside-landscape.jpg": "1cf5580a1dff0c10adb1a286edad4479c487f3d2d698b0b8be84fe653039fd7e"
+      },
+      "text_signature": "487aa0c30b2053dc5d091e2497c5fb3c814526be99c05b4830db81fc742c763c",
+      "card_text_signatures": {
+        "datacards/chronomancer-card1": "9fc4886478194070ae53de3e9c7d327431979f558f25971629ad4ac26ed32b53",
+        "datacards/chronomancer-card2": "5465a001c6f26b38109aca9d1e4fa38ef23e6a2b22a208916cba9f6e53de7854",
+        "datacards/chronomancer-card3": "21fb06287c2e84c7ce106687a5b1e9d10adc364d3cfdad8b367579b3318e6017",
+        "datacards/psychomancer-card1": "68dac60d12605fec94c41cec0ebad9d660e1d6cbb627218b93a01dea49ffbaf4",
+        "datacards/psychomancer-card2": "b3193a24113d14bcf5f932211ca44b6f17bf24568c3124bb1fa6163b01b44095",
+        "datacards/psychomancer-card3": "a9ffc6bef460b7286f03e341441eeb461003dbdb2067601cf126794a9cedec4d",
+        "datacards/technomancer-card1": "a630a716bd31390cb420ca53c572cee0f3498a51e696840d0bb8f04a60c8ad66",
+        "datacards/technomancer-card2": "20ad3f08f7b6a870114fc441a42a017f09beaca250c1db85c33e495c6d9dac74",
+        "datacards/technomancer-card3": "d23e0fc1c21ac2384865edaa67350562186e01497f0c8936672240cc367aa0a4",
+        "datacards/plasmacyte-accelerator": "62f11d5a6a87c03216c84d82346a66d45ea77b2ea4e1fe249c79c4bd317c20ce",
+        "datacards/plasmacyte-reanimator": "36a8429a6b1e4616f0ece9bd4927c1922c52e53b1f82bf3159effc633326f10a",
+        "datacards/apprentek": "b32b626cfb79f8b5184dd3051d40d8608b9e810e1b4ad1768eeeaac51034f364",
+        "datacards/deathmark": "be277d95b4110465b18c3e29fb612a92f443cbd6bcbbf391f5b4e3cd42d4e230",
+        "datacards/immortal-despotek": "29de0d4f8efee2fdc6094a39859e5f882d30035f59b500a55cc221084d227472",
+        "datacards/immortal-guardian": "397cf8b04105bb6e1333d0bf7cfdba921e7643dda61b5c2d1050f2f5930dcb0d",
+        "operatives_selection/hierotek-circle-operative-selection": "bbdb906b68980eb95e02862424c4b752eb70477d21ff97251343a2c6f36482fc",
+        "faction_rules/hierotek-circle-reanimation-protocols": "1aba530b77d446083a0bf5922490cd14c8acb131c3760d256e77fcc0ea958c85",
+        "faction_rules/hierotek-circle-magnify": "858b4d4df8b4b36f9380e073ad75f6f087eb163b6cd652f5bcb6f3dd64f7a847",
+        "faction_rules/hierotek-circle-living-metal": "8f296aba4c7989f954a3aa2a94f3f3cbb0de77697e927b4ece72b9df714efb7c",
+        "equipment/hierotek-circle-magnification-conduits": "f3720153dc441f8742384c329d60310cbec1e019fbdce0fd783f1e5bd94d8ebd",
+        "equipment/hierotek-circle-phase-shifter": "e9f47757b52857096d5501990f8245c955e05e4dfb1b19440a21b1e1cb256e0d",
+        "equipment/hierotek-circle-tesseract-cube": "6f0d34e81417576a29f421594d5523bfa663f2e234a9a4ffadb2ee01260023e5",
+        "equipment/hierotek-circle-tesla-weave": "80c420cd43fcb5acf7d8c0eaa96316dec2a64b058344374b326cca20a72d3d81",
+        "firefight_ploys/hierotek-circle-cortical-control": "1f6a5be3f96ed58ad72156f1117eecb4b9170cdad81bbc070dd09eed6b82cd6c",
+        "firefight_ploys/hierotek-circle-reanimated-function": "7785c2b6eebe108b21da890672667a0eed4561520cf45a4149a953cb312c2805",
+        "firefight_ploys/hierotek-circle-living-lightning": "8e12eec4606ae839252fea480849baba0026ef2989cc95c670359a1fa526b8ea",
+        "firefight_ploys/hierotek-circle-dimensional-ambush": "90eac484265ab85e893fb1946753980f18d08d8b98cb28cfab2c8935496b864c",
+        "strategy_ploys/hierotek-circle-relentless-onslaught": "9a14b7142df6f5468cdfa3fe5fef67347cc1800f594abe70978cb333a5a00140",
+        "strategy_ploys/hierotek-circle-undying-androids": "62f92545bbc12eeb48491658a0e8987dcc0ef7e2f31e1cbd1045b323d5800d98",
+        "strategy_ploys/hierotek-circle-methodical-elimination": "d348705899f007ee986559a56635d0bbb527a661dbd95a1f5e5a9f4267d2e07f",
+        "strategy_ploys/hierotek-circle-command-underlings": "3820689f8f3c2fc12eaae26a77ca079bfbbb71cb803c357ce627e0e6bb33b989",
+        "token_guide/hierotek-circle-token-guide": "1fccfde37bf77e5f7247e1c0535a93707abc8bd0f1d6f0573a00b713a4e5de69"
       }
     },
     "extract_stats": {
       "outputs": {
         "team-data.json": {
           "path": "output/hierotek-circle/data/hierotek-circle-team-data.json",
-          "hash": "aeb1665b057af0d97c33f46c4dc936b7577b7c90a58acd2cb826718996c29c87",
-          "modified": "2026-11-13T21:18:53.837679+00:00"
+          "hash": "bedb935a23a151851262eb8d1c59a4a839ec32d17bf5e2788cc1a7e4fff53b6a",
+          "modified": "2026-12-02T12:10:47.802215+00:00"
         }
       },
-      "completed": "2026-11-13T21:18:53.849829+00:00",
+      "completed": "2026-12-02T12:10:47.804864+00:00",
       "inputs": {
-        "layers/integration/hierotek-circle/content/hierotek-circle-content.json": "fb68f2ac8bcb9ec2896ddd3db7e5ad4b103ab6766840437aebdda43d576b272b",
+        "layers/integration/hierotek-circle/content/hierotek-circle-content.json": "d54256af8fa4570d153cb6ca8a208dc9c7192559fa614a8ed4d5a64a4f4cd9fd",
         "config/weapon_rules.json": "4dd2e044dbd2dfdc8d1e035bd31d1fa7e72c70b6424a733ea315a392368848b9",
-        "pipeline/steps/extract_stats.py": "f29227a25a76a7f9e1a74c882454f13539c4733462e64abd034469eb2a3bef83",
-        "pipeline/steps/tts_impl.py": "2fd98b5d7b04687525be043fa87b3adb0d8d90763305755aa8c6e0c062f4320b"
+        "pipeline/steps/extract_stats.py": "83644c7cfb3aa569149b87cb9c765380049a597442547ba6a637f7233bb915ac",
+        "pipeline/steps/tts_impl.py": "cb285e1a64099126cae2ccbd42e5c5fb437f71214580443fbf24fcd9a7637338"
       }
     },
     "generate_tts": {
       "outputs": {
         "tts_objects/Hierotek Circle.json": {
           "path": "output/hierotek-circle/tts_objects/Hierotek Circle.json",
-          "hash": "d37cca507a50cba9584bdfaa5cc12223de7735defc3b8fb10c9611673d17db9f",
-          "modified": "2026-11-30T11:48:00.671651+00:00"
+          "hash": "1ac2275d47c5f5b4bf44a412137ef8ff2f60ac6bd67e2df659fc927824d62d1f",
+          "modified": "2026-12-02T12:30:26.343261+00:00"
         },
         "tts_objects/hierotek-circle-token-bag.json": {
           "path": "output/hierotek-circle/tts_objects/hierotek-circle-token-bag.json",
-          "hash": "e564ac074527d5a3c221e89ab139ece9ee09f49bb7b8d5a074a68b9bb3e6c783",
-          "modified": "2026-11-30T11:48:00.684406+00:00"
+          "hash": "6e186bc9d9f433558321354fb8598bfe3175b511437c8d54ce08013a5aa13d32",
+          "modified": "2026-12-02T12:30:26.355689+00:00"
         }
       },
-      "completed": "2026-11-30T11:48:00.790546+00:00",
+      "completed": "2026-12-02T12:30:26.447764+00:00",
       "inputs": {
         "config/team-config.yaml": "b1b298df3441797113db36d9524566fa76c836df085b140b54eaac01e26fd9f9",
         "config/team-guids.json": "906473ddbf256345a4150df497def05ec513f95948b27d6fc98fa6dba00bb7d0",
@@ -719,7 +754,7 @@
         "output/hierotek-circle/cards/datacards/technomancer-card1-back.jpg": "ffd935596a2e47c28e07c252129c0ce46ceb883225f93947c1ff466cd1101ed6",
         "output/hierotek-circle/cards/datacards/technomancer-card1-front.jpg": "070a734aad6bbfbd192244d3ba31e5af49f3af3a5f12b342d58ba83a2ca000ab",
         "output/hierotek-circle/cards/datacards/technomancer-card2-back.jpg": "ffd935596a2e47c28e07c252129c0ce46ceb883225f93947c1ff466cd1101ed6",
-        "output/hierotek-circle/cards/datacards/technomancer-card2-front.jpg": "4ea94cde2cbb27a95d36fabe29c6abac9ff9525b5a9fd79234ef9a8fc75b6fa1",
+        "output/hierotek-circle/cards/datacards/technomancer-card2-front.jpg": "244a2e53088957fc6c1a9bd23942728d8e514a7a1c18a252bcf2e38e3bec2d2d",
         "output/hierotek-circle/cards/datacards/technomancer-card3-back.jpg": "ffd935596a2e47c28e07c252129c0ce46ceb883225f93947c1ff466cd1101ed6",
         "output/hierotek-circle/cards/datacards/technomancer-card3-front.jpg": "726498a411ee88b353a794dae9731f1a6f32abe779b7c853b64bccfd59c964e7",
         "output/hierotek-circle/cards/equipment/hierotek-circle-magnification-conduits-back.jpg": "1a49af19ecca99be88c751d7b3d6970ad17ade468c5ad9020992f600a60ed764",
@@ -789,7 +824,7 @@
         "output/hierotek-circle/dice/hierotek-circle-dice-dark.jpg": "ba58fcf5c680db791d43fabf109f9a7941c59f309b3dc78623c8592cba394ed9",
         "output/hierotek-circle/dice/hierotek-circle-dice-light.jpg": "41cb648c5c8608affc4a0223df3699a7495914bc50c01452547056474ed65da4",
         "output/hierotek-circle/dice/hierotek-circle-dice-team.jpg": "f2ae02de8f4528e53f98f33bc839213a2aab1de97f1fa51e0c59b5aee6078533",
-        "output/hierotek-circle/data/hierotek-circle-team-data.json": "aeb1665b057af0d97c33f46c4dc936b7577b7c90a58acd2cb826718996c29c87",
+        "output/hierotek-circle/data/hierotek-circle-team-data.json": "bedb935a23a151851262eb8d1c59a4a839ec32d17bf5e2788cc1a7e4fff53b6a",
         "config/defaults/tts-script/bag-of-bags-reload-script.lua": "0568079805699a7d3b5f6e93807c0420a7c9fe2c3b297f2273f4dcc4e2aea2b0",
         "config/defaults/tts-script/datacard-load-stats.lua": "273d8b08201088c6d992721eeb7a599115101763f3344eb43bcbb0c0067f3c4d",
         "config/defaults/tts-script/display-table-manager-script.lua": "846de299f8e2c925e63cc77c4991fedd07ae75e9bde375f3b3c991c8730b891b",
@@ -892,7 +927,7 @@
           "modified": "2026-07-06T16:11:46.349443+00:00"
         },
         "cards": {
-          "hash": "28410d873e8aaa03b33ba803eb82828c5d884d4fce302f6e426b1dc3a081f189",
+          "hash": "5c4b6e347b778f1a3ea555987cd3012f01d807eabf0bd1422023b4fcbd6aeac0",
           "outputs": [
             "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page01_card1_landscape.pdf",
             "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page01_card2_landscape.pdf",
@@ -935,271 +970,271 @@
             "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page10_card3_portrait.pdf",
             "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page10_card4_portrait.pdf"
           ],
-          "modified": "2026-08-26T15:13:31.532918+00:00"
+          "modified": "2026-12-02T12:06:36.771417+00:00"
         }
       },
-      "completed": "2026-08-26T15:13:31.532983+00:00"
+      "completed": "2026-12-02T12:06:36.771475+00:00"
     },
     "build_structure": {
       "outputs": {
         "structure": {
           "path": "layers/warcom/structure/hierotek-circle-structure.json",
           "hash": "dd3103672ef9876d7e3cbe0821276d16e1385ff57c137b5710953d89d11154d4",
-          "modified": "2026-08-26T15:18:01.464436+00:00"
+          "modified": "2026-12-02T12:09:22.695308+00:00"
         }
       },
       "inputs": {
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page01_card1_landscape.pdf": "079be4e626f60370bf62a59bec731c99f7ef56e06c2fc972f32f47ee559e584a",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page01_card2_landscape.pdf": "6b4ce4329d7031fe31d915ec30cb2ed66ae87d20d7d7e36513bd619e21e4eb69",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page01_card3_landscape.pdf": "9106261daf10757fd0be7ef88e13b9bfd978727947bc5f5d634ac53022e3d8cd",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page01_card4_landscape.pdf": "82b22d6c5342ae76c7de3601f526fecce155e86b4368e50edbdf30505eb5d775",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page02_card1_landscape.pdf": "ee8307bc7ebc72ba05c40596109563ae3195d2218802fb864247fad5c920a0ff",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page02_card2_landscape.pdf": "d5f28f0de2dbf19ea1e5a7680fbf586f9df93465a45ba43b4428a992a002ed0f",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page02_card3_landscape.pdf": "5f97a16cd7e57f082326fa7596867278fcb8b4cac1456064e0b418710654ff5d",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page02_card4_landscape.pdf": "d59c6be43172a7c1891f2df8e0b738d8faf571bb44772c5e173ea887df0c21ad",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page03_card1_landscape.pdf": "5293a0723aa43ccd6eed279eea8cf72602ca33021621f431b1ff9ae787d1ea7f",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page03_card2_landscape.pdf": "a43f15e7b8e141420d0141767dea1aee6f1acf2059270baa9e22229b46a39617",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page03_card3_landscape.pdf": "1c31a9a757ae1ccce56841f4f0d92e001f18863da9b9b9caaba6ad467af5a0bf",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page03_card4_landscape.pdf": "27f9bd7d06c1011b620f1d84068bd7d0185a8a03c8a1ff846d2d1bb97864493f",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page04_card1_landscape.pdf": "c6ecda5601c2ad2a67907e26754eb95f6a53931f94e8386c70d7509da7d45073",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page04_card2_landscape.pdf": "826990641c1237fce6a3eec0d04c15cb3ed5dc32877907ed4bc09bb59c085b21",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page04_card3_landscape.pdf": "d1c8b12d53092032612316920c4ce6f8f731d56f6c2b11fb071673d0bb2a2dfe",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page04_card4_landscape.pdf": "c2bd5455565facfa144ffea554b92960593666150e7e9fca18296a30aead2081",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page05_card1_landscape.pdf": "2174d6f31dd77024c574736d5523d6aecb1d40fe789b301856e1e7af2d477fb5",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page05_card2_landscape.pdf": "93793ccae0eb0b652b8af50406f95bc9f8e91bef9e37becfe14e6f0700b375ea",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page05_card3_landscape.pdf": "0c40e1379857987a70a11c6ee8ff38093fee06d36ffe8c8b810bdc24f45c0ba6",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page05_card4_landscape.pdf": "a1e478affe3632a659ab5210fae0fe891362ec846e8a606829ac7a6a0de4595f",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page06_card1_portrait.pdf": "354412d5dfb563ce6e2455e57b057becbb1cca11901c04ef9a4de345a6d8eeb4",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page06_card2_portrait.pdf": "6f06d2e90f6cd0fb0b627f1689c1f9213b4aed36a755d87bacc0f156b889f2c8",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page06_card3_portrait.pdf": "c178d9ce7cea29f73b1666fc6bec5f550e127a1a000b56568e02980dd8016d48",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page06_card4_portrait.pdf": "787cba82facb622d11df3a62257a6f1ca0b856be04fa991918a977bd75d8dd6e",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page07_card1_portrait.pdf": "4d547c624dc4a6b2dba898200c7efb66fe7e80b3395c92dd488ceccf471e9ea1",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page07_card2_portrait.pdf": "028a181f9f7d846fb35b09534990b58a0c8127fd040ac5b22e61898372a0ba09",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page07_card3_portrait.pdf": "d5daf308d2720bafa63d30dabd05842b5b2badda8f31663005b4d11b0030196c",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page07_card4_portrait.pdf": "612b85231d427538d77043ec5b95438d13f0f15d744aaab09dcf1e14da665a25",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page08_card1_portrait.pdf": "e7ffc02be458182b075391a8460b027e83595820f46fde99f604ba80c41f20a7",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page08_card2_portrait.pdf": "392cb9d2d67115024c2a05fadd0b5598dc85ac17b527e938fc745c5ac3a86b26",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page08_card3_portrait.pdf": "863158b624b5a2e0fe66b070e50046d76bf5d6d5a8e0825e1f599b0828f4ba86",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page08_card4_portrait.pdf": "7a33569aa3d1019a6edb1fc96901329a197e10e56493f58dc30b0918ef6716be",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page09_card1_portrait.pdf": "666e073c6070e3ad1286a29993af79cffccfa6f21fc1734303cd9a1fbb1a5297",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page09_card2_portrait.pdf": "3eb9dad9fb7d17a9b396e88251fe3aa155976f851ea13d9b2d1ca23f20cfe6a4",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page09_card3_portrait.pdf": "aecac9a49af8851ead1f5f71be16e3e98387a3cd843ec02e034f02cb9060bbc5",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page09_card4_portrait.pdf": "06cb967c579896b3291631a84255f8c881be2646a31f2dfac01771e9ac12cc81",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page10_card1_portrait.pdf": "10da5a7b75db2de21c31e8257f4d7e7ae5fb59edd357d35530d666944476eb29",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page10_card2_portrait.pdf": "f04c4fa52fae0f02d73417967738abbef781841c34422de1058f8ab0ec142925",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page10_card3_portrait.pdf": "6559900855a4022a4413e749c59f3ecf0b7795574817d3ed035fc0b198850b43",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page10_card4_portrait.pdf": "0281efa861a3f42266f9bbfe49c7616d0e28022f2b4da340b4791744212d79f3"
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page01_card1_landscape.pdf": "93ebf1127af9737506ecc3ebcfad5102e9b049354fbd025ea3ddc60583a3708a",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page01_card2_landscape.pdf": "3f289d8b6b03cce063e6886103adef6a0264030b48d24f7914a9d6c955c7c9d0",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page01_card3_landscape.pdf": "52c43eb808a50c72a89c9ba97cab41b0a2148dd998c83057069d18025ae487cc",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page01_card4_landscape.pdf": "53c414a4208e94b215d8a5f44600bf739212b9d814258e0370c75c70048961b8",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page02_card1_landscape.pdf": "21974143302058cba2587fff99b0ace2742532f9043ac990dd01852f18f17745",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page02_card2_landscape.pdf": "ac720c2e097be5e3dc756f7804419bf3e29bd392f31a44b6ee645860e896e7d2",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page02_card3_landscape.pdf": "38f9b1437f325df120fe1b477670f049128371258ebe831870a3b54a94eb5bee",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page02_card4_landscape.pdf": "e9d8307671460df7ff6de0486e07286b541579dc110243495771db650b57a3f5",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page03_card1_landscape.pdf": "aa41ca2e1472f70e4d7c371ae2ad6b2184b9dd4808a05e544fa14eab8c2cef62",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page03_card2_landscape.pdf": "09a029f1812fa9663ee75d21c2196b7ccb56199a41eb5218cffd6cb5918e84b0",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page03_card3_landscape.pdf": "842fc43baff88b057ef9c6425028a10b912d43d57964e82779719a85bd8b6889",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page03_card4_landscape.pdf": "b58bd4dd956205eb644df50907e6d9b3d8c2344acb8f7e7d9794ddb135842eb9",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page04_card1_landscape.pdf": "98c348035b1be0d2dd5aab0bfdf9ab049c6e25d2cbb01ad702257fec410fd723",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page04_card2_landscape.pdf": "6ee659ee0f9f88cc6eb6e7a47cbf3d058fcd4aeca29e00878b8927efa6bcde2b",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page04_card3_landscape.pdf": "380b0db9165c631e713536d08ace13d5eb752fe3478cafe9ab0e290f4c863a20",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page04_card4_landscape.pdf": "18b91798bfc8188c42443ed47f5b0dd43ad7d4ae044171d023c1a72c7710d802",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page05_card1_landscape.pdf": "766300dbcd7a37b359eae3a73a9d0bd2d5b995da0043ec6bbbcbca8491c8c0c4",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page05_card2_landscape.pdf": "0c9cfbcc226790b50ef83dd49dfc6e4495e67b242df3d40bbaa2f04027c4f363",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page05_card3_landscape.pdf": "3c984fd105050bb541cf0d9ae504facb46d3d652e483d6fb639b687997672eb9",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page05_card4_landscape.pdf": "1385fcf8f5df3231ea7ddd97b7fc8c70fe50a0827a26f65927b9e4f72cfbc144",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page06_card1_portrait.pdf": "30138a7fe91b6a2b2b2e3bbb0956c88ee171f84c72a9df38e766a61eda79dc4b",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page06_card2_portrait.pdf": "c60756c2f301c433920ba7ebbc832f82ac046f3dd3b0c8a2a58c280425c095c3",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page06_card3_portrait.pdf": "dc338b5685f802d5eb2460344c37848d871ba820e1ca0bf5181340f791c586fd",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page06_card4_portrait.pdf": "6c93c3359f884d706a947ad69e7f8ed562c662d9fe3e72e9810bfb4834b485a5",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page07_card1_portrait.pdf": "826949e0bfb50429dc72203fd7790d1a43224e9d5d06251a84f6e78a13747c01",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page07_card2_portrait.pdf": "5c7e56740433676c547e7f79f9c7d863215547e0804144ff563c80c80718a0f8",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page07_card3_portrait.pdf": "e6bdd96ac42da67074d8171213cb3e6787f4f4de05f192e9ca420a21a069be77",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page07_card4_portrait.pdf": "5c327954814ba0a77308d9b25b2ba4063fcf5971e46c0114c1e67c138a42c855",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page08_card1_portrait.pdf": "e436fbbae73fed892ee63d8186fa8f5c20fd3feeb0065d61fbddf3ddb042ea8b",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page08_card2_portrait.pdf": "e1d9415704e6737b3006b905e9111e8da17ca70238842166fe1f4a8adee2304e",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page08_card3_portrait.pdf": "4efb9479bd800033530a58f67137ad58618612474d583ed12bcaeb05d941237e",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page08_card4_portrait.pdf": "0054bfc0f7b94d4d477d1df86a2de04b8e3b1d7fc02b0461e99647339d3f4c30",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page09_card1_portrait.pdf": "2ea9a1959130c12eb1787ce76531125e09d88a293563e5a5814cdfa092e7c2c1",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page09_card2_portrait.pdf": "26f6518f72128d78ab5a84cc06de7914db45c14e845da0e033134e690f0cab49",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page09_card3_portrait.pdf": "43eb092069183a0170eb87000fae7b33807d6c660827b1b743908c8d6217c242",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page09_card4_portrait.pdf": "4b425a61f511287841429f0c876628219fa132efc9a182418d994a6d6160ac8a",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page10_card1_portrait.pdf": "eacdfc56789905013d53353e5d17cfb8f8fe890518cfd28abcea5b9458e317bc",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page10_card2_portrait.pdf": "04c6976a688f973ee268b9a277b9043b70edbbf6fdde133e52833b17b244f0ce",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page10_card3_portrait.pdf": "1a92a232e9a3a2c205e75a16da4d4308c9867807d943ce8300adf3a3209c0c00",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page10_card4_portrait.pdf": "83ba1a7b8b08fad90d10556a1ced02cc50a7ca4d70cdf52cdaba72c57016c41e"
       },
-      "completed": "2026-08-26T15:18:03.299184+00:00"
+      "completed": "2026-12-02T12:09:28.387758+00:00"
     },
     "integrate_classified": {
       "outputs": {
         "manifest.json": {
           "path": "layers/integration/hierotek-circle/manifest.json",
           "hash": "dd3103672ef9876d7e3cbe0821276d16e1385ff57c137b5710953d89d11154d4",
-          "modified": "2026-08-26T15:18:06.542473+00:00"
+          "modified": "2026-12-02T12:09:53.430246+00:00"
         },
         "hierotek-circle-datacard-chronomancer-1.pdf": {
           "path": "layers/integration/hierotek-circle/hierotek-circle-datacard-chronomancer-1.pdf",
-          "hash": "24265214e59b75d5e8599835bd0a5d4edcf97db5ba84265d3018b9f466c9261c",
-          "modified": "2026-08-26T15:18:06.550317+00:00"
+          "hash": "1b385b4006fd201716990e77221446e3fb8fce21d050c089b99779d8ff437642",
+          "modified": "2026-12-02T12:09:53.535015+00:00"
         },
         "hierotek-circle-datacard-chronomancer-2.pdf": {
           "path": "layers/integration/hierotek-circle/hierotek-circle-datacard-chronomancer-2.pdf",
-          "hash": "fa53f69d23a38722a13ed0976bf15d154a5f9b7784cbf4303981a94040042b5c",
-          "modified": "2026-08-26T15:18:06.552539+00:00"
+          "hash": "428c97c3d6995f52b39357595750b43af10a482c66f12af97987f8d7dda413db",
+          "modified": "2026-12-02T12:09:54.013720+00:00"
         },
         "hierotek-circle-datacard-chronomancer-3.pdf": {
           "path": "layers/integration/hierotek-circle/hierotek-circle-datacard-chronomancer-3.pdf",
-          "hash": "5008154d7653d4a2e9e2d071b5e133b7ef61d8c866e03adc574b45fe0bf598d6",
-          "modified": "2026-08-26T15:18:06.560794+00:00"
+          "hash": "b44ede1eeac80a1b674ad0b148fc86754511de9a702f8f431db3723b57df0918",
+          "modified": "2026-12-02T12:09:54.126445+00:00"
         },
         "hierotek-circle-datacard-psychomancer-1.pdf": {
           "path": "layers/integration/hierotek-circle/hierotek-circle-datacard-psychomancer-1.pdf",
-          "hash": "c7452598868748ea48804d91e75693fe457ea8f163d1b4879b01ba2be993c7fc",
-          "modified": "2026-08-26T15:18:06.564631+00:00"
+          "hash": "d95dc4df8fe22cb588671b8690d9f9c57624a246c412d9a71d263066efb4593c",
+          "modified": "2026-12-02T12:09:54.393011+00:00"
         },
         "hierotek-circle-datacard-psychomancer-2.pdf": {
           "path": "layers/integration/hierotek-circle/hierotek-circle-datacard-psychomancer-2.pdf",
-          "hash": "e4d21a646267b7c9c9e0cd6d560a726f4fbea2f9b1f919477ffc4515117f206f",
-          "modified": "2026-08-26T15:18:06.568503+00:00"
+          "hash": "dd1a5df293de3e78c49d699b627396a741ead3baaede888c0f2ee8f578d6f9a0",
+          "modified": "2026-12-02T12:09:54.395740+00:00"
         },
         "hierotek-circle-datacard-psychomancer-3.pdf": {
           "path": "layers/integration/hierotek-circle/hierotek-circle-datacard-psychomancer-3.pdf",
-          "hash": "ff8a840c92dfe1d9cba31de3280079e54008a614417b7173d566182f11375571",
-          "modified": "2026-08-26T15:18:06.573776+00:00"
+          "hash": "6e1f81c63b0681d5cdbfec2e8ffeca713cc94ec2353e8a2f056a629ac095e33a",
+          "modified": "2026-12-02T12:09:54.398086+00:00"
         },
         "hierotek-circle-datacard-technomancer-1.pdf": {
           "path": "layers/integration/hierotek-circle/hierotek-circle-datacard-technomancer-1.pdf",
-          "hash": "7112de7ad8d9592a3be505647e98cbd36efaca365bd19e9b88ecec318a518f06",
-          "modified": "2026-08-26T15:18:06.881569+00:00"
+          "hash": "8a7b17f795886eee64bc4c8fd3fd05c8f7960bbbf88887ce0d09fdb270b536e9",
+          "modified": "2026-12-02T12:09:54.400467+00:00"
         },
         "hierotek-circle-datacard-technomancer-2.pdf": {
           "path": "layers/integration/hierotek-circle/hierotek-circle-datacard-technomancer-2.pdf",
-          "hash": "607e6b75a8c8c75c5cbd9a957fbad2392741157d8f6c544cb068f128d1626f29",
-          "modified": "2026-08-26T15:18:06.883757+00:00"
+          "hash": "9764e3fce437f6160c305658586a604b4fc0ec494739fef33cad15749ad76468",
+          "modified": "2026-12-02T12:09:54.403883+00:00"
         },
         "hierotek-circle-datacard-technomancer-3.pdf": {
           "path": "layers/integration/hierotek-circle/hierotek-circle-datacard-technomancer-3.pdf",
-          "hash": "500a12cf1b3055206eeb8a151a94d26777cb33b4b7b63d3e994a6047224a4be7",
-          "modified": "2026-08-26T15:18:06.885301+00:00"
+          "hash": "62e4eb62d79c9cbe42e9cde4fa8f3a3148162ee8403251a01954fef9a81925f5",
+          "modified": "2026-12-02T12:09:54.406617+00:00"
         },
         "hierotek-circle-datacard-plasmacyte-accelerator.pdf": {
           "path": "layers/integration/hierotek-circle/hierotek-circle-datacard-plasmacyte-accelerator.pdf",
-          "hash": "198a2c2251c6cc796a48f66f3e1517afdc66a6432fbc28cae943c1087858ba2c",
-          "modified": "2026-08-26T15:18:06.901230+00:00"
+          "hash": "d44cfff78fc33031671d9f0b7ba3c5240c99659c59238e45792a968d804d081d",
+          "modified": "2026-12-02T12:09:54.409786+00:00"
         },
         "hierotek-circle-datacard-plasmacyte-reanimator.pdf": {
           "path": "layers/integration/hierotek-circle/hierotek-circle-datacard-plasmacyte-reanimator.pdf",
-          "hash": "a534ce1ec0778214e047861cdb85d152fbefe14290176ec30191251849ebfd83",
-          "modified": "2026-08-26T15:18:06.919202+00:00"
+          "hash": "ef02598fde00a0ecc3476fc6b6e3c63747e7f196ee3cb84a53f9be4e4d63e969",
+          "modified": "2026-12-02T12:09:54.412396+00:00"
         },
         "hierotek-circle-datacard-apprentek.pdf": {
           "path": "layers/integration/hierotek-circle/hierotek-circle-datacard-apprentek.pdf",
-          "hash": "726fcb378349a5a3e1424c9fe3fe9f95ad3e10035f12ce84385728b491900a21",
-          "modified": "2026-08-26T15:18:06.921696+00:00"
+          "hash": "3a54041ec082f04da3520abbd993d2bd91d72191919eef77e21abba505ab5c3d",
+          "modified": "2026-12-02T12:09:54.415511+00:00"
         },
         "hierotek-circle-datacard-deathmark.pdf": {
           "path": "layers/integration/hierotek-circle/hierotek-circle-datacard-deathmark.pdf",
-          "hash": "3c423efd6290c2b82117e3621f60662b672200de9fa03780e1bf3695b151de49",
-          "modified": "2026-08-26T15:18:06.923815+00:00"
+          "hash": "1017c9533c84668ca5616c7fcd311d4c4bc409d26a2b39ffe53fcc4c242a50dc",
+          "modified": "2026-12-02T12:09:54.417927+00:00"
         },
         "hierotek-circle-datacard-immortal-despotek.pdf": {
           "path": "layers/integration/hierotek-circle/hierotek-circle-datacard-immortal-despotek.pdf",
-          "hash": "5eac7a2bd160445a8015afaa11d430d35ab2bca68ba9458cd35315e0c5f76cd9",
-          "modified": "2026-08-26T15:18:06.927103+00:00"
+          "hash": "9c98226b12fff18db136e2b8e890202f70fb523d638c4b00eccb02f2ab914244",
+          "modified": "2026-12-02T12:09:54.420448+00:00"
         },
         "hierotek-circle-datacard-immortal-guardian.pdf": {
           "path": "layers/integration/hierotek-circle/hierotek-circle-datacard-immortal-guardian.pdf",
-          "hash": "99121660c27f931192db70f0a2290e3c54c22b83bfd727bc0e578b87c05dae70",
-          "modified": "2026-08-26T15:18:06.928979+00:00"
+          "hash": "3216c45a4659d5ea4df3b81a1dabc8cb46445fb216bb42c3bbe9960a82cd5754",
+          "modified": "2026-12-02T12:09:54.423253+00:00"
         },
         "hierotek-circle-equipment-magnification-conduits.pdf": {
           "path": "layers/integration/hierotek-circle/hierotek-circle-equipment-magnification-conduits.pdf",
-          "hash": "280c5a3e067f47f22dce8487a62628d54b94234aed4bcda7e7e4ea6a2a41960d",
-          "modified": "2026-08-26T15:18:06.930340+00:00"
+          "hash": "53fe939a944c5196cce4985d9e6c227ce704e7b3e3dff48b401941bc4c76865f",
+          "modified": "2026-12-02T12:09:54.425553+00:00"
         },
         "hierotek-circle-equipment-phase-shifter.pdf": {
           "path": "layers/integration/hierotek-circle/hierotek-circle-equipment-phase-shifter.pdf",
-          "hash": "60e359a51bbf6d82d3b3973719bd92e0f501c66e8555e9cec00371da50b8ee8f",
-          "modified": "2026-08-26T15:18:06.949109+00:00"
+          "hash": "d5c0398e3f801b4074e2205ac4846f4e7408d02f55f690898e74d878f6653517",
+          "modified": "2026-12-02T12:09:54.428170+00:00"
         },
         "hierotek-circle-equipment-tesseract-cube.pdf": {
           "path": "layers/integration/hierotek-circle/hierotek-circle-equipment-tesseract-cube.pdf",
-          "hash": "0016d678741265d824608867b6c9fd91fa0fc5c64d494c9ef00e843674beace6",
-          "modified": "2026-08-26T15:18:06.952631+00:00"
+          "hash": "b8aba815115068ebd7a2679fca4cabf243a9c0412d6f95b272ebb679af779a8c",
+          "modified": "2026-12-02T12:09:54.431485+00:00"
         },
         "hierotek-circle-equipment-tesla-weave.pdf": {
           "path": "layers/integration/hierotek-circle/hierotek-circle-equipment-tesla-weave.pdf",
-          "hash": "bf629cc0a68a5f35cd70aef101cd4820c42dfa4ffae5c3fb14bd4c9bfaea3c79",
-          "modified": "2026-08-26T15:18:06.962599+00:00"
+          "hash": "dfe286ba6d07a43b3b805d75540604243711dbf2a57d2788d0993fa218f48551",
+          "modified": "2026-12-02T12:09:54.433997+00:00"
         },
         "hierotek-circle-faction-rule-reanimation-protocols.pdf": {
           "path": "layers/integration/hierotek-circle/hierotek-circle-faction-rule-reanimation-protocols.pdf",
-          "hash": "ca6c597ea336f703fcfb99dbfcdd53d588e7bba93c2d4139e3ad90c30df1f76e",
-          "modified": "2026-08-26T15:18:06.981702+00:00"
+          "hash": "1f9e2f2d550b9a3f124b10cad9efba7cebadd294dfe553b96cf0375cb7bef1f7",
+          "modified": "2026-12-02T12:09:54.436358+00:00"
         },
         "hierotek-circle-faction-rule-magnify.pdf": {
           "path": "layers/integration/hierotek-circle/hierotek-circle-faction-rule-magnify.pdf",
-          "hash": "47aac9df82fd780a30b915cfd83013b695bd64484b5c8cc422eadca001135b70",
-          "modified": "2026-08-26T15:18:07.524480+00:00"
+          "hash": "b1f6e0b3ee3da43d6051809dfc5e858c3ef65b9e5a0439f941913a5d7bf7311d",
+          "modified": "2026-12-02T12:09:54.439250+00:00"
         },
         "hierotek-circle-faction-rule-living-metal.pdf": {
           "path": "layers/integration/hierotek-circle/hierotek-circle-faction-rule-living-metal.pdf",
-          "hash": "7746436591e565bc50c3b049c424f116bb144cc336f5dcab72dbcc676207c975",
-          "modified": "2026-08-26T15:18:07.832570+00:00"
+          "hash": "06b1471c68a2261df30ff4e2c62ebbde32f5554e6a86e6d968efe5b985931d18",
+          "modified": "2026-12-02T12:09:54.442374+00:00"
         },
         "hierotek-circle-token-guide-token-guide.pdf": {
           "path": "layers/integration/hierotek-circle/hierotek-circle-token-guide-token-guide.pdf",
-          "hash": "3b28beb6019eb0ebb38130e2ae37479198c10e3e164ccd0290343bbeab162059",
-          "modified": "2026-08-26T15:18:07.835849+00:00"
+          "hash": "65ba646b55bf1a280b977aeb7e3dd87e542f5b22426a220ea94065cf5f507899",
+          "modified": "2026-12-02T12:09:54.446302+00:00"
         },
         "hierotek-circle-firefight-ploy-cortical-control.pdf": {
           "path": "layers/integration/hierotek-circle/hierotek-circle-firefight-ploy-cortical-control.pdf",
-          "hash": "d593e6e40a25229d6ed467117f3bf14f17dc4bd0f8468b76ab4439b513cecd07",
-          "modified": "2026-08-26T15:18:07.839021+00:00"
+          "hash": "a6c96666d29b8e7892e54fc83e425ba6b313486b02ee7f6becb2822ebf40b447",
+          "modified": "2026-12-02T12:09:54.449282+00:00"
         },
         "hierotek-circle-firefight-ploy-reanimated-function.pdf": {
           "path": "layers/integration/hierotek-circle/hierotek-circle-firefight-ploy-reanimated-function.pdf",
-          "hash": "b3c6a16d6577690f02f277653aad4b6d3044da551a3e8df3ba850373054bf79b",
-          "modified": "2026-08-26T15:18:07.840774+00:00"
+          "hash": "eaed549f28b432301a170340f7011c0dbc86c224c8d0d76d557d6ef6da35cf7f",
+          "modified": "2026-12-02T12:09:54.452883+00:00"
         },
         "hierotek-circle-firefight-ploy-living-lightning.pdf": {
           "path": "layers/integration/hierotek-circle/hierotek-circle-firefight-ploy-living-lightning.pdf",
-          "hash": "795e264c3f8ff06a9c70c05971640ad0f697642792b339fc14d860c178ba010b",
-          "modified": "2026-08-26T15:18:07.854754+00:00"
+          "hash": "bc654492190888d347d27aa989e75c746c360552f52f273b108f04aa41038999",
+          "modified": "2026-12-02T12:09:54.455271+00:00"
         },
         "hierotek-circle-firefight-ploy-dimensional-ambush.pdf": {
           "path": "layers/integration/hierotek-circle/hierotek-circle-firefight-ploy-dimensional-ambush.pdf",
-          "hash": "544aabcffaefb05a8b0476ad1a694dfe95bfd314d381de921464cd96322a7dc0",
-          "modified": "2026-08-26T15:18:07.862719+00:00"
+          "hash": "f3fdc8f22422ebeb324685065835f662bf8d53ecace31a9e3c968a983846bdb1",
+          "modified": "2026-12-02T12:09:54.457317+00:00"
         },
         "hierotek-circle-operatives-selection-operative-selection.pdf": {
           "path": "layers/integration/hierotek-circle/hierotek-circle-operatives-selection-operative-selection.pdf",
-          "hash": "01f9f106ba0e07bb96d5731f1dd406e86f7e31015ee9042e5d5ab5ed178ab8ab",
-          "modified": "2026-08-26T15:18:07.867857+00:00"
+          "hash": "8689c4a69cbc3a5380ebb63aed478abd67a9d14753e32f2a4de0cef554883f26",
+          "modified": "2026-12-02T12:09:54.459136+00:00"
         },
         "hierotek-circle-strategy-ploy-relentless-onslaught.pdf": {
           "path": "layers/integration/hierotek-circle/hierotek-circle-strategy-ploy-relentless-onslaught.pdf",
-          "hash": "d464fea4f8bf046685f02ed706e9f53dae30602421651b3a6e6faae674c48fee",
-          "modified": "2026-08-26T15:18:07.879255+00:00"
+          "hash": "5a198d698ee23472143e13675a15716157225b20f5056f2dfe6deb7a5b818e27",
+          "modified": "2026-12-02T12:09:54.460533+00:00"
         },
         "hierotek-circle-strategy-ploy-undying-androids.pdf": {
           "path": "layers/integration/hierotek-circle/hierotek-circle-strategy-ploy-undying-androids.pdf",
-          "hash": "5e8c3364120669a023b6c1824f783ae13ad48b26c746c67969f41c4711e8cf77",
-          "modified": "2026-08-26T15:18:07.895281+00:00"
+          "hash": "f4c524aeb105387b3829fad8a63f4292efbee0be92496345c81558d4c4ce970d",
+          "modified": "2026-12-02T12:09:54.461740+00:00"
         },
         "hierotek-circle-strategy-ploy-methodical-elimination.pdf": {
           "path": "layers/integration/hierotek-circle/hierotek-circle-strategy-ploy-methodical-elimination.pdf",
-          "hash": "ed95e0f4248e0bd78acfb34c984c317ec3c74a1b3e10f8c1c394e01b14026c33",
-          "modified": "2026-08-26T15:18:07.914601+00:00"
+          "hash": "baa75ffb64d0dbd0b6f60606f6217e0c8d4ad643e81ea32df8c6fc3c3793f60f",
+          "modified": "2026-12-02T12:09:54.462957+00:00"
         },
         "hierotek-circle-strategy-ploy-command-underlings.pdf": {
           "path": "layers/integration/hierotek-circle/hierotek-circle-strategy-ploy-command-underlings.pdf",
-          "hash": "f070c853e25a0c6afd35cf7b9e8d1383367d016866db9e0631e0280625865ff7",
-          "modified": "2026-08-26T15:18:07.918699+00:00"
+          "hash": "135ea5596419196c95f3cfa0f00ea318dc141cf59e5c4248fdba65587eb06379",
+          "modified": "2026-12-02T12:09:54.464190+00:00"
         }
       },
       "inputs": {
         "layers/warcom/structure/hierotek-circle-structure.json": "dd3103672ef9876d7e3cbe0821276d16e1385ff57c137b5710953d89d11154d4",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page01_card1_landscape.pdf": "079be4e626f60370bf62a59bec731c99f7ef56e06c2fc972f32f47ee559e584a",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page01_card2_landscape.pdf": "6b4ce4329d7031fe31d915ec30cb2ed66ae87d20d7d7e36513bd619e21e4eb69",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page01_card3_landscape.pdf": "9106261daf10757fd0be7ef88e13b9bfd978727947bc5f5d634ac53022e3d8cd",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page01_card4_landscape.pdf": "82b22d6c5342ae76c7de3601f526fecce155e86b4368e50edbdf30505eb5d775",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page02_card1_landscape.pdf": "ee8307bc7ebc72ba05c40596109563ae3195d2218802fb864247fad5c920a0ff",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page02_card2_landscape.pdf": "d5f28f0de2dbf19ea1e5a7680fbf586f9df93465a45ba43b4428a992a002ed0f",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page02_card3_landscape.pdf": "5f97a16cd7e57f082326fa7596867278fcb8b4cac1456064e0b418710654ff5d",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page02_card4_landscape.pdf": "d59c6be43172a7c1891f2df8e0b738d8faf571bb44772c5e173ea887df0c21ad",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page03_card1_landscape.pdf": "5293a0723aa43ccd6eed279eea8cf72602ca33021621f431b1ff9ae787d1ea7f",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page03_card2_landscape.pdf": "a43f15e7b8e141420d0141767dea1aee6f1acf2059270baa9e22229b46a39617",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page03_card3_landscape.pdf": "1c31a9a757ae1ccce56841f4f0d92e001f18863da9b9b9caaba6ad467af5a0bf",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page03_card4_landscape.pdf": "27f9bd7d06c1011b620f1d84068bd7d0185a8a03c8a1ff846d2d1bb97864493f",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page04_card1_landscape.pdf": "c6ecda5601c2ad2a67907e26754eb95f6a53931f94e8386c70d7509da7d45073",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page04_card2_landscape.pdf": "826990641c1237fce6a3eec0d04c15cb3ed5dc32877907ed4bc09bb59c085b21",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page04_card3_landscape.pdf": "d1c8b12d53092032612316920c4ce6f8f731d56f6c2b11fb071673d0bb2a2dfe",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page04_card4_landscape.pdf": "c2bd5455565facfa144ffea554b92960593666150e7e9fca18296a30aead2081",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page05_card1_landscape.pdf": "2174d6f31dd77024c574736d5523d6aecb1d40fe789b301856e1e7af2d477fb5",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page09_card4_portrait.pdf": "06cb967c579896b3291631a84255f8c881be2646a31f2dfac01771e9ac12cc81",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page10_card1_portrait.pdf": "10da5a7b75db2de21c31e8257f4d7e7ae5fb59edd357d35530d666944476eb29",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page10_card2_portrait.pdf": "f04c4fa52fae0f02d73417967738abbef781841c34422de1058f8ab0ec142925",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page10_card3_portrait.pdf": "6559900855a4022a4413e749c59f3ecf0b7795574817d3ed035fc0b198850b43",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page06_card3_portrait.pdf": "c178d9ce7cea29f73b1666fc6bec5f550e127a1a000b56568e02980dd8016d48",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page06_card4_portrait.pdf": "787cba82facb622d11df3a62257a6f1ca0b856be04fa991918a977bd75d8dd6e",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page07_card1_portrait.pdf": "4d547c624dc4a6b2dba898200c7efb66fe7e80b3395c92dd488ceccf471e9ea1",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page07_card2_portrait.pdf": "028a181f9f7d846fb35b09534990b58a0c8127fd040ac5b22e61898372a0ba09",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page07_card3_portrait.pdf": "d5daf308d2720bafa63d30dabd05842b5b2badda8f31663005b4d11b0030196c",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page08_card4_portrait.pdf": "7a33569aa3d1019a6edb1fc96901329a197e10e56493f58dc30b0918ef6716be",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page09_card1_portrait.pdf": "666e073c6070e3ad1286a29993af79cffccfa6f21fc1734303cd9a1fbb1a5297",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page09_card2_portrait.pdf": "3eb9dad9fb7d17a9b396e88251fe3aa155976f851ea13d9b2d1ca23f20cfe6a4",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page09_card3_portrait.pdf": "aecac9a49af8851ead1f5f71be16e3e98387a3cd843ec02e034f02cb9060bbc5",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page06_card1_portrait.pdf": "354412d5dfb563ce6e2455e57b057becbb1cca11901c04ef9a4de345a6d8eeb4",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page06_card2_portrait.pdf": "6f06d2e90f6cd0fb0b627f1689c1f9213b4aed36a755d87bacc0f156b889f2c8",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page07_card4_portrait.pdf": "612b85231d427538d77043ec5b95438d13f0f15d744aaab09dcf1e14da665a25",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page08_card1_portrait.pdf": "e7ffc02be458182b075391a8460b027e83595820f46fde99f604ba80c41f20a7",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page08_card2_portrait.pdf": "392cb9d2d67115024c2a05fadd0b5598dc85ac17b527e938fc745c5ac3a86b26",
-        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page08_card3_portrait.pdf": "863158b624b5a2e0fe66b070e50046d76bf5d6d5a8e0825e1f599b0828f4ba86"
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page01_card1_landscape.pdf": "93ebf1127af9737506ecc3ebcfad5102e9b049354fbd025ea3ddc60583a3708a",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page01_card2_landscape.pdf": "3f289d8b6b03cce063e6886103adef6a0264030b48d24f7914a9d6c955c7c9d0",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page01_card3_landscape.pdf": "52c43eb808a50c72a89c9ba97cab41b0a2148dd998c83057069d18025ae487cc",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page01_card4_landscape.pdf": "53c414a4208e94b215d8a5f44600bf739212b9d814258e0370c75c70048961b8",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page02_card1_landscape.pdf": "21974143302058cba2587fff99b0ace2742532f9043ac990dd01852f18f17745",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page02_card2_landscape.pdf": "ac720c2e097be5e3dc756f7804419bf3e29bd392f31a44b6ee645860e896e7d2",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page02_card3_landscape.pdf": "38f9b1437f325df120fe1b477670f049128371258ebe831870a3b54a94eb5bee",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page02_card4_landscape.pdf": "e9d8307671460df7ff6de0486e07286b541579dc110243495771db650b57a3f5",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page03_card1_landscape.pdf": "aa41ca2e1472f70e4d7c371ae2ad6b2184b9dd4808a05e544fa14eab8c2cef62",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page03_card2_landscape.pdf": "09a029f1812fa9663ee75d21c2196b7ccb56199a41eb5218cffd6cb5918e84b0",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page03_card3_landscape.pdf": "842fc43baff88b057ef9c6425028a10b912d43d57964e82779719a85bd8b6889",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page03_card4_landscape.pdf": "b58bd4dd956205eb644df50907e6d9b3d8c2344acb8f7e7d9794ddb135842eb9",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page04_card1_landscape.pdf": "98c348035b1be0d2dd5aab0bfdf9ab049c6e25d2cbb01ad702257fec410fd723",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page04_card2_landscape.pdf": "6ee659ee0f9f88cc6eb6e7a47cbf3d058fcd4aeca29e00878b8927efa6bcde2b",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page04_card3_landscape.pdf": "380b0db9165c631e713536d08ace13d5eb752fe3478cafe9ab0e290f4c863a20",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page04_card4_landscape.pdf": "18b91798bfc8188c42443ed47f5b0dd43ad7d4ae044171d023c1a72c7710d802",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page05_card1_landscape.pdf": "766300dbcd7a37b359eae3a73a9d0bd2d5b995da0043ec6bbbcbca8491c8c0c4",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page09_card4_portrait.pdf": "4b425a61f511287841429f0c876628219fa132efc9a182418d994a6d6160ac8a",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page10_card1_portrait.pdf": "eacdfc56789905013d53353e5d17cfb8f8fe890518cfd28abcea5b9458e317bc",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page10_card2_portrait.pdf": "04c6976a688f973ee268b9a277b9043b70edbbf6fdde133e52833b17b244f0ce",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page10_card3_portrait.pdf": "1a92a232e9a3a2c205e75a16da4d4308c9867807d943ce8300adf3a3209c0c00",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page06_card3_portrait.pdf": "dc338b5685f802d5eb2460344c37848d871ba820e1ca0bf5181340f791c586fd",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page06_card4_portrait.pdf": "6c93c3359f884d706a947ad69e7f8ed562c662d9fe3e72e9810bfb4834b485a5",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page07_card1_portrait.pdf": "826949e0bfb50429dc72203fd7790d1a43224e9d5d06251a84f6e78a13747c01",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page07_card2_portrait.pdf": "5c7e56740433676c547e7f79f9c7d863215547e0804144ff563c80c80718a0f8",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page07_card3_portrait.pdf": "e6bdd96ac42da67074d8171213cb3e6787f4f4de05f192e9ca420a21a069be77",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page08_card4_portrait.pdf": "0054bfc0f7b94d4d477d1df86a2de04b8e3b1d7fc02b0461e99647339d3f4c30",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page09_card1_portrait.pdf": "2ea9a1959130c12eb1787ce76531125e09d88a293563e5a5814cdfa092e7c2c1",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page09_card2_portrait.pdf": "26f6518f72128d78ab5a84cc06de7914db45c14e845da0e033134e690f0cab49",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page09_card3_portrait.pdf": "43eb092069183a0170eb87000fae7b33807d6c660827b1b743908c8d6217c242",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page06_card1_portrait.pdf": "30138a7fe91b6a2b2b2e3bbb0956c88ee171f84c72a9df38e766a61eda79dc4b",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page06_card2_portrait.pdf": "c60756c2f301c433920ba7ebbc832f82ac046f3dd3b0c8a2a58c280425c095c3",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page07_card4_portrait.pdf": "5c327954814ba0a77308d9b25b2ba4063fcf5971e46c0114c1e67c138a42c855",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page08_card1_portrait.pdf": "e436fbbae73fed892ee63d8186fa8f5c20fd3feeb0065d61fbddf3ddb042ea8b",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page08_card2_portrait.pdf": "e1d9415704e6737b3006b905e9111e8da17ca70238842166fe1f4a8adee2304e",
+        "layers/warcom/extracted/hierotek-circle/cards/hierotek-circle_page08_card3_portrait.pdf": "4efb9479bd800033530a58f67137ad58618612474d583ed12bcaeb05d941237e"
       },
-      "completed": "2026-08-26T15:18:08.761273+00:00"
+      "completed": "2026-12-02T12:09:54.634376+00:00"
     },
     "extract_artwork": {
       "outputs": {},

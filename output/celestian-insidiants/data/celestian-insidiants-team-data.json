@@ -1,6 +1,6 @@
 {
   "team": "celestian-insidiants",
-  "generated_at": "2026-07-25T17:10:27.644452+00:00",
+  "generated_at": "2026-12-02T12:09:54.020248+00:00",
   "datacards": [
     {
       "name": "INSIDIANT SUPERIOR",
@@ -15,28 +15,72 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "4/2",
-          "special_rules": "Range 3\", Devastating 3, Piercing 2"
+          "special_rules": "Range 3\", Devastating 3, Piercing 2",
+          "type": "ranged",
+          "weapon_rules": {
+            "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/2",
+            "WR": "Range 3\", Devastating 3, Piercing 2"
+          }
         },
         {
           "name": "Relic bolt pistol",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Range 8\", Lethal 5+"
+          "special_rules": "Range 8\", Lethal 5+",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/5",
+            "WR": "Range 8\", Lethal 5+"
+          }
         },
         {
           "name": "Relic condemnor stakethrower",
           "attacks": "4",
           "hit": "3+",
           "damage": "2/2",
-          "special_rules": "Devastating 2, Lethal 5+, Piercing Crits 1, Silent, Anti-PSYKER*"
+          "special_rules": "Devastating 2, Lethal 5+, Piercing Crits 1, Silent, Anti-PSYKER*",
+          "type": "ranged",
+          "weapon_rules": {
+            "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Silent": "An operative can perform the Shoot action with this weapon while it has a Conceal order."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "2/2",
+            "WR": "Devastating 2, Lethal 5+, Piercing Crits 1, Silent, Anti-PSYKER*"
+          }
         },
         {
           "name": "Null mace",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/4",
-          "special_rules": "Shock, Anti-PSYKER*"
+          "special_rules": "Shock, Anti-PSYKER*",
+          "type": "melee",
+          "weapon_rules": {
+            "Shock": "The first time you strike with a critical success in each sequence, also discard one of your opponent's unresolved normal successes (or one of their critical successes if there are none)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/4",
+            "WR": "Shock, Anti-PSYKER*"
+          }
         }
       ],
       "passive_abilities": [
@@ -58,42 +102,46 @@
         "LEADER",
         "SUPERIOR"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Devastating x",
-          "Piercing x",
-          "Range x",
-          "Silent",
-          "Shock"
-        ],
-        "selection": {
-          "groups": [
-            [
-              {
-                "label": "Relic condemnor stakethrower; relic bolt pistol; null mace",
-                "weapons": [
-                  1,
-                  2,
-                  3
-                ]
-              },
-              {
-                "label": "Inferno pistol; null mace",
-                "weapons": [
-                  0,
-                  3
-                ]
-              }
-            ]
-          ],
-          "fixed": []
+      "stats": {
+        "APL": 3,
+        "Move": 6,
+        "Save": 3,
+        "Wounds": 10,
+        "Base": 32
+      },
+      "abilities": [
+        {
+          "name": "Holy Example",
+          "text": "Once per turning point, if this operative is INSPIRING, you can use a firefight ploy for 0CP if this is the specified CELESTIAN INSIDIANT operative (including Command Re-roll if the attack or defence dice was rolled for this operative)."
         }
+      ],
+      "actions": [
+        {
+          "name": "SPIRITUAL MENTOR (1AP)",
+          "text": "SUPPORT. Select one friendly CELESTIAN INSIDIANT operative visible to and within 6\" of this operative. That operative becomes INSPIRING. This operative cannot perform this action while within control range of an enemy operative, or more than once per turning point."
+        }
+      ],
+      "selection": {
+        "groups": [
+          [
+            {
+              "label": "Relic condemnor stakethrower; relic bolt pistol; null mace",
+              "weapons": [
+                1,
+                2,
+                3
+              ]
+            },
+            {
+              "label": "Inferno pistol; null mace",
+              "weapons": [
+                0,
+                3
+              ]
+            }
+          ]
+        ],
+        "fixed": []
       }
     },
     {
@@ -109,14 +157,30 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Shield* protectiva (defensive)"
+          "special_rules": "Shield* protectiva (defensive)",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/6",
+            "WR": "Shield* protectiva (defensive)"
+          }
         },
         {
           "name": "Blessed sword & praesidium",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Lethal 5+ protectiva (offensive)"
+          "special_rules": "Lethal 5+ protectiva (offensive)",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/6",
+            "WR": "Lethal 5+ protectiva (offensive)"
+          }
         }
       ],
       "passive_abilities": [
@@ -136,13 +200,24 @@
         "ADEPTA SORORITAS",
         "ABJUROR"
       ],
-      "node": {
-        "weapon_types": [
-          "melee",
-          "melee"
-        ],
-        "weapon_rule_names": []
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 2,
+        "Wounds": 11,
+        "Base": 32
+      },
+      "abilities": [
+        {
+          "name": "*Shield",
+          "text": "Whenever this operative is fighting or retaliating with this weapon profile, each of your blocks can be allocated to block two unresolved successes (instead of one)."
+        },
+        {
+          "name": "Holy Defender",
+          "text": "Once per turning point, when a friendly CELESTIAN INSIDIANT operative visible to and within 2\" of this operative is selected as the valid target of a Shoot action or to fight against during the Fight action, you can use this rule. If you do, this operative becomes the valid target or is fought against (as appropriate) instead (even if it wouldn't normally be valid for this). If it's the Fight action, treat this operative as being within the fighting operative's control range for the duration of that action. If it's the Shoot action, this operative is only in cover or obscured if the original target was. This rule has no effect if it's the Shoot action and the ranged weapon has the Blast or Torrent weapon rule."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "INSIDIANT CENSOR",
@@ -157,7 +232,18 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "5/5",
-          "special_rules": "Brutal, Shock, Anti-PSYKER*"
+          "special_rules": "Brutal, Shock, Anti-PSYKER*",
+          "type": "melee",
+          "weapon_rules": {
+            "Brutal": "Your opponent can only block with critical successes.",
+            "Shock": "The first time you strike with a critical success in each sequence, also discard one of your opponent's unresolved normal successes (or one of their critical successes if there are none)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "5/5",
+            "WR": "Brutal, Shock, Anti-PSYKER*"
+          }
         }
       ],
       "passive_abilities": [
@@ -182,15 +268,29 @@
         "ADEPTA SORORITAS",
         "CENSOR"
       ],
-      "node": {
-        "weapon_types": [
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Brutal",
-          "Shock"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 3,
+        "Wounds": 9,
+        "Base": 32
+      },
+      "abilities": [
+        {
+          "name": "Virge of Admonition Icon Bearer",
+          "text": "Whenever determining control of a marker, treat this operative's APL stat as 1 higher. Note this isn't a change to its APL stat, so any changes are cumulative with this."
+        },
+        {
+          "name": "Null Field",
+          "text": "This operative starts the battle with a null range of 1\". Whenever an enemy operative is within null range of this operative, subtract 2\" from the Move stat of that enemy operative and worsen the Hit stat of its weapons by 1 (this isn't cumulative with being injured)."
+        }
+      ],
+      "actions": [
+        {
+          "name": "NULLIFYING RITUAL (1AP)",
+          "text": "Add 1 to this operative's null range (to a maximum of 5\"). Nullification tokens in the marker/token guide are numbered, so use the numbered token equal to this operative's null range. This operative cannot perform this action while within control range of an enemy operative, or more than once per turning point."
+        }
+      ]
     },
     {
       "name": "INSIDIANT CREMATOR",
@@ -205,21 +305,56 @@
           "attacks": "4",
           "hit": "2+",
           "damage": "3/3",
-          "special_rules": "Range 6”, Saturate, Torrent 1”"
+          "special_rules": "Range 6”, Saturate, Torrent 1”",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Saturate": "The defender cannot retain cover saves.",
+            "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "2+",
+            "DMG": "3/3",
+            "WR": "Range 6”, Saturate, Torrent 1”"
+          }
         },
         {
           "name": "Hand flamer (deluge)",
           "attacks": "4",
           "hit": "2+",
           "damage": "3/3",
-          "special_rules": "Range 4\", Saturate, Seek Light, Torrent 0\"1"
+          "special_rules": "Range 4\", Saturate, Seek Light, Torrent 0\"1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Saturate": "The defender cannot retain cover saves.",
+            "Seek": "When selecting a valid target, operatives with a Conceal order cannot use terrain for cover. If the rule is Seek Light, they cannot use Light terrain for cover. While this can allow operatives to be targeted (assuming they're visible), it doesn't remove their cover save (if any).",
+            "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "2+",
+            "DMG": "3/3",
+            "WR": "Range 4\", Saturate, Seek Light, Torrent 0\"1"
+          }
         },
         {
           "name": "Null mace",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/4",
-          "special_rules": "Shock, Anti-PSYKER*"
+          "special_rules": "Shock, Anti-PSYKER*",
+          "type": "melee",
+          "weapon_rules": {
+            "Shock": "The first time you strike with a critical success in each sequence, also discard one of your opponent's unresolved normal successes (or one of their critical successes if there are none)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/4",
+            "WR": "Shock, Anti-PSYKER*"
+          }
         }
       ],
       "passive_abilities": [
@@ -235,20 +370,20 @@
         "ADEPTA SORORITAS",
         "CREMATOR"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Saturate",
-          "Torrent x",
-          "Seek",
-          "Shock"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 3,
+        "Wounds": 9,
+        "Base": 32
+      },
+      "abilities": [
+        {
+          "name": "Inspirational Pyre",
+          "text": "Once per turning point, when this operative inflicts damage on an enemy operative with either profile of its hand flamer but doesn't incapacitate it, you can use this rule. If you do, you can select one friendly CELESTIAN INSIDIANT operative within 6\" of this operative to become INSPIRING. 1 Note that Torrent 0\" means you cannot select secondary targets, but this weapon still has the Torrent weapon rule for all other rules purposes, e.g. the Condensed Stronghold rule (see Killzone: Volkus, Kill Team Core Book)."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "INSIDIANT DENUNCIA",
@@ -263,14 +398,36 @@
           "attacks": "5",
           "hit": "3+",
           "damage": "1/1",
-          "special_rules": "Range 6\", Seek, Stun"
+          "special_rules": "Range 6\", Seek, Stun",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Seek": "When selecting a valid target, operatives with a Conceal order cannot use terrain for cover. If the rule is Seek Light, they cannot use Light terrain for cover. While this can allow operatives to be targeted (assuming they're visible), it doesn't remove their cover save (if any).",
+            "Stun": "If you retain any critical successes, subtract 1 from the APL stat of the operative this weapon is being used against until the end of its next activation."
+          },
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "1/1",
+            "WR": "Range 6\", Seek, Stun"
+          }
         },
         {
           "name": "Staff of declamation",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/3",
-          "special_rules": "Shock"
+          "special_rules": "Shock",
+          "type": "melee",
+          "weapon_rules": {
+            "Shock": "The first time you strike with a critical success in each sequence, also discard one of your opponent's unresolved normal successes (or one of their critical successes if there are none)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/3",
+            "WR": "Shock"
+          }
         }
       ],
       "passive_abilities": [
@@ -291,18 +448,25 @@
         "ADEPTA SORORITAS",
         "DENUNCIA"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Seek",
-          "Stun",
-          "Shock"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 3,
+        "Wounds": 9,
+        "Base": 32
+      },
+      "abilities": [
+        {
+          "name": "Accusing Exorcist",
+          "text": "Whenever this operative is INSPIRING, the Suspect & Eliminate strategy ploy costs you 0CP if the enemy operative or marker you select is visible to or within 6\" of this operative."
+        }
+      ],
+      "actions": [
+        {
+          "name": "SPEAK OF HER DEEDS (1AP)",
+          "text": "SUPPORT. Select an INSPIRING friendly CELESTIAN INSIDIANT operative visible to and within 6\" of this operative. That operative is no longer INSPIRING. Then, select another friendly CELESTIAN INSIDIANT operative visible to and within 6\" of this operative. Resolve one BENEDICTION from the Martyrdom faction rule on that operative (excluding Exigence). This operative cannot perform this action while within control range of an enemy operative."
+        }
+      ]
     },
     {
       "name": "INSIDIANT MORTISANCTUS",
@@ -317,7 +481,17 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Lethal 5+, Brutal"
+          "special_rules": "Lethal 5+, Brutal",
+          "type": "melee",
+          "weapon_rules": {
+            "Brutal": "Your opponent can only block with critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/6",
+            "WR": "Lethal 5+, Brutal"
+          }
         }
       ],
       "passive_abilities": [
@@ -337,14 +511,24 @@
         "ADEPTA SORORITAS",
         "MORTISANCTUS"
       ],
-      "node": {
-        "weapon_types": [
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Brutal"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 3,
+        "Wounds": 9,
+        "Base": 32
+      },
+      "abilities": [
+        {
+          "name": "Zealous Ultimatum",
+          "text": "Once per battle STRATEGIC GAMBIT. Select one enemy operative within 8\" of this operative and issue an ultimatum to it. Your opponent must accept or decline that ultimatum (if it's a non-player operative, roll one D6: on a 4+, the ultimatum is accepted, otherwise it's declined). If the ultimatum is accepted, whenever this operative is fighting against or retaliating against that enemy operative, add 1 to the Atk stat of this operative's blessed broadsword. The first time this operative incapacitates that enemy operative while fighting or retaliating during the battle, add 1 to the Atk stat of this operative's blessed broadsword until the end of the battle. In either case, this is to a maximum of 5. If the ultimatum is declined, whenever that enemy operative is fighting against or retaliating against a friendly CELESTIAN INSIDIANT operative, subtract 1 from the Atk stat of that enemy operative's weapons."
+        },
+        {
+          "name": "Bladed Stance",
+          "text": "Whenever this operative is fighting or retaliating, you can resolve one of your successes before the normal order. If you do, that success must be used to block."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "INSIDIANT RELIQUARIUS",
@@ -359,20 +543,50 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Range 8\""
+          }
         },
         {
           "name": "Condemnor stakethrower",
           "attacks": "4",
           "hit": "3+",
           "damage": "2/2",
-          "special_rules": "Devastating 1, Piercing Crits 1, Silent, Anti-PSYKER*"
+          "special_rules": "Devastating 1, Piercing Crits 1, Silent, Anti-PSYKER*",
+          "type": "ranged",
+          "weapon_rules": {
+            "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Silent": "An operative can perform the Shoot action with this weapon while it has a Conceal order."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "2/2",
+            "WR": "Devastating 1, Piercing Crits 1, Silent, Anti-PSYKER*"
+          }
         },
         {
           "name": "Gun butt",
           "attacks": "3",
           "hit": "3+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "3+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -392,19 +606,24 @@
         "ADEPTA SORORITAS",
         "RELIQUARIUS"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "ranged"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Devastating x",
-          "Piercing x",
-          "Silent"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 3,
+        "Wounds": 9,
+        "Base": 32
+      },
+      "abilities": [
+        {
+          "name": "Simulacrum Nullificatus Icon Bearer",
+          "text": "Whenever determining control of a marker, treat the total APL stat of enemy operatives that contest it as 1 lower if at least one of those enemy operatives is within 3\" of this operative. Note this isn't a change to the APL stat, so any changes are cumulative with this."
+        },
+        {
+          "name": "Devotion",
+          "text": "At the end of each of this operative's activations, if it's INSPIRING and it controls an objective marker or one of your mission markers, one friendly CELESTIAN INSIDIANT operative this operative is visible to and within 6\" of becomes INSPIRING."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "INSIDIANT WARRIOR",
@@ -419,21 +638,53 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Range 8\""
+          }
         },
         {
           "name": "Condemnor stakethrower",
           "attacks": "4",
           "hit": "3+",
           "damage": "2/2",
-          "special_rules": "Devastating 1, Piercing Crits 1, Silent, Anti-PSYKER*"
+          "special_rules": "Devastating 1, Piercing Crits 1, Silent, Anti-PSYKER*",
+          "type": "ranged",
+          "weapon_rules": {
+            "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Silent": "An operative can perform the Shoot action with this weapon while it has a Conceal order."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "2/2",
+            "WR": "Devastating 1, Piercing Crits 1, Silent, Anti-PSYKER*"
+          }
         },
         {
           "name": "Null mace",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/4",
-          "special_rules": "Shock, Anti-PSYKER*"
+          "special_rules": "Shock, Anti-PSYKER*",
+          "type": "melee",
+          "weapon_rules": {
+            "Shock": "The first time you strike with a critical success in each sequence, also discard one of your opponent's unresolved normal successes (or one of their critical successes if there are none)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/4",
+            "WR": "Shock, Anti-PSYKER*"
+          }
         }
       ],
       "passive_abilities": [
@@ -449,20 +700,20 @@
         "ADEPTA SORORITAS",
         "WARRIOR"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Devastating x",
-          "Piercing x",
-          "Silent",
-          "Shock"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 3,
+        "Wounds": 9,
+        "Base": 32
+      },
+      "abilities": [
+        {
+          "name": "Inspired Strikes",
+          "text": "Whenever this operative is INSPIRING, add 1 to the Critical Dmg stat of weapons on its datacard."
+        }
+      ],
+      "actions": []
     }
   ],
   "equipment": [
@@ -476,7 +727,7 @@
     },
     {
       "name": "saintly-relics",
-      "text": "CELESTIAN INSIDIANT\nFACTION EQUIPMENT\nSAINTLY RELICS\nThe witch hunters carry a variety of devotional esoterica \nbelieved to shield them from harm, enabling them to \ncontinue their holy duties.\nWhenever an attack dice would inflict damage on \na friendly CELESTIAN INSIDIANT operative, you \ncan use this rule. If you do, roll one D6, or two D6 \nif that operative is INSPIRING: if any result is a 6, \nignore the damage inflicted from that attack dice. \nYou cannot ignore more than one attack dice per \naction and two attack dice per battle this way."
+      "text": "CELESTIAN INSIDIANT\nFACTION EQUIPMENT\nSAINTLY RELICS\nThe witch hunters carry a variety of devotional esoterica \nbelieved to shield them from harm, enabling them to \ncontinue their holy duties.\nWhenever an attack dice would inflict damage on \na friendly CELESTIAN INSIDIANT operative, you \ncan use this rule. If you do, roll one D6, or two D6 \nif that operative is INSPIRING: if any result is a 6, \nignore the damage inflicted from that attack dice. \nYou cannot ignore more than one attack dice \nper turning point and two attack dice per battle \nthis way."
     },
     {
       "name": "auto-flagellator",
@@ -528,22 +779,7 @@
   "operatives_selection": [
     {
       "name": "OPERATIVE SELECTION",
-      "text": "CELESTIAN INSIDIANTS \nKILL TEAM\nARCHETYPE: SECURITY, SEEK & DESTROY\nOPERATIVES\n \n↘ 1 CELESTIAN INSIDIANT SUPERIOR \noperative with one of the following options:\n• Relic condemnor stakethrower; relic bolt \npistol; null mace\n• Inferno pistol; null mace \n \n↘ 8 CELESTIAN INSIDIANT operatives selected \nfrom the following list:\n• ABJUROR\n• CENSOR\n• CREMATOR\n• DENUNCIA\n• MORTISANCTUS\n• RELIQUARIUS\n• WARRIOR \nOther than CREMATOR and WARRIOR operatives, \nyour kill team can only include each operative on \nthis list once. Your kill team can only include up to \ntwo CREMATOR operatives.",
-      "selection": {
-        "INSIDIANT SUPERIOR": [
-          [
-            "Relic condemnor stakethrower; relic bolt pistol; null mace",
-            "Inferno pistol; null mace"
-          ]
-        ],
-        "INSIDIANT ABJUROR": [],
-        "INSIDIANT CENSOR": [],
-        "INSIDIANT CREMATOR": [],
-        "INSIDIANT DENUNCIA": [],
-        "INSIDIANT MORTISANCTUS": [],
-        "INSIDIANT RELIQUARIUS": [],
-        "INSIDIANT WARRIOR": []
-      }
+      "text": "CELESTIAN INSIDIANTS \nKILL TEAM\nARCHETYPE: SECURITY, SEEK & DESTROY\nOPERATIVES\n \n↘ 1 CELESTIAN INSIDIANT SUPERIOR \noperative with one of the following options:\n• Relic condemnor stakethrower; relic bolt \npistol; null mace\n• Inferno pistol; null mace \n \n↘ 8 CELESTIAN INSIDIANT operatives selected \nfrom the following list:\n• ABJUROR\n• CENSOR\n• CREMATOR\n• DENUNCIA\n• MORTISANCTUS\n• RELIQUARIUS\n• WARRIOR \nOther than CREMATOR and WARRIOR operatives, \nyour kill team can only include each operative on \nthis list once. Your kill team can only include up to \ntwo CREMATOR operatives."
     }
   ],
   "strategy_ploys": [
@@ -564,16 +800,5 @@
       "text": "CELESTIAN INSIDIANT\nSTRATEGY PLOY\nHOLY RESILIENCE\nFaith is the greatest of the Celestian Insidiants’ many \nweapons. So long as it remains unbroken, they may \nshrug off even the most crippling of injuries and remain \nin the fight.\nWhenever an INSPIRING friendly CELESTIAN \nINSIDIANT operative is fighting or retaliating, \nNormal and Critical Dmg of 4 or more inflicts 1 \nless damage on that friendly operative."
     }
   ],
-  "node_weapon_rules": {
-    "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
-    "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
-    "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
-    "Silent": "An operative can perform the Shoot action with this weapon while it has a Conceal order.",
-    "Shock": "The first time you strike with a critical success in each sequence, also discard one of your opponent's unresolved normal successes (or one of their critical successes if there are none).",
-    "Brutal": "Your opponent can only block with critical successes.",
-    "Saturate": "The defender cannot retain cover saves.",
-    "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately).",
-    "Seek": "When selecting a valid target, operatives with a Conceal order cannot use terrain for cover. If the rule is Seek Light, they cannot use Light terrain for cover. While this can allow operatives to be targeted (assuming they're visible), it doesn't remove their cover save (if any).",
-    "Stun": "If you retain any critical successes, subtract 1 from the APL stat of the operative this weapon is being used against until the end of its next activation."
-  }
+  "model_data_version": 1
 }

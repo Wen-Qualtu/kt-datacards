@@ -1,47 +1,47 @@
 {
   "team": "deathwatch",
   "pipeline_version": "2.0",
-  "last_updated": "2026-11-30T11:47:59.384102+00:00",
+  "last_updated": "2026-12-02T12:30:25.968605+00:00",
   "steps": {
     "content_analysis": {
       "outputs": {
         "content.json": {
           "path": "layers/integration/deathwatch/content/deathwatch-content.json",
-          "hash": "51713de3aba27d74833a41e7dbaa6e96763be3fe6087250bfbedccac4cea4b7d",
-          "modified": "2026-10-28T13:54:05.739116+00:00"
+          "hash": "d78fd534368fc7b1f2944a49ca34f80057b263d878ade497ca8efaa6ce534d91",
+          "modified": "2026-12-02T12:09:54.625416+00:00"
         }
       },
-      "completed": "2026-10-28T13:54:07.203395+00:00",
+      "completed": "2026-12-02T12:09:55.818457+00:00",
       "inputs": {
         "layers/integration/deathwatch/manifest.json": "d61295cf5f39ef86c19832a09d39b8526c94c174f9b22e84c425cc871071b034",
         "config/team-config.yaml": "b1b298df3441797113db36d9524566fa76c836df085b140b54eaac01e26fd9f9",
-        "layers/integration/deathwatch/deathwatch-datacard-deathwatch-aegis-veteran.pdf": "1c1a7a4ce1207123c49bff259cb90be19481be1d61545513959596850a397be1",
-        "layers/integration/deathwatch/deathwatch-datacard-deathwatch-blademaster-veteran.pdf": "deb52c9da1272ab491ca3b4e0e41c306185676cdabf4cd3d79ea5a14e3bb10db",
-        "layers/integration/deathwatch/deathwatch-datacard-deathwatch-bombard-veteran.pdf": "e37dbae7875d374ef69daf42ad9cf5cdb6e5be650b86e3a6bfa86109fd262227",
-        "layers/integration/deathwatch/deathwatch-datacard-deathwatch-breacher-veteran.pdf": "26242d72e731bab3596cab7cfcfe435ae4e89a7c30b96d51b056ebc26cf590c5",
-        "layers/integration/deathwatch/deathwatch-datacard-deathwatch-demolisher-veteran.pdf": "01eb5cc847a534a604cebf51e4fb04c4468ff36a61ce310e1a0e383a57e279fa",
-        "layers/integration/deathwatch/deathwatch-datacard-deathwatch-disruptor-veteran.pdf": "c3014c47c3e0e92c0fe5b8114b3f2f8962116aa62cc9c1ac06cb75f03dce2df0",
-        "layers/integration/deathwatch/deathwatch-datacard-deathwatch-gunner-veteran.pdf": "740815619ca65205b5f45776edf54b338a35e3aefe63cf07547c475247657f41",
-        "layers/integration/deathwatch/deathwatch-datacard-deathwatch-headtaker-veteran.pdf": "ec576599184688fa45fe8df80b3331bb0c3469140e5e5882a56d955c8230bedc",
-        "layers/integration/deathwatch/deathwatch-datacard-deathwatch-horde-slayer-veteran.pdf": "81127710041db112ba186cbd59be307b105ea955a0eff1d0fad22284ee52bff6",
-        "layers/integration/deathwatch/deathwatch-datacard-deathwatch-marksman-veteran.pdf": "0176f102499dfb864f226d3b361e5c3aa99c0f56b9d4cd799c0f1c9aa980297b",
-        "layers/integration/deathwatch/deathwatch-datacard-deathwatch-watch-sergeant.pdf": "8b8214a800aabf04c20b6f9a16d1414f8194646bb68574bbcbf6a17ffcd6f353",
-        "layers/integration/deathwatch/deathwatch-equipment-ammunition-reserve.pdf": "cb11739cf148a951bea098caa75487b18fb80633877776735178e072449dfe26",
-        "layers/integration/deathwatch/deathwatch-equipment-digital-weapons.pdf": "21c455a197c46c5b9f1516b433f42fc8ad24cd5a5dda1a80213602a996ce5826",
-        "layers/integration/deathwatch/deathwatch-equipment-sanctus-v-bioscryer-cuffs.pdf": "1129ebbace51a9c54a06b62ee9f9ae684f08e58323a22dd24f0ec2aeff065d34",
-        "layers/integration/deathwatch/deathwatch-equipment-scrutavore-servo-thrall.pdf": "68a739d01038c776c570b650e9103da9615d409da912495ce3ba276c52ae1174",
-        "layers/integration/deathwatch/deathwatch-faction-rule-special-issue-ammunition.pdf": "64617934abe39ed0c55afde44c4ca3835f13225a7934168f992f83ec2367694a",
-        "layers/integration/deathwatch/deathwatch-faction-rule-veteran-astartes.pdf": "0378b1affcf0bd27daad02b0603fd9f0c2600e1d94ec4d8342a298d5ba2c29d5",
-        "layers/integration/deathwatch/deathwatch-firefight-ploy-advanced-auspex-scan.pdf": "92b554155a63efbb7e5cf053d856521caebc3893385853f46f6dd878fce372a7",
-        "layers/integration/deathwatch/deathwatch-firefight-ploy-auspicator-tracking.pdf": "d36b5c3599cf44719c306564a496cf7866e1eaf0bdb5ade39373bf5608dd27ff",
-        "layers/integration/deathwatch/deathwatch-firefight-ploy-suffer-not-the-alien.pdf": "f7cd62ad036fff261ddc52e3c0a08ea5e3bb89a49678fe67b5627e409e6efa47",
-        "layers/integration/deathwatch/deathwatch-firefight-ploy-transhuman-physiology.pdf": "6cef3c7d2ea3a0acccf6937b05c4ea6a4cb0e4293c85bb0bfb68260d7c666a51",
-        "layers/integration/deathwatch/deathwatch-operatives-selection-operative-selection.pdf": "b62c1a11b71f63b7fa83fffc974db72abc024a50410fe251eac813e898e00817",
-        "layers/integration/deathwatch/deathwatch-strategy-ploy-and-they-shall-know-no-fear.pdf": "668ca38c95e777a2daa4be96a2fc9ce0dba0b5e2abb44f69409209ba1db1eede",
-        "layers/integration/deathwatch/deathwatch-strategy-ploy-mission-tactics.pdf": "94003e27c57994823e54b0aeebe691af1feb8cb43dd624c909538c9d824a2d0f",
-        "layers/integration/deathwatch/deathwatch-strategy-ploy-the-long-vigil.pdf": "37390df8b3ca8028fb30edd056bea6dbeaac4eb01541fee8535aa358550569b4",
-        "layers/integration/deathwatch/deathwatch-strategy-ploy-the-shield-that-slays.pdf": "ce8be96a3cb1260bb6e855313d66d7a3b93a5068481493dfec81c65489acb568",
-        "layers/integration/deathwatch/deathwatch-token-guide-token-guide.pdf": "0c057dd6196ee7d856f80bc8cc267268a9da95c54c0683a0d296bc723cb8fce1"
+        "layers/integration/deathwatch/deathwatch-datacard-deathwatch-aegis-veteran.pdf": "3d79b7a0846f60420615f414aad031d55bc7bb6f5facada589ae2c0df9ab98e9",
+        "layers/integration/deathwatch/deathwatch-datacard-deathwatch-blademaster-veteran.pdf": "e16de45aa85da9aae9ed187714a9f9a5e552679b786369ad485a22cc2a2eb6af",
+        "layers/integration/deathwatch/deathwatch-datacard-deathwatch-bombard-veteran.pdf": "da9f2e0a7c8869db624fb9b311131e2b68add9a6ea77c136bd0a714fcd117c1e",
+        "layers/integration/deathwatch/deathwatch-datacard-deathwatch-breacher-veteran.pdf": "96708866797c3e0e50c898c3a5a8f5fa6dff63e7a7dcb20dd3995855ec498e31",
+        "layers/integration/deathwatch/deathwatch-datacard-deathwatch-demolisher-veteran.pdf": "f33eb89c0ddb63c297cb26587bd255c9c3b1bc4d21150627c50eff576a09715d",
+        "layers/integration/deathwatch/deathwatch-datacard-deathwatch-disruptor-veteran.pdf": "6f1714330dbec7da2348cda42c74d8359530cd8ad7903cec49833a47e5d82779",
+        "layers/integration/deathwatch/deathwatch-datacard-deathwatch-gunner-veteran.pdf": "4e58a395f703e7fc9801725b1954bbb39a24081b3ad370fde170b6fd2f3b4327",
+        "layers/integration/deathwatch/deathwatch-datacard-deathwatch-headtaker-veteran.pdf": "4da173c12c856541c347157a540c92aa109eacdc6709790d44ef76ec79b012dd",
+        "layers/integration/deathwatch/deathwatch-datacard-deathwatch-horde-slayer-veteran.pdf": "22db90f85e7a7fdf800a1589475de1b7653d4c4247414326e91900987b66344f",
+        "layers/integration/deathwatch/deathwatch-datacard-deathwatch-marksman-veteran.pdf": "54fd9818a236e4d3eea12275f3db62148b75dc4bc6924d0be7b4409f6d644b65",
+        "layers/integration/deathwatch/deathwatch-datacard-deathwatch-watch-sergeant.pdf": "b9f2057f777fb47d8c7d0985a599dca7ed2095c2b5e7e9287561478769b45d26",
+        "layers/integration/deathwatch/deathwatch-equipment-ammunition-reserve.pdf": "810b9d6da60c84d8d06af75c6b28ea8f62834141a373271475d1b593f94d1c68",
+        "layers/integration/deathwatch/deathwatch-equipment-digital-weapons.pdf": "dfc93cff258a064719eef8977b64286c18a6da04b71db1e659c16168ce1f2765",
+        "layers/integration/deathwatch/deathwatch-equipment-sanctus-v-bioscryer-cuffs.pdf": "87b8ce4f3b848b1557c371dd7fad1963f8ba2579b64cc059d1d2d7293bca0227",
+        "layers/integration/deathwatch/deathwatch-equipment-scrutavore-servo-thrall.pdf": "37f55969a7f1a653d4b6074e5e45d966e7021ce8a442ee2615f21976fa503765",
+        "layers/integration/deathwatch/deathwatch-faction-rule-special-issue-ammunition.pdf": "b3e0f1595594742e239cb812995adf46c0f7901edc2722930309a3d7a165954b",
+        "layers/integration/deathwatch/deathwatch-faction-rule-veteran-astartes.pdf": "c50342dce7619f5dc0d0fbe66a6ba10dbd9e6302cf4f82d200ab5cafc9b9d1f2",
+        "layers/integration/deathwatch/deathwatch-firefight-ploy-advanced-auspex-scan.pdf": "36fdedf84454270803bc219976a87a1993d4d08944562ec7cf722252d2874d60",
+        "layers/integration/deathwatch/deathwatch-firefight-ploy-auspicator-tracking.pdf": "17245cc689d245fc60f0da4bbb1ddc6b3e843b2ec850c4bf161578fc4770fc09",
+        "layers/integration/deathwatch/deathwatch-firefight-ploy-suffer-not-the-alien.pdf": "6dc79bbe9f1dd936b796e1612875d0f7fbac8feb99c5b8e401094d15d2805729",
+        "layers/integration/deathwatch/deathwatch-firefight-ploy-transhuman-physiology.pdf": "3c5980ddee9813f2b1cdd3f1ce65e781869958ff284dc05c54cd6d800408939c",
+        "layers/integration/deathwatch/deathwatch-operatives-selection-operative-selection.pdf": "667b17f7c3dddef732110b883b72bb838d3d575cabee8ecc930e2e1a622c11c1",
+        "layers/integration/deathwatch/deathwatch-strategy-ploy-and-they-shall-know-no-fear.pdf": "fdabf3e2b0505ba7318654f94a2d57bb0bcbb7f8eb201dedfc84db3591c4fc43",
+        "layers/integration/deathwatch/deathwatch-strategy-ploy-mission-tactics.pdf": "f9c7cc75a1245cc6d2e9472879c00d0b0211d94055243af7238ef305b5dcd1f7",
+        "layers/integration/deathwatch/deathwatch-strategy-ploy-the-long-vigil.pdf": "020c19ef3994368d02ea245f5015c2cfd01126e853aa2e6a5645028b1b8f68d1",
+        "layers/integration/deathwatch/deathwatch-strategy-ploy-the-shield-that-slays.pdf": "d8d31985fce5b3c66495d2337aa016cac3178201e8689253457e4c46466d67c0",
+        "layers/integration/deathwatch/deathwatch-token-guide-token-guide.pdf": "8c4e61070afe15242940c7957451ff7d84041336226f2591c8df1a93a936cb9c"
       }
     },
     "extract_backsides": {
@@ -240,315 +240,315 @@
         "cards/datacards/deathwatch-aegis-veteran-back.jpg": {
           "path": "output/deathwatch/cards/datacards/deathwatch-aegis-veteran-back.jpg",
           "hash": "263e999124b42be1bc40666d029eb4841c013801a9098604e56a0779a8fb7fa1",
-          "modified": "2026-10-28T13:54:27.636098+00:00"
+          "modified": "2026-12-02T12:10:16.220766+00:00"
         },
         "cards/datacards/deathwatch-aegis-veteran-front.jpg": {
           "path": "output/deathwatch/cards/datacards/deathwatch-aegis-veteran-front.jpg",
           "hash": "3b85ec105c51fcb9757a5768f258fd0a924e6d91ef8f23b88e33671adf66853a",
-          "modified": "2026-10-28T13:54:27.639170+00:00"
+          "modified": "2026-12-02T12:10:16.319513+00:00"
         },
         "cards/datacards/deathwatch-blademaster-veteran-back.jpg": {
           "path": "output/deathwatch/cards/datacards/deathwatch-blademaster-veteran-back.jpg",
           "hash": "263e999124b42be1bc40666d029eb4841c013801a9098604e56a0779a8fb7fa1",
-          "modified": "2026-10-28T13:54:27.641063+00:00"
+          "modified": "2026-12-02T12:10:16.369899+00:00"
         },
         "cards/datacards/deathwatch-blademaster-veteran-front.jpg": {
           "path": "output/deathwatch/cards/datacards/deathwatch-blademaster-veteran-front.jpg",
           "hash": "4eb7003140b84626e0199262a7f1d65e8c7369ae1137cf03b66ff585f5a1e568",
-          "modified": "2026-10-28T13:54:27.643952+00:00"
+          "modified": "2026-12-02T12:10:16.399650+00:00"
         },
         "cards/datacards/deathwatch-bombard-veteran-back.jpg": {
           "path": "output/deathwatch/cards/datacards/deathwatch-bombard-veteran-back.jpg",
           "hash": "263e999124b42be1bc40666d029eb4841c013801a9098604e56a0779a8fb7fa1",
-          "modified": "2026-10-28T13:54:27.646728+00:00"
+          "modified": "2026-12-02T12:10:16.407569+00:00"
         },
         "cards/datacards/deathwatch-bombard-veteran-front.jpg": {
           "path": "output/deathwatch/cards/datacards/deathwatch-bombard-veteran-front.jpg",
-          "hash": "9528652b8e6ffa81547f2f50f9f913f64e2a173e16e9984ecf93bd606725860e",
-          "modified": "2026-10-28T13:54:27.651184+00:00"
+          "hash": "e77cf8bd6c83e0e8fe8af58e643875ce6c4a25d1ff799db9001a9f5e0027a4ed",
+          "modified": "2026-12-02T12:10:16.408663+00:00"
         },
         "cards/datacards/deathwatch-breacher-veteran-back.jpg": {
           "path": "output/deathwatch/cards/datacards/deathwatch-breacher-veteran-back.jpg",
           "hash": "263e999124b42be1bc40666d029eb4841c013801a9098604e56a0779a8fb7fa1",
-          "modified": "2026-10-28T13:54:27.653544+00:00"
+          "modified": "2026-12-02T12:10:16.440018+00:00"
         },
         "cards/datacards/deathwatch-breacher-veteran-front.jpg": {
           "path": "output/deathwatch/cards/datacards/deathwatch-breacher-veteran-front.jpg",
           "hash": "3dc8673417683fc3386ab42f116b93fa15905be247a2a173a2b7bf739a75d74c",
-          "modified": "2026-10-28T13:54:27.678706+00:00"
+          "modified": "2026-12-02T12:10:16.455924+00:00"
         },
         "cards/datacards/deathwatch-demolisher-veteran-back.jpg": {
           "path": "output/deathwatch/cards/datacards/deathwatch-demolisher-veteran-back.jpg",
           "hash": "263e999124b42be1bc40666d029eb4841c013801a9098604e56a0779a8fb7fa1",
-          "modified": "2026-10-28T13:54:27.693132+00:00"
+          "modified": "2026-12-02T12:10:16.559888+00:00"
         },
         "cards/datacards/deathwatch-demolisher-veteran-front.jpg": {
           "path": "output/deathwatch/cards/datacards/deathwatch-demolisher-veteran-front.jpg",
           "hash": "eddbfd77750d4b5121dd9509e2abf53bfabfa6d5c02bef1d3bf943c1c2a216ae",
-          "modified": "2026-10-28T13:54:27.697416+00:00"
+          "modified": "2026-12-02T12:10:16.580263+00:00"
         },
         "cards/datacards/deathwatch-disruptor-veteran-back.jpg": {
           "path": "output/deathwatch/cards/datacards/deathwatch-disruptor-veteran-back.jpg",
           "hash": "263e999124b42be1bc40666d029eb4841c013801a9098604e56a0779a8fb7fa1",
-          "modified": "2026-10-28T13:54:27.704620+00:00"
+          "modified": "2026-12-02T12:10:16.744360+00:00"
         },
         "cards/datacards/deathwatch-disruptor-veteran-front.jpg": {
           "path": "output/deathwatch/cards/datacards/deathwatch-disruptor-veteran-front.jpg",
           "hash": "d0c689effd77deac0fde7a8f717c94a8b52ef9fb5886858ec52a32817bfdeebd",
-          "modified": "2026-10-28T13:54:27.710417+00:00"
+          "modified": "2026-12-02T12:10:16.859409+00:00"
         },
         "cards/datacards/deathwatch-gunner-veteran-back.jpg": {
           "path": "output/deathwatch/cards/datacards/deathwatch-gunner-veteran-back.jpg",
           "hash": "263e999124b42be1bc40666d029eb4841c013801a9098604e56a0779a8fb7fa1",
-          "modified": "2026-10-28T13:54:27.713062+00:00"
+          "modified": "2026-12-02T12:10:17.089701+00:00"
         },
         "cards/datacards/deathwatch-gunner-veteran-front.jpg": {
           "path": "output/deathwatch/cards/datacards/deathwatch-gunner-veteran-front.jpg",
           "hash": "d30fd2113334404d79c4201f0db97f2804fd574ee747514005d7ca0ef9f3aa2a",
-          "modified": "2026-10-28T13:54:27.716147+00:00"
+          "modified": "2026-12-02T12:10:17.131027+00:00"
         },
         "cards/datacards/deathwatch-headtaker-veteran-back.jpg": {
           "path": "output/deathwatch/cards/datacards/deathwatch-headtaker-veteran-back.jpg",
           "hash": "263e999124b42be1bc40666d029eb4841c013801a9098604e56a0779a8fb7fa1",
-          "modified": "2026-10-28T13:54:27.717979+00:00"
+          "modified": "2026-12-02T12:10:17.199844+00:00"
         },
         "cards/datacards/deathwatch-headtaker-veteran-front.jpg": {
           "path": "output/deathwatch/cards/datacards/deathwatch-headtaker-veteran-front.jpg",
           "hash": "88db6daa1af0f4ac688eec1fb1ea93327caa511a85678ef3a43bf7e937245e8d",
-          "modified": "2026-10-28T13:54:27.720364+00:00"
+          "modified": "2026-12-02T12:10:17.451936+00:00"
         },
         "cards/datacards/deathwatch-horde-slayer-veteran-back.jpg": {
           "path": "output/deathwatch/cards/datacards/deathwatch-horde-slayer-veteran-back.jpg",
           "hash": "263e999124b42be1bc40666d029eb4841c013801a9098604e56a0779a8fb7fa1",
-          "modified": "2026-10-28T13:54:27.722351+00:00"
+          "modified": "2026-12-02T12:10:17.557782+00:00"
         },
         "cards/datacards/deathwatch-horde-slayer-veteran-front.jpg": {
           "path": "output/deathwatch/cards/datacards/deathwatch-horde-slayer-veteran-front.jpg",
           "hash": "5352a6c5b8faa7c5cdbc0ececd8c142bd795b766b7304f9fa1b9f892932ce1fc",
-          "modified": "2026-10-28T13:54:27.725684+00:00"
+          "modified": "2026-12-02T12:10:18.712684+00:00"
         },
         "cards/datacards/deathwatch-marksman-veteran-back.jpg": {
           "path": "output/deathwatch/cards/datacards/deathwatch-marksman-veteran-back.jpg",
           "hash": "263e999124b42be1bc40666d029eb4841c013801a9098604e56a0779a8fb7fa1",
-          "modified": "2026-10-28T13:54:27.727981+00:00"
+          "modified": "2026-12-02T12:10:19.761281+00:00"
         },
         "cards/datacards/deathwatch-marksman-veteran-front.jpg": {
           "path": "output/deathwatch/cards/datacards/deathwatch-marksman-veteran-front.jpg",
           "hash": "b014c23a93ba81ca271dc4bc41a760019b3ca2ddd3e9c3026449b06f43f3f764",
-          "modified": "2026-10-28T13:54:27.731689+00:00"
+          "modified": "2026-12-02T12:10:19.815904+00:00"
         },
         "cards/datacards/deathwatch-watch-sergeant-back.jpg": {
           "path": "output/deathwatch/cards/datacards/deathwatch-watch-sergeant-back.jpg",
           "hash": "263e999124b42be1bc40666d029eb4841c013801a9098604e56a0779a8fb7fa1",
-          "modified": "2026-10-28T13:54:27.733424+00:00"
+          "modified": "2026-12-02T12:10:19.857199+00:00"
         },
         "cards/datacards/deathwatch-watch-sergeant-front.jpg": {
           "path": "output/deathwatch/cards/datacards/deathwatch-watch-sergeant-front.jpg",
           "hash": "7dab5131effd04c5924466e711af059fbb15adb2cd9b581f574059654a6265f3",
-          "modified": "2026-10-28T13:54:27.737268+00:00"
+          "modified": "2026-12-02T12:10:19.874142+00:00"
         },
         "cards/equipment/deathwatch-ammunition-reserve-back.jpg": {
           "path": "output/deathwatch/cards/equipment/deathwatch-ammunition-reserve-back.jpg",
           "hash": "4652de56066f8f767fb64fc06c3612fe616849c97e0c7a2f38b2406bb1898b50",
-          "modified": "2026-10-28T13:54:27.740181+00:00"
+          "modified": "2026-12-02T12:10:20.172825+00:00"
         },
         "cards/equipment/deathwatch-ammunition-reserve-front.jpg": {
           "path": "output/deathwatch/cards/equipment/deathwatch-ammunition-reserve-front.jpg",
           "hash": "33b477ae32fecd783fca8ff94c24f4e11e8c60fd5dc25a6419a37a72e2ab9000",
-          "modified": "2026-10-28T13:54:27.745829+00:00"
+          "modified": "2026-12-02T12:10:20.201010+00:00"
         },
         "cards/equipment/deathwatch-digital-weapons-back.jpg": {
           "path": "output/deathwatch/cards/equipment/deathwatch-digital-weapons-back.jpg",
           "hash": "4652de56066f8f767fb64fc06c3612fe616849c97e0c7a2f38b2406bb1898b50",
-          "modified": "2026-10-28T13:54:27.747969+00:00"
+          "modified": "2026-12-02T12:10:20.455000+00:00"
         },
         "cards/equipment/deathwatch-digital-weapons-front.jpg": {
           "path": "output/deathwatch/cards/equipment/deathwatch-digital-weapons-front.jpg",
           "hash": "79e5f92134f1a074f6bbef9e485cd44dd5a016777f891acfbc2e1385dd4976f3",
-          "modified": "2026-10-28T13:54:27.762962+00:00"
+          "modified": "2026-12-02T12:10:20.539245+00:00"
         },
         "cards/equipment/deathwatch-sanctus-v-bioscryer-cuffs-back.jpg": {
           "path": "output/deathwatch/cards/equipment/deathwatch-sanctus-v-bioscryer-cuffs-back.jpg",
           "hash": "4652de56066f8f767fb64fc06c3612fe616849c97e0c7a2f38b2406bb1898b50",
-          "modified": "2026-10-28T13:54:27.778283+00:00"
+          "modified": "2026-12-02T12:10:20.808815+00:00"
         },
         "cards/equipment/deathwatch-sanctus-v-bioscryer-cuffs-front.jpg": {
           "path": "output/deathwatch/cards/equipment/deathwatch-sanctus-v-bioscryer-cuffs-front.jpg",
           "hash": "fb720a0ff7185f7f1243415552bcdfb44be3fd6acf432906cd509209c82ed7e6",
-          "modified": "2026-10-28T13:54:27.783947+00:00"
+          "modified": "2026-12-02T12:10:20.839137+00:00"
         },
         "cards/equipment/deathwatch-scrutavore-servo-thrall-back.jpg": {
           "path": "output/deathwatch/cards/equipment/deathwatch-scrutavore-servo-thrall-back.jpg",
           "hash": "4652de56066f8f767fb64fc06c3612fe616849c97e0c7a2f38b2406bb1898b50",
-          "modified": "2026-10-28T13:54:27.786086+00:00"
+          "modified": "2026-12-02T12:10:20.868162+00:00"
         },
         "cards/equipment/deathwatch-scrutavore-servo-thrall-front.jpg": {
           "path": "output/deathwatch/cards/equipment/deathwatch-scrutavore-servo-thrall-front.jpg",
           "hash": "67e17717add4ac482c82edf25fa8a5e2480a89bfd09acd1717b325cd8e556db3",
-          "modified": "2026-10-28T13:54:27.788830+00:00"
+          "modified": "2026-12-02T12:10:21.036018+00:00"
         },
         "cards/faction_rules/deathwatch-special-issue-ammunition-back.jpg": {
           "path": "output/deathwatch/cards/faction_rules/deathwatch-special-issue-ammunition-back.jpg",
           "hash": "4652de56066f8f767fb64fc06c3612fe616849c97e0c7a2f38b2406bb1898b50",
-          "modified": "2026-10-28T13:54:27.790617+00:00"
+          "modified": "2026-12-02T12:10:21.071957+00:00"
         },
         "cards/faction_rules/deathwatch-special-issue-ammunition-front.jpg": {
           "path": "output/deathwatch/cards/faction_rules/deathwatch-special-issue-ammunition-front.jpg",
           "hash": "2ed0c4efdc44698474a99788b8e038a4e94e2dabeb2de3d4daaca65223e9394e",
-          "modified": "2026-10-28T13:54:27.796092+00:00"
+          "modified": "2026-12-02T12:10:21.174387+00:00"
         },
         "cards/faction_rules/deathwatch-veteran-astartes-back.jpg": {
           "path": "output/deathwatch/cards/faction_rules/deathwatch-veteran-astartes-back.jpg",
           "hash": "4652de56066f8f767fb64fc06c3612fe616849c97e0c7a2f38b2406bb1898b50",
-          "modified": "2026-10-28T13:54:27.798416+00:00"
+          "modified": "2026-12-02T12:10:21.332704+00:00"
         },
         "cards/faction_rules/deathwatch-veteran-astartes-front.jpg": {
           "path": "output/deathwatch/cards/faction_rules/deathwatch-veteran-astartes-front.jpg",
           "hash": "dbd161c182e6c9a8bf31cf66f3e41a2ad82ad37030f0dc72fd3cc4eb9b6df296",
-          "modified": "2026-10-28T13:54:27.802424+00:00"
+          "modified": "2026-12-02T12:10:21.450306+00:00"
         },
         "cards/firefight_ploys/deathwatch-advanced-auspex-scan-back.jpg": {
           "path": "output/deathwatch/cards/firefight_ploys/deathwatch-advanced-auspex-scan-back.jpg",
           "hash": "4652de56066f8f767fb64fc06c3612fe616849c97e0c7a2f38b2406bb1898b50",
-          "modified": "2026-10-28T13:54:27.804331+00:00"
+          "modified": "2026-12-02T12:10:21.497179+00:00"
         },
         "cards/firefight_ploys/deathwatch-advanced-auspex-scan-front.jpg": {
           "path": "output/deathwatch/cards/firefight_ploys/deathwatch-advanced-auspex-scan-front.jpg",
           "hash": "c0f2ced88ca5348ac6c8bdc64f0a54d7dc938be0d8c50c2aaa2f4097c4a070d7",
-          "modified": "2026-10-28T13:54:27.810487+00:00"
+          "modified": "2026-12-02T12:10:21.515799+00:00"
         },
         "cards/firefight_ploys/deathwatch-auspicator-tracking-back.jpg": {
           "path": "output/deathwatch/cards/firefight_ploys/deathwatch-auspicator-tracking-back.jpg",
           "hash": "4652de56066f8f767fb64fc06c3612fe616849c97e0c7a2f38b2406bb1898b50",
-          "modified": "2026-10-28T13:54:27.812566+00:00"
+          "modified": "2026-12-02T12:10:21.552814+00:00"
         },
         "cards/firefight_ploys/deathwatch-auspicator-tracking-front.jpg": {
           "path": "output/deathwatch/cards/firefight_ploys/deathwatch-auspicator-tracking-front.jpg",
           "hash": "990cc2aee926eaff30743ed7a560fb5f474a6ab6792e06dcb0a7451db268eccd",
-          "modified": "2026-10-28T13:54:27.816236+00:00"
+          "modified": "2026-12-02T12:10:21.762214+00:00"
         },
         "cards/firefight_ploys/deathwatch-suffer-not-the-alien-back.jpg": {
           "path": "output/deathwatch/cards/firefight_ploys/deathwatch-suffer-not-the-alien-back.jpg",
           "hash": "4652de56066f8f767fb64fc06c3612fe616849c97e0c7a2f38b2406bb1898b50",
-          "modified": "2026-10-28T13:54:27.818104+00:00"
+          "modified": "2026-12-02T12:10:21.768892+00:00"
         },
         "cards/firefight_ploys/deathwatch-suffer-not-the-alien-front.jpg": {
           "path": "output/deathwatch/cards/firefight_ploys/deathwatch-suffer-not-the-alien-front.jpg",
-          "hash": "b0b9db17fcfa4c5e2e5229e73fb8f84cddce4d816ff13a4bc28170e13167ab70",
-          "modified": "2026-10-28T13:54:27.823050+00:00"
+          "hash": "f369419f2ee689cb8b368c163971e88a6a9b7a3cf65658181cef075ff7c73e7b",
+          "modified": "2026-12-02T12:10:21.770146+00:00"
         },
         "cards/firefight_ploys/deathwatch-transhuman-physiology-back.jpg": {
           "path": "output/deathwatch/cards/firefight_ploys/deathwatch-transhuman-physiology-back.jpg",
           "hash": "4652de56066f8f767fb64fc06c3612fe616849c97e0c7a2f38b2406bb1898b50",
-          "modified": "2026-10-28T13:54:27.825868+00:00"
+          "modified": "2026-12-02T12:10:21.810393+00:00"
         },
         "cards/firefight_ploys/deathwatch-transhuman-physiology-front.jpg": {
           "path": "output/deathwatch/cards/firefight_ploys/deathwatch-transhuman-physiology-front.jpg",
           "hash": "c410aedf3ec7f01084ac8c8ccd1e15b0cabfd11c15ae834d5499e4a417bb6514",
-          "modified": "2026-10-28T13:54:27.830087+00:00"
+          "modified": "2026-12-02T12:10:21.889521+00:00"
         },
         "cards/operatives_selection/deathwatch-operative-selection-back.jpg": {
           "path": "output/deathwatch/cards/operatives_selection/deathwatch-operative-selection-back.jpg",
           "hash": "4652de56066f8f767fb64fc06c3612fe616849c97e0c7a2f38b2406bb1898b50",
-          "modified": "2026-10-28T13:54:27.832112+00:00"
+          "modified": "2026-12-02T12:10:21.975987+00:00"
         },
         "cards/operatives_selection/deathwatch-operative-selection-front.jpg": {
           "path": "output/deathwatch/cards/operatives_selection/deathwatch-operative-selection-front.jpg",
           "hash": "dd50accfe71961c317b09e24c82120d6b746666ebefe3bc97767a68cb9789b5a",
-          "modified": "2026-10-28T13:54:27.859636+00:00"
+          "modified": "2026-12-02T12:10:22.346377+00:00"
         },
         "cards/strategy_ploys/deathwatch-and-they-shall-know-no-fear-back.jpg": {
           "path": "output/deathwatch/cards/strategy_ploys/deathwatch-and-they-shall-know-no-fear-back.jpg",
           "hash": "4652de56066f8f767fb64fc06c3612fe616849c97e0c7a2f38b2406bb1898b50",
-          "modified": "2026-10-28T13:54:27.863364+00:00"
+          "modified": "2026-12-02T12:10:22.429302+00:00"
         },
         "cards/strategy_ploys/deathwatch-and-they-shall-know-no-fear-front.jpg": {
           "path": "output/deathwatch/cards/strategy_ploys/deathwatch-and-they-shall-know-no-fear-front.jpg",
           "hash": "4e30745cc1d148c892de1db516ad5461819a3d52d9ccb5d79755c4b87e982249",
-          "modified": "2026-10-28T13:54:27.866609+00:00"
+          "modified": "2026-12-02T12:10:22.449622+00:00"
         },
         "cards/strategy_ploys/deathwatch-mission-tactics-back.jpg": {
           "path": "output/deathwatch/cards/strategy_ploys/deathwatch-mission-tactics-back.jpg",
           "hash": "4652de56066f8f767fb64fc06c3612fe616849c97e0c7a2f38b2406bb1898b50",
-          "modified": "2026-10-28T13:54:27.869988+00:00"
+          "modified": "2026-12-02T12:10:22.666486+00:00"
         },
         "cards/strategy_ploys/deathwatch-mission-tactics-front.jpg": {
           "path": "output/deathwatch/cards/strategy_ploys/deathwatch-mission-tactics-front.jpg",
           "hash": "6a97f922775087aae1fd4a139814ac0c0a6164328b1bd585ab298334f92dc176",
-          "modified": "2026-10-28T13:54:27.874001+00:00"
+          "modified": "2026-12-02T12:10:22.896060+00:00"
         },
         "cards/strategy_ploys/deathwatch-the-long-vigil-back.jpg": {
           "path": "output/deathwatch/cards/strategy_ploys/deathwatch-the-long-vigil-back.jpg",
           "hash": "4652de56066f8f767fb64fc06c3612fe616849c97e0c7a2f38b2406bb1898b50",
-          "modified": "2026-10-28T13:54:27.877406+00:00"
+          "modified": "2026-12-02T12:10:23.131469+00:00"
         },
         "cards/strategy_ploys/deathwatch-the-long-vigil-front.jpg": {
           "path": "output/deathwatch/cards/strategy_ploys/deathwatch-the-long-vigil-front.jpg",
           "hash": "209a104a5f26ce4148dfbf1eabef16d23f59c0211cc315a3e3f72aa52c97f10c",
-          "modified": "2026-10-28T13:54:27.880901+00:00"
+          "modified": "2026-12-02T12:10:23.273407+00:00"
         },
         "cards/strategy_ploys/deathwatch-the-shield-that-slays-back.jpg": {
           "path": "output/deathwatch/cards/strategy_ploys/deathwatch-the-shield-that-slays-back.jpg",
           "hash": "4652de56066f8f767fb64fc06c3612fe616849c97e0c7a2f38b2406bb1898b50",
-          "modified": "2026-10-28T13:54:27.882960+00:00"
+          "modified": "2026-12-02T12:10:23.320235+00:00"
         },
         "cards/strategy_ploys/deathwatch-the-shield-that-slays-front.jpg": {
           "path": "output/deathwatch/cards/strategy_ploys/deathwatch-the-shield-that-slays-front.jpg",
           "hash": "b5b0d5d215c3fd32f429cca4f80375734c3576e6e4003ce2145aec3bff4b135c",
-          "modified": "2026-10-28T13:54:27.886975+00:00"
+          "modified": "2026-12-02T12:10:23.356544+00:00"
         },
         "cards/token_guide/deathwatch-token-guide-back.jpg": {
           "path": "output/deathwatch/cards/token_guide/deathwatch-token-guide-back.jpg",
           "hash": "4652de56066f8f767fb64fc06c3612fe616849c97e0c7a2f38b2406bb1898b50",
-          "modified": "2026-10-28T13:54:27.889453+00:00"
+          "modified": "2026-12-02T12:10:23.904486+00:00"
         },
         "cards/token_guide/deathwatch-token-guide-front.jpg": {
           "path": "output/deathwatch/cards/token_guide/deathwatch-token-guide-front.jpg",
           "hash": "181aba8dd7b778134d361cf307dead6d45c70213501dee7905556a20c9cfbbb8",
-          "modified": "2026-10-28T13:54:27.893001+00:00"
+          "modified": "2026-12-02T12:10:24.236048+00:00"
         }
       },
-      "completed": "2026-10-28T13:54:31.131030+00:00",
+      "completed": "2026-12-02T12:10:25.733569+00:00",
       "inputs": {
         "layers/integration/deathwatch/manifest.json": "d61295cf5f39ef86c19832a09d39b8526c94c174f9b22e84c425cc871071b034",
-        "layers/integration/deathwatch/deathwatch-datacard-deathwatch-aegis-veteran.pdf": "1c1a7a4ce1207123c49bff259cb90be19481be1d61545513959596850a397be1",
-        "layers/integration/deathwatch/deathwatch-datacard-deathwatch-blademaster-veteran.pdf": "deb52c9da1272ab491ca3b4e0e41c306185676cdabf4cd3d79ea5a14e3bb10db",
-        "layers/integration/deathwatch/deathwatch-datacard-deathwatch-bombard-veteran.pdf": "e37dbae7875d374ef69daf42ad9cf5cdb6e5be650b86e3a6bfa86109fd262227",
-        "layers/integration/deathwatch/deathwatch-datacard-deathwatch-breacher-veteran.pdf": "26242d72e731bab3596cab7cfcfe435ae4e89a7c30b96d51b056ebc26cf590c5",
-        "layers/integration/deathwatch/deathwatch-datacard-deathwatch-demolisher-veteran.pdf": "01eb5cc847a534a604cebf51e4fb04c4468ff36a61ce310e1a0e383a57e279fa",
-        "layers/integration/deathwatch/deathwatch-datacard-deathwatch-disruptor-veteran.pdf": "c3014c47c3e0e92c0fe5b8114b3f2f8962116aa62cc9c1ac06cb75f03dce2df0",
-        "layers/integration/deathwatch/deathwatch-datacard-deathwatch-gunner-veteran.pdf": "740815619ca65205b5f45776edf54b338a35e3aefe63cf07547c475247657f41",
-        "layers/integration/deathwatch/deathwatch-datacard-deathwatch-headtaker-veteran.pdf": "ec576599184688fa45fe8df80b3331bb0c3469140e5e5882a56d955c8230bedc",
-        "layers/integration/deathwatch/deathwatch-datacard-deathwatch-horde-slayer-veteran.pdf": "81127710041db112ba186cbd59be307b105ea955a0eff1d0fad22284ee52bff6",
-        "layers/integration/deathwatch/deathwatch-datacard-deathwatch-marksman-veteran.pdf": "0176f102499dfb864f226d3b361e5c3aa99c0f56b9d4cd799c0f1c9aa980297b",
-        "layers/integration/deathwatch/deathwatch-datacard-deathwatch-watch-sergeant.pdf": "8b8214a800aabf04c20b6f9a16d1414f8194646bb68574bbcbf6a17ffcd6f353",
-        "layers/integration/deathwatch/deathwatch-equipment-ammunition-reserve.pdf": "cb11739cf148a951bea098caa75487b18fb80633877776735178e072449dfe26",
-        "layers/integration/deathwatch/deathwatch-equipment-digital-weapons.pdf": "21c455a197c46c5b9f1516b433f42fc8ad24cd5a5dda1a80213602a996ce5826",
-        "layers/integration/deathwatch/deathwatch-equipment-sanctus-v-bioscryer-cuffs.pdf": "1129ebbace51a9c54a06b62ee9f9ae684f08e58323a22dd24f0ec2aeff065d34",
-        "layers/integration/deathwatch/deathwatch-equipment-scrutavore-servo-thrall.pdf": "68a739d01038c776c570b650e9103da9615d409da912495ce3ba276c52ae1174",
-        "layers/integration/deathwatch/deathwatch-faction-rule-special-issue-ammunition.pdf": "64617934abe39ed0c55afde44c4ca3835f13225a7934168f992f83ec2367694a",
-        "layers/integration/deathwatch/deathwatch-faction-rule-veteran-astartes.pdf": "0378b1affcf0bd27daad02b0603fd9f0c2600e1d94ec4d8342a298d5ba2c29d5",
-        "layers/integration/deathwatch/deathwatch-firefight-ploy-advanced-auspex-scan.pdf": "92b554155a63efbb7e5cf053d856521caebc3893385853f46f6dd878fce372a7",
-        "layers/integration/deathwatch/deathwatch-firefight-ploy-auspicator-tracking.pdf": "d36b5c3599cf44719c306564a496cf7866e1eaf0bdb5ade39373bf5608dd27ff",
-        "layers/integration/deathwatch/deathwatch-firefight-ploy-suffer-not-the-alien.pdf": "f7cd62ad036fff261ddc52e3c0a08ea5e3bb89a49678fe67b5627e409e6efa47",
-        "layers/integration/deathwatch/deathwatch-firefight-ploy-transhuman-physiology.pdf": "6cef3c7d2ea3a0acccf6937b05c4ea6a4cb0e4293c85bb0bfb68260d7c666a51",
-        "layers/integration/deathwatch/deathwatch-operatives-selection-operative-selection.pdf": "b62c1a11b71f63b7fa83fffc974db72abc024a50410fe251eac813e898e00817",
-        "layers/integration/deathwatch/deathwatch-strategy-ploy-and-they-shall-know-no-fear.pdf": "668ca38c95e777a2daa4be96a2fc9ce0dba0b5e2abb44f69409209ba1db1eede",
-        "layers/integration/deathwatch/deathwatch-strategy-ploy-mission-tactics.pdf": "94003e27c57994823e54b0aeebe691af1feb8cb43dd624c909538c9d824a2d0f",
-        "layers/integration/deathwatch/deathwatch-strategy-ploy-the-long-vigil.pdf": "37390df8b3ca8028fb30edd056bea6dbeaac4eb01541fee8535aa358550569b4",
-        "layers/integration/deathwatch/deathwatch-strategy-ploy-the-shield-that-slays.pdf": "ce8be96a3cb1260bb6e855313d66d7a3b93a5068481493dfec81c65489acb568",
-        "layers/integration/deathwatch/deathwatch-token-guide-token-guide.pdf": "0c057dd6196ee7d856f80bc8cc267268a9da95c54c0683a0d296bc723cb8fce1",
+        "layers/integration/deathwatch/deathwatch-datacard-deathwatch-aegis-veteran.pdf": "3d79b7a0846f60420615f414aad031d55bc7bb6f5facada589ae2c0df9ab98e9",
+        "layers/integration/deathwatch/deathwatch-datacard-deathwatch-blademaster-veteran.pdf": "e16de45aa85da9aae9ed187714a9f9a5e552679b786369ad485a22cc2a2eb6af",
+        "layers/integration/deathwatch/deathwatch-datacard-deathwatch-bombard-veteran.pdf": "da9f2e0a7c8869db624fb9b311131e2b68add9a6ea77c136bd0a714fcd117c1e",
+        "layers/integration/deathwatch/deathwatch-datacard-deathwatch-breacher-veteran.pdf": "96708866797c3e0e50c898c3a5a8f5fa6dff63e7a7dcb20dd3995855ec498e31",
+        "layers/integration/deathwatch/deathwatch-datacard-deathwatch-demolisher-veteran.pdf": "f33eb89c0ddb63c297cb26587bd255c9c3b1bc4d21150627c50eff576a09715d",
+        "layers/integration/deathwatch/deathwatch-datacard-deathwatch-disruptor-veteran.pdf": "6f1714330dbec7da2348cda42c74d8359530cd8ad7903cec49833a47e5d82779",
+        "layers/integration/deathwatch/deathwatch-datacard-deathwatch-gunner-veteran.pdf": "4e58a395f703e7fc9801725b1954bbb39a24081b3ad370fde170b6fd2f3b4327",
+        "layers/integration/deathwatch/deathwatch-datacard-deathwatch-headtaker-veteran.pdf": "4da173c12c856541c347157a540c92aa109eacdc6709790d44ef76ec79b012dd",
+        "layers/integration/deathwatch/deathwatch-datacard-deathwatch-horde-slayer-veteran.pdf": "22db90f85e7a7fdf800a1589475de1b7653d4c4247414326e91900987b66344f",
+        "layers/integration/deathwatch/deathwatch-datacard-deathwatch-marksman-veteran.pdf": "54fd9818a236e4d3eea12275f3db62148b75dc4bc6924d0be7b4409f6d644b65",
+        "layers/integration/deathwatch/deathwatch-datacard-deathwatch-watch-sergeant.pdf": "b9f2057f777fb47d8c7d0985a599dca7ed2095c2b5e7e9287561478769b45d26",
+        "layers/integration/deathwatch/deathwatch-equipment-ammunition-reserve.pdf": "810b9d6da60c84d8d06af75c6b28ea8f62834141a373271475d1b593f94d1c68",
+        "layers/integration/deathwatch/deathwatch-equipment-digital-weapons.pdf": "dfc93cff258a064719eef8977b64286c18a6da04b71db1e659c16168ce1f2765",
+        "layers/integration/deathwatch/deathwatch-equipment-sanctus-v-bioscryer-cuffs.pdf": "87b8ce4f3b848b1557c371dd7fad1963f8ba2579b64cc059d1d2d7293bca0227",
+        "layers/integration/deathwatch/deathwatch-equipment-scrutavore-servo-thrall.pdf": "37f55969a7f1a653d4b6074e5e45d966e7021ce8a442ee2615f21976fa503765",
+        "layers/integration/deathwatch/deathwatch-faction-rule-special-issue-ammunition.pdf": "b3e0f1595594742e239cb812995adf46c0f7901edc2722930309a3d7a165954b",
+        "layers/integration/deathwatch/deathwatch-faction-rule-veteran-astartes.pdf": "c50342dce7619f5dc0d0fbe66a6ba10dbd9e6302cf4f82d200ab5cafc9b9d1f2",
+        "layers/integration/deathwatch/deathwatch-firefight-ploy-advanced-auspex-scan.pdf": "36fdedf84454270803bc219976a87a1993d4d08944562ec7cf722252d2874d60",
+        "layers/integration/deathwatch/deathwatch-firefight-ploy-auspicator-tracking.pdf": "17245cc689d245fc60f0da4bbb1ddc6b3e843b2ec850c4bf161578fc4770fc09",
+        "layers/integration/deathwatch/deathwatch-firefight-ploy-suffer-not-the-alien.pdf": "6dc79bbe9f1dd936b796e1612875d0f7fbac8feb99c5b8e401094d15d2805729",
+        "layers/integration/deathwatch/deathwatch-firefight-ploy-transhuman-physiology.pdf": "3c5980ddee9813f2b1cdd3f1ce65e781869958ff284dc05c54cd6d800408939c",
+        "layers/integration/deathwatch/deathwatch-operatives-selection-operative-selection.pdf": "667b17f7c3dddef732110b883b72bb838d3d575cabee8ecc930e2e1a622c11c1",
+        "layers/integration/deathwatch/deathwatch-strategy-ploy-and-they-shall-know-no-fear.pdf": "fdabf3e2b0505ba7318654f94a2d57bb0bcbb7f8eb201dedfc84db3591c4fc43",
+        "layers/integration/deathwatch/deathwatch-strategy-ploy-mission-tactics.pdf": "f9c7cc75a1245cc6d2e9472879c00d0b0211d94055243af7238ef305b5dcd1f7",
+        "layers/integration/deathwatch/deathwatch-strategy-ploy-the-long-vigil.pdf": "020c19ef3994368d02ea245f5015c2cfd01126e853aa2e6a5645028b1b8f68d1",
+        "layers/integration/deathwatch/deathwatch-strategy-ploy-the-shield-that-slays.pdf": "d8d31985fce5b3c66495d2337aa016cac3178201e8689253457e4c46466d67c0",
+        "layers/integration/deathwatch/deathwatch-token-guide-token-guide.pdf": "8c4e61070afe15242940c7957451ff7d84041336226f2591c8df1a93a936cb9c",
         "layers/integration/deathwatch/card-backside/deathwatch-backside-portrait.jpg": "4652de56066f8f767fb64fc06c3612fe616849c97e0c7a2f38b2406bb1898b50",
         "config/defaults/card-backside/default-backside-portrait.jpg": "f00ff15fa70005b9f804de08519e2e83485d7eaf78dfacea65dcef0eb1a29c22",
         "layers/integration/deathwatch/card-backside/deathwatch-backside-landscape.jpg": "263e999124b42be1bc40666d029eb4841c013801a9098604e56a0779a8fb7fa1",
         "config/defaults/card-backside/default-backside-landscape.jpg": "1cf5580a1dff0c10adb1a286edad4479c487f3d2d698b0b8be84fe653039fd7e"
       },
-      "text_signature": "d1ffc1eac61e9bb81b5a6b31add4ac66f93c376d8bee0ed083ff4ecffb6afb92",
+      "text_signature": "256cbc5721c56e300b0e915a76c033c27c31a202b36dd36305bd2958904740fd",
       "card_text_signatures": {
         "datacards/deathwatch-watch-sergeant": "8053dcdcf6a97e9af01997a365b0aaf93f9335d4ad273997bfca93a268bdbc0c",
         "datacards/deathwatch-aegis-veteran": "b91017b1e40373c5b5a595bf1c70c2e3ffb62a3f1b46165b84bd46cab3ead722",
         "datacards/deathwatch-blademaster-veteran": "4d808f2763f7507bc90607a043b125140f2052c4a4e11c1d158e620714ea36ff",
-        "datacards/deathwatch-bombard-veteran": "6a77ecab3fc6468d5c77c6b71da93804c120494b157688dc98fd5dcf61738d63",
+        "datacards/deathwatch-bombard-veteran": "8b19cec6b1d94c86c96ecfafa94f548716d00728c29bd72764ad8c1120ecba56",
         "datacards/deathwatch-breacher-veteran": "32acbbe9c0092d4c745a89d19635833d1f375a92e233e45a5f001130331363e2",
         "datacards/deathwatch-demolisher-veteran": "9f9e9f07072d974a9c4111ece0185b6ae1fa9f283b9588e43c0715e7583589ed",
         "datacards/deathwatch-disruptor-veteran": "1679d286bcbbbe43668659f628287852c85a50d541869121f89449db9fdee6dd",
@@ -563,7 +563,7 @@
         "equipment/deathwatch-scrutavore-servo-thrall": "5271b672c2ec88ed2a70582abee72a05f42500561c5cb76aefce599d9fc47400",
         "equipment/deathwatch-sanctus-v-bioscryer-cuffs": "d2878db987b1bb58fa86f8743407676bde58da1ece99d7859e22632d48bb6209",
         "equipment/deathwatch-ammunition-reserve": "0619d7fc55269027f114585081d83e8ae36b04fb82fb1842bcfaa5527ba7f449",
-        "firefight_ploys/deathwatch-suffer-not-the-alien": "774b6dfe58fded4fdf5f3a74860ed4a74fcd66fc4c121260758067042febfd3e",
+        "firefight_ploys/deathwatch-suffer-not-the-alien": "a889d38068119e153d876beba5eadd20fb42d551d8c389ca11daab23fdf21ce5",
         "firefight_ploys/deathwatch-auspicator-tracking": "5f4c7a7977e6cd36a1ad58c3180e5af412eab23c61f40d1c7b41b5a7df324192",
         "firefight_ploys/deathwatch-advanced-auspex-scan": "6b5d90a929c129c874039834b5ea55cb1eb179b631625d496fb5c98597ec18cc",
         "firefight_ploys/deathwatch-transhuman-physiology": "169a27268c5d8f0a1d309c12623c276c471172dadf5f62776f9505e2d580230e",
@@ -578,32 +578,32 @@
       "outputs": {
         "team-data.json": {
           "path": "output/deathwatch/data/deathwatch-team-data.json",
-          "hash": "ded6d7b8bc453db3a08d233a2765a57ac6cb5855c5362779673f1535a48a9498",
-          "modified": "2026-11-13T21:18:52.475366+00:00"
+          "hash": "1f87f5a02be60485e9edc10d6c5a56b4d720e24083c57a8ba673f6f36c4ea1ff",
+          "modified": "2026-12-02T12:10:25.943125+00:00"
         }
       },
-      "completed": "2026-11-13T21:18:52.485739+00:00",
+      "completed": "2026-12-02T12:10:25.948747+00:00",
       "inputs": {
-        "layers/integration/deathwatch/content/deathwatch-content.json": "51713de3aba27d74833a41e7dbaa6e96763be3fe6087250bfbedccac4cea4b7d",
+        "layers/integration/deathwatch/content/deathwatch-content.json": "d78fd534368fc7b1f2944a49ca34f80057b263d878ade497ca8efaa6ce534d91",
         "config/weapon_rules.json": "4dd2e044dbd2dfdc8d1e035bd31d1fa7e72c70b6424a733ea315a392368848b9",
-        "pipeline/steps/extract_stats.py": "f29227a25a76a7f9e1a74c882454f13539c4733462e64abd034469eb2a3bef83",
-        "pipeline/steps/tts_impl.py": "2fd98b5d7b04687525be043fa87b3adb0d8d90763305755aa8c6e0c062f4320b"
+        "pipeline/steps/extract_stats.py": "83644c7cfb3aa569149b87cb9c765380049a597442547ba6a637f7233bb915ac",
+        "pipeline/steps/tts_impl.py": "cb285e1a64099126cae2ccbd42e5c5fb437f71214580443fbf24fcd9a7637338"
       }
     },
     "generate_tts": {
       "outputs": {
         "tts_objects/Deathwatch.json": {
           "path": "output/deathwatch/tts_objects/Deathwatch.json",
-          "hash": "8619a1cfc872ec7d1bfadf23a8a6321532628a60e5061847652b2bb87c306427",
-          "modified": "2026-11-30T11:47:59.299224+00:00"
+          "hash": "2c0ccb0eef15ca4346f97a0446c032907e54892080aeb84e19c09ba0f100748f",
+          "modified": "2026-12-02T12:30:25.887614+00:00"
         },
         "tts_objects/deathwatch-token-bag.json": {
           "path": "output/deathwatch/tts_objects/deathwatch-token-bag.json",
-          "hash": "e632c733fa76805f77e3c5304a37aa9539a0d777fc4c6001ad75c41c378f2f94",
-          "modified": "2026-11-30T11:47:59.285191+00:00"
+          "hash": "4e37212860a6338c734172c7802225fa77d754634cdfc84323a2ce69c0b3e319",
+          "modified": "2026-12-02T12:30:25.873567+00:00"
         }
       },
-      "completed": "2026-11-30T11:47:59.384091+00:00",
+      "completed": "2026-12-02T12:30:25.968592+00:00",
       "inputs": {
         "config/team-config.yaml": "b1b298df3441797113db36d9524566fa76c836df085b140b54eaac01e26fd9f9",
         "config/team-guids.json": "906473ddbf256345a4150df497def05ec513f95948b27d6fc98fa6dba00bb7d0",
@@ -612,7 +612,7 @@
         "output/deathwatch/cards/datacards/deathwatch-blademaster-veteran-back.jpg": "263e999124b42be1bc40666d029eb4841c013801a9098604e56a0779a8fb7fa1",
         "output/deathwatch/cards/datacards/deathwatch-blademaster-veteran-front.jpg": "4eb7003140b84626e0199262a7f1d65e8c7369ae1137cf03b66ff585f5a1e568",
         "output/deathwatch/cards/datacards/deathwatch-bombard-veteran-back.jpg": "263e999124b42be1bc40666d029eb4841c013801a9098604e56a0779a8fb7fa1",
-        "output/deathwatch/cards/datacards/deathwatch-bombard-veteran-front.jpg": "9528652b8e6ffa81547f2f50f9f913f64e2a173e16e9984ecf93bd606725860e",
+        "output/deathwatch/cards/datacards/deathwatch-bombard-veteran-front.jpg": "e77cf8bd6c83e0e8fe8af58e643875ce6c4a25d1ff799db9001a9f5e0027a4ed",
         "output/deathwatch/cards/datacards/deathwatch-breacher-veteran-back.jpg": "263e999124b42be1bc40666d029eb4841c013801a9098604e56a0779a8fb7fa1",
         "output/deathwatch/cards/datacards/deathwatch-breacher-veteran-front.jpg": "3dc8673417683fc3386ab42f116b93fa15905be247a2a173a2b7bf739a75d74c",
         "output/deathwatch/cards/datacards/deathwatch-demolisher-veteran-back.jpg": "263e999124b42be1bc40666d029eb4841c013801a9098604e56a0779a8fb7fa1",
@@ -646,7 +646,7 @@
         "output/deathwatch/cards/firefight_ploys/deathwatch-auspicator-tracking-back.jpg": "4652de56066f8f767fb64fc06c3612fe616849c97e0c7a2f38b2406bb1898b50",
         "output/deathwatch/cards/firefight_ploys/deathwatch-auspicator-tracking-front.jpg": "990cc2aee926eaff30743ed7a560fb5f474a6ab6792e06dcb0a7451db268eccd",
         "output/deathwatch/cards/firefight_ploys/deathwatch-suffer-not-the-alien-back.jpg": "4652de56066f8f767fb64fc06c3612fe616849c97e0c7a2f38b2406bb1898b50",
-        "output/deathwatch/cards/firefight_ploys/deathwatch-suffer-not-the-alien-front.jpg": "b0b9db17fcfa4c5e2e5229e73fb8f84cddce4d816ff13a4bc28170e13167ab70",
+        "output/deathwatch/cards/firefight_ploys/deathwatch-suffer-not-the-alien-front.jpg": "f369419f2ee689cb8b368c163971e88a6a9b7a3cf65658181cef075ff7c73e7b",
         "output/deathwatch/cards/firefight_ploys/deathwatch-transhuman-physiology-back.jpg": "4652de56066f8f767fb64fc06c3612fe616849c97e0c7a2f38b2406bb1898b50",
         "output/deathwatch/cards/firefight_ploys/deathwatch-transhuman-physiology-front.jpg": "c410aedf3ec7f01084ac8c8ccd1e15b0cabfd11c15ae834d5499e4a417bb6514",
         "output/deathwatch/cards/operatives_selection/deathwatch-operative-selection-back.jpg": "4652de56066f8f767fb64fc06c3612fe616849c97e0c7a2f38b2406bb1898b50",
@@ -684,7 +684,7 @@
         "output/deathwatch/dice/deathwatch-dice-dark.jpg": "43577cdeef68dd0fcbca51f29fa32216c60ea35a1e786469e6c4a4ae7e320245",
         "output/deathwatch/dice/deathwatch-dice-light.jpg": "87eb26eba3decf20856e39075166b073832b58d8c4bf0646884b9364ccb0971c",
         "output/deathwatch/dice/deathwatch-dice-team.jpg": "fcfe7e65261d2423ea5ed310c991a15a19d4bf338701d2b6f3973b3453fd2b17",
-        "output/deathwatch/data/deathwatch-team-data.json": "ded6d7b8bc453db3a08d233a2765a57ac6cb5855c5362779673f1535a48a9498",
+        "output/deathwatch/data/deathwatch-team-data.json": "1f87f5a02be60485e9edc10d6c5a56b4d720e24083c57a8ba673f6f36c4ea1ff",
         "config/defaults/tts-script/bag-of-bags-reload-script.lua": "0568079805699a7d3b5f6e93807c0420a7c9fe2c3b297f2273f4dcc4e2aea2b0",
         "config/defaults/tts-script/datacard-load-stats.lua": "273d8b08201088c6d992721eeb7a599115101763f3344eb43bcbb0c0067f3c4d",
         "config/defaults/tts-script/display-table-manager-script.lua": "846de299f8e2c925e63cc77c4991fedd07ae75e9bde375f3b3c991c8730b891b",
@@ -778,7 +778,7 @@
           "modified": "2026-07-06T16:08:50.288443+00:00"
         },
         "cards": {
-          "hash": "76101726533df1699ba61e27cabfca7585f9efb3e90581b3a3e762e9a56cda51",
+          "hash": "bf5eb233e7e5559f1c53a8978bcf19b7cfe12b4fe7a61b50f698f75617536a31",
           "outputs": [
             "layers/warcom/extracted/deathwatch/cards/deathwatch_page01_card1_landscape.pdf",
             "layers/warcom/extracted/deathwatch/cards/deathwatch_page01_card2_landscape.pdf",
@@ -809,225 +809,225 @@
             "layers/warcom/extracted/deathwatch/cards/deathwatch_page07_card3_portrait.pdf",
             "layers/warcom/extracted/deathwatch/cards/deathwatch_page07_card4_portrait.pdf"
           ],
-          "modified": "2026-10-28T13:51:48.694627+00:00"
+          "modified": "2026-12-02T12:06:13.425916+00:00"
         }
       },
-      "completed": "2026-10-28T13:51:48.694668+00:00"
+      "completed": "2026-12-02T12:06:13.425960+00:00"
     },
     "build_structure": {
       "outputs": {
         "structure": {
           "path": "layers/warcom/structure/deathwatch-structure.json",
           "hash": "d61295cf5f39ef86c19832a09d39b8526c94c174f9b22e84c425cc871071b034",
-          "modified": "2026-10-28T13:53:54.016871+00:00"
+          "modified": "2026-12-02T12:09:19.496707+00:00"
         }
       },
       "inputs": {
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page01_card1_landscape.pdf": "c289cce6a90d87f7ab473af9ce4e166cbc99663b09f06bddd53372aafdc8a28f",
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page01_card2_landscape.pdf": "5edba6d168e2f5edbdc13b9477525ea75df34cdfac19b1642d6b4f1ba2d26929",
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page01_card3_landscape.pdf": "a1fbebc4991cd1da30cb4fb4d098c5e0ae848bd469c6e9babca24623137f847d",
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page01_card4_landscape.pdf": "833bd09998e749440b8d540f6bfffb6136acd436de1cafa0881f15fb27bb942c",
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page02_card1_landscape.pdf": "6217bd3d81c4a38499da46a2668cc1542918ccc2f13bd93d905712f3b67be534",
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page02_card2_landscape.pdf": "a5e7c849ce15624d9ff650e53777b85e662f05ddd46d07544638735f4db1aac9",
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page02_card3_landscape.pdf": "789ede74b68712e527c850ed7202940a96c6845831e702e170aac40884d4e585",
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page02_card4_landscape.pdf": "59dd083f50b4cd0475a04a7831523b02a58a7551ae4c078283c39926d1fd37af",
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page03_card1_landscape.pdf": "9fa548361fb1f9b1127f21b90dc544c40fd31e0b4de0ccc733417f1d92593d2c",
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page03_card2_landscape.pdf": "c419b46f8c10dc892f8fb0652063e73f8d42bac95fab7aa0bb9e2b762bfd2130",
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page03_card3_landscape.pdf": "83d6d4ef933b51f0594da771d3db53ee15e9137adf78c1ee1f732ca471287e33",
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page03_card4_landscape.pdf": "6918fb1d55718512cf85e69dc5005d439c2b967cc2bafc4f71cefdcb6bd3176c",
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page04_card1_portrait.pdf": "c64dee300d3aef6e89cd9d24c98a6f5eebbba35a9d6cd416888be741af26a7a4",
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page04_card2_portrait.pdf": "7854a05ed128a6d56f36fd6c16d0f376a9fff13b70b2250a30b6dd27dd5e425c",
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page04_card3_portrait.pdf": "bec3ecec5329cb31ee2f31fa6b66c61244d85f310369d81cf1aa47d2a8ab7fca",
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page04_card4_portrait.pdf": "40c2e9fff92134410b8c0a5d29d86061ec7cbb72d72ceceba96183c01e56f54a",
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page05_card1_portrait.pdf": "acf2c8a858c66200d2163c986362f1d4ca9a68bbf015f2699a3ac3de2938ca72",
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page05_card2_portrait.pdf": "487e2aaf3e5d0de5136933c090b5eb90a958e050c7dee2bc1dbf134c389f3314",
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page05_card3_portrait.pdf": "128b7840e0742a3d5c1f08fe2e979a24509ec66facafe6679ae7ae7e526be6c5",
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page05_card4_portrait.pdf": "1b5218b2f055abf8ecf0e1e39967b1f72ea43528f9308094c83b3566d246af56",
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page06_card1_portrait.pdf": "686dd1689105ef3220266c6eeb93be1d7daaa941909c727f637e1c2a26e69783",
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page06_card2_portrait.pdf": "72f75df1a71e3ddf5318e0df96981bd003ea93800988fc5cffd4c18988e7199f",
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page06_card3_portrait.pdf": "7cdb238decefe98c1797ecceadd1233af86f52eb644532e95a049d08703e673f",
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page06_card4_portrait.pdf": "85a72b5be113d73eeff92b96b5ba21603a280f1c8ba7063860e829b98c6fde64",
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page07_card1_portrait.pdf": "c45252ee74780f853482459756b96bd86d3a0191a2b0b7de1e724181e4a0d252",
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page07_card2_portrait.pdf": "63336435bb4ce12c45900a4730d72747c391ddc239ab846263b91080e6af86c3",
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page07_card3_portrait.pdf": "ba8303ee31ae10c34c0f2b05e12308aaa4f6ab863a95031cecfdda02a433a4f9",
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page07_card4_portrait.pdf": "e9cac5ad4cbcbfba275f0812b544ee174c6c6de5cf23fc464872b4ce12fb2ec6"
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page01_card1_landscape.pdf": "5d6c12fe39dd40dddfbd46d46a8f7760f0c92ac2f088812befc4aebcd5f4c431",
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page01_card2_landscape.pdf": "540f1542de6d27ea1aaadb16fe4f601c6afe545baa1e919d66caa493db43ead1",
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page01_card3_landscape.pdf": "c76587a4ea87a82dabba70d41d461e09ef14c4b8efb826f6f01e690df4bb29a8",
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page01_card4_landscape.pdf": "63a745559c0313576303c4dd54c04f8638f3a259f99ffdde9e5ba2e121464761",
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page02_card1_landscape.pdf": "37c7c8f946198c8a3e2a0519443cd406a450e6b3b60a0edb058a4591922d1902",
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page02_card2_landscape.pdf": "e9bbe413ad77969c5853e5f7c9a2532d8c6cc6c3d955bb4b592c02fe16607f28",
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page02_card3_landscape.pdf": "62fa9171d4731a00b18a5e8fe8d83571dfde2fedfa1452379835095ecc204300",
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page02_card4_landscape.pdf": "d3f85cf548ab18559d7fada492719e5701454a02378be0ed626c05516eb05fdd",
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page03_card1_landscape.pdf": "575acaea921b9884b618a7e5fff7147dd5968ea87bee48b5d14b6cd898c40188",
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page03_card2_landscape.pdf": "f332062d2c7c0da24257dfc77ec5a2f445b605ac82ae247d97270e2b5ada2449",
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page03_card3_landscape.pdf": "8d292288a923fa745ca005cae5e2ff3e60a14ac3dfe52e848daed7c3859028bc",
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page03_card4_landscape.pdf": "3efbbbc9e5fb8a8956cf4168ec700ced0a36428d57af4d6b4c2446a127068a0b",
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page04_card1_portrait.pdf": "83f5150a0ffbd80af309cc79f212b9f4f4d0809dd0e11b90b6ab07d2e459e5b6",
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page04_card2_portrait.pdf": "3598593827a7e5ebd12f6fd236962fd990ea933b16c0a036f339cb530856dd23",
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page04_card3_portrait.pdf": "e4864ee5011fc07c927a43057610a536156454798ae45d30de4d4e4e094b9b75",
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page04_card4_portrait.pdf": "c3ac82fbd687b671df085d23baa901ba82daf7e47c6f73eb90cddae7020e3df7",
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page05_card1_portrait.pdf": "6d481b28bdb0d36b3a8cf8d4f96f54d6c704e463590edd150e4de7fd762e03d5",
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page05_card2_portrait.pdf": "7cf081b61a278f8e9ac185ece766048715f38d0714408241b1739aea1e357137",
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page05_card3_portrait.pdf": "4b2f9aaac418c19eb677955174ff1b5d88974d074d712ffc6ac1c398d0d03f5f",
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page05_card4_portrait.pdf": "765ee78e6848c731b08645fb404f3e755c97e7423c278f88adcbcf14c8620722",
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page06_card1_portrait.pdf": "e6b6d5a6cada2580049860d98615fb8c1df5b407e51e9e4dbf91414b347671f1",
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page06_card2_portrait.pdf": "8993087c02669ede47529b074bdd1095099f33451b11f3de7d878810bec03bb6",
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page06_card3_portrait.pdf": "c444adc520411dc9f3de4ccf8d37970635d1943692d736bb251149640dc62137",
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page06_card4_portrait.pdf": "32265de5473a22206ef7d040e4527618d21526028760d814759e7caeadae3406",
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page07_card1_portrait.pdf": "af20b6ec59ba0e6a4c4e6125601eaeb9268ffcc080c0f169a4ab780985d3e1e7",
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page07_card2_portrait.pdf": "7b533f421128300b978ad71be20eee8c455264c40e86090766ee6614f6af03f6",
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page07_card3_portrait.pdf": "6d28585a01ed10d3b184cb0c039517ad347a08ff6bec1d965fe87e9b57ad00b5",
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page07_card4_portrait.pdf": "350c7fe38a170b74750b0092120ac458a269af00591512fca90c04f116fa9691"
       },
-      "completed": "2026-10-28T13:53:59.510058+00:00"
+      "completed": "2026-12-02T12:09:27.787466+00:00"
     },
     "integrate_classified": {
       "outputs": {
         "manifest.json": {
           "path": "layers/integration/deathwatch/manifest.json",
           "hash": "d61295cf5f39ef86c19832a09d39b8526c94c174f9b22e84c425cc871071b034",
-          "modified": "2026-10-28T13:54:03.036829+00:00"
+          "modified": "2026-12-02T12:09:51.838836+00:00"
         },
         "deathwatch-datacard-deathwatch-watch-sergeant.pdf": {
           "path": "layers/integration/deathwatch/deathwatch-datacard-deathwatch-watch-sergeant.pdf",
-          "hash": "8b8214a800aabf04c20b6f9a16d1414f8194646bb68574bbcbf6a17ffcd6f353",
-          "modified": "2026-10-28T13:54:03.042758+00:00"
+          "hash": "b9f2057f777fb47d8c7d0985a599dca7ed2095c2b5e7e9287561478769b45d26",
+          "modified": "2026-12-02T12:09:51.850541+00:00"
         },
         "deathwatch-datacard-deathwatch-aegis-veteran.pdf": {
           "path": "layers/integration/deathwatch/deathwatch-datacard-deathwatch-aegis-veteran.pdf",
-          "hash": "1c1a7a4ce1207123c49bff259cb90be19481be1d61545513959596850a397be1",
-          "modified": "2026-10-28T13:54:03.070644+00:00"
+          "hash": "3d79b7a0846f60420615f414aad031d55bc7bb6f5facada589ae2c0df9ab98e9",
+          "modified": "2026-12-02T12:09:51.852311+00:00"
         },
         "deathwatch-datacard-deathwatch-blademaster-veteran.pdf": {
           "path": "layers/integration/deathwatch/deathwatch-datacard-deathwatch-blademaster-veteran.pdf",
-          "hash": "deb52c9da1272ab491ca3b4e0e41c306185676cdabf4cd3d79ea5a14e3bb10db",
-          "modified": "2026-10-28T13:54:03.073456+00:00"
+          "hash": "e16de45aa85da9aae9ed187714a9f9a5e552679b786369ad485a22cc2a2eb6af",
+          "modified": "2026-12-02T12:09:51.853922+00:00"
         },
         "deathwatch-datacard-deathwatch-bombard-veteran.pdf": {
           "path": "layers/integration/deathwatch/deathwatch-datacard-deathwatch-bombard-veteran.pdf",
-          "hash": "e37dbae7875d374ef69daf42ad9cf5cdb6e5be650b86e3a6bfa86109fd262227",
-          "modified": "2026-10-28T13:54:03.101457+00:00"
+          "hash": "da9f2e0a7c8869db624fb9b311131e2b68add9a6ea77c136bd0a714fcd117c1e",
+          "modified": "2026-12-02T12:09:51.855574+00:00"
         },
         "deathwatch-datacard-deathwatch-breacher-veteran.pdf": {
           "path": "layers/integration/deathwatch/deathwatch-datacard-deathwatch-breacher-veteran.pdf",
-          "hash": "26242d72e731bab3596cab7cfcfe435ae4e89a7c30b96d51b056ebc26cf590c5",
-          "modified": "2026-10-28T13:54:03.104646+00:00"
+          "hash": "96708866797c3e0e50c898c3a5a8f5fa6dff63e7a7dcb20dd3995855ec498e31",
+          "modified": "2026-12-02T12:09:51.857173+00:00"
         },
         "deathwatch-datacard-deathwatch-demolisher-veteran.pdf": {
           "path": "layers/integration/deathwatch/deathwatch-datacard-deathwatch-demolisher-veteran.pdf",
-          "hash": "01eb5cc847a534a604cebf51e4fb04c4468ff36a61ce310e1a0e383a57e279fa",
-          "modified": "2026-10-28T13:54:03.144189+00:00"
+          "hash": "f33eb89c0ddb63c297cb26587bd255c9c3b1bc4d21150627c50eff576a09715d",
+          "modified": "2026-12-02T12:09:51.858800+00:00"
         },
         "deathwatch-datacard-deathwatch-disruptor-veteran.pdf": {
           "path": "layers/integration/deathwatch/deathwatch-datacard-deathwatch-disruptor-veteran.pdf",
-          "hash": "c3014c47c3e0e92c0fe5b8114b3f2f8962116aa62cc9c1ac06cb75f03dce2df0",
-          "modified": "2026-10-28T13:54:03.213971+00:00"
+          "hash": "6f1714330dbec7da2348cda42c74d8359530cd8ad7903cec49833a47e5d82779",
+          "modified": "2026-12-02T12:09:51.860414+00:00"
         },
         "deathwatch-datacard-deathwatch-gunner-veteran.pdf": {
           "path": "layers/integration/deathwatch/deathwatch-datacard-deathwatch-gunner-veteran.pdf",
-          "hash": "740815619ca65205b5f45776edf54b338a35e3aefe63cf07547c475247657f41",
-          "modified": "2026-10-28T13:54:03.221708+00:00"
+          "hash": "4e58a395f703e7fc9801725b1954bbb39a24081b3ad370fde170b6fd2f3b4327",
+          "modified": "2026-12-02T12:09:51.862082+00:00"
         },
         "deathwatch-datacard-deathwatch-headtaker-veteran.pdf": {
           "path": "layers/integration/deathwatch/deathwatch-datacard-deathwatch-headtaker-veteran.pdf",
-          "hash": "ec576599184688fa45fe8df80b3331bb0c3469140e5e5882a56d955c8230bedc",
-          "modified": "2026-10-28T13:54:03.252631+00:00"
+          "hash": "4da173c12c856541c347157a540c92aa109eacdc6709790d44ef76ec79b012dd",
+          "modified": "2026-12-02T12:09:51.863727+00:00"
         },
         "deathwatch-datacard-deathwatch-horde-slayer-veteran.pdf": {
           "path": "layers/integration/deathwatch/deathwatch-datacard-deathwatch-horde-slayer-veteran.pdf",
-          "hash": "81127710041db112ba186cbd59be307b105ea955a0eff1d0fad22284ee52bff6",
-          "modified": "2026-10-28T13:54:03.255620+00:00"
+          "hash": "22db90f85e7a7fdf800a1589475de1b7653d4c4247414326e91900987b66344f",
+          "modified": "2026-12-02T12:09:51.865313+00:00"
         },
         "deathwatch-datacard-deathwatch-marksman-veteran.pdf": {
           "path": "layers/integration/deathwatch/deathwatch-datacard-deathwatch-marksman-veteran.pdf",
-          "hash": "0176f102499dfb864f226d3b361e5c3aa99c0f56b9d4cd799c0f1c9aa980297b",
-          "modified": "2026-10-28T13:54:03.283310+00:00"
+          "hash": "54fd9818a236e4d3eea12275f3db62148b75dc4bc6924d0be7b4409f6d644b65",
+          "modified": "2026-12-02T12:09:51.867357+00:00"
         },
         "deathwatch-equipment-digital-weapons.pdf": {
           "path": "layers/integration/deathwatch/deathwatch-equipment-digital-weapons.pdf",
-          "hash": "21c455a197c46c5b9f1516b433f42fc8ad24cd5a5dda1a80213602a996ce5826",
-          "modified": "2026-10-28T13:54:03.312554+00:00"
+          "hash": "dfc93cff258a064719eef8977b64286c18a6da04b71db1e659c16168ce1f2765",
+          "modified": "2026-12-02T12:09:51.869083+00:00"
         },
         "deathwatch-equipment-scrutavore-servo-thrall.pdf": {
           "path": "layers/integration/deathwatch/deathwatch-equipment-scrutavore-servo-thrall.pdf",
-          "hash": "68a739d01038c776c570b650e9103da9615d409da912495ce3ba276c52ae1174",
-          "modified": "2026-10-28T13:54:03.348963+00:00"
+          "hash": "37f55969a7f1a653d4b6074e5e45d966e7021ce8a442ee2615f21976fa503765",
+          "modified": "2026-12-02T12:09:51.870866+00:00"
         },
         "deathwatch-equipment-sanctus-v-bioscryer-cuffs.pdf": {
           "path": "layers/integration/deathwatch/deathwatch-equipment-sanctus-v-bioscryer-cuffs.pdf",
-          "hash": "1129ebbace51a9c54a06b62ee9f9ae684f08e58323a22dd24f0ec2aeff065d34",
-          "modified": "2026-10-28T13:54:03.376955+00:00"
+          "hash": "87b8ce4f3b848b1557c371dd7fad1963f8ba2579b64cc059d1d2d7293bca0227",
+          "modified": "2026-12-02T12:09:51.872657+00:00"
         },
         "deathwatch-equipment-ammunition-reserve.pdf": {
           "path": "layers/integration/deathwatch/deathwatch-equipment-ammunition-reserve.pdf",
-          "hash": "cb11739cf148a951bea098caa75487b18fb80633877776735178e072449dfe26",
-          "modified": "2026-10-28T13:54:03.389717+00:00"
+          "hash": "810b9d6da60c84d8d06af75c6b28ea8f62834141a373271475d1b593f94d1c68",
+          "modified": "2026-12-02T12:09:51.874289+00:00"
         },
         "deathwatch-faction-rule-veteran-astartes.pdf": {
           "path": "layers/integration/deathwatch/deathwatch-faction-rule-veteran-astartes.pdf",
-          "hash": "0378b1affcf0bd27daad02b0603fd9f0c2600e1d94ec4d8342a298d5ba2c29d5",
-          "modified": "2026-10-28T13:54:03.407459+00:00"
+          "hash": "c50342dce7619f5dc0d0fbe66a6ba10dbd9e6302cf4f82d200ab5cafc9b9d1f2",
+          "modified": "2026-12-02T12:09:51.876328+00:00"
         },
         "deathwatch-faction-rule-special-issue-ammunition.pdf": {
           "path": "layers/integration/deathwatch/deathwatch-faction-rule-special-issue-ammunition.pdf",
-          "hash": "64617934abe39ed0c55afde44c4ca3835f13225a7934168f992f83ec2367694a",
-          "modified": "2026-10-28T13:54:03.429433+00:00"
+          "hash": "b3e0f1595594742e239cb812995adf46c0f7901edc2722930309a3d7a165954b",
+          "modified": "2026-12-02T12:09:51.878337+00:00"
         },
         "deathwatch-token-guide-token-guide.pdf": {
           "path": "layers/integration/deathwatch/deathwatch-token-guide-token-guide.pdf",
-          "hash": "0c057dd6196ee7d856f80bc8cc267268a9da95c54c0683a0d296bc723cb8fce1",
-          "modified": "2026-10-28T13:54:03.444455+00:00"
+          "hash": "8c4e61070afe15242940c7957451ff7d84041336226f2591c8df1a93a936cb9c",
+          "modified": "2026-12-02T12:09:51.883903+00:00"
         },
         "deathwatch-firefight-ploy-suffer-not-the-alien.pdf": {
           "path": "layers/integration/deathwatch/deathwatch-firefight-ploy-suffer-not-the-alien.pdf",
-          "hash": "f7cd62ad036fff261ddc52e3c0a08ea5e3bb89a49678fe67b5627e409e6efa47",
-          "modified": "2026-10-28T13:54:03.459106+00:00"
+          "hash": "6dc79bbe9f1dd936b796e1612875d0f7fbac8feb99c5b8e401094d15d2805729",
+          "modified": "2026-12-02T12:09:51.885629+00:00"
         },
         "deathwatch-firefight-ploy-auspicator-tracking.pdf": {
           "path": "layers/integration/deathwatch/deathwatch-firefight-ploy-auspicator-tracking.pdf",
-          "hash": "d36b5c3599cf44719c306564a496cf7866e1eaf0bdb5ade39373bf5608dd27ff",
-          "modified": "2026-10-28T13:54:03.484996+00:00"
+          "hash": "17245cc689d245fc60f0da4bbb1ddc6b3e843b2ec850c4bf161578fc4770fc09",
+          "modified": "2026-12-02T12:09:51.887148+00:00"
         },
         "deathwatch-firefight-ploy-advanced-auspex-scan.pdf": {
           "path": "layers/integration/deathwatch/deathwatch-firefight-ploy-advanced-auspex-scan.pdf",
-          "hash": "92b554155a63efbb7e5cf053d856521caebc3893385853f46f6dd878fce372a7",
-          "modified": "2026-10-28T13:54:03.494217+00:00"
+          "hash": "36fdedf84454270803bc219976a87a1993d4d08944562ec7cf722252d2874d60",
+          "modified": "2026-12-02T12:09:51.888990+00:00"
         },
         "deathwatch-firefight-ploy-transhuman-physiology.pdf": {
           "path": "layers/integration/deathwatch/deathwatch-firefight-ploy-transhuman-physiology.pdf",
-          "hash": "6cef3c7d2ea3a0acccf6937b05c4ea6a4cb0e4293c85bb0bfb68260d7c666a51",
-          "modified": "2026-10-28T13:54:03.508051+00:00"
+          "hash": "3c5980ddee9813f2b1cdd3f1ce65e781869958ff284dc05c54cd6d800408939c",
+          "modified": "2026-12-02T12:09:51.891518+00:00"
         },
         "deathwatch-operatives-selection-operative-selection.pdf": {
           "path": "layers/integration/deathwatch/deathwatch-operatives-selection-operative-selection.pdf",
-          "hash": "b62c1a11b71f63b7fa83fffc974db72abc024a50410fe251eac813e898e00817",
-          "modified": "2026-10-28T13:54:03.519600+00:00"
+          "hash": "667b17f7c3dddef732110b883b72bb838d3d575cabee8ecc930e2e1a622c11c1",
+          "modified": "2026-12-02T12:09:51.893688+00:00"
         },
         "deathwatch-strategy-ploy-mission-tactics.pdf": {
           "path": "layers/integration/deathwatch/deathwatch-strategy-ploy-mission-tactics.pdf",
-          "hash": "94003e27c57994823e54b0aeebe691af1feb8cb43dd624c909538c9d824a2d0f",
-          "modified": "2026-10-28T13:54:03.533626+00:00"
+          "hash": "f9c7cc75a1245cc6d2e9472879c00d0b0211d94055243af7238ef305b5dcd1f7",
+          "modified": "2026-12-02T12:09:51.897881+00:00"
         },
         "deathwatch-strategy-ploy-the-long-vigil.pdf": {
           "path": "layers/integration/deathwatch/deathwatch-strategy-ploy-the-long-vigil.pdf",
-          "hash": "37390df8b3ca8028fb30edd056bea6dbeaac4eb01541fee8535aa358550569b4",
-          "modified": "2026-10-28T13:54:03.539899+00:00"
+          "hash": "020c19ef3994368d02ea245f5015c2cfd01126e853aa2e6a5645028b1b8f68d1",
+          "modified": "2026-12-02T12:09:51.900912+00:00"
         },
         "deathwatch-strategy-ploy-the-shield-that-slays.pdf": {
           "path": "layers/integration/deathwatch/deathwatch-strategy-ploy-the-shield-that-slays.pdf",
-          "hash": "ce8be96a3cb1260bb6e855313d66d7a3b93a5068481493dfec81c65489acb568",
-          "modified": "2026-10-28T13:54:03.547490+00:00"
+          "hash": "d8d31985fce5b3c66495d2337aa016cac3178201e8689253457e4c46466d67c0",
+          "modified": "2026-12-02T12:09:51.902320+00:00"
         },
         "deathwatch-strategy-ploy-and-they-shall-know-no-fear.pdf": {
           "path": "layers/integration/deathwatch/deathwatch-strategy-ploy-and-they-shall-know-no-fear.pdf",
-          "hash": "668ca38c95e777a2daa4be96a2fc9ce0dba0b5e2abb44f69409209ba1db1eede",
-          "modified": "2026-10-28T13:54:03.561025+00:00"
+          "hash": "fdabf3e2b0505ba7318654f94a2d57bb0bcbb7f8eb201dedfc84db3591c4fc43",
+          "modified": "2026-12-02T12:09:51.903566+00:00"
         }
       },
       "inputs": {
         "layers/warcom/structure/deathwatch-structure.json": "d61295cf5f39ef86c19832a09d39b8526c94c174f9b22e84c425cc871071b034",
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page01_card1_landscape.pdf": "c289cce6a90d87f7ab473af9ce4e166cbc99663b09f06bddd53372aafdc8a28f",
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page01_card2_landscape.pdf": "5edba6d168e2f5edbdc13b9477525ea75df34cdfac19b1642d6b4f1ba2d26929",
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page01_card3_landscape.pdf": "a1fbebc4991cd1da30cb4fb4d098c5e0ae848bd469c6e9babca24623137f847d",
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page01_card4_landscape.pdf": "833bd09998e749440b8d540f6bfffb6136acd436de1cafa0881f15fb27bb942c",
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page02_card1_landscape.pdf": "6217bd3d81c4a38499da46a2668cc1542918ccc2f13bd93d905712f3b67be534",
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page02_card2_landscape.pdf": "a5e7c849ce15624d9ff650e53777b85e662f05ddd46d07544638735f4db1aac9",
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page02_card3_landscape.pdf": "789ede74b68712e527c850ed7202940a96c6845831e702e170aac40884d4e585",
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page02_card4_landscape.pdf": "59dd083f50b4cd0475a04a7831523b02a58a7551ae4c078283c39926d1fd37af",
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page03_card1_landscape.pdf": "9fa548361fb1f9b1127f21b90dc544c40fd31e0b4de0ccc733417f1d92593d2c",
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page03_card2_landscape.pdf": "c419b46f8c10dc892f8fb0652063e73f8d42bac95fab7aa0bb9e2b762bfd2130",
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page03_card3_landscape.pdf": "83d6d4ef933b51f0594da771d3db53ee15e9137adf78c1ee1f732ca471287e33",
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page07_card1_portrait.pdf": "c45252ee74780f853482459756b96bd86d3a0191a2b0b7de1e724181e4a0d252",
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page07_card2_portrait.pdf": "63336435bb4ce12c45900a4730d72747c391ddc239ab846263b91080e6af86c3",
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page07_card3_portrait.pdf": "ba8303ee31ae10c34c0f2b05e12308aaa4f6ab863a95031cecfdda02a433a4f9",
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page07_card4_portrait.pdf": "e9cac5ad4cbcbfba275f0812b544ee174c6c6de5cf23fc464872b4ce12fb2ec6",
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page04_card2_portrait.pdf": "7854a05ed128a6d56f36fd6c16d0f376a9fff13b70b2250a30b6dd27dd5e425c",
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page04_card3_portrait.pdf": "bec3ecec5329cb31ee2f31fa6b66c61244d85f310369d81cf1aa47d2a8ab7fca",
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page04_card4_portrait.pdf": "40c2e9fff92134410b8c0a5d29d86061ec7cbb72d72ceceba96183c01e56f54a",
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page06_card1_portrait.pdf": "686dd1689105ef3220266c6eeb93be1d7daaa941909c727f637e1c2a26e69783",
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page06_card2_portrait.pdf": "72f75df1a71e3ddf5318e0df96981bd003ea93800988fc5cffd4c18988e7199f",
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page06_card3_portrait.pdf": "7cdb238decefe98c1797ecceadd1233af86f52eb644532e95a049d08703e673f",
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page06_card4_portrait.pdf": "85a72b5be113d73eeff92b96b5ba21603a280f1c8ba7063860e829b98c6fde64",
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page04_card1_portrait.pdf": "c64dee300d3aef6e89cd9d24c98a6f5eebbba35a9d6cd416888be741af26a7a4",
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page05_card1_portrait.pdf": "acf2c8a858c66200d2163c986362f1d4ca9a68bbf015f2699a3ac3de2938ca72",
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page05_card2_portrait.pdf": "487e2aaf3e5d0de5136933c090b5eb90a958e050c7dee2bc1dbf134c389f3314",
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page05_card3_portrait.pdf": "128b7840e0742a3d5c1f08fe2e979a24509ec66facafe6679ae7ae7e526be6c5",
-        "layers/warcom/extracted/deathwatch/cards/deathwatch_page05_card4_portrait.pdf": "1b5218b2f055abf8ecf0e1e39967b1f72ea43528f9308094c83b3566d246af56"
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page01_card1_landscape.pdf": "5d6c12fe39dd40dddfbd46d46a8f7760f0c92ac2f088812befc4aebcd5f4c431",
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page01_card2_landscape.pdf": "540f1542de6d27ea1aaadb16fe4f601c6afe545baa1e919d66caa493db43ead1",
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page01_card3_landscape.pdf": "c76587a4ea87a82dabba70d41d461e09ef14c4b8efb826f6f01e690df4bb29a8",
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page01_card4_landscape.pdf": "63a745559c0313576303c4dd54c04f8638f3a259f99ffdde9e5ba2e121464761",
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page02_card1_landscape.pdf": "37c7c8f946198c8a3e2a0519443cd406a450e6b3b60a0edb058a4591922d1902",
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page02_card2_landscape.pdf": "e9bbe413ad77969c5853e5f7c9a2532d8c6cc6c3d955bb4b592c02fe16607f28",
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page02_card3_landscape.pdf": "62fa9171d4731a00b18a5e8fe8d83571dfde2fedfa1452379835095ecc204300",
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page02_card4_landscape.pdf": "d3f85cf548ab18559d7fada492719e5701454a02378be0ed626c05516eb05fdd",
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page03_card1_landscape.pdf": "575acaea921b9884b618a7e5fff7147dd5968ea87bee48b5d14b6cd898c40188",
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page03_card2_landscape.pdf": "f332062d2c7c0da24257dfc77ec5a2f445b605ac82ae247d97270e2b5ada2449",
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page03_card3_landscape.pdf": "8d292288a923fa745ca005cae5e2ff3e60a14ac3dfe52e848daed7c3859028bc",
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page07_card1_portrait.pdf": "af20b6ec59ba0e6a4c4e6125601eaeb9268ffcc080c0f169a4ab780985d3e1e7",
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page07_card2_portrait.pdf": "7b533f421128300b978ad71be20eee8c455264c40e86090766ee6614f6af03f6",
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page07_card3_portrait.pdf": "6d28585a01ed10d3b184cb0c039517ad347a08ff6bec1d965fe87e9b57ad00b5",
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page07_card4_portrait.pdf": "350c7fe38a170b74750b0092120ac458a269af00591512fca90c04f116fa9691",
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page04_card2_portrait.pdf": "3598593827a7e5ebd12f6fd236962fd990ea933b16c0a036f339cb530856dd23",
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page04_card3_portrait.pdf": "e4864ee5011fc07c927a43057610a536156454798ae45d30de4d4e4e094b9b75",
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page04_card4_portrait.pdf": "c3ac82fbd687b671df085d23baa901ba82daf7e47c6f73eb90cddae7020e3df7",
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page06_card1_portrait.pdf": "e6b6d5a6cada2580049860d98615fb8c1df5b407e51e9e4dbf91414b347671f1",
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page06_card2_portrait.pdf": "8993087c02669ede47529b074bdd1095099f33451b11f3de7d878810bec03bb6",
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page06_card3_portrait.pdf": "c444adc520411dc9f3de4ccf8d37970635d1943692d736bb251149640dc62137",
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page06_card4_portrait.pdf": "32265de5473a22206ef7d040e4527618d21526028760d814759e7caeadae3406",
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page04_card1_portrait.pdf": "83f5150a0ffbd80af309cc79f212b9f4f4d0809dd0e11b90b6ab07d2e459e5b6",
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page05_card1_portrait.pdf": "6d481b28bdb0d36b3a8cf8d4f96f54d6c704e463590edd150e4de7fd762e03d5",
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page05_card2_portrait.pdf": "7cf081b61a278f8e9ac185ece766048715f38d0714408241b1739aea1e357137",
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page05_card3_portrait.pdf": "4b2f9aaac418c19eb677955174ff1b5d88974d074d712ffc6ac1c398d0d03f5f",
+        "layers/warcom/extracted/deathwatch/cards/deathwatch_page05_card4_portrait.pdf": "765ee78e6848c731b08645fb404f3e755c97e7423c278f88adcbcf14c8620722"
       },
-      "completed": "2026-10-28T13:54:04.008388+00:00"
+      "completed": "2026-12-02T12:09:51.960107+00:00"
     },
     "extract_artwork": {
       "outputs": {},
