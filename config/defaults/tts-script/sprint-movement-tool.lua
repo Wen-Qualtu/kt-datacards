@@ -304,10 +304,8 @@ local function refreshBaseDims()
 				local ktf = tonumber(data.kt_front) or 0
 				facingOffset = KTUI_FACING_OFFSET + ktf
 				-- The ghost + corridor always run long-along-heading (an oval's
-				-- front is on its long axis), so LONG/WIDE come from max/min rather
-				-- than x/z: "Rotate base 90" swaps x/z in state, while the command
-				-- node sets an arbitrary kt_front from its own heading without
-				-- swapping, so x/z can't tell which one runs along the front.
+				-- front is on its long axis), so LONG/WIDE come from max/min
+				-- (models from before KT_MODEL_FACING may still hold swapped x/z).
 				return
 			end
 		end

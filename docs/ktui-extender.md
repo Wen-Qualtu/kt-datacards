@@ -1,0 +1,88 @@
+# KT UI Extender board (self-updating)
+
+Our copy of the base table's "UI Extender + Tools" board. **Extend KT UI** stamps our
+operative script (floating UI, targeting lines) plus Move/Dash, or Sprint/Turn/Leap for
+MOUNTED operatives, onto the models on the board, and turns on their Measure Movement
+(the Command Node does too; datacards leave it as it is). The other buttons work like the
+original's. Non-player operatives that leave an `_NPO bag` are extended too.
+
+## For table owners
+
+Replace the original board with the saved object
+`output/_generic-tts-objects/KT UI Extender.json` (written by
+`python -m tools.build_generic_objects`, pointing at `main`). Its script is just a link to our scripts folder plus the board logic. The board
+updates itself whenever the table loads, so it does not need to be replaced again.
+
+- When the table loads, the board reads the manifest, swaps in newer logic if there is
+  one, and otherwise downloads the model scripts for the session. **Extend KT UI** then
+  uses those; it re-reads the manifest at most every 5 minutes and downloads the
+  scripts again only when their version changed. One extend handles every model on
+  the board.
+- When GitHub can't be reached, the board keeps the logic and scripts it already has.
+- Operatives that were already extended keep their script until they are extended
+  again (or their card's **Load stats** is used). A model already on the current version
+  is left alone. A re-stamp drops all code outside tagged blocks and keeps every tagged
+  block the board doesn't write itself, such as a card's counter (`KT_COUNTER_*`, e.g.
+  the Goremongers' Goretank) or a block the table owner adds.
+- The original "NPO KTUI autoextender" may stay on the table. Ours re-stamps NPOs
+  after it.
+
+## Scripts folder (`output/_generic-tts-objects/scripts/ktui-extender/`)
+
+Written by `generate_tts` (`tts_impl.write_ktui_extender_static`) and read from `main`:
+
+| File | Contents |
+|---|---|
+| `manifest.json` | `{schema, board, model, move, sprint, scripts}`, each `{file, version}` |
+| `board.lua` | The board logic: `KT_EXTENDER_XML` (its buttons) + `ktui-extender-board.lua` |
+| `model.lua`, `move.lua`, `sprint.lua` | The model script and the two movement blocks, as plain Lua (TTS decodes large JSON slowly, which froze table loading) |
+| `model-scripts.json` | The same three as one JSON file, kept for boards from before the split |
+
+The board waits a few seconds after the table loads before it checks the manifest
+and downloads anything; it downloads the parts one after another, only those whose
+version changed. Extend applies all models on the board at once.
+
+Versions are content hashes. The board appends them to the file URLs (`?v=`), so a new
+version is never served from GitHub's raw cache.
+
+### Contract (never break; boards on tables depend on it)
+
+- The path `output/_generic-tts-objects/scripts/ktui-extender/manifest.json` stays.
+- `manifest.json` keeps `board`, `model`, `move`, `sprint` (and `scripts`, for older boards)
+  as `{file, version}`. New fields may be added; `schema` only goes up. Files sit next to the
+  manifest.
+- `board.lua` contains the marker `KT_EXTENDER_BOARD_LOGIC`. A download without it
+  (an error page) is ignored.
+- A saved board's script starts with two lines, written by both
+  `tools/build_ktui_extender.py` and the board itself when it updates:
+
+  ```lua
+  KT_EXTENDER_MANIFEST_URL = "https://raw.githubusercontent.com/.../output/_generic-tts-objects/scripts/ktui-extender/manifest.json"
+  KT_EXTENDER_BOARD_VERSION = "<board version>"
+  ```
+
+- `board.lua` must keep the update code (`onLoad` -> `updateBoard`). A board that
+  loses it stops updating.
+- `model-scripts.json` keeps `model`, `move` and `sprint` (read by boards from before the split).
+
+Anything merged to `main` reaches every table on its next load, so test board
+changes first with a branch build:
+`python -m tools.build_ktui_extender --branch <branch>` (writes `dev/ktui-extender.json`;
+needs the scripts folder published on that branch).
+
+The older `output/_generic-tts-objects/ktui-model-scripts.json` is still written for
+boards saved before this one. Those boards do not update themselves.
+
+## Shared saved objects (`output/_generic-tts-objects/`)
+
+Thin objects: they download their logic, so they only change when the object itself
+does (buttons, image, URLs). Rewrite the extender and Command Node by hand with
+`python -m tools.build_generic_objects [--branch X]` (default `main`):
+
+| File | Object |
+|---|---|
+| `KT UI Extender.json` | This board |
+| `Kill Team Command Node.json` | The Command Node: updates itself the same way from `scripts/command-node/` (`docs/command-node.md`), downloads team data + its loader when used |
+| `Kill Team Spawner.json` | The team spawner (written with the manager bag) |
+
+Scripts that objects download at runtime go in `scripts/`.

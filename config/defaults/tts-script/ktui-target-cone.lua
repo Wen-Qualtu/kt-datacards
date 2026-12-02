@@ -2,7 +2,7 @@
 -- Derived from "KTMT Target Cone" (KT24 Table / KTMT by xSpaghettyx & Ixidior),
 -- which treated every base as a circle of diameter base.x. This version models
 -- each base as the oval KTUI draws: base.x wide, base.z long along the model's
--- facing (transform forward, plus kt_front on command-node models). The lines
+-- facing (transform forward + state.kt_front, see KT_MODEL_FACING). The lines
 -- run to the two outermost points of the target base as seen from the origin
 -- (the tangents), the cone stays on the origin's base edge, and the range is
 -- measured base edge to base edge. Line colour shows the target's cover (orange
@@ -40,8 +40,7 @@ local function baseEllipse(obj)
 		local r = math.max(size.x, size.z) * 0.5
 		return { x = pos.x, z = pos.z, a = r, b = r, h = 0 }
 	end
-	local heading = obj.getRotation().y
-	if st.kt_node_ui then heading = heading + (tonumber(st.kt_front) or 0) end
+	local heading = obj.getRotation().y + (tonumber(st.kt_front) or 0)
 	return { x = pos.x, z = pos.z, a = bx * mtoi * 0.5, b = bz * mtoi * 0.5, h = math.rad(heading) }
 end
 

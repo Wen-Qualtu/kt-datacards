@@ -569,9 +569,10 @@ assert(not modelOne.rotationCalls and not modelTwo.rotationCalls)
 assert(modelOne.script_state.kt_front == 63 and modelOne.loadedFront == 63)
 assert(modelTwo.script_state.kt_front == 43 and modelTwo.loadedFront == 43)
 assert(modelOne.script_state.uiAngle == 297 and modelTwo.script_state.uiAngle == 317)
-assert(modelOne.script_state.kt_node_ui and modelTwo.script_state.kt_node_ui)
+assert(modelOne.script_state.kt_node_ui == nil and modelTwo.script_state.kt_node_ui == nil)
+assert(modelOne.measure_movement == true and modelTwo.measure_movement == true)
 assert(modelOne.scriptReplacements == 1 and modelTwo.scriptReplacements == 1)
-assert(modelOne.installedScript:find("-- START KT_MOVE_TOOL_V1 --", 1, true))
+assert(modelOne.installedScript:find("-- START KT_MOVE_TOOL --", 1, true))
 assert(modelOne.installedScript:find("move-dash-regression", 1, true))
 assert(not modelOne.installedScript:find("sprint-leap-regression", 1, true))
 assert(modelTwo.script_state.base.x == 32 and modelTwo.script_state.base.z == 32)
@@ -599,22 +600,22 @@ assert(applyAdapter(frontOnlyParams).applied)
 assert(frontOnlyModel.frontReloads == 2 and frontOnlyModel.scriptReplacements == 2)
 frontOnlyParams.data.keywords = {"mOuNtEd"}
 assert(applyAdapter(frontOnlyParams).applied)
-assert(frontOnlyModel.installedScript:find("-- START KT_SPRINT_TOOL_V1 --", 1, true))
+assert(frontOnlyModel.installedScript:find("-- START KT_SPRINT_TOOL --", 1, true))
 assert(frontOnlyModel.installedScript:find("sprint-leap-regression", 1, true))
 assert(not frontOnlyModel.installedScript:find("move-dash-regression", 1, true))
 frontOnlyParams.data.keywords = {}
 assert(applyAdapter(frontOnlyParams).applied)
 assert(frontOnlyModel.installedScript:find("move-dash-regression", 1, true))
 assert(not frontOnlyModel.installedScript:find("sprint-leap-regression", 1, true))
-local _, movementBlocks = frontOnlyModel.installedScript:gsub("%-%- START KT_MOVE_TOOL_V1 %-%-", "")
+local _, movementBlocks = frontOnlyModel.installedScript:gsub("%-%- START KT_MOVE_TOOL %-%-", "")
 assert(movementBlocks == 1 and frontOnlyModel.frontReloads == 4)
 
 local uiEnvironment = setmetatable({
-    state = {kt_node_ui = true, uiAngle = 270},
+    state = {uiAngle = 270},
     self = {getScale = function() return {x = 2, y = 1, z = 3} end},
     getUIPosition = function() return "0 30 -200" end,
 }, {__index = _G})
-assert(loadfile("config/defaults/tts-script/ktui-extension.lua", "t", uiEnvironment))()
+assert(loadfile("config/defaults/tts-script/model-facing.lua", "t", uiEnvironment))()
 local horizontal, vertical, depth = uiEnvironment.getUIPosition():match("(%S+) (%S+) (%S+)")
 assert(math.abs(tonumber(horizontal) - 45) < 0.001 and math.abs(tonumber(vertical)) < 0.001)
 assert(depth == "-200")
@@ -628,7 +629,7 @@ for _, front in ipairs({0, 43, 63, 90, 180, 270}) do
     assert(math.abs(worldX - 90) < 0.001 and math.abs(worldZ) < 0.001)
     assert((modelHeading - uiEnvironment.state.uiAngle) % 360 == 90)
 end
-uiEnvironment.state.kt_node_ui = nil
+uiEnvironment.state.uiAngle = 0
 assert(uiEnvironment.getUIPosition() == "0 30 -200")
 
 local loaderEnvironment = setmetatable({
@@ -666,7 +667,7 @@ for _, kind in ipairs({"plain", "managed", "extender"}) do
     loaderEnvironment.diffAndApply(model, {stats = {}}, "White", true, "composed extender with movement")
     assert(model.reloads == reloads + 2 and model.script == "composed extender with movement")
 end
-loaderEnvironment.MOVE_TOOL_CODE = "-- START KT_MOVE_TOOL_V1\nmove\n-- END KT_MOVE_TOOL_V1"
+loaderEnvironment.MOVE_TOOL_CODE = "-- START KT_MOVE_TOOL\nmove\n-- END KT_MOVE_TOOL"
 local plainModel = {script_state = {owner = "existing-owner"}, tags = {}}
 plainModel.hasTag = function(tag) return plainModel.tags[tag] end
 plainModel.addTag = function(tag) plainModel.tags[tag] = true end
@@ -675,6 +676,39 @@ plainModel.reload = function() end
 loaderEnvironment.diffAndApply(plainModel, {stats = {}}, "White")
 assert(plainModel.script == "latest composed extender\n\n" .. loaderEnvironment.MOVE_TOOL_CODE)
 loaderEnvironment.MOVE_TOOL_CODE = nil
+
+-- injectBlock replaces a tagged block in place: the current tag, older _V1 tags
+-- (with or without the closing "--") and the bare legacy marker.
+local function scripted(script)
+    local m = {script = script, sets = 0}
+    m.getLuaScript = function() return m.script end
+    m.setLuaScript = function(s) m.script = s; m.sets = m.sets + 1 end
+    m.reload = function() end
+    return m
+end
+local newMove = "-- START KT_MOVE_TOOL --\nnew move\n-- END KT_MOVE_TOOL --"
+for _, old in ipairs({
+    "-- START KT_MOVE_TOOL --\nold\n-- END KT_MOVE_TOOL --",
+    "-- START KT_MOVE_TOOL_V1 --\nold\n-- END KT_MOVE_TOOL_V1 --",
+    "-- START KT_MOVE_TOOL_V1\nold\n-- END KT_MOVE_TOOL_V1",
+    "-- KT_MOVE_TOOL_V1\nold",
+}) do
+    local m = scripted("base\n\n" .. old .. "\n")
+    local existed, unchanged = loaderEnvironment.injectBlock(m, "KT_MOVE_TOOL", newMove)
+    assert(existed and not unchanged and m.script == "base\n\n" .. newMove, m.script)
+end
+local fresh = scripted("base")
+assert(not loaderEnvironment.injectBlock(fresh, "KT_MOVE_TOOL", newMove) and fresh.script == "base\n\n" .. newMove)
+-- Same VERSION on the model and in the code: left alone, no reload.
+local versioned = "-- START KT_MOVE_TOOL --\n-- VERSION 3 --\nmove\n-- END KT_MOVE_TOOL --"
+local same = scripted("base\n\n" .. versioned)
+local existed, unchanged = loaderEnvironment.injectBlock(same, "KT_MOVE_TOOL", versioned)
+assert(existed and unchanged and same.sets == 0)
+assert(loaderEnvironment.blockVersion(versioned, "KT_MOVE_TOOL") == "3")
+assert(loaderEnvironment.blockVersion(newMove, "KT_MOVE_TOOL") == nil)
+local newer = versioned:gsub("VERSION 3", "VERSION 4")
+local _, skipped = loaderEnvironment.injectBlock(same, "KT_MOVE_TOOL", newer)
+assert(not skipped and same.script == "base\n\n" .. newer)
 
 spawnedSlots = {}
 nodeScale = {x = 3, y = 0.2, z = 1.5}

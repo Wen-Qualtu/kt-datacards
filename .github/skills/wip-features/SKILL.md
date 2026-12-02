@@ -46,8 +46,10 @@ That composed script REPLACES the mimic as the `KTUI_MODELSCRIPT` our cards stam
    instead of downloading the upstream circle-only cone.
 - `owner` (`state.owner`) is set **card-side** on load (only the card knows who clicked).
 - Keep `agregaCono` (targeting lines), Change UI position, Update stats.
-- Output is tagged blocks: `KT_MODELSCRIPT` / `KT_TARGETING` / `KT_EXTENSION` (+ the loader's
-  `KT_MOVE_TOOL` or `KT_SPRINT_TOOL`). Vendored base verified identical (bar blank lines) to the
+- Output is tagged blocks: `KTUI_EXTENDER_BASE` / `KT_TARGETING_LINES` / `KT_MODEL_FACING`
+  (+ the loader's `KT_MOVE_TOOL` or `KT_SPRINT_TOOL`; optional `-- VERSION x --` line, old `_V1`
+  tags still read); cards, extender and command node
+  stamp the identical script. Vendored base verified identical (bar blank lines) to the
   live `KT UI extender 24 Spaghetty Mod.lua` the original board downloads (2026-11-17).
 
 ### Our extender board (2026-11-17, `feature/sprint-direction-lock`)
@@ -62,6 +64,13 @@ movement by MOUNTED (`state.info.categories`), tags KTUIMini + KTUIMiniDatacard,
 `setOwningPlayer` like the original. NPO autoextend runs 2.5 s after leaving an `_NPO bag` (after
 the original token). Card Load stats now also replaces original-extender scripts.
 
+**Self-updating (2026-11-30, `feat/ktui-extender-self-update`).** For the base table owner: the
+board now reads `output/_generic-tts-objects/scripts/ktui-extender/manifest.json` from main (stable paths; contract in
+`docs/ktui-extender.md`). On load it swaps in a newer `board.lua` (logic + button XML) and reloads
+itself; otherwise it prefetches `model-scripts.json` for the session. Extend re-reads the
+manifest at most every 5 min and downloads the scripts again only when their version
+changes. Failed downloads keep what it has. The legacy `ktui-model-scripts.json` is still written.
+
 ### STATUS: DEPLOYED to all 48 boxes (2026-08-19)
 Composed by the pipeline as the DEFAULT `KTUI_MODELSCRIPT`; the mimic
 (`ktui-mini-modelscript.lua`) and the env-var override are removed. Still on
@@ -71,8 +80,8 @@ Composed by the pipeline as the DEFAULT `KTUI_MODELSCRIPT`; the mimic
 | File | Role |
 |---|---|
 | `config/defaults/tts-script/ktui-extender-modelscript.lua` | vendored real extender model script (tracked, provenance header). |
-| `config/defaults/tts-script/ktui-extension.lua` | OUR model-side additions (chained onLoad). **Grows to carry move/sprint/callout hooks.** |
-| `pipeline/utils/ktui_model_script.py` | `compose_ktui_model_script()` = patch(vendored) + extension; called by `tts_impl` at build. Fails loud on anchor drift. |
+| `config/defaults/tts-script/model-facing.lua` | `KT_MODEL_FACING`: the model's front (`state.kt_front`) turns the base ring + floating UI; swaps back bases the old Rotate base 90 swapped. Read by targeting + movement too. |
+| `pipeline/utils/ktui_model_script.py` | `compose_ktui_model_script()` = patch(vendored) + targeting + facing; called by `tts_impl` at build. Fails loud on anchor drift. |
 | `tools/extract_ktui_extender.py` | manual re-vendor: mod JSON → `config/.../ktui-extender-modelscript.lua`. Re-run when the owner updates the extender. Needs the local (gitignored) `dev/3573927734.json`. |
 | `config/defaults/tts-script/datacard-load-stats.lua` | card loader: stamps composed script, bakes `owner` into script_state, guards `uiPositionIndex`. |
 
@@ -131,7 +140,7 @@ pipeline-state fingerprints) — verify + remove.
   the stamp instead of the runtime `injectBlock` — `composed_mounted = patch(extender)+extension+
   sprint-movement-tool.lua`, `composed_default = …+move-tool.lua`, embed per card by the MOUNTED
   gate. Today movement still injects at runtime (works; append-safe). Keep one source file per tool.
-- OPTIONAL: fold the Attack Callout (Feature B) into `ktui-extension.lua` so every operative gets it.
+- OPTIONAL: fold the Attack Callout (Feature B) into its own tagged block of the composed model script (`ktui_model_script.py`) so every operative gets it.
 - Attribution: keep the extender authors' credit (Nyirsh, Feuerfritas, Ixidior, Mal20k).
 
 ---
@@ -156,7 +165,7 @@ the old model's `KTUIDiceRoller`/`askSpawn` is stale).
 - POC validated (Lua parses, labels ATK/DMG/WR, injured red ✚). Awaiting in-TTS validation
   of format + the ✚ glyph rendering (fallback to text if it doesn't render).
 - To productionize: fold the callout block into the model-side extension (Feature A's
-  `ktui-extension.lua`) so every operative gets it on load, then rebuild boxes.
+  its own tagged block in `ktui_model_script.py`) so every operative gets it on load, then rebuild boxes.
 - Note: the real extender already has a `callback_Attack` — reconcile/replace as needed.
 
 ---
@@ -358,6 +367,32 @@ Includes the Vantage targeting work (`3bd39c2fa`). Full rule-by-rule behaviour i
 ---
 
 ## Cross-cutting reminders
+- **RESUME (2026-11-30): `feat/ktui-extender-self-update` verified in TTS by the user** (self-updating
+  extender + command node, no load freeze, models don't stick, Measure Movement on, counters as
+  `KT_COUNTER_*` blocks survive re-stamps, KT_MODEL_FACING, tags without `_V1`). Next: more testing,
+  then release prep. Before the PR/merge (explicit OK needed): rebuild the saved objects for main
+  (`python -m tools.build_generic_objects`, `tools.build_ktui_extender`, `tools.build_command_node
+  --overwrite`), run `generate_tts`, run tests. Release note: counters added by boxes from before
+  this release are dropped on the next re-stamp; spawn a fresh box and add them again once.
+  Mind the `feat/terrain-aware-movement-targeting` merge (move-tool.lua kt_front changes).
+- **Never `JSON.decode` large data in TTS Lua.** MoonSharp's decoder is very slow on big
+  strings: decoding the 200 KB `model-scripts.json` in the extender board froze/crashed TTS
+  while opening the base table (2026-11-30). Publish large scripts as plain `.lua` text files
+  (read `req.text` directly) and keep JSON to small manifests/metadata. Also don't do heavy
+  work in `onLoad`; delay it (`Wait.time`) until the table has loaded.
+- `reload()` reloads a custom model's mesh; until it has loaded the model has no proper
+  collider and sinks into what it stands on. Lock it through the reload and place it again
+  once `not obj.spawning and not obj.loading_custom` (extender board `extendModel`).
+- Card counters (Goremongers' Goretank, Exodite counters) are their own tagged blocks,
+  `KT_COUNTER_<SLUG>` (`tts_impl._counter_block`). They add their panel XML and image assets
+  through the `KT_UI_PARTS` hook our composer patches into the extender base (`ktUiXml` /
+  `ktUiAssets` around `setXml` / `setCustomAssets`), never by editing the base text. Every
+  re-stamp (extender board, card Load stats, command node) uses `keepOtherBlocks`: code
+  outside tagged blocks is dropped, tagged blocks the loader doesn't write itself are kept
+  (`REPLACED_BLOCKS` = movement + older own names). Counters an older build wrote INTO the
+  script are lost on a re-stamp; adding the counter again from the card cleans them up.
+  Faction-rule choices (Chapter Tactics, Marks of Chaos, Chaos Cult mutations/torments) live
+  in `script_state` abilities and survive any re-stamp.
 - Force composed URLs for a test build by deleting `output/{team}/{team}-object-urls.json` first.
 - `git`/`gh` write to stderr (PowerShell shows "NativeCommandError" but the command succeeds);
   push exit code 1 is usually just the >50 MB large-file warning.

@@ -1,6 +1,7 @@
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -595,7 +596,7 @@ print("exodite counter integration passed")
 
 
 @pytest.mark.skipif(not shutil.which("npx"), reason="npx is required for Lua geometry integration")
-def test_command_node_oval_ring_follows_calibrated_front():
+def test_model_facing_turns_the_oval_ring_with_the_front():
     script = compose_command_node_loader(CONFIG) + r'''
 Color = setmetatable({}, {__call = function() return {} end})
 local scale = {x = 1.7, y = 0.4, z = 2.3}
@@ -608,7 +609,7 @@ self = {
 assert(load((KTUI_MODELSCRIPT:gsub("!=", "~="))))()
 for _, headings in ipairs({{0, 90}, {90, 0}, {180, 270}, {40, 170}}) do
     local target, modelHeading = headings[1], headings[2]
-    state = {base = {x = 42, z = 75}, kt_node_ui = true, kt_front = (target - modelHeading) % 360}
+    state = {base = {x = 42, z = 75}, kt_front = (target - modelHeading) % 360}
     local points = getCircleVectorPoints(0, 0.2, 64)
     local point = points[17]
     local horizontal, depth = point.x * scale.x, point.z * scale.z
@@ -619,12 +620,15 @@ for _, headings in ipairs({{0, 90}, {90, 0}, {180, 270}, {40, 170}}) do
     assert(math.abs(worldZ - (75 / 2 / 25.4) * math.cos(math.rad(target))) < 0.001)
     assert(math.abs(point.y * scale.y - 0.2) < 0.001)
 end
-state = {base = {x = 32, z = 32}, kt_node_ui = true, kt_front = 90}
+state = {base = {x = 32, z = 32}, kt_front = 90}
 local round = getCircleVectorPoints(0, 0.2, 64)
 assert(math.abs(round[1].x * scale.x - 16 / 25.4) < 0.001 and round[1].z == 0)
-state = {base = {x = 42, z = 75}, kt_front = 90}
+state = {base = {x = 42, z = 75}}
 local stock = getCircleVectorPoints(0, 0.2, 64)
 assert(math.abs(stock[1].x * scale.x - 21 / 25.4) < 0.001 and stock[1].z == 0)
+state = {base = {x = 42, z = 75}, kt_front = 90}
+local radius = getCircleVectorPoints(1, 0.2, 1)
+assert(math.abs(radius[1].x * scale.x - (1 + 21 / 25.4)) < 0.001, "range-sphere radius is not turned")
 print("front-aware oval geometry passed")
 '''
     result = subprocess.run(
@@ -635,11 +639,49 @@ print("front-aware oval geometry passed")
     assert not result.stderr
 
 
-def test_oval_renderer_is_only_in_command_node_model_scripts():
+@pytest.mark.skipif(not shutil.which("npx"), reason="npx is required for Lua integration")
+def test_model_facing_swaps_back_bases_turned_by_the_old_rotate():
+    facing = (CONFIG / "defaults" / "tts-script" / "model-facing.lua").read_text(encoding="utf-8")
+    script = r'''
+local saved, written, loads = nil, nil, 0
+JSON = {decode = function() return saved end, encode = function(t) written = t; return "encoded" end}
+self = {}
+function onLoad() loads = loads + 1 end
+''' + facing + r'''
+for _, case in ipairs({
+    {{base = {x = 75, z = 42}, kt_front = 90}, 42, 75},   -- old Rotate base 90: swapped back
+    {{base = {x = 42, z = 75}, kt_front = 90}, nil},      -- already the new way
+    {{base = {x = 75, z = 42}}, nil},                     -- no kt_front: never touched
+}) do
+    saved, written, self.script_state = case[1], nil, "state"
+    onLoad()
+    if case[2] then
+        assert(written and written.base.x == case[2] and written.base.z == case[3], "swapped back")
+        assert(self.script_state == "encoded")
+    else
+        assert(written == nil and self.script_state == "state", "left alone")
+    end
+end
+assert(loads == 3, "the extender's onLoad still runs")
+print("facing migration passed")
+'''
+    result = subprocess.run(
+        [shutil.which("npx"), "--yes", "--package=fengari-node-cli", "fengari", "-"],
+        input=script, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=True,
+    )
+    assert result.stdout.strip() == "facing migration passed", result.stderr
+    assert not result.stderr
+
+
+def test_every_loader_stamps_the_same_tagged_model_script():
     shared = compose_ktui_model_script(CONFIG)
     node_loader = compose_command_node_loader(CONFIG)
-    assert "nodeGetCircleVectorPoints" not in shared
-    assert "nodeGetCircleVectorPoints" in node_loader
+    order = [shared.index(f"-- {edge} {tag} --")
+             for tag in ("KTUI_EXTENDER_BASE", "KT_TARGETING_LINES", "KT_MODEL_FACING")
+             for edge in ("START", "END")]
+    assert order == sorted(order)
+    assert shared in node_loader, "the command node stamps the same script as cards and the extender"
+    assert "kt_node_ui" not in node_loader
 
 
 def test_targeting_cone_is_embedded_instead_of_fetched():
@@ -1492,8 +1534,8 @@ local mm = 0.0393701
 local cases = {
     {6, 0, 0, {base = {x = 42, z = 75}}, 0},
     {5, 4, 30, {base = {x = 42, z = 75}}, 30},
-    {-3, 7, 90, {base = {x = 42, z = 75}, kt_node_ui = true, kt_front = 45}, 135},
-    {4, -5, 200, {base = {x = 42, z = 75}, kt_front = 90}, 200},
+    {-3, 7, 90, {base = {x = 42, z = 75}, kt_front = 45}, 135},
+    {4, -5, 200, {base = {x = 42, z = 75}, kt_front = 90}, 290},
     {5, 0, 0, {base = {x = 32, z = 32}}, 0},
 }
 for i, c in ipairs(cases) do
@@ -1928,11 +1970,12 @@ def test_model_scripts_bundle_is_tagged_and_published(tmp_path):
     bundle = compose_model_scripts_bundle(CONFIG)
     model = bundle["model"]
     assert model.startswith(f'KT_MODELSCRIPT_VERSION = "{bundle["version"]}"')
-    order = [model.index(f"-- {edge} {tag} --") for tag in ("KT_MODELSCRIPT_V1", "KT_TARGETING_V1", "KT_EXTENSION_V1")
+    order = [model.index(f"-- {edge} {tag} --")
+             for tag in ("KTUI_EXTENDER_BASE", "KT_TARGETING_LINES", "KT_MODEL_FACING")
              for edge in ("START", "END")]
     assert order == sorted(order)
-    assert bundle["move"].startswith("-- START KT_MOVE_TOOL_V1 --") and bundle["move"].endswith("-- END KT_MOVE_TOOL_V1 --")
-    assert bundle["sprint"].startswith("-- START KT_SPRINT_TOOL_V1 --")
+    assert bundle["move"].startswith("-- START KT_MOVE_TOOL --") and bundle["move"].endswith("-- END KT_MOVE_TOOL --")
+    assert bundle["sprint"].startswith("-- START KT_SPRINT_TOOL --")
     target = tts_impl.write_ktui_model_scripts(CONFIG, tmp_path)
     assert json.loads(target.read_text(encoding="utf-8")) == bundle
 
@@ -1941,41 +1984,87 @@ def test_model_scripts_bundle_is_tagged_and_published(tmp_path):
 def test_extender_board_stamps_our_script_with_movement_and_owner():
     from tools.build_ktui_extender import build_board
     board = build_board("main")
-    assert "ktui-model-scripts.json" in board["LuaScript"] and "xSpaghettyx" not in board["LuaScript"]
+    assert "_generic-tts-objects/scripts/ktui-extender/manifest.json" in board["LuaScript"] and "xSpaghettyx" not in board["LuaScript"]
     assert "onClick=\"ExtendUI\"" in board["XmlUI"]
     script = r"""
-local downloads, broadcasts, waits = 0, {}, {}
-WebRequest = {get = function(url, cb) downloads = downloads + 1; cb({text = "bundle"}) end}
+local requests, broadcasts, waits = {}, {}, {}
+local manifestOk, scriptsV = true, "s1"
+local now = 1000
+os.time = function() return now end
+WebRequest = {get = function(url, cb)
+    requests[#requests + 1] = url
+    if url:find("manifest.json?t=", 1, true) then
+        if not manifestOk then return cb({is_error = true, error = "offline"}) end
+        return cb({text = "manifest", response_code = 200})
+    end
+    if url:find("/model.lua?v=", 1, true) then
+        local v = url:match("v=(.*)$")
+        if v == "s3" then return cb({text = 'KT_MODELSCRIPT_VERSION = "s3"\nMODELs3'}) end
+        return cb({text = "MODEL" .. v})
+    end
+    if url:find("/move.lua?v=", 1, true) then return cb({text = "MOVE"}) end
+    if url:find("/sprint.lua?v=", 1, true) then return cb({text = "SPRINT"}) end
+    error("unexpected " .. url)
+end}
 JSON = {decode = function(text)
-    if text == "bundle" then return {version = "v", model = "MODEL", move = "MOVE", sprint = "SPRINT"} end
+    if type(text) ~= "string" then return text end
+    if text == "manifest" then
+        return {schema = 1, extra = true, board = {file = "board.lua", version = KT_EXTENDER_BOARD_VERSION},
+            model = {file = "model.lua", version = scriptsV}, move = {file = "move.lua", version = "m1"},
+            sprint = {file = "sprint.lua", version = "p1"}}
+    end
     return text
 end}
-Wait = {frames = function(fn) fn() end, time = function(fn) table.insert(waits, fn) end}
+local conditions = {}
+Wait = {frames = function(fn) fn() end, time = function(fn) table.insert(waits, fn) end,
+    condition = function(run, check) conditions[#conditions + 1] = {run, check} end}
+local function loaded(m)
+    m.loading_custom = false
+    for _, c in ipairs(conditions) do if not c.done and c[2]() then c.done = true; c[1]() end end
+end
 function broadcastToAll(m) broadcasts[#broadcasts + 1] = m end
 local function figurine(guid, state, kind)
     local m = {tag = kind or "Figurine", tags = {}, guid = guid, script_state = state}
     m.setLuaScript = function(s) m.script = s end
-    m.reload = function() m.reloaded = (m.reloaded or 0) + 1; return m end
+    m.getLuaScript = function() return m.script or "" end
+    m.reload = function() m.reloaded = (m.reloaded or 0) + 1; m.loading_custom = true; return m end
+    m.getLock = function() return m.locked == true end
+    m.setLock = function(l) m.locked = l end
     m.addTag = function(t) m.tags[t] = true end
     m.hasTag = function(t) return m.tags[t] == true end
     m.getGUID = function() return guid end
     m.call = function(fn, arg) if fn == "setOwningPlayer" then m.owner = arg end end
     m.getPosition = function() return {x = 1, y = 2, z = 3} end
-    m.setPosition = function(p) m.placed = p end
+    m.setPosition = function(p) m.placed = p; m.placedAfterReloads = m.reloaded or 0 end
+    m.getBounds = function() return {center = {y = 1.5}, size = {y = 1}} end
+    m.getVar = function(k) return m.vars and m.vars[k] end
     return m
 end
 local rider = figurine("r", {info = {categories = {"Exodite", "Mounted"}}})
 local trooper = figurine("t", {info = {categories = {"Trooper"}}})
 local tile = figurine("x", nil, "Tile")
-self = {getPosition = function() return {0, 1, 0} end}
-Physics = {cast = function() return {{hit_object = rider}, {hit_object = trooper}, {hit_object = tile}} end}
+onBoard = {rider, trooper, tile}
+self = {getPosition = function() return {0, 1, 0} end,
+    getBounds = function() return {center = {y = 1}, size = {y = 0.4}} end}
+Physics = {cast = function()
+    local hits = {}
+    for _, m in ipairs(onBoard) do hits[#hits + 1] = {hit_object = m} end
+    return hits
+end}
 local said
 local player = {steam_id = "123", broadcast = function(m) said = m end}
 ExtendUI(player)
-assert(rider.script == "MODEL\n\nSPRINT" and trooper.script == "MODEL\n\nMOVE", "movement by keyword")
+assert(requests[2]:find("/_generic-tts-objects/scripts/ktui-extender/model.lua?v=s1", 1, true), requests[2])
+assert(#requests == 4, "manifest + the three plain-Lua parts")
+assert(rider.script == "MODELs1\n\nSPRINT" and trooper.script == "MODELs1\n\nMOVE", "movement by keyword")
 assert(rider.tags.KTUIMini and rider.tags.KTUIMiniDatacard and rider.reloaded == 1, "tags + reload")
+assert(rider.measure_movement == true and trooper.measure_movement == true, "Measure Movement on")
 assert(rider.owner == "123" and trooper.owner == "123", "owner set")
-assert(rider.placed and rider.placed[2] == 2.5 and rider.placed[1] == 1, "dropped from just above where it was")
+assert(rider.locked and rider.placed == nil, "locked while its mesh reloads")
+loaded(rider); loaded(trooper)
+assert(rider.placed and math.abs(rider.placed[2] - 2.7) < 1e-9 and rider.placed[1] == 1,
+    "bottom lifted 0.5 above the board's top: " .. tostring(rider.placed and rider.placed[2]))
+assert(rider.placedAfterReloads == 1 and rider.locked == false, "set above the board and unlocked once loaded")
 assert(tile.script == nil, "only figurines")
 assert(said == "Extended KT UI on 2 model(s)", said)
 local npo = figurine("n", {})
@@ -1986,19 +2075,269 @@ local bag = {hasTag = function(t) return t == "_NPO bag" end}
 onObjectLeaveContainer(bag, npo)
 assert(npo.script == nil and #waits == 1, "NPO waits for the original autoextender")
 waits[1]()
-assert(npo.script == "MODEL\n\nMOVE" and npo.owner == nil, "NPO extended without owner")
+assert(npo.script == "MODELs1\n\nMOVE" and npo.owner == nil, "NPO extended without owner")
 onObjectLeaveContainer({hasTag = function() return false end}, npo)
 assert(#waits == 1, "other bags ignored")
-assert(downloads == 1, "scripts downloaded once")
+assert(#requests == 4, "within the session cache: no new requests")
+scriptsV = "s2"
+ExtendUI(player)
+assert(#requests == 4 and rider.script == "MODELs1\n\nSPRINT", "manifest not re-read within 5 minutes")
+assert(rider.reloaded == 1 and trooper.reloaded == 1, "same script: no reload")
+assert(said == "Extended KT UI on 0 model(s), 2 already up to date", said)
+now = now + 301
+ExtendUI(player)
+assert(#requests == 6, "only the changed part is downloaded again")
+assert(rider.script == "MODELs2\n\nSPRINT", "new scripts version downloaded without reloading the board")
+assert(rider.reloaded == 2 and said == "Extended KT UI on 2 model(s)", said)
+manifestOk = false
+now = now + 301
+ExtendUI(player)
+assert(rider.script == "MODELs2\n\nSPRINT" and #broadcasts == 0, "offline: keeps the scripts it has")
+-- A model on the current version whose card added a counter to its script
+-- (Goremongers' Goretank) is up to date: re-stamping would remove the counter.
+manifestOk, scriptsV = true, "s3"
+now = now + 301
+local goretank = figurine("g", {info = {categories = {"Goremongers"}}})
+goretank.script = 'KT_MODELSCRIPT_VERSION = "s3"\nMODELs3\n\nMOVE\n-- goretank counter'
+goretank.vars = {KT_MODELSCRIPT_VERSION = "s3"}
+onBoard = {goretank}
+ExtendUI(player)
+assert(goretank.reloaded == nil and goretank.script:find("goretank counter", 1, true), "counter kept")
+assert(said == "Extended KT UI on 0 model(s), 1 already up to date", said)
+goretank.vars.KT_MODELSCRIPT_VERSION = "old"
+ExtendUI(player)
+assert(goretank.reloaded == 1, "an older version is still re-stamped")
 print("extender board passed")
 """
-    lua = board["LuaScript"].replace("KT_SCRIPTS_URL", "KT_SCRIPTS_URL", 1) + "\n" + script
     result = subprocess.run(
         [shutil.which("npx"), "--yes", "--package=fengari-node-cli", "fengari", "-"],
-        input=lua, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=True,
+        input=board["LuaScript"] + "\n" + script, cwd=ROOT, capture_output=True, text=True,
+        encoding="utf-8", check=True,
     )
     assert result.stdout.strip() == "extender board passed", result.stderr
     assert not result.stderr
+
+
+@pytest.mark.skipif(not shutil.which("npx"), reason="npx is required for Lua integration")
+def test_restamping_keeps_only_other_tagged_blocks():
+    from pipeline.utils.ktui_model_script import compose_extender_static
+    from tools.build_ktui_extender import build_board
+    static = compose_extender_static(CONFIG)
+    new = static["model.lua"] + "\n\n" + static["move.lua"]
+    counter = tts_impl._counter_block(
+        name="Gore Tank", slug="gore_tank", single=True, min_val=0, max_val=1, default_val=0, offset_x=0,
+        states=[{"value": 0, "token": "a%20b.png", "label": "No"}, {"value": 1, "token": "b.png", "label": "Yes"}],
+        asset_base="https://x")
+    callout = "-- START KT_ATTACK_CALLOUT --\nfunction callout() end\n-- END KT_ATTACK_CALLOUT --"
+    # An older model: older own blocks, a counter written INTO the script by an
+    # older build, untagged code, plus our other features' tagged blocks.
+    old = ("-- START KT_MODELSCRIPT_V1 --\nold base <Panel><Image id=\"ktcnid-status-operative-counter\" /></Panel>\n"
+           "-- END KT_MODELSCRIPT_V1 --\n\n-- START KT_SPRINT_TOOL_V1\nold sprint\n-- END KT_SPRINT_TOOL_V1\n"
+           "--OC1_HELP:START\nfunction oldHelper() end\n--OC1_HELP:END\nloose code\n\n"
+           + counter + "\n\n" + callout + "\n")
+    def lua_long(text):
+        eq = "="
+        while f"]{eq}]" in text:
+            eq += "="
+        return f"[{eq}[{text}]{eq}]"
+    check = r'''
+for _, keep in ipairs({keepOtherBlocks, LOADER.keepOtherBlocks}) do
+    local out = keep(OLD_SCRIPT, NEW_SCRIPT)
+    assert(out:sub(1, #NEW_SCRIPT) == NEW_SCRIPT, "the new script, unchanged")
+    local rest = out:sub(#NEW_SCRIPT + 1)
+    assert(rest:find("-- START KT_COUNTER_GORE_TANK --", 1, true) and rest:find("-- END KT_COUNTER_GORE_TANK --", 1, true))
+    assert(rest:find("function callout()", 1, true), "other blocks kept")
+    for _, gone in ipairs({"old base", "old sprint", "oldHelper", "loose code"}) do
+        assert(not out:find(gone, 1, true), gone .. " dropped")
+    end
+    assert(keep(NEW_SCRIPT, NEW_SCRIPT) == NEW_SCRIPT, "nothing extra: unchanged")
+    assert(load((out:gsub("!=", "~="))), "still valid Lua")
+end
+print("keep blocks passed")
+'''
+    loader = read_lua(CONFIG / "defaults" / "tts-script" / "datacard-load-stats.lua")
+    script = (f"OLD_SCRIPT = {lua_long(old)}\nNEW_SCRIPT = {lua_long(new)}\n"
+              + build_board("main")["LuaScript"] + "\n"
+              + f"LOADER = setmetatable({{}}, {{__index = _G}})\nassert(load({lua_long(loader)}, 'loader', 't', LOADER))()\n"
+              + check)
+    result = subprocess.run(
+        [shutil.which("npx"), "--yes", "--package=fengari-node-cli", "fengari", "-"],
+        input=script, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=True,
+    )
+    assert result.stdout.strip() == "keep blocks passed", result.stderr
+    assert not result.stderr
+
+
+@pytest.mark.skipif(not shutil.which("npx"), reason="npx is required for Lua counter integration")
+def test_counter_block_adds_its_panel_and_images_through_the_ui_hook():
+    from pipeline.utils.ktui_model_script import compose_extender_static
+    static = compose_extender_static(CONFIG)
+    block = tts_impl._counter_block(
+        name="Gore Tank", slug="gore_tank", single=True, min_val=0, max_val=1, default_val=0, offset_x=0,
+        states=[{"value": 0, "token": "no.png", "label": "No"}, {"value": 1, "token": "yes.png", "label": "Yes"}],
+        asset_base="https://x")
+    script = r'''
+KT_UI_PARTS = {}
+function ktUiXml(xml)
+    for _, part in ipairs(KT_UI_PARTS) do if part.xml then xml = part.xml(xml) end end
+    return xml
+end
+function ktUiAssets(bundle)
+    for _, part in ipairs(KT_UI_PARTS) do for _, a in ipairs(part.assets or {}) do table.insert(bundle, a) end end
+    return bundle
+end
+''' + block + r'''
+state = {operative_counter = {current = 1, min = 0, max = 1}}
+local xml = ktUiXml('<Panel>\n    <HorizontalLayout spacing="3" width="0" height="30" offsetXY="0 -80">\n    </HorizontalLayout></Panel>')
+local panel = xml:find('id="ktcnid-status-operative-counter" image="oc_asset_1"', 1, true)
+assert(panel and panel < xml:find("<HorizontalLayout", 1, true), xml)
+local bundle = ktUiAssets({})
+assert(#bundle == 2 and bundle[1].name == "oc_asset_0" and bundle[2].url == "https://x/yes.png")
+print("ui hook passed")
+'''
+    assert "function ktUiXml" in static["model.lua"] and "ktUiXml(xmlTable)" in static["model.lua"]
+    assert "ktUiAssets(baseBundle)" in static["model.lua"]
+    result = subprocess.run(
+        [shutil.which("npx"), "--yes", "--package=fengari-node-cli", "fengari", "-"],
+        input=script, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=True,
+    )
+    assert result.stdout.strip() == "ui hook passed", result.stderr
+    assert not result.stderr
+
+
+@pytest.mark.skipif(not shutil.which("npx"), reason="npx is required for Lua integration")
+def test_extender_board_updates_itself_from_the_manifest(tmp_path):
+    from tools.build_ktui_extender import build_board
+    static = tts_impl.write_ktui_extender_static(CONFIG, tmp_path)
+    manifest = json.loads((static / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["schema"] == 1
+    assert manifest["scripts"] == {"file": "model-scripts.json", "version": manifest["scripts"]["version"]}
+    bundle = json.loads((static / "model-scripts.json").read_text(encoding="utf-8"))
+    for key in ("model", "move", "sprint"):
+        assert manifest[key]["file"] == f"{key}.lua"
+        assert (static / f"{key}.lua").read_text(encoding="utf-8") == bundle[key], "plain copies of the bundle"
+    published = (static / "board.lua").read_text(encoding="utf-8")
+    board = build_board("main")
+    assert f'KT_EXTENDER_BOARD_VERSION = "{manifest["board"]["version"]}"' in board["LuaScript"]
+    assert board["LuaScript"].endswith(published), "a fresh board runs the published logic"
+    script = r"""
+local boardV, boardText, set, reloads, xml = KT_EXTENDER_BOARD_VERSION, "logic KT_EXTENDER_BOARD_LOGIC", nil, 0, nil
+local requests, prefetches = 0, 0
+WebRequest = {get = function(url, cb)
+    requests = requests + 1
+    if url:find("manifest.json?t=", 1, true) then return cb({text = "manifest"}) end
+    if url:find("/board.lua?v=" .. boardV, 1, true) then return cb(boardText) end
+    if url:find("/p.lua?v=1", 1, true) then prefetches = prefetches + 1; return cb({is_error = true}) end
+    error("unexpected " .. url)
+end}
+JSON = {decode = function()
+    local part = {file = "p.lua", version = "1"}
+    return {schema = 2, board = {file = "board.lua", version = boardV}, model = part, move = part, sprint = part}
+end}
+local delays = {}
+Wait = {time = function(fn, s) delays[#delays + 1] = s; fn() end}
+self = {UI = {getXml = function() return xml or "old" end, setXml = function(x) xml = x end},
+    setLuaScript = function(s) set = s end, reload = function() reloads = reloads + 1 end}
+onLoad()
+assert(delays[1] and delays[1] >= 3, "waits after the table loads")
+assert(xml == KT_EXTENDER_XML and xml:find("ExtendUI", 1, true), "buttons come with the logic")
+assert(requests == 4 and prefetches == 3 and set == nil and reloads == 0, "same version: no update, scripts prefetched")
+boardV = "new1"
+boardText = {text = "404: Not Found", response_code = 404}
+onLoad()
+assert(set == nil and requests == 9, "failed download: keeps the current logic (and prefetches); manifest re-read on every load")
+boardText = {text = "<html>maintenance</html>", response_code = 200}
+onLoad()
+assert(set == nil, "not board logic: keeps the current logic")
+boardText = {text = "logic KT_EXTENDER_BOARD_LOGIC", response_code = 200}
+onLoad()
+assert(set == 'KT_EXTENDER_MANIFEST_URL = "' .. KT_EXTENDER_MANIFEST_URL .. '"\nKT_EXTENDER_BOARD_VERSION = "new1"\n\n'
+    .. "logic KT_EXTENDER_BOARD_LOGIC", set)
+assert(reloads == 1, "reloaded once")
+print("extender update passed")
+"""
+    result = subprocess.run(
+        [shutil.which("npx"), "--yes", "--package=fengari-node-cli", "fengari", "-"],
+        input=board["LuaScript"] + "\n" + script, cwd=ROOT, capture_output=True, text=True,
+        encoding="utf-8", check=True,
+    )
+    assert result.stdout.strip() == "extender update passed", result.stderr
+    assert not result.stderr
+
+
+@pytest.mark.skipif(not shutil.which("npx"), reason="npx is required for Lua integration")
+def test_command_node_updates_itself_from_the_manifest(tmp_path):
+    from pipeline.utils.tts_saved_objects import build_command_node_save, compose_command_node_static
+    tts_impl.write_ktui_extender_static(CONFIG, tmp_path)
+    static = tmp_path / "_generic-tts-objects" / "scripts" / "command-node"
+    manifest = json.loads((static / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest == {"schema": 1, "node": {"file": "node.lua", "version": manifest["node"]["version"]}}
+    assert (static / "node.lua").read_text(encoding="utf-8") == compose_command_node_static(CONFIG)["node.lua"]
+    node = build_command_node_save(CONFIG, "main")["ObjectStates"][0]["LuaScript"]
+    assert f'KT_NODE_VERSION = "{manifest["node"]["version"]}"' in node
+    script = node + r'''
+local nodeV, nodeText, set, reloads = KT_NODE_VERSION, nil, nil, 0
+WebRequest = {get = function(url, cb)
+    if url:find("manifest.json?t=", 1, true) then return cb({text = "manifest"}) end
+    if url:find("/node.lua?v=" .. nodeV, 1, true) then return cb(nodeText) end
+    if url:find("team-urls.json", 1, true) then return end -- setup stays in progress
+    error("unexpected " .. url)
+end}
+JSON = {decode = function() return {schema = 1, node = {file = "node.lua", version = nodeV}} end}
+self = {setName = function() end, getScale = function() return {x = 1, y = 1, z = 1} end,
+    getBoundsNormalized = function() return {size = {x = 1, y = 0.2, z = 1}} end, setVectorLines = function() end,
+    createButton = function() end, editButton = function() end, getGUID = function() return "node" end,
+    UI = {setXml = function() end},
+    setLuaScript = function(s) set = s end, reload = function() reloads = reloads + 1 end}
+function getObjectsWithTag() return {} end
+onLoad()
+assert(set == nil and reloads == 0, "same version: no update")
+nodeV = "new1"
+nodeText = {text = "404: Not Found", response_code = 404}
+onLoad()
+assert(set == nil, "failed download: keeps the current logic")
+nodeText = {text = "-- KT_NODE_LOGIC\nlogic", response_code = 200}
+commandNodeStart(nil, "White")
+onLoad()
+assert(set == nil, "a setup in progress is never replaced")
+print("node update passed")
+'''
+    script_update = node + r'''
+local set, reloads = nil, 0
+WebRequest = {get = function(url, cb)
+    if url:find("manifest.json?t=", 1, true) then return cb({text = "manifest"}) end
+    return cb({text = "-- KT_NODE_LOGIC\nlogic", response_code = 200})
+end}
+JSON = {decode = function() return {schema = 1, node = {file = "node.lua", version = "new1"}} end}
+self = {setName = function() end, getScale = function() return {x = 1, y = 1, z = 1} end,
+    getBoundsNormalized = function() return {size = {y = 0.2}} end, setVectorLines = function() end,
+    createButton = function() end, getGUID = function() return "node" end,
+    setLuaScript = function(s) set = s end, reload = function() reloads = reloads + 1 end}
+function getObjectsWithTag() return {} end
+onLoad()
+assert(set == 'NODE_REPO_BASE_URL = "' .. NODE_REPO_BASE_URL .. '"\nKT_NODE_MANIFEST_URL = "'
+    .. KT_NODE_MANIFEST_URL .. '"\nKT_NODE_VERSION = "new1"\n\n-- KT_NODE_LOGIC\nlogic', set)
+assert(reloads == 1)
+print("node update passed")
+'''
+    for lua in (script, script_update):
+        result = subprocess.run(
+            [shutil.which("npx"), "--yes", "--package=fengari-node-cli", "fengari", "-"],
+            input=lua, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=True,
+        )
+        assert result.stdout.strip() == "node update passed", result.stderr
+        assert not result.stderr
+
+
+def test_generic_saved_objects_point_at_the_branch(tmp_path):
+    written = tts_impl.write_generic_saved_objects(CONFIG, tmp_path, "main")
+    assert [p.relative_to(tmp_path).as_posix() for p in written] == [
+        "_generic-tts-objects/KT UI Extender.json", "_generic-tts-objects/Kill Team Command Node.json"]
+    extender, node = (json.loads(p.read_text(encoding="utf-8"))["ObjectStates"][0] for p in written)
+    base = "https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/refs/heads/main"
+    assert extender["LuaScript"].startswith(
+        f'KT_EXTENDER_MANIFEST_URL = "{base}/output/_generic-tts-objects/scripts/ktui-extender/manifest.json"')
+    assert node["LuaScript"].startswith(f'NODE_REPO_BASE_URL = "{base}"')
 
 
 def test_standalone_token_bag_preserves_contents_and_script(tmp_path):

@@ -1,9 +1,28 @@
-KTUI_MODELSCRIPT_VERSION = "d0903b22dc50"
+KTUI_MODELSCRIPT_VERSION = "7ec7e3e41bd1"
 
-KTUI_MODELSCRIPT = [==[KT_MODELSCRIPT_VERSION = "d0903b22dc50"
+KTUI_MODELSCRIPT = [==[KT_MODELSCRIPT_VERSION = "7ec7e3e41bd1"
 
--- START KT_MODELSCRIPT_V1 --
+-- START KTUI_EXTENDER_BASE --
 self.clearContextMenu()
+
+KT_UI_PARTS = {}
+
+function ktUiXml(xml)
+    for _, part in ipairs(KT_UI_PARTS) do
+        if part.xml then
+            local ok, changed = pcall(part.xml, xml)
+            if ok and type(changed) == "string" then xml = changed end
+        end
+    end
+    return xml
+end
+
+function ktUiAssets(bundle)
+    for _, part in ipairs(KT_UI_PARTS) do
+        for _, asset in ipairs(part.assets or {}) do table.insert(bundle, asset) end
+    end
+    return bundle
+end
 
 -- KTUI EXTENDER + KTMT Spaghetty mod--
 
@@ -1155,7 +1174,7 @@ function refreshUI()
 
 
 
-  self.UI.setXml(xmlTable)
+  self.UI.setXml(ktUiXml(xmlTable))
 
   if state.wounds == 0 then
 
@@ -1201,7 +1220,7 @@ function createUI()
 
   end
 
-  self.UI.setCustomAssets(baseBundle)
+  self.UI.setCustomAssets(ktUiAssets(baseBundle))
 
 end
 
@@ -2414,9 +2433,9 @@ function getUIPosition()
     end
 
 end
--- END KT_MODELSCRIPT_V1 --
+-- END KTUI_EXTENDER_BASE --
 
--- START KT_TARGETING_V1 --
+-- START KT_TARGETING_LINES --
 KT_TARGET_CONE_CODE = [=[
 pickedUp = false
 newX = 0
@@ -2443,8 +2462,7 @@ local function baseEllipse(obj)
 		local r = math.max(size.x, size.z) * 0.5
 		return { x = pos.x, z = pos.z, a = r, b = r, h = 0 }
 	end
-	local heading = obj.getRotation().y
-	if st.kt_node_ui then heading = heading + (tonumber(st.kt_front) or 0) end
+	local heading = obj.getRotation().y + (tonumber(st.kt_front) or 0)
 	return { x = pos.x, z = pos.z, a = bx * mtoi * 0.5, b = bz * mtoi * 0.5, h = math.rad(heading) }
 end
 local function shrink(e, by)
@@ -3266,26 +3284,48 @@ end
 function ktLocalScript(code, callback)
     Wait.frames(function() callback({text = code}) end, 1)
 end
--- END KT_TARGETING_V1 --
+-- END KT_TARGETING_LINES --
 
--- KT model-side extension (appended AFTER the healed KTUI extender script).
--- This is OUR code that rides on top of the real extender model script, composed
--- into the single KTUI_MODELSCRIPT our cards stamp onto a model.
---
--- Append-safety relies on the composer healing getWoundPanelWidth first.
--- Slot for future model-side hooks (move/sprint/callout). When adding code, chain
--- onLoad: `local prev = onLoad; function onLoad(...) if prev then pcall(prev, ...) end ... end`.
-
--- START KT_EXTENSION_V1 --
-local extenderGetUIPosition = getUIPosition
-
+-- START KT_MODEL_FACING --
+function ktModelFront()
+	return (tonumber(state and state.kt_front) or 0) % 360
+end
+local facingOnLoad = onLoad
+function onLoad(...)
+	local ok, saved = pcall(function() return JSON.decode(self.script_state or "") end)
+	if ok and type(saved) == "table" and saved.kt_front ~= nil and type(saved.base) == "table" then
+		local x, z = tonumber(saved.base.x), tonumber(saved.base.z)
+		if x and z and x > z then
+			saved.base.x, saved.base.z = z, x
+			self.script_state = JSON.encode(saved)
+		end
+	end
+	if facingOnLoad then return facingOnLoad(...) end
+end
+local facingCirclePoints = getCircleVectorPoints
+function getCircleVectorPoints(radius, height, segments)
+	local points = facingCirclePoints(radius, height, segments)
+	local front = ktModelFront()
+	if front == 0 or segments == 1 or not state.base or state.base.x == state.base.z then return points end
+	local scale = self.getScale()
+	local angle = math.rad(front)
+	local cosine, sine = math.cos(angle), math.sin(angle)
+	for _, point in ipairs(points) do
+		local horizontal, depth = point.x * scale.x, point.z * scale.z
+		point.x = (horizontal * cosine + depth * sine) / scale.x
+		point.z = (-horizontal * sine + depth * cosine) / scale.z
+	end
+	return points
+end
+local facingUIPosition = getUIPosition
 function getUIPosition()
-	local position = extenderGetUIPosition()
-	if not state.kt_node_ui or not position then return position end
+	local position = facingUIPosition()
+	local angle = math.rad(tonumber(state.uiAngle) or 0)
+	if not position or angle == 0 then return position end
 	local horizontal, vertical, depth = position:match("^(%S+)%s+(%S+)%s+(%S+)$")
 	horizontal, vertical = tonumber(horizontal), tonumber(vertical)
+	if not horizontal or not vertical then return position end
 	local scale = self.getScale()
-	local angle = math.rad(state.uiAngle or 0)
 	local worldHorizontal = horizontal * scale.x
 	local worldVertical = vertical * scale.z
 	return string.format("%.6f %.6f %s",
@@ -3293,25 +3333,7 @@ function getUIPosition()
 		(worldHorizontal * math.sin(angle) + worldVertical * math.cos(angle)) / scale.z,
 		depth)
 end
--- END KT_EXTENSION_V1 --
-
--- START KT_NODE_OVAL_V1 --
-local nodeGetCircleVectorPoints = getCircleVectorPoints
-
-function getCircleVectorPoints(...)
-    local points = nodeGetCircleVectorPoints(...)
-    if not state.kt_node_ui or not state.base or state.base.x == state.base.z then return points end
-    local scale = self.getScale()
-    local angle = math.rad(tonumber(state.kt_front) or 0)
-    local cosine, sine = math.cos(angle), math.sin(angle)
-    for _, point in ipairs(points) do
-        local horizontal, depth = point.x * scale.x, point.z * scale.z
-        point.x = (horizontal * cosine + depth * sine) / scale.x
-        point.z = (-horizontal * sine + depth * cosine) / scale.z
-    end
-    return points
-end
--- END KT_NODE_OVAL_V1 --
+-- END KT_MODEL_FACING --
 ]==]
 
 MOVE_TOOL_CODE = [=[;(function()
@@ -3449,7 +3471,7 @@ local function refreshBaseDims()
 			local bz = tonumber(data.base.z)
 			if bx and bx > 0 and bz and bz > 0 then
 				BASE_MM_WIDE, BASE_MM_LONG = bx, bz
-				facingOffset = KTUI_FACING_OFFSET
+				facingOffset = KTUI_FACING_OFFSET + (tonumber(data.kt_front) or 0)
 				return
 			end
 		end
@@ -3981,7 +4003,7 @@ local function scanEnemies(pc)
 					wide, long = tonumber(data.base.x), tonumber(data.base.z)
 				end
 				local p, f = obj.getPosition(), obj.getTransformForward()
-				local h = headingOf(f.x, f.z)
+				local h = headingOf(f.x, f.z) + (data and tonumber(data.kt_front) or 0)
 				enemies[#enemies + 1] = {
 					x = p.x, y = p.y, z = p.z,
 					fdir = dirFromHeading(h), sdir = dirFromHeading(h + 90),
@@ -7094,7 +7116,8 @@ function diffAndApply(model, data, playerColor, replaceScript, modelScript)
         end
         model.script_state = JSON.encode(ms)
         if needsScript then
-            model.setLuaScript(installedScript)
+            local okOld, oldScript = pcall(function() return model.getLuaScript() end)
+            model.setLuaScript(keepOtherBlocks(okOld and type(oldScript) == "string" and oldScript or "", installedScript))
             if not model.hasTag("KTUIMini") then model.addTag("KTUIMini") end
             model.addTag("KTUIMiniDatacard")
             table.insert(changes, replaceScript and "Installed command-node model script"
@@ -7183,6 +7206,36 @@ function withMovementBlock(script)
     if type(movement) ~= "string" or movement == "" then return script end
     return script .. "\n\n" .. movement
 end
+local REPLACED_BLOCKS = {
+    KT_MOVE_TOOL = true, KT_SPRINT_TOOL = true,
+    KT_MODELSCRIPT = true, KT_TARGETING = true, KT_EXTENSION = true, KT_NODE_OVAL = true,
+}
+local function findBlockMarker(s, marker, from)
+    local i = from or 1
+    while true do
+        local a, b = s:find(marker, i, true)
+        if not a then return nil end
+        local c = s:sub(b + 1, b + 1)
+        if c == "" or c == " " or c == "\n" or c == "\r" then return a, b end
+        i = b + 1
+    end
+end
+function keepOtherBlocks(old, new)
+    local own = {}
+    for name in new:gmatch("%-%- START ([%w_]+)") do own[(name:gsub("_V%d+$", ""))] = true end
+    local keep, seen = {}, {}
+    for name in old:gmatch("%-%- START ([%w_]+)") do
+        local base = name:gsub("_V%d+$", "")
+        if not own[base] and not REPLACED_BLOCKS[base] and not seen[name] then
+            seen[name] = true
+            local i = findBlockMarker(old, "-- START " .. name)
+            local _, j = findBlockMarker(old, "-- END " .. name, i)
+            if j then keep[#keep + 1] = old:sub(i, (old:find("\n", j, true) or #old + 1) - 1) end
+        end
+    end
+    if #keep == 0 then return new end
+    return new .. "\n\n" .. table.concat(keep, "\n\n")
+end
 function healExtenderScript(code)
     if type(code) ~= "string" or code == "" then return code, false end
     if not code:find("getWoundPanelWidth", 1, true) then return code, false end
@@ -7191,8 +7244,18 @@ function healExtenderScript(code)
     healed, b = healed:gsub("(return%s+80%s+)if(%s+wounds%s*<=%s*14%s+then)", "%1elseif%2")
     return healed, (a + b) > 0
 end
-function injectBlock(model, startMarker, endMarker, code)
+function blockVersion(script, name)
+    if type(script) ~= "string" then return nil end
+    local s = script:find("-- START " .. name, 1, true)
+    local lineEnd = s and script:find("\n", s, true)
+    if not lineEnd then return nil end
+    return script:match("^%-%- VERSION (%S+) %-%-", lineEnd + 1)
+end
+function injectBlock(model, name, code)
     local lua = model.getLuaScript() or ""
+    local current = blockVersion(lua, name)
+    if current ~= nil and current == blockVersion(code, name) then return true, true end
+    local startMarker, endMarker = "-- START " .. name, "-- END " .. name
     local existed = false
     while true do
         local s = lua:find(startMarker, 1, true)
@@ -7207,8 +7270,7 @@ function injectBlock(model, startMarker, endMarker, code)
             break
         end
     end
-    local legacyMarker = startMarker:gsub("START ", "") .. "V1"
-    local ls = lua:find(legacyMarker, 1, true)
+    local ls = lua:find("-- " .. name .. "_V1", 1, true)
     if ls then
         existed = true
         lua = lua:sub(1, ls - 1)
@@ -7229,8 +7291,10 @@ function addSprintAction(playerColor)
         broadcastToColor("Place the model on this card first.", playerColor, Color.Orange)
         return
     end
-    local updating = injectBlock(model, "-- START KT_SPRINT_TOOL_", "-- END KT_SPRINT_TOOL_", SPRINT_TOOL_CODE)
-    if updating then
+    local updating, unchanged = injectBlock(model, "KT_SPRINT_TOOL", SPRINT_TOOL_CODE)
+    if unchanged then
+        broadcastToColor("Sprint action is already up to date.", playerColor, {0.2, 0.85, 0.3})
+    elseif updating then
         broadcastToColor("Sprint action updated to the latest version.", playerColor, {0.2, 0.85, 0.3})
     else
         broadcastToColor("Sprint action added. Right-click the model -> Sprint / Turn / Leap.", playerColor, {0.2, 0.85, 0.3})
@@ -7246,8 +7310,10 @@ function addMoveAction(playerColor)
         broadcastToColor("Place the model on this card first.", playerColor, Color.Orange)
         return
     end
-    local updating = injectBlock(model, "-- START KT_MOVE_TOOL_", "-- END KT_MOVE_TOOL_", MOVE_TOOL_CODE)
-    if updating then
+    local updating, unchanged = injectBlock(model, "KT_MOVE_TOOL", MOVE_TOOL_CODE)
+    if unchanged then
+        broadcastToColor("Move action is already up to date.", playerColor, {0.2, 0.85, 0.3})
+    elseif updating then
         broadcastToColor("Move action updated to the latest version.", playerColor, {0.2, 0.85, 0.3})
     else
         broadcastToColor("Move action added. Right-click the model -> Move.", playerColor, {0.2, 0.85, 0.3})
@@ -7270,6 +7336,12 @@ function rotateBase90(playerColor)
         broadcastToColor("Load stats to this model first.", playerColor, Color.Orange)
         return
     end
+    local modelVer
+    pcall(function() modelVer = model.getVar("KT_MODELSCRIPT_VERSION") end)
+    if type(KTUI_MODELSCRIPT_VERSION) == "string" and modelVer ~= KTUI_MODELSCRIPT_VERSION then
+        broadcastToColor("This model runs an older script: use Load stats first, then rotate.", playerColor, Color.Orange)
+        return
+    end
     local bx = ms.base and tonumber(ms.base.x)
     local bz = ms.base and tonumber(ms.base.z)
     if not (bx and bz) then
@@ -7280,11 +7352,11 @@ function rotateBase90(playerColor)
         broadcastToColor("This operative has a round base -- nothing to rotate.", playerColor, Color.Orange)
         return
     end
-    ms.base = { x = bz, z = bx }
     ms.kt_front = ((tonumber(ms.kt_front) or 0) + 90) % 360
+    ms.uiAngle = (-ms.kt_front) % 360
     model.script_state = JSON.encode(ms)
     model.reload()
-    broadcastToColor(string.format("Base rotated 90 (now %sx%s, front +%d).", tostring(bz), tostring(bx), ms.kt_front), playerColor, Color.Green)
+    broadcastToColor(string.format("Front turned 90 (now %d).", ms.kt_front), playerColor, Color.Green)
 end
 function proceedLoad(playerColor, data, model, ignoreWeapons)
     if (not ignoreWeapons) and data.selection and data.selection.groups and #data.selection.groups > 0 then
@@ -7503,11 +7575,11 @@ OC_NAME = "Gore Tank"
 OC_INIT_VALUE = 0
 OC_MIN_VAL = 0
 OC_MAX_VAL = 2
-
-OC_HELPER_FUNCS = [==[
---OC1_HELP:START
-
--- Gore Tank Counter (auto-injected)
+OC_BLOCK_NAME = "KT_COUNTER_GORE_TANK"
+OC_BLOCK = [==[
+-- START KT_COUNTER_GORE_TANK --
+-- Gore Tank counter: its image cycles through its states (right-click up,
+-- left-click down). Adds its panel and images through the extender's KT_UI_PARTS.
 function getOperativeCounterImage()
   if not state or not state.operative_counter then return "oc_asset_0" end
   local v = state.operative_counter.current or 0
@@ -7531,24 +7603,50 @@ function change_operative_counter(player, value, id)
   broadcastToColor("Gore Tank: " .. (labels[current] or "?"), player.color, Color.Yellow)
 end
 
---OC1_HELP:END
-]==]
+if KT_UI_PARTS then
+  table.insert(KT_UI_PARTS, {
+    assets = {
+      {name="oc_asset_0", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/goremongers/tokens/goremongers-gore-tank-empty.png]=]},
+      {name="oc_asset_1", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/goremongers/tokens/goremongers-gore-tank-half.png]=]},
+      {name="oc_asset_2", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/goremongers/tokens/goremongers-gore-tank-full.png]=]},
+    },
+    xml = function(xml)
+      local panel = '<Panel color="#80808000" outline="#FFFF00" outlineSize="3 3" width="45" height="45" offsetXY="0 -10">'
+        .. '<Image id="ktcnid-status-operative-counter" image="' .. getOperativeCounterImage() .. '" preserveAspect="true" rectAlignment="MiddleCenter" onClick="change_operative_counter" /></Panel>'
+      return (xml:gsub('<HorizontalLayout spacing="3" width="[^"]*" height="30"', function(layout)
+        return panel .. "\n    " .. layout
+      end, 1))
+    end,
+  })
+end
+-- END KT_COUNTER_GORE_TANK --]==]
 
-OC_ASSET_LINES = [==[
-    {name="oc_asset_0", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/goremongers/tokens/goremongers-gore-tank-empty.png]=]},
-    {name="oc_asset_1", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/goremongers/tokens/goremongers-gore-tank-half.png]=]},
-    {name="oc_asset_2", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/goremongers/tokens/goremongers-gore-tank-full.png]=]},
-]==]
+-- A tagged block runs from its "-- START NAME" line to its "-- END NAME" line.
+function ocFindMarker(s, marker, from)
+    local i = from or 1
+    while true do
+        local a, b = s:find(marker, i, true)
+        if not a then return nil end
+        local c = s:sub(b + 1, b + 1)
+        if c == "" or c == " " or c == "\n" or c == "\r" then return a, b end
+        i = b + 1
+    end
+end
 
-OC_PANEL_XML = "\n    <Panel color=\"#80808000\" outline=\"#FFFF00\" outlineSize=\"3 3\" width=\"45\" height=\"45\" offsetXY=\"0 -10\">"
-    .. "\n      <Image id=\"ktcnid-status-operative-counter\" image=\""
-    .. "]]..getOperativeCounterImage()..[["
-    .. "\" preserveAspect=\"true\" rectAlignment=\"MiddleCenter\" onClick=\"change_operative_counter\" />"
-    .. "\n    </Panel>"
+function ocRemoveBlock(s, name)
+    while true do
+        local a = ocFindMarker(s, "-- START " .. name)
+        if not a then return s end
+        local _, e = ocFindMarker(s, "-- END " .. name, a)
+        if not e then return s:sub(1, a - 1) end
+        local nl = s:find("\n", e, true)
+        s = s:sub(1, a - 1) .. (nl and s:sub(nl + 1) or "")
+    end
+end
 
--- Strip helpers so re-applying UPDATES in place (mirrors the sprint/move and
--- multi-counter behaviour) instead of bailing with "already has".
-function ocStrip1(s, a, b)
+-- Older builds wrote counters into the extender script: a <Panel> around the
+-- counter image, asset lines and helper functions between markers.
+function ocStrip(s, a, b)
     while true do
         local i = s:find(a, 1, true)
         if not i then break end
@@ -7559,7 +7657,7 @@ function ocStrip1(s, a, b)
     return s
 end
 
-function ocStripPanelById1(s, id)
+function ocStripPanelById(s, id)
     while true do
         local idpos = s:find(id, 1, true)
         if not idpos then break end
@@ -7576,12 +7674,16 @@ function ocStripPanelById1(s, id)
     return s
 end
 
-function ocStripLines1(s, sub)
+function ocStripLines(s, sub)
     local out = {}
     for line in (s .. "\n"):gmatch("([^\n]*)\n") do
         if not line:find(sub, 1, true) then out[#out + 1] = line end
     end
     return table.concat(out, "\n")
+end
+
+function ocAppendBlock(s, block)
+    return (s:gsub("%s+$", "")) .. "\n\n" .. block .. "\n"
 end
 
 function addOperativeCounterToModel(playerColor)
@@ -7596,28 +7698,21 @@ function addOperativeCounterToModel(playerColor)
         broadcastToColor("Model has no Lua script (not a KTUI model?).", playerColor, Color.Red)
         return
     end
-
-    local existed = modelLua:find("ktcnid%-status%-operative%-counter") ~= nil
-
-    -- Remove any prior copy (old OR new) then (re)inject.
-    modelLua = ocStripPanelById1(modelLua, 'id="ktcnid-status-operative-counter"')
-    modelLua = ocStripLines1(modelLua, 'name="oc_asset_')
-    modelLua = ocStrip1(modelLua, "--OC1_HELP:START", "--OC1_HELP:END")
-
-    local xmlPattern = "(<HorizontalLayout spacing=\"3\" width=\"@totalAtt\")"
-    if modelLua:find(xmlPattern) then
-        modelLua = modelLua:gsub(xmlPattern, OC_PANEL_XML .. "\n    %1")
-    else
-        broadcastToColor("Could not find attachment layout in model.", playerColor, Color.Red)
+    if not modelLua:find("KT_UI_PARTS", 1, true) then
+        broadcastToColor("Use Load stats first: this model's script is too old for counters.", playerColor, Color.Orange)
         return
     end
 
-    local bundlePattern = "({name=\"Wound_red\"[^\n]+)"
-    if modelLua:find(bundlePattern) then
-        modelLua = modelLua:gsub(bundlePattern, "%1" .. OC_ASSET_LINES)
-    end
+    local existed = ocFindMarker(modelLua, "-- START " .. OC_BLOCK_NAME) ~= nil
+        or modelLua:find('id="ktcnid-status-operative-counter"', 1, true) ~= nil
 
-    modelLua = modelLua .. OC_HELPER_FUNCS
+    -- Replace this counter's block, after removing a copy an older build wrote
+    -- into the extender script.
+    modelLua = ocRemoveBlock(modelLua, OC_BLOCK_NAME)
+    modelLua = ocStripPanelById(modelLua, 'id="ktcnid-status-operative-counter"')
+    modelLua = ocStripLines(modelLua, 'name="oc_asset_')
+    modelLua = ocStrip(modelLua, "--OC1_HELP:START", "--OC1_HELP:END")
+    modelLua = ocAppendBlock(modelLua, OC_BLOCK)
 
     local modelState = model.script_state or "{}"
     local ok, mState = pcall(function() return JSON.decode(modelState) end)
@@ -7657,10 +7752,32 @@ end
 
 MOC_MENU_LABEL = "Add Exodite Counters"
 
--- Remove every region delimited by markers a..b (inclusive) from s. Used to
--- strip a previously-injected counter so re-adding UPDATES in place instead of
--- being skipped -- mirrors the sprint/move injectBlock behaviour.
-function mocStrip(s, a, b)
+-- A tagged block runs from its "-- START NAME" line to its "-- END NAME" line.
+function ocFindMarker(s, marker, from)
+    local i = from or 1
+    while true do
+        local a, b = s:find(marker, i, true)
+        if not a then return nil end
+        local c = s:sub(b + 1, b + 1)
+        if c == "" or c == " " or c == "\n" or c == "\r" then return a, b end
+        i = b + 1
+    end
+end
+
+function ocRemoveBlock(s, name)
+    while true do
+        local a = ocFindMarker(s, "-- START " .. name)
+        if not a then return s end
+        local _, e = ocFindMarker(s, "-- END " .. name, a)
+        if not e then return s:sub(1, a - 1) end
+        local nl = s:find("\n", e, true)
+        s = s:sub(1, a - 1) .. (nl and s:sub(nl + 1) or "")
+    end
+end
+
+-- Older builds wrote counters into the extender script: a <Panel> around the
+-- counter image, asset lines and helper functions between markers.
+function ocStrip(s, a, b)
     while true do
         local i = s:find(a, 1, true)
         if not i then break end
@@ -7671,10 +7788,7 @@ function mocStrip(s, a, b)
     return s
 end
 
--- Remove a whole <Panel>...</Panel> that contains the given (plain) image id.
--- Works on OLD unmarked injections too, so updates never leave a duplicate id
--- (which would break the UI rebuild). Loops to clear stacked duplicates.
-function mocStripPanelById(s, id)
+function ocStripPanelById(s, id)
     while true do
         local idpos = s:find(id, 1, true)
         if not idpos then break end
@@ -7686,19 +7800,21 @@ function mocStripPanelById(s, id)
         end
         local pe = s:find("</Panel>", idpos, true)
         if not ps or not pe then break end
-        s = s:sub(1, ps - 1) .. s:sub(pe + 8)   -- 8 = #"</Panel>"
+        s = s:sub(1, ps - 1) .. s:sub(pe + 8)
     end
     return s
 end
 
--- Remove any asset-bundle line containing the given (plain) name prefix, so old
--- token entries don't pile up in the bundle when a counter is updated.
-function mocStripAssetsByName(s, namePrefix)
+function ocStripLines(s, sub)
     local out = {}
     for line in (s .. "\n"):gmatch("([^\n]*)\n") do
-        if not line:find(namePrefix, 1, true) then out[#out + 1] = line end
+        if not line:find(sub, 1, true) then out[#out + 1] = line end
     end
     return table.concat(out, "\n")
+end
+
+function ocAppendBlock(s, block)
+    return (s:gsub("%s+$", "")) .. "\n\n" .. block .. "\n"
 end
 
 function addOperativeCountersToModel(playerColor)
@@ -7712,13 +7828,15 @@ function addOperativeCountersToModel(playerColor)
         broadcastToColor("Model has no Lua script (not a KTUI model?).", playerColor, Color.Red)
         return
     end
+    if not modelLua:find("KT_UI_PARTS", 1, true) then
+        broadcastToColor("Use Load stats first: this model's script is too old for counters.", playerColor, Color.Orange)
+        return
+    end
     local modelState = model.script_state or "{}"
     local okS, mState = pcall(function() return JSON.decode(modelState) end)
     if not okS or not mState then mState = {} end
     local added = {}
     local updated = false
-    local xmlPattern = '(<HorizontalLayout spacing="3" width="@totalAtt")'
-    local bundlePattern = '({name="Wound_red"[^\n]+)'
 
     local counterCount, counterPosition = 0, 0
 
@@ -7740,31 +7858,10 @@ function addOperativeCountersToModel(playerColor)
     end
     if counterEnabled_remaining_actions then counterCount = counterCount + 1 end
 
-    local panelXml_movement_remaining = [==[
-
-    <Panel color="#80808000" outline="#FFFF00" outlineSize="3 3" width="45" height="45" offsetXY="-50 -10">
-      <Image id="ktcnid-status-oc-movement_remaining" image="]]..getOperativeCounterImage_movement_remaining()..[[" preserveAspect="true" rectAlignment="MiddleCenter" onClick="change_operative_counter_movement_remaining" />
-    </Panel>]==]
-    local assetLines_movement_remaining = [==[
-
-    {name="oc_movement_remaining_asset_0", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/exodite-dragon-masters/tokens/counters/movement_remaining-0.png]=]},
-    {name="oc_movement_remaining_asset_1", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/exodite-dragon-masters/tokens/counters/movement_remaining-1.png]=]},
-    {name="oc_movement_remaining_asset_2", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/exodite-dragon-masters/tokens/counters/movement_remaining-2.png]=]},
-    {name="oc_movement_remaining_asset_3", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/exodite-dragon-masters/tokens/counters/movement_remaining-3.png]=]},
-    {name="oc_movement_remaining_asset_4", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/exodite-dragon-masters/tokens/counters/movement_remaining-4.png]=]},
-    {name="oc_movement_remaining_asset_5", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/exodite-dragon-masters/tokens/counters/movement_remaining-5.png]=]},
-    {name="oc_movement_remaining_asset_6", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/exodite-dragon-masters/tokens/counters/movement_remaining-6.png]=]},
-    {name="oc_movement_remaining_asset_7", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/exodite-dragon-masters/tokens/counters/movement_remaining-7.png]=]},
-    {name="oc_movement_remaining_asset_8", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/exodite-dragon-masters/tokens/counters/movement_remaining-8.png]=]},
-    {name="oc_movement_remaining_asset_9", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/exodite-dragon-masters/tokens/counters/movement_remaining-9.png]=]},
-    {name="oc_movement_remaining_asset_10", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/exodite-dragon-masters/tokens/counters/movement_remaining-10.png]=]},
-    {name="oc_movement_remaining_asset_11", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/exodite-dragon-masters/tokens/counters/movement_remaining-11.png]=]},
-    {name="oc_movement_remaining_asset_12", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/exodite-dragon-masters/tokens/counters/movement_remaining-12.png]=]},
-]==]
-    local helperFuncs_movement_remaining = [==[
---OC_HELP:movement_remaining:START
-
--- Movement Remaining Counter (auto-injected)
+    local block_movement_remaining = [==[
+-- START KT_COUNTER_MOVEMENT_REMAINING --
+-- Movement Remaining counter: its image cycles through its states (right-click up,
+-- left-click down). Adds its panel and images through the extender's KT_UI_PARTS.
 function getOperativeCounterImage_movement_remaining()
   if not state or not state.operative_counter_movement_remaining then return "oc_movement_remaining_asset_12" end
   local v = state.operative_counter_movement_remaining.current or 12
@@ -7788,24 +7885,38 @@ function change_operative_counter_movement_remaining(player, value, id)
   broadcastToColor("Movement Remaining: " .. (labels[current] or "?"), player.color, Color.Yellow)
 end
 
---OC_HELP:movement_remaining:END
-]==]
+if KT_UI_PARTS then
+  table.insert(KT_UI_PARTS, {
+    assets = {
+      {name="oc_movement_remaining_asset_0", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/exodite-dragon-masters/tokens/counters/movement_remaining-0.png]=]},
+      {name="oc_movement_remaining_asset_1", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/exodite-dragon-masters/tokens/counters/movement_remaining-1.png]=]},
+      {name="oc_movement_remaining_asset_2", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/exodite-dragon-masters/tokens/counters/movement_remaining-2.png]=]},
+      {name="oc_movement_remaining_asset_3", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/exodite-dragon-masters/tokens/counters/movement_remaining-3.png]=]},
+      {name="oc_movement_remaining_asset_4", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/exodite-dragon-masters/tokens/counters/movement_remaining-4.png]=]},
+      {name="oc_movement_remaining_asset_5", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/exodite-dragon-masters/tokens/counters/movement_remaining-5.png]=]},
+      {name="oc_movement_remaining_asset_6", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/exodite-dragon-masters/tokens/counters/movement_remaining-6.png]=]},
+      {name="oc_movement_remaining_asset_7", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/exodite-dragon-masters/tokens/counters/movement_remaining-7.png]=]},
+      {name="oc_movement_remaining_asset_8", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/exodite-dragon-masters/tokens/counters/movement_remaining-8.png]=]},
+      {name="oc_movement_remaining_asset_9", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/exodite-dragon-masters/tokens/counters/movement_remaining-9.png]=]},
+      {name="oc_movement_remaining_asset_10", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/exodite-dragon-masters/tokens/counters/movement_remaining-10.png]=]},
+      {name="oc_movement_remaining_asset_11", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/exodite-dragon-masters/tokens/counters/movement_remaining-11.png]=]},
+      {name="oc_movement_remaining_asset_12", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/exodite-dragon-masters/tokens/counters/movement_remaining-12.png]=]},
+    },
+    xml = function(xml)
+      local panel = '<Panel color="#80808000" outline="#FFFF00" outlineSize="3 3" width="45" height="45" offsetXY="-50 -10">'
+        .. '<Image id="ktcnid-status-oc-movement_remaining" image="' .. getOperativeCounterImage_movement_remaining() .. '" preserveAspect="true" rectAlignment="MiddleCenter" onClick="change_operative_counter_movement_remaining" /></Panel>'
+      return (xml:gsub('<HorizontalLayout spacing="3" width="[^"]*" height="30"', function(layout)
+        return panel .. "\n    " .. layout
+      end, 1))
+    end,
+  })
+end
+-- END KT_COUNTER_MOVEMENT_REMAINING --]==]
 
-    local panelXml_speed = [==[
-
-    <Panel color="#80808000" outline="#FFFF00" outlineSize="3 3" width="45" height="45" offsetXY="0 -10">
-      <Image id="ktcnid-status-oc-speed" image="]]..getOperativeCounterImage_speed()..[[" preserveAspect="true" rectAlignment="MiddleCenter" onClick="change_operative_counter_speed" />
-    </Panel>]==]
-    local assetLines_speed = [==[
-
-    {name="oc_speed_asset_1", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/exodite-dragon-masters/tokens/exodite-dragon-masters-speed-3.png]=]},
-    {name="oc_speed_asset_2", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/exodite-dragon-masters/tokens/exodite-dragon-masters-speed-4.png]=]},
-    {name="oc_speed_asset_3", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/exodite-dragon-masters/tokens/exodite-dragon-masters-speed-7.png]=]},
-]==]
-    local helperFuncs_speed = [==[
---OC_HELP:speed:START
-
--- Speed Counter (auto-injected)
+    local block_speed = [==[
+-- START KT_COUNTER_SPEED --
+-- Speed counter: its image cycles through its states (right-click up,
+-- left-click down). Adds its panel and images through the extender's KT_UI_PARTS.
 function getOperativeCounterImage_speed()
   if not state or not state.operative_counter_speed then return "oc_speed_asset_1" end
   local v = state.operative_counter_speed.current or 1
@@ -7829,25 +7940,28 @@ function change_operative_counter_speed(player, value, id)
   broadcastToColor("Speed: " .. (labels[current] or "?"), player.color, Color.Yellow)
 end
 
---OC_HELP:speed:END
-]==]
+if KT_UI_PARTS then
+  table.insert(KT_UI_PARTS, {
+    assets = {
+      {name="oc_speed_asset_1", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/exodite-dragon-masters/tokens/exodite-dragon-masters-speed-3.png]=]},
+      {name="oc_speed_asset_2", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/exodite-dragon-masters/tokens/exodite-dragon-masters-speed-4.png]=]},
+      {name="oc_speed_asset_3", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/exodite-dragon-masters/tokens/exodite-dragon-masters-speed-7.png]=]},
+    },
+    xml = function(xml)
+      local panel = '<Panel color="#80808000" outline="#FFFF00" outlineSize="3 3" width="45" height="45" offsetXY="0 -10">'
+        .. '<Image id="ktcnid-status-oc-speed" image="' .. getOperativeCounterImage_speed() .. '" preserveAspect="true" rectAlignment="MiddleCenter" onClick="change_operative_counter_speed" /></Panel>'
+      return (xml:gsub('<HorizontalLayout spacing="3" width="[^"]*" height="30"', function(layout)
+        return panel .. "\n    " .. layout
+      end, 1))
+    end,
+  })
+end
+-- END KT_COUNTER_SPEED --]==]
 
-    local panelXml_remaining_actions = [==[
-
-    <Panel color="#80808000" outline="#FFFF00" outlineSize="3 3" width="45" height="45" offsetXY="50 -10">
-      <Image id="ktcnid-status-oc-remaining_actions" image="]]..getOperativeCounterImage_remaining_actions()..[[" preserveAspect="true" rectAlignment="MiddleCenter" onClick="change_operative_counter_remaining_actions" />
-    </Panel>]==]
-    local assetLines_remaining_actions = [==[
-
-    {name="oc_remaining_actions_asset_1", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/exodite-dragon-masters/tokens/exodite-dragon-masters-remaining-actions-1.png]=]},
-    {name="oc_remaining_actions_asset_2", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/exodite-dragon-masters/tokens/exodite-dragon-masters-remaining-actions-2.png]=]},
-    {name="oc_remaining_actions_asset_3", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/exodite-dragon-masters/tokens/exodite-dragon-masters-remaining-actions-3.png]=]},
-    {name="oc_remaining_actions_asset_4", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/exodite-dragon-masters/tokens/exodite-dragon-masters-remaining-actions-4.png]=]},
-]==]
-    local helperFuncs_remaining_actions = [==[
---OC_HELP:remaining_actions:START
-
--- Remaining Actions Counter (auto-injected)
+    local block_remaining_actions = [==[
+-- START KT_COUNTER_REMAINING_ACTIONS --
+-- Remaining Actions counter: its image cycles through its states (right-click up,
+-- left-click down). Adds its panel and images through the extender's KT_UI_PARTS.
 function getOperativeCounterImage_remaining_actions()
   if not state or not state.operative_counter_remaining_actions then return "oc_remaining_actions_asset_4" end
   local v = state.operative_counter_remaining_actions.current or 4
@@ -7871,24 +7985,36 @@ function change_operative_counter_remaining_actions(player, value, id)
   broadcastToColor("Remaining Actions: " .. (labels[current] or "?"), player.color, Color.Yellow)
 end
 
---OC_HELP:remaining_actions:END
-]==]
+if KT_UI_PARTS then
+  table.insert(KT_UI_PARTS, {
+    assets = {
+      {name="oc_remaining_actions_asset_1", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/exodite-dragon-masters/tokens/exodite-dragon-masters-remaining-actions-1.png]=]},
+      {name="oc_remaining_actions_asset_2", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/exodite-dragon-masters/tokens/exodite-dragon-masters-remaining-actions-2.png]=]},
+      {name="oc_remaining_actions_asset_3", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/exodite-dragon-masters/tokens/exodite-dragon-masters-remaining-actions-3.png]=]},
+      {name="oc_remaining_actions_asset_4", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/exodite-dragon-masters/tokens/exodite-dragon-masters-remaining-actions-4.png]=]},
+    },
+    xml = function(xml)
+      local panel = '<Panel color="#80808000" outline="#FFFF00" outlineSize="3 3" width="45" height="45" offsetXY="50 -10">'
+        .. '<Image id="ktcnid-status-oc-remaining_actions" image="' .. getOperativeCounterImage_remaining_actions() .. '" preserveAspect="true" rectAlignment="MiddleCenter" onClick="change_operative_counter_remaining_actions" /></Panel>'
+      return (xml:gsub('<HorizontalLayout spacing="3" width="[^"]*" height="30"', function(layout)
+        return panel .. "\n    " .. layout
+      end, 1))
+    end,
+  })
+end
+-- END KT_COUNTER_REMAINING_ACTIONS --]==]
 
     if counterEnabled_movement_remaining then
-        panelXml_movement_remaining = panelXml_movement_remaining:gsub('offsetXY="[^"]+"', 'offsetXY="' .. tostring((counterPosition - (counterCount - 1) / 2) * 50) .. ' -10"', 1)
+        block_movement_remaining = block_movement_remaining:gsub('offsetXY="[^"]+"', 'offsetXY="' .. tostring((counterPosition - (counterCount - 1) / 2) * 50) .. ' -10"', 1)
         counterPosition = counterPosition + 1
-    -- Movement Remaining: remove any prior copy (old OR new) then (re)inject.
-    if mState.operative_counter_movement_remaining ~= nil or modelLua:find('id="ktcnid-status-oc-movement_remaining"', 1, true) then updated = true end
-    modelLua = mocStripPanelById(modelLua, 'id="ktcnid-status-oc-movement_remaining"')
-    modelLua = mocStripAssetsByName(modelLua, 'name="oc_movement_remaining_asset_')
-    modelLua = mocStrip(modelLua, "--OC_HELP:movement_remaining:START", "--OC_HELP:movement_remaining:END")
-    if modelLua:find(xmlPattern) then
-        modelLua = modelLua:gsub(xmlPattern, panelXml_movement_remaining .. "\n    %1", 1)
-    end
-    if modelLua:find(bundlePattern) then
-        modelLua = modelLua:gsub(bundlePattern, "%1" .. assetLines_movement_remaining, 1)
-    end
-    modelLua = modelLua .. helperFuncs_movement_remaining
+    -- Movement Remaining: replace its block (and a copy an older build wrote into the script).
+    if mState.operative_counter_movement_remaining ~= nil or ocFindMarker(modelLua, "-- START KT_COUNTER_MOVEMENT_REMAINING")
+        or modelLua:find('id="ktcnid-status-oc-movement_remaining"', 1, true) then updated = true end
+    modelLua = ocRemoveBlock(modelLua, "KT_COUNTER_MOVEMENT_REMAINING")
+    modelLua = ocStripPanelById(modelLua, 'id="ktcnid-status-oc-movement_remaining"')
+    modelLua = ocStripLines(modelLua, 'name="oc_movement_remaining_asset_')
+    modelLua = ocStrip(modelLua, "--OC_HELP:movement_remaining:START", "--OC_HELP:movement_remaining:END")
+    modelLua = ocAppendBlock(modelLua, block_movement_remaining)
     do
         local prev = mState.operative_counter_movement_remaining
         local cur = (prev and prev.current) or 12
@@ -7900,20 +8026,16 @@ end
     end
 
     if counterEnabled_speed then
-        panelXml_speed = panelXml_speed:gsub('offsetXY="[^"]+"', 'offsetXY="' .. tostring((counterPosition - (counterCount - 1) / 2) * 50) .. ' -10"', 1)
+        block_speed = block_speed:gsub('offsetXY="[^"]+"', 'offsetXY="' .. tostring((counterPosition - (counterCount - 1) / 2) * 50) .. ' -10"', 1)
         counterPosition = counterPosition + 1
-    -- Speed: remove any prior copy (old OR new) then (re)inject.
-    if mState.operative_counter_speed ~= nil or modelLua:find('id="ktcnid-status-oc-speed"', 1, true) then updated = true end
-    modelLua = mocStripPanelById(modelLua, 'id="ktcnid-status-oc-speed"')
-    modelLua = mocStripAssetsByName(modelLua, 'name="oc_speed_asset_')
-    modelLua = mocStrip(modelLua, "--OC_HELP:speed:START", "--OC_HELP:speed:END")
-    if modelLua:find(xmlPattern) then
-        modelLua = modelLua:gsub(xmlPattern, panelXml_speed .. "\n    %1", 1)
-    end
-    if modelLua:find(bundlePattern) then
-        modelLua = modelLua:gsub(bundlePattern, "%1" .. assetLines_speed, 1)
-    end
-    modelLua = modelLua .. helperFuncs_speed
+    -- Speed: replace its block (and a copy an older build wrote into the script).
+    if mState.operative_counter_speed ~= nil or ocFindMarker(modelLua, "-- START KT_COUNTER_SPEED")
+        or modelLua:find('id="ktcnid-status-oc-speed"', 1, true) then updated = true end
+    modelLua = ocRemoveBlock(modelLua, "KT_COUNTER_SPEED")
+    modelLua = ocStripPanelById(modelLua, 'id="ktcnid-status-oc-speed"')
+    modelLua = ocStripLines(modelLua, 'name="oc_speed_asset_')
+    modelLua = ocStrip(modelLua, "--OC_HELP:speed:START", "--OC_HELP:speed:END")
+    modelLua = ocAppendBlock(modelLua, block_speed)
     do
         local prev = mState.operative_counter_speed
         local cur = (prev and prev.current) or 1
@@ -7925,20 +8047,16 @@ end
     end
 
     if counterEnabled_remaining_actions then
-        panelXml_remaining_actions = panelXml_remaining_actions:gsub('offsetXY="[^"]+"', 'offsetXY="' .. tostring((counterPosition - (counterCount - 1) / 2) * 50) .. ' -10"', 1)
+        block_remaining_actions = block_remaining_actions:gsub('offsetXY="[^"]+"', 'offsetXY="' .. tostring((counterPosition - (counterCount - 1) / 2) * 50) .. ' -10"', 1)
         counterPosition = counterPosition + 1
-    -- Remaining Actions: remove any prior copy (old OR new) then (re)inject.
-    if mState.operative_counter_remaining_actions ~= nil or modelLua:find('id="ktcnid-status-oc-remaining_actions"', 1, true) then updated = true end
-    modelLua = mocStripPanelById(modelLua, 'id="ktcnid-status-oc-remaining_actions"')
-    modelLua = mocStripAssetsByName(modelLua, 'name="oc_remaining_actions_asset_')
-    modelLua = mocStrip(modelLua, "--OC_HELP:remaining_actions:START", "--OC_HELP:remaining_actions:END")
-    if modelLua:find(xmlPattern) then
-        modelLua = modelLua:gsub(xmlPattern, panelXml_remaining_actions .. "\n    %1", 1)
-    end
-    if modelLua:find(bundlePattern) then
-        modelLua = modelLua:gsub(bundlePattern, "%1" .. assetLines_remaining_actions, 1)
-    end
-    modelLua = modelLua .. helperFuncs_remaining_actions
+    -- Remaining Actions: replace its block (and a copy an older build wrote into the script).
+    if mState.operative_counter_remaining_actions ~= nil or ocFindMarker(modelLua, "-- START KT_COUNTER_REMAINING_ACTIONS")
+        or modelLua:find('id="ktcnid-status-oc-remaining_actions"', 1, true) then updated = true end
+    modelLua = ocRemoveBlock(modelLua, "KT_COUNTER_REMAINING_ACTIONS")
+    modelLua = ocStripPanelById(modelLua, 'id="ktcnid-status-oc-remaining_actions"')
+    modelLua = ocStripLines(modelLua, 'name="oc_remaining_actions_asset_')
+    modelLua = ocStrip(modelLua, "--OC_HELP:remaining_actions:START", "--OC_HELP:remaining_actions:END")
+    modelLua = ocAppendBlock(modelLua, block_remaining_actions)
     do
         local prev = mState.operative_counter_remaining_actions
         local cur = (prev and prev.current) or 4

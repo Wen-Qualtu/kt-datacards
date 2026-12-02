@@ -1,38 +1,25 @@
 """Package our KTUI extender board (a copy of the base table's "UI Extender + Tools"
-board running our script) as a Tabletop Simulator saved object."""
+board running our script) as a Tabletop Simulator saved object.
+
+The saved board points at the extender manifest on the chosen branch and updates
+itself from it (see docs/ktui-extender.md). `generate_tts` writes the main build
+to output/_generic-tts-objects; use this for branch builds."""
 
 from __future__ import annotations
 
 import argparse
-import json
 import re
 from pathlib import Path
 
-from tools.build_command_node import build_save
+from pipeline.utils.tts_saved_objects import build_extender_board, build_extender_save, dump_save
 
 ROOT = Path(__file__).resolve().parents[1]
-TEMPLATE = ROOT / "config" / "defaults" / "ktui-extender-board.json"
-SCRIPT = ROOT / "config" / "defaults" / "tts-script" / "ktui-extender-board.lua"
+CONFIG = ROOT / "config"
 DEFAULT_OUTPUT = ROOT / "dev" / "ktui-extender.json"
-NAME = "UI Extender + Tools (KT Datacards)"
 
 
 def build_board(branch: str) -> dict:
-    url = (f"https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/refs/heads/{branch}"
-           "/output/_generic-tts-objects/ktui-model-scripts.json")
-    board = json.loads(TEMPLATE.read_text(encoding="utf-8"))
-    board.update({
-        "GUID": "e7e7d0",
-        "Nickname": NAME if branch == "main" else f"{NAME} [{branch}]",
-        "Description": (
-            '- Place scripted miniatures on this board and press "Extend KT UI"\n'
-            "- Access movement (Move/Dash or Sprint/Turn/Leap) and targeting lines through "
-            "the context menu by right-clicking the extended miniatures"
-        ),
-        "LuaScript": f"KT_SCRIPTS_URL = {json.dumps(url)}\n\n" + SCRIPT.read_text(encoding="utf-8"),
-        "LuaScriptState": "",
-    })
-    return board
+    return build_extender_board(CONFIG, branch)
 
 
 def main() -> None:
@@ -42,12 +29,9 @@ def main() -> None:
     args = parser.parse_args()
     if not re.fullmatch(r"[A-Za-z0-9._/-]+", args.branch):
         parser.error("branch must contain only letters, numbers, '.', '_', '-' or '/'")
-    save = build_save("")
-    board = build_board(args.branch)
-    save["SaveName"] = board["Nickname"]
-    save["ObjectStates"] = [board]
-    args.output.write_text(json.dumps(save, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"Created {args.output} ({board['Nickname']})")
+    save = build_extender_save(CONFIG, args.branch)
+    args.output.write_text(dump_save(save), encoding="utf-8")
+    print(f"Created {args.output} ({save['SaveName']})")
 
 
 if __name__ == "__main__":

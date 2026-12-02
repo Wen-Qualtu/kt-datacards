@@ -3,7 +3,18 @@
 The saved object is built with `python -m tools.build_command_node`. Its default
 destination is `dev/command-node.json`; use `--overwrite` only to replace an
 earlier build. Use `--branch feature/command-node` to target that published
-branch. The editable source is `config/defaults/tts-script/command-node.lua`.
+branch. `python -m tools.build_generic_objects` writes the `main` build to
+`output/_generic-tts-objects/Kill Team Command Node.json`. The editable source is `config/defaults/tts-script/command-node.lua`.
+
+The node updates itself like the KT UI Extender board (`docs/ktui-extender.md`).
+The saved object keeps three lines in front of its logic (`NODE_REPO_BASE_URL`,
+`KT_NODE_MANIFEST_URL`, `KT_NODE_VERSION`). When it loads, it reads
+`output/_generic-tts-objects/scripts/command-node/manifest.json`
+(`{schema, node: {file, version}}`, written by `generate_tts` next to `node.lua`).
+When that lists another version, it swaps in that logic and reloads. It never
+replaces itself during a setup, and a failed download keeps the current logic.
+Keep that path, the manifest fields and the `KT_NODE_LOGIC` marker: saved nodes
+depend on them.
 
 In Tabletop Simulator, start the node, choose a team and quantities, then create
 the placement slots. Select each slot in the panel to adjust its loadout. Place

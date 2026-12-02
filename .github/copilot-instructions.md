@@ -164,21 +164,28 @@ Order prefix (`[FF5500]E[-]`) + wounds (`{8/8}`) + operative name
   through, readout/finish say "Fall Back", warns if it ends in range); **Charge** (Move + 2") may
   enter enemy control range and should end in it (warned "not in control range of an enemy", not
   enforced); context item + rebindable hotkey "KT: Charge (hovered model)".
-- **Base facing (`kt_front`)** — Sprint/Turn/Leap derive the start heading from the model's
-  transform-forward + `sprint-movement-tool.lua`'s `KTUI_FACING_OFFSET` (now **0** = head-first
-  by default) + a per-model `kt_front` offset (0/90/180/270) stored in the KTUI mini's
-  `script_state`. **Special: Rotate base 90** bumps `kt_front` (and swaps the KTUI base `x/z`
-  for the ring shape) so mirrored/proxy models are corrected in-game with a couple of clicks;
-  KTUI has NO native facing field — this is our addition and it round-trips through KTUI's
-  state. Rotating the model *transform* can't fix it (the heading turns with the mesh). (PR #72)
+- **Base facing (`kt_front`, `KT_MODEL_FACING` block, `model-facing.lua`)** — one per-model
+  `state.kt_front` (degrees from the transform forward) is the front for everything: the
+  facing block turns the oval base ring and the floating UI (offset by `uiAngle`) with it, the
+  targeting lines and Move/Sprint tools add it to the transform heading. `state.base` always
+  holds `x` = width, `z` = length along the front. Set by the command node (placement heading)
+  and **Special: Rotate base 90** (+90; both also set `uiAngle = -kt_front`); KTUI has no native
+  facing field. Models from before (Rotate base 90 swapped base x/z) are swapped back on load
+  when `kt_front` is set and x > z. Rotating the model *transform* can't fix a sculpt's front
+  (the heading turns with the mesh). Sprint's `KTUI_FACING_OFFSET` is 0, Move's 180.
 - **KTUI model script** — composed by `pipeline/utils/ktui_model_script.py` from the vendored
-  extender script as tagged blocks `KT_MODELSCRIPT` (patched base), `KT_TARGETING`
+  extender script as tagged blocks `KTUI_EXTENDER_BASE` (patched base), `KT_TARGETING_LINES`
   (`ktui-target-cone.lua`: oval-aware lines, light/heavy cover + obscured, keys 1/2/3/4; a
   rampart is only a wall of the SAME object as the Vantage floor under it -- separate terrain on
   a platform keeps its own type; Bheta-Decima restricted targeting: Vantage <-> killzone floor
   with a line crossing a "gantry"-named piece's top-down footprint, not one either operative is
   on/in, appends orange "(Not a valid target)" to the HUD) and
-  `KT_EXTENSION`; loaders append one `KT_MOVE_TOOL`/`KT_SPRINT_TOOL` block. Our own scripts
+  `KT_MODEL_FACING`; loaders append one `KT_MOVE_TOOL`/`KT_SPRINT_TOOL` block. Tags are
+  `-- START <NAME> --` / `-- END <NAME> --` with an optional `-- VERSION x --` line right after
+  START (`tagged_block()`; card `injectBlock` skips an identical version), `KTUI_` = the
+  extender's script, `KT_` = ours. Readers match `-- START <NAME>` to end of line, so older
+  `<NAME>_V1` tags still get replaced; card Load stats finds the movement blocks by name, so
+  don't rename those. Our own scripts
   (move/sprint tools, cone, card loader) are embedded COMMENT-STRIPPED
   (`pipeline/utils/lua_minify.py` `read_lua`): ~640 cards each carry them, and the manager bag
   (`Kill Team Card Boxes*.json`) must stay under GitHub's 100 MB push limit. Pipeline code is
@@ -188,10 +195,21 @@ Order prefix (`[FF5500]E[-]`) + wounds (`{8/8}`) + operative name
 - **Our KTUI extender board** — `ktui-extender-board.lua` on a copy of the base table's
   "UI Extender + Tools" board (`config/defaults/ktui-extender-board.json`), built by
   `python -m tools.build_ktui_extender [--branch X]`. Same buttons; **Extend KT UI** stamps
-  `output/_generic-tts-objects/ktui-model-scripts.json` (written by `generate_tts`) + movement by
-  MOUNTED keyword, and NPOs leaving an `_NPO bag` are extended too.
+  the model scripts + movement by MOUNTED keyword, and NPOs leaving an `_NPO bag` are extended
+  too. Self-updating: the saved board keeps only `KT_EXTENDER_MANIFEST_URL` +
+  `KT_EXTENDER_BOARD_VERSION` before its logic and, on load, swaps in the logic listed by
+  `output/_generic-tts-objects/scripts/ktui-extender/manifest.json` (written by `generate_tts`; also `board.lua`,
+  `model-scripts.json`). That folder's paths and manifest fields are a contract with every table
+  (`docs/ktui-extender.md`); `_generic-tts-objects/ktui-model-scripts.json` stays for old boards.
+  The Command Node self-updates the same way from `scripts/command-node/` (manifest + `node.lua`,
+  `docs/command-node.md`). Saved objects: `python -m tools.build_generic_objects [--branch X]`.
 
 ## Key Conventions
+
+### TTS Lua performance
+- **Never `JSON.decode` large data** (e.g. a 200 KB script bundle): MoonSharp's decoder is very
+  slow and froze table loading. Publish big scripts as plain `.lua` files and use the response
+  text directly; keep JSON to small manifests. Delay heavy work in `onLoad` with `Wait.time`.
 
 ### Team Identification
 - Team slug: lowercase hyphenated (`angels-of-death`, `corsair-voidscarred`)

@@ -43,9 +43,11 @@ from .templates.tts_templates import (
 )
 from ..utils import paths as _paths
 from ..utils import naming
+from ..utils import tts_saved_objects
 from ..utils.lua_minify import read_lua
 from ..utils.ktui_model_script import (
     compose_command_node_loader, compose_ktui_model_script, compose_model_scripts_bundle,
+    EXTENDER_STATIC_DIR, MOVE_TOOL_TAG, SPRINT_TOOL_TAG, compose_extender_static, tagged_block,
 )
 
 # Setup logging
@@ -1855,8 +1857,7 @@ def embed_datacard_stats(bag_obj: dict, team_name: str, output_dir: Path, config
         # Wrap in START/END markers so addSprintAction -> injectBlock can find and
         # REPLACE an existing block in place (update) instead of appending a copy.
         sprint_tool_prefix = (
-            f"SPRINT_TOOL_CODE = [{eq}[\n-- START KT_SPRINT_TOOL_V1\n"
-            f"{sprint_tool_text}\n-- END KT_SPRINT_TOOL_V1\n]{eq}]\n\n"
+            f"SPRINT_TOOL_CODE = [{eq}[\n{tagged_block(SPRINT_TOOL_TAG, sprint_tool_text)}\n]{eq}]\n\n"
         )
     else:
         logger.warning(f"  Sprint tool not found at {sprint_tool_path}; mounted operatives won't get the sprint action")
@@ -1873,8 +1874,7 @@ def embed_datacard_stats(bag_obj: dict, team_name: str, output_dir: Path, config
             level += 1
         eq = "=" * level
         move_tool_prefix = (
-            f"MOVE_TOOL_CODE = [{eq}[\n-- START KT_MOVE_TOOL_V1\n"
-            f"{move_tool_text}\n-- END KT_MOVE_TOOL_V1\n]{eq}]\n\n"
+            f"MOVE_TOOL_CODE = [{eq}[\n{tagged_block(MOVE_TOOL_TAG, move_tool_text)}\n]{eq}]\n\n"
         )
     else:
         logger.warning(f"  Move tool not found at {move_tool_path}; non-mounted operatives won't get the move action")
@@ -1981,13 +1981,45 @@ def write_command_node_loader(config_dir: Path, output_dir: Path) -> Path:
 
 
 def write_ktui_model_scripts(config_dir: Path, output_dir: Path) -> Path:
-    """Publish the scripts our KTUI extender board downloads and stamps."""
+    """Publish the scripts the first (non-updating) extender board downloads.
+    Kept so boards saved before the static manifest keep working."""
     target = output_dir / "_generic-tts-objects" / "ktui-model-scripts.json"
     target.parent.mkdir(parents=True, exist_ok=True)
     contents = (json.dumps(compose_model_scripts_bundle(config_dir), ensure_ascii=False, indent=1) + "\n").encode("utf-8")
     if not target.exists() or target.read_bytes() != contents:
         target.write_bytes(contents)
     return target
+
+
+def write_ktui_extender_static(config_dir: Path, output_dir: Path) -> Path:
+    """Publish the self-updating extender board's manifest, logic and model scripts,
+    and the self-updating command node's manifest + logic."""
+    files = {output_dir / EXTENDER_STATIC_DIR / name: text
+             for name, text in compose_extender_static(config_dir).items()}
+    files.update({output_dir / tts_saved_objects.NODE_STATIC_DIR / name: text
+                  for name, text in tts_saved_objects.compose_command_node_static(config_dir).items()})
+    for target, text in files.items():
+        target.parent.mkdir(parents=True, exist_ok=True)
+        contents = text.encode("utf-8")
+        if not target.exists() or target.read_bytes() != contents:
+            target.write_bytes(contents)
+    return output_dir / EXTENDER_STATIC_DIR
+
+
+def write_generic_saved_objects(config_dir: Path, output_dir: Path, branch: str = URL_BRANCH) -> list[Path]:
+    """Saved objects for the shared tools: our KT UI Extender board and the
+    Command Node (the Kill Team Spawner is written with the manager bag)."""
+    target_dir = output_dir / "_generic-tts-objects"
+    target_dir.mkdir(parents=True, exist_ok=True)
+    written = []
+    for name, save in ((tts_saved_objects.EXTENDER_FILE, tts_saved_objects.build_extender_save(config_dir, branch)),
+                       (tts_saved_objects.COMMAND_NODE_FILE, tts_saved_objects.build_command_node_save(config_dir, branch))):
+        target = target_dir / name
+        contents = tts_saved_objects.dump_save(save).encode("utf-8")
+        if not target.exists() or target.read_bytes() != contents:
+            target.write_bytes(contents)
+        written.append(target)
+    return written
 
 
 def _match_card_to_operative(nickname: str, team: str, team_data: dict) -> Optional[dict]:
@@ -2835,32 +2867,78 @@ end
 '''
 
 
-_OPERATIVE_COUNTER_LUA_TEMPLATE = r'''
+_COUNTER_BLOCK_LUA = r'''-- START <<TAG>> --
+-- <<NAME>> counter: its image cycles through its states (right-click up,
+-- left-click down). Adds its panel and images through the extender's KT_UI_PARTS.
+function <<GETTER>>()
+  if not state or not state.<<KEY>> then return "<<DEFAULT_ASSET>>" end
+  local v = state.<<KEY>>.current or <<DEFAULT_VALUE>>
+  local assets = <<ASSETS_TABLE>>
+  return assets[v] or "<<DEFAULT_ASSET>>"
+end
 
--- ===== OPERATIVE COUNTER: <<NAME_UPPER>> =====
+function <<CHANGE>>(player, value, id)
+  if not state.<<KEY>> then return end
+  local current = state.<<KEY>>.current or <<DEFAULT_VALUE>>
+  local maxv = state.<<KEY>>.max or <<MAX_VAL>>
+  local minv = state.<<KEY>>.min or <<MIN_VAL>>
+  if value == "-1" then
+    if current > minv then current = current - 1 end
+  elseif value == "-2" then
+    if current < maxv then current = current + 1 end
+  end
+  state.<<KEY>>.current = current
+  if refreshUI then refreshUI() end
+  local labels = <<LABELS>>
+  broadcastToColor(<<NAME_PREFIX>> .. (labels[current] or "?"), player.color, Color.Yellow)
+end
 
-OC_NAME = "<<NAME>>"
-OC_INIT_VALUE = <<INIT_VALUE>>
-OC_MIN_VAL = <<MIN_VAL>>
-OC_MAX_VAL = <<MAX_VAL>>
+if KT_UI_PARTS then
+  table.insert(KT_UI_PARTS, {
+    assets = {
+<<ASSET_LINES>>
+    },
+    xml = function(xml)
+      local panel = '<Panel color="#80808000" outline="#FFFF00" outlineSize="3 3" width="45" height="45" offsetXY="<<OFFSET>> -10">'
+        .. '<Image id="<<IMAGE_ID>>" image="' .. <<GETTER>>() .. '" preserveAspect="true" rectAlignment="MiddleCenter" onClick="<<CHANGE>>" /></Panel>'
+      return (xml:gsub('<HorizontalLayout spacing="3" width="[^"]*" height="30"', function(layout)
+        return panel .. "\n    " .. layout
+      end, 1))
+    end,
+  })
+end
+-- END <<TAG>> --'''
 
-OC_HELPER_FUNCS = [==[
---OC1_HELP:START<<HELPER_BLOCK>>
---OC1_HELP:END
-]==]
 
-OC_ASSET_LINES = [==[<<ASSET_BLOCK>>
-]==]
+# Lua shared by the counter installers (cards + command node): replace a tagged
+# block, and clean up counters older builds wrote INTO the extender script.
+_COUNTER_HELPERS_LUA = r'''
+-- A tagged block runs from its "-- START NAME" line to its "-- END NAME" line.
+function ocFindMarker(s, marker, from)
+    local i = from or 1
+    while true do
+        local a, b = s:find(marker, i, true)
+        if not a then return nil end
+        local c = s:sub(b + 1, b + 1)
+        if c == "" or c == " " or c == "\n" or c == "\r" then return a, b end
+        i = b + 1
+    end
+end
 
-OC_PANEL_XML = "\n    <Panel color=\"#80808000\" outline=\"#FFFF00\" outlineSize=\"3 3\" width=\"45\" height=\"45\" offsetXY=\"0 -10\">"
-    .. "\n      <Image id=\"ktcnid-status-operative-counter\" image=\""
-    .. "]]..getOperativeCounterImage()..[["
-    .. "\" preserveAspect=\"true\" rectAlignment=\"MiddleCenter\" onClick=\"change_operative_counter\" />"
-    .. "\n    </Panel>"
+function ocRemoveBlock(s, name)
+    while true do
+        local a = ocFindMarker(s, "-- START " .. name)
+        if not a then return s end
+        local _, e = ocFindMarker(s, "-- END " .. name, a)
+        if not e then return s:sub(1, a - 1) end
+        local nl = s:find("\n", e, true)
+        s = s:sub(1, a - 1) .. (nl and s:sub(nl + 1) or "")
+    end
+end
 
--- Strip helpers so re-applying UPDATES in place (mirrors the sprint/move and
--- multi-counter behaviour) instead of bailing with "already has".
-function ocStrip1(s, a, b)
+-- Older builds wrote counters into the extender script: a <Panel> around the
+-- counter image, asset lines and helper functions between markers.
+function ocStrip(s, a, b)
     while true do
         local i = s:find(a, 1, true)
         if not i then break end
@@ -2871,7 +2949,7 @@ function ocStrip1(s, a, b)
     return s
 end
 
-function ocStripPanelById1(s, id)
+function ocStripPanelById(s, id)
     while true do
         local idpos = s:find(id, 1, true)
         if not idpos then break end
@@ -2888,7 +2966,7 @@ function ocStripPanelById1(s, id)
     return s
 end
 
-function ocStripLines1(s, sub)
+function ocStripLines(s, sub)
     local out = {}
     for line in (s .. "\n"):gmatch("([^\n]*)\n") do
         if not line:find(sub, 1, true) then out[#out + 1] = line end
@@ -2896,6 +2974,23 @@ function ocStripLines1(s, sub)
     return table.concat(out, "\n")
 end
 
+function ocAppendBlock(s, block)
+    return (s:gsub("%s+$", "")) .. "\n\n" .. block .. "\n"
+end
+'''
+
+
+_OPERATIVE_COUNTER_LUA_TEMPLATE = r'''
+
+-- ===== OPERATIVE COUNTER: <<NAME_UPPER>> =====
+
+OC_NAME = "<<NAME>>"
+OC_INIT_VALUE = <<INIT_VALUE>>
+OC_MIN_VAL = <<MIN_VAL>>
+OC_MAX_VAL = <<MAX_VAL>>
+OC_BLOCK_NAME = "<<TAG>>"
+OC_BLOCK = <<BLOCK>>
+<<HELPERS>>
 function addOperativeCounterToModel(playerColor)
     local model = findModelOnCard()
     if model == nil then
@@ -2908,28 +3003,21 @@ function addOperativeCounterToModel(playerColor)
         broadcastToColor("Model has no Lua script (not a KTUI model?).", playerColor, Color.Red)
         return
     end
-
-    local existed = modelLua:find("ktcnid%-status%-operative%-counter") ~= nil
-
-    -- Remove any prior copy (old OR new) then (re)inject.
-    modelLua = ocStripPanelById1(modelLua, 'id="ktcnid-status-operative-counter"')
-    modelLua = ocStripLines1(modelLua, 'name="oc_asset_')
-    modelLua = ocStrip1(modelLua, "--OC1_HELP:START", "--OC1_HELP:END")
-
-    local xmlPattern = "(<HorizontalLayout spacing=\"3\" width=\"@totalAtt\")"
-    if modelLua:find(xmlPattern) then
-        modelLua = modelLua:gsub(xmlPattern, OC_PANEL_XML .. "\n    %1")
-    else
-        broadcastToColor("Could not find attachment layout in model.", playerColor, Color.Red)
+    if not modelLua:find("KT_UI_PARTS", 1, true) then
+        broadcastToColor("Use Load stats first: this model's script is too old for counters.", playerColor, Color.Orange)
         return
     end
 
-    local bundlePattern = "({name=\"Wound_red\"[^\n]+)"
-    if modelLua:find(bundlePattern) then
-        modelLua = modelLua:gsub(bundlePattern, "%1" .. OC_ASSET_LINES)
-    end
+    local existed = ocFindMarker(modelLua, "-- START " .. OC_BLOCK_NAME) ~= nil
+        or modelLua:find('id="ktcnid-status-operative-counter"', 1, true) ~= nil
 
-    modelLua = modelLua .. OC_HELPER_FUNCS
+    -- Replace this counter's block, after removing a copy an older build wrote
+    -- into the extender script.
+    modelLua = ocRemoveBlock(modelLua, OC_BLOCK_NAME)
+    modelLua = ocStripPanelById(modelLua, 'id="ktcnid-status-operative-counter"')
+    modelLua = ocStripLines(modelLua, 'name="oc_asset_')
+    modelLua = ocStrip(modelLua, "--OC1_HELP:START", "--OC1_HELP:END")
+    modelLua = ocAppendBlock(modelLua, OC_BLOCK)
 
     local modelState = model.script_state or "{}"
     local ok, mState = pcall(function() return JSON.decode(modelState) end)
@@ -2961,6 +3049,53 @@ end
 '''
 
 
+def _lua_long(text: str) -> str:
+    eq = "="
+    while f"]{eq}]" in text:
+        eq += "="
+    return f"[{eq}[\n{text}]{eq}]"
+
+
+def _counter_block(*, name: str, slug: str, single: bool, states: list, min_val: int, max_val: int,
+                   default_val: int, asset_base: str, offset_x) -> str:
+    # One operative counter as a tagged block (KT_COUNTER_<SLUG>): its getter /
+    # click handler and its panel + images, added through the extender's
+    # KT_UI_PARTS. The single (operative_counter) and multi
+    # (operative_counter_<slug>) forms keep their state keys and ids.
+    def lua_str(s: str) -> str:
+        return '"' + str(s).replace('\\', '\\\\').replace('"', '\\"') + '"'
+
+    def asset_name(v: int) -> str:
+        return f"oc_asset_{v}" if single else f"oc_{slug}_asset_{v}"
+
+    suffix = "" if single else f"_{slug}"
+    values = [int(s["value"]) for s in states]
+    default_val = default_val if default_val in values else values[0]
+    replacements = {
+        "<<TAG>>": f"KT_COUNTER_{slug.upper()}",
+        "<<NAME>>": name,
+        "<<KEY>>": f"operative_counter{suffix}",
+        "<<GETTER>>": f"getOperativeCounterImage{suffix}",
+        "<<CHANGE>>": f"change_operative_counter{suffix}",
+        "<<IMAGE_ID>>": "ktcnid-status-operative-counter" if single else f"ktcnid-status-oc-{slug}",
+        "<<DEFAULT_ASSET>>": asset_name(default_val),
+        "<<DEFAULT_VALUE>>": str(default_val),
+        "<<MIN_VAL>>": str(min_val),
+        "<<MAX_VAL>>": str(max_val),
+        "<<ASSETS_TABLE>>": "{" + ", ".join(f'[{v}]="{asset_name(v)}"' for v in values) + "}",
+        "<<LABELS>>": "{" + ", ".join(f'[{int(s["value"])}]={lua_str(s.get("label", ""))}' for s in states) + "}",
+        "<<NAME_PREFIX>>": lua_str(name + ": "),
+        "<<OFFSET>>": str(offset_x),
+        "<<ASSET_LINES>>": "\n".join(
+            f'      {{name="{asset_name(int(s["value"]))}", url=[=[{asset_base}/{s.get("token", "")}]=]}},'
+            for s in states),
+    }
+    block = _COUNTER_BLOCK_LUA
+    for key, value in replacements.items():
+        block = block.replace(key, value)
+    return block
+
+
 def _operative_matches_counter(operative: dict, applies) -> bool:
     if applies in (None, "all", True):
         return True
@@ -2987,7 +3122,8 @@ def _apply_generated_counter_states(cfg: dict) -> dict:
 
 
 def _build_operative_counter_lua(team: str, counter_cfg: dict, url_branch: str) -> str:
-    """Generate Lua that adds a left/right-click cycling image counter to a model placed on the card."""
+    """Generate Lua that adds a left/right-click cycling image counter to a model
+    placed on the card, as the tagged block KT_COUNTER_<SLUG>."""
     name = str(counter_cfg.get('name', 'Counter'))
     min_val = int(counter_cfg.get('min', 0))
     max_val = int(counter_cfg.get('max', 1))
@@ -2995,62 +3131,12 @@ def _build_operative_counter_lua(team: str, counter_cfg: dict, url_branch: str) 
     states = sorted(raw_states, key=lambda s: int(s.get('value', 0)))
     if not states:
         return ""
-
-    base_url = f"https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/{url_branch}/output/{team}/tokens"
-
-    def asset_name(v: int) -> str:
-        return f"oc_asset_{v}"
-
-    def lua_str(s: str) -> str:
-        return '"' + str(s).replace('\\', '\\\\').replace('"', '\\"') + '"'
-
-    labels_lua = "{" + ", ".join(
-        f'[{int(s["value"])}]={lua_str(s.get("label", ""))}'
-        for s in states
-    ) + "}"
-
-    assets_table_lua = "{" + ", ".join(
-        f'[{int(s["value"])}]="{asset_name(int(s["value"]))}"'
-        for s in states
-    ) + "}"
-
     default_value = int(states[0]["value"])
-    default_asset = asset_name(default_value)
-
-    helper_block = f"""
-
--- {name} Counter (auto-injected)
-function getOperativeCounterImage()
-  if not state or not state.operative_counter then return "{default_asset}" end
-  local v = state.operative_counter.current or {default_value}
-  local assets = {assets_table_lua}
-  return assets[v] or "{default_asset}"
-end
-
-function change_operative_counter(player, value, id)
-  if not state.operative_counter then return end
-  local current = state.operative_counter.current or {default_value}
-  local maxv = state.operative_counter.max or {max_val}
-  local minv = state.operative_counter.min or {min_val}
-  if value == "-1" then
-    if current > minv then current = current - 1 end
-  elseif value == "-2" then
-    if current < maxv then current = current + 1 end
-  end
-  state.operative_counter.current = current
-  if refreshUI then refreshUI() end
-  local labels = {labels_lua}
-  broadcastToColor({lua_str(name + ': ')} .. (labels[current] or "?"), player.color, Color.Yellow)
-end
-"""
-
-    asset_lines = []
-    for s in states:
-        token_file = s.get("token", "")
-        url = f"{base_url}/{token_file}"
-        asset_lines.append(f'    {{name="{asset_name(int(s["value"]))}", url=[=[{url}]=]}},')
-    asset_block = "\n" + "\n".join(asset_lines)
-
+    block = _counter_block(
+        name=name, slug=_oc_slug(name), single=True, states=states, min_val=min_val, max_val=max_val,
+        default_val=default_value, offset_x=0,
+        asset_base=f"https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/{url_branch}/output/{team}/tokens",
+    )
     return (
         _OPERATIVE_COUNTER_LUA_TEMPLATE
         .replace("<<NAME_UPPER>>", name.upper())
@@ -3058,8 +3144,9 @@ end
         .replace("<<INIT_VALUE>>", str(default_value))
         .replace("<<MIN_VAL>>", str(min_val))
         .replace("<<MAX_VAL>>", str(max_val))
-        .replace("<<HELPER_BLOCK>>", helper_block)
-        .replace("<<ASSET_BLOCK>>", asset_block)
+        .replace("<<TAG>>", f"KT_COUNTER_{_oc_slug(name).upper()}")
+        .replace("<<HELPERS>>", _COUNTER_HELPERS_LUA)
+        .replace("<<BLOCK>>", _lua_long(block))
     )
 
 
@@ -3074,51 +3161,7 @@ _MULTI_COUNTER_WRAPPER = r'''
 -- ===== OPERATIVE COUNTERS =====
 
 MOC_MENU_LABEL = "<<MENU_LABEL>>"
-
--- Remove every region delimited by markers a..b (inclusive) from s. Used to
--- strip a previously-injected counter so re-adding UPDATES in place instead of
--- being skipped -- mirrors the sprint/move injectBlock behaviour.
-function mocStrip(s, a, b)
-    while true do
-        local i = s:find(a, 1, true)
-        if not i then break end
-        local j = s:find(b, i, true)
-        if not j then return s:sub(1, i - 1) end
-        s = s:sub(1, i - 1) .. s:sub(j + #b)
-    end
-    return s
-end
-
--- Remove a whole <Panel>...</Panel> that contains the given (plain) image id.
--- Works on OLD unmarked injections too, so updates never leave a duplicate id
--- (which would break the UI rebuild). Loops to clear stacked duplicates.
-function mocStripPanelById(s, id)
-    while true do
-        local idpos = s:find(id, 1, true)
-        if not idpos then break end
-        local ps, from = nil, 1
-        while true do
-            local p = s:find("<Panel", from, true)
-            if not p or p > idpos then break end
-            ps, from = p, p + 1
-        end
-        local pe = s:find("</Panel>", idpos, true)
-        if not ps or not pe then break end
-        s = s:sub(1, ps - 1) .. s:sub(pe + 8)   -- 8 = #"</Panel>"
-    end
-    return s
-end
-
--- Remove any asset-bundle line containing the given (plain) name prefix, so old
--- token entries don't pile up in the bundle when a counter is updated.
-function mocStripAssetsByName(s, namePrefix)
-    local out = {}
-    for line in (s .. "\n"):gmatch("([^\n]*)\n") do
-        if not line:find(namePrefix, 1, true) then out[#out + 1] = line end
-    end
-    return table.concat(out, "\n")
-end
-
+<<HELPERS>>
 function addOperativeCountersToModel(playerColor)
     local model = findModelOnCard()
     if model == nil then
@@ -3130,13 +3173,15 @@ function addOperativeCountersToModel(playerColor)
         broadcastToColor("Model has no Lua script (not a KTUI model?).", playerColor, Color.Red)
         return
     end
+    if not modelLua:find("KT_UI_PARTS", 1, true) then
+        broadcastToColor("Use Load stats first: this model's script is too old for counters.", playerColor, Color.Orange)
+        return
+    end
     local modelState = model.script_state or "{}"
     local okS, mState = pcall(function() return JSON.decode(modelState) end)
     if not okS or not mState then mState = {} end
     local added = {}
     local updated = false
-    local xmlPattern = '(<HorizontalLayout spacing="3" width="@totalAtt")'
-    local bundlePattern = '({name="Wound_red"[^\n]+)'
 
 <<LOCAL_DEFS>>
 <<INJECT_BLOCKS>>
@@ -3179,14 +3224,11 @@ def _counter_asset_base(team: str, url_branch: str, cfg: dict) -> str:
 def _build_operative_counters_lua(team: str, counters: list, url_branch: str, menu_label: str,
                                 filter_keywords: bool = False) -> str:
     """Generate Lua adding one or more left/right-click cycling image counters to
-    the model on the card, exposed via a single context-menu item.
-
-    Each counter gets unique Lua identifiers (state key / handlers / panel id /
-    assets) so multiple can coexist on the same model. Panels are auto-positioned
-    side by side (a single counter ends up centred). Right-click = up, left = down.
+    the model on the card, exposed via a single context-menu item. Each counter
+    is its own tagged block (KT_COUNTER_<SLUG>) with unique state key / handlers /
+    panel id / assets, so several coexist. Panels are auto-positioned side by
+    side (a single counter ends up centred). Right-click = up, left = down.
     """
-    base_url = f"https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/{url_branch}/output/{team}/tokens"
-
     def lua_str(s: str) -> str:
         return '"' + str(s).replace('\\', '\\\\').replace('"', '\\"') + '"'
 
@@ -3223,83 +3265,25 @@ def _build_operative_counters_lua(team: str, counters: list, url_branch: str, me
     for i, (cfg, states) in enumerate(prepared):
         name = str(cfg.get('name', 'Counter'))
         slug = _oc_slug(name)
+        tag = f"KT_COUNTER_{slug.upper()}"
         min_val = int(cfg.get('min', int(states[0]['value'])))
         max_val = int(cfg.get('max', int(states[-1]['value'])))
         init_val = int(cfg.get('init', int(states[0]['value'])))
-        state_vals = {int(s['value']) for s in states}
-        default_val = init_val if init_val in state_vals else int(states[0]['value'])
         offx = round((i - (n - 1) / 2) * 50)
-
-        def asset_name(v: int) -> str:
-            return f"oc_{slug}_asset_{v}"
-
-        assets_table_lua = "{" + ", ".join(
-            f'[{int(s["value"])}]="{asset_name(int(s["value"]))}"' for s in states
-        ) + "}"
-        labels_lua = "{" + ", ".join(
-            f'[{int(s["value"])}]={lua_str(s.get("label", ""))}' for s in states
-        ) + "}"
-        default_asset = asset_name(default_val)
-
-        # Panel XML long-string. The `]]..getter()..[[` splice re-enters the
-        # model's own createUI [[ ]] XML block so the image updates dynamically.
-        panel_def = (
-            f"    local panelXml_{slug} = [==[\n\n"
-            f'    <Panel color="#80808000" outline="#FFFF00" outlineSize="3 3" width="45" height="45" offsetXY="{offx} -10">\n'
-            f'      <Image id="ktcnid-status-oc-{slug}" image="]]..getOperativeCounterImage_{slug}()..[[" '
-            f'preserveAspect="true" rectAlignment="MiddleCenter" onClick="change_operative_counter_{slug}" />\n'
-            f"    </Panel>]==]\n"
+        block = _counter_block(
+            name=name, slug=slug, single=False, states=states, min_val=min_val, max_val=max_val,
+            default_val=init_val, offset_x=offx, asset_base=_counter_asset_base(team, url_branch, cfg),
         )
-
-        asset_lines = "\n".join(
-            f'    {{name="{asset_name(int(s["value"]))}", url=[=[{_counter_asset_base(team, url_branch, cfg)}/{s.get("token", "")}]=]}},'
-            for s in states
-        )
-        assets_def = f"    local assetLines_{slug} = [==[\n\n{asset_lines}\n]==]\n"
-
-        helper_inner = f"""
-
--- {name} Counter (auto-injected)
-function getOperativeCounterImage_{slug}()
-  if not state or not state.operative_counter_{slug} then return "{default_asset}" end
-  local v = state.operative_counter_{slug}.current or {default_val}
-  local assets = {assets_table_lua}
-  return assets[v] or "{default_asset}"
-end
-
-function change_operative_counter_{slug}(player, value, id)
-  if not state.operative_counter_{slug} then return end
-  local current = state.operative_counter_{slug}.current or {default_val}
-  local maxv = state.operative_counter_{slug}.max or {max_val}
-  local minv = state.operative_counter_{slug}.min or {min_val}
-  if value == "-1" then
-    if current > minv then current = current - 1 end
-  elseif value == "-2" then
-    if current < maxv then current = current + 1 end
-  end
-  state.operative_counter_{slug}.current = current
-  if refreshUI then refreshUI() end
-  local labels = {labels_lua}
-  broadcastToColor({lua_str(name + ': ')} .. (labels[current] or "?"), player.color, Color.Yellow)
-end
-"""
-        helper_def = f"    local helperFuncs_{slug} = [==[\n--OC_HELP:{slug}:START{helper_inner}\n--OC_HELP:{slug}:END\n]==]\n"
-
-        local_defs.append(panel_def + assets_def + helper_def)
-
+        local_defs.append(f"    local block_{slug} = {_lua_long(block)}\n")
         inject_blocks.append(
-            f'    -- {name}: remove any prior copy (old OR new) then (re)inject.\n'
-            f'    if mState.operative_counter_{slug} ~= nil or modelLua:find(\'id="ktcnid-status-oc-{slug}"\', 1, true) then updated = true end\n'
-            f'    modelLua = mocStripPanelById(modelLua, \'id="ktcnid-status-oc-{slug}"\')\n'
-            f'    modelLua = mocStripAssetsByName(modelLua, \'name="oc_{slug}_asset_\')\n'
-            f'    modelLua = mocStrip(modelLua, "--OC_HELP:{slug}:START", "--OC_HELP:{slug}:END")\n'
-            f'    if modelLua:find(xmlPattern) then\n'
-            f'        modelLua = modelLua:gsub(xmlPattern, panelXml_{slug} .. "\\n    %1", 1)\n'
-            f'    end\n'
-            f'    if modelLua:find(bundlePattern) then\n'
-            f'        modelLua = modelLua:gsub(bundlePattern, "%1" .. assetLines_{slug}, 1)\n'
-            f'    end\n'
-            f'    modelLua = modelLua .. helperFuncs_{slug}\n'
+            f'    -- {name}: replace its block (and a copy an older build wrote into the script).\n'
+            f'    if mState.operative_counter_{slug} ~= nil or ocFindMarker(modelLua, "-- START {tag}")\n'
+            f'        or modelLua:find(\'id="ktcnid-status-oc-{slug}"\', 1, true) then updated = true end\n'
+            f'    modelLua = ocRemoveBlock(modelLua, "{tag}")\n'
+            f'    modelLua = ocStripPanelById(modelLua, \'id="ktcnid-status-oc-{slug}"\')\n'
+            f'    modelLua = ocStripLines(modelLua, \'name="oc_{slug}_asset_\')\n'
+            f'    modelLua = ocStrip(modelLua, "--OC_HELP:{slug}:START", "--OC_HELP:{slug}:END")\n'
+            f'    modelLua = ocAppendBlock(modelLua, block_{slug})\n'
             f'    do\n'
             f'        local prev = mState.operative_counter_{slug}\n'
             f'        local cur = (prev and prev.current) or {init_val}\n'
@@ -3313,8 +3297,8 @@ end
     if filter_keywords:
         inject_blocks = [
             f"    if counterEnabled_{_oc_slug(str(cfg.get('name', 'Counter')))} then\n"
-            f"        panelXml_{_oc_slug(str(cfg.get('name', 'Counter')))} = "
-            f"panelXml_{_oc_slug(str(cfg.get('name', 'Counter')))}:gsub('offsetXY=\"[^\"]+\"', "
+            f"        block_{_oc_slug(str(cfg.get('name', 'Counter')))} = "
+            f"block_{_oc_slug(str(cfg.get('name', 'Counter')))}:gsub('offsetXY=\"[^\"]+\"', "
             "'offsetXY=\"' .. tostring((counterPosition - (counterCount - 1) / 2) * 50) .. ' -10\"', 1)\n"
             "        counterPosition = counterPosition + 1\n" + block + "    end\n"
             for (cfg, _), block in zip(prepared, inject_blocks)
@@ -3322,6 +3306,7 @@ end
     return (
         _MULTI_COUNTER_WRAPPER
         .replace("<<MENU_LABEL>>", str(menu_label).replace('\\', '\\\\').replace('"', '\\"'))
+        .replace("<<HELPERS>>", _COUNTER_HELPERS_LUA)
         .replace("<<LOCAL_DEFS>>", "\n".join(local_defs))
         .replace("<<INJECT_BLOCKS>>", "\n".join(inject_blocks))
     )

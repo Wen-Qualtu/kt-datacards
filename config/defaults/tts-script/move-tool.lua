@@ -361,7 +361,7 @@ local function refreshBaseDims()
 			local bz = tonumber(data.base.z)
 			if bx and bx > 0 and bz and bz > 0 then
 				BASE_MM_WIDE, BASE_MM_LONG = bx, bz
-				facingOffset = KTUI_FACING_OFFSET
+				facingOffset = KTUI_FACING_OFFSET + (tonumber(data.kt_front) or 0)
 				return
 			end
 		end
@@ -1068,7 +1068,7 @@ local function scanEnemies(pc)
 					wide, long = tonumber(data.base.x), tonumber(data.base.z)
 				end
 				local p, f = obj.getPosition(), obj.getTransformForward()
-				local h = headingOf(f.x, f.z)
+				local h = headingOf(f.x, f.z) + (data and tonumber(data.kt_front) or 0)
 				enemies[#enemies + 1] = {
 					x = p.x, y = p.y, z = p.z,
 					fdir = dirFromHeading(h), sdir = dirFromHeading(h + 90),

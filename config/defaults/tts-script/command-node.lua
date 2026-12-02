@@ -206,7 +206,7 @@ function ktCommandNodeApply(params)
     if type(movement) ~= "string" or movement == "" then
         error("Movement tool missing from the command-node loader.")
     end
-    local tag = mounted and "KT_SPRINT_TOOL_V1" or "KT_MOVE_TOOL_V1"
+    local tag = mounted and "KT_SPRINT_TOOL" or "KT_MOVE_TOOL"
     local modelScript = KTUI_MODELSCRIPT .. "\n\n-- START " .. tag .. " --\n"
         .. movement .. "\n-- END " .. tag .. " --\n"
     params.data.description = rebuildDescription(params.data)
@@ -221,8 +221,8 @@ function ktCommandNodeApply(params)
     state.kt_front = front
     state.uiAngle = (-front) % 360
     state.uiPositionIndex = 1
-    state.kt_node_ui = true
     params.model.script_state = JSON.encode(state)
+    params.model.measure_movement = true
     params.model.clearButtons()
     params.model.clearInputs()
     params.model.UI.setXml("")
@@ -518,6 +518,40 @@ local function setStartVisible(visible)
         width = visible and 900 or 0, height = visible and 320 or 0})
 end
 
+-- Self-updating: the saved node keeps three lines in front of this logic,
+--   NODE_REPO_BASE_URL   = where team data and the model loader are read
+--   KT_NODE_MANIFEST_URL = output/_generic-tts-objects/scripts/command-node/manifest.json
+--   KT_NODE_VERSION      = the version of the logic below
+-- On load it reads the manifest; when that lists another version it downloads
+-- the logic, keeps the three lines (new version) and reloads. The node keeps no
+-- saved state, so nothing is lost. A failed download keeps the current logic.
+-- KT_NODE_LOGIC (marker: a downloaded node must contain it)
+local function updateNode()
+    if type(KT_NODE_MANIFEST_URL) ~= "string" then return end
+    WebRequest.get(KT_NODE_MANIFEST_URL .. "?t=" .. tostring(os.time()), function(req)
+        if req.is_error then return end
+        local ok, data = pcall(function() return JSON.decode(req.text or "") end)
+        local entry = ok and type(data) == "table" and data.node
+        if type(entry) ~= "table" or type(entry.file) ~= "string" or not entry.file:match("^[%w%._%-]+$")
+            or type(entry.version) ~= "string" or not entry.version:match("^[%w%._%-]+$")
+            or entry.version == KT_NODE_VERSION then
+            return
+        end
+        WebRequest.get(KT_NODE_MANIFEST_URL:match("^(.*/)") .. entry.file .. "?v=" .. entry.version, function(logic)
+            local code = tonumber(logic.response_code)
+            if logic.is_error or (code and (code < 200 or code >= 300)) or type(logic.text) ~= "string"
+                or not logic.text:find("KT_NODE_LOGIC", 1, true) then
+                return
+            end
+            if sessionColor then return end -- a setup started meanwhile: update on the next load
+            self.setLuaScript('NODE_REPO_BASE_URL = "' .. REPO_BASE_URL .. '"\n'
+                .. 'KT_NODE_MANIFEST_URL = "' .. KT_NODE_MANIFEST_URL .. '"\n'
+                .. 'KT_NODE_VERSION = "' .. entry.version .. '"\n\n' .. logic.text)
+            self.reload()
+        end)
+    end)
+end
+
 function onLoad()
     self.setName("Kill Team Command Node")
     local scale = self.getScale()
@@ -538,6 +572,7 @@ function onLoad()
     self.createButton({label = "New team", click_function = "commandNodeStart", function_owner = self,
         position = {0, arrowHeight, -1.2}, width = 900, height = 320, font_size = 180,
         color = {0.15, 0.45, 0.36}, font_color = {1, 1, 1}})
+    updateNode()
 end
 
 function commandNodeStart(_, playerColor)
