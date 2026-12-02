@@ -350,6 +350,34 @@ def test_team_data_is_published_and_existing_box_input_is_preserved(tmp_path, mo
     assert updated_summary["test-team"]["modified"] == summary["test-team"]["modified"]
 
 
+def test_card_pair_keeps_head_version_for_unchanged_side(tmp_path, monkeypatch):
+    front = tmp_path / "card-front.jpg"
+    back = tmp_path / "card-back.jpg"
+    front.write_bytes(b"new front")
+    back.write_bytes(b"same back")
+    monkeypatch.setattr(tts_impl, "_git_unchanged_from_head", lambda path: path == back)
+    monkeypatch.setattr(tts_impl, "_same_as_head", lambda path: path == back)
+    monkeypatch.setattr(
+        tts_impl, "_head_published",
+        lambda path: ("111", "2026-01-01T00:00:00+00:00"),
+    )
+    # A previous run on this branch already bumped both sides.
+    prev = {"face_url": "f?v=999", "back_url": "b?v=999", "hash": "stale", "modified": "x"}
+
+    entry = tts_impl._reuse_or_new_pair(prev, front, back, "f", "b", "face_url", "back_url", {})
+
+    assert entry["back_url"] == "b?v=111"
+    assert entry["face_url"] == f"f?v={int(front.stat().st_mtime)}"
+    assert entry["modified"] != "2026-01-01T00:00:00+00:00"
+
+    monkeypatch.setattr(tts_impl, "_same_as_head", lambda path: True)
+    monkeypatch.setattr(tts_impl, "_git_unchanged_from_head", lambda path: True)
+    entry = tts_impl._reuse_or_new_pair(prev, front, back, "f", "b", "face_url", "back_url", {})
+
+    assert (entry["face_url"], entry["back_url"]) == ("f?v=111", "b?v=111")
+    assert entry["modified"] == "2026-01-01T00:00:00+00:00"
+
+
 def test_missing_legacy_node_data_does_not_trigger_tts_generation(tmp_path, monkeypatch):
     team_dir = tmp_path / "test-team"
     tts_dir = team_dir / "tts_objects"

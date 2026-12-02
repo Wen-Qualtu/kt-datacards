@@ -367,6 +367,100 @@ def _git_unchanged_from_head(file_path: Path) -> bool | None:
 
 
 _PUBLISHED_VERSIONS: dict[str, dict[str, str]] = {}
+_HEAD_BLOBS: dict[str, str] | None = None
+_HEAD_OBJECT_URLS: dict[str, dict[str, tuple[str, str | None]]] = {}
+
+
+def _head_blobs() -> dict[str, str]:
+    """Repo-relative path -> git blob id for everything under output/ at HEAD."""
+    global _HEAD_BLOBS
+    if _HEAD_BLOBS is None:
+        _HEAD_BLOBS = {}
+        try:
+            import subprocess
+            r = subprocess.run(
+                ["git", "-C", str(PROJECT_ROOT), "ls-tree", "-r", "-z", "HEAD", "--", "output"],
+                capture_output=True,
+            )
+            if r.returncode == 0:
+                for rec in r.stdout.decode("utf-8", "replace").split("\0"):
+                    meta, _, rel = rec.partition("\t")
+                    parts = meta.split()
+                    if rel and len(parts) == 3:
+                        _HEAD_BLOBS[rel] = parts[2]
+        except Exception:
+            pass
+    return _HEAD_BLOBS
+
+
+def _same_as_head(file_path: Path) -> bool:
+    """True when the file's bytes equal its committed (HEAD) version."""
+    try:
+        rel = Path(file_path).resolve().relative_to(PROJECT_ROOT.resolve()).as_posix()
+        head = _head_blobs().get(rel)
+        if not head:
+            return False
+        data = Path(file_path).read_bytes()
+    except (OSError, ValueError):
+        return False
+    return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest() == head
+
+
+def _head_published(file_path: Path) -> tuple[str, str | None] | None:
+    """(?v= value, entry modified) published for this file in HEAD's object-urls.json."""
+    try:
+        rel = Path(file_path).resolve().relative_to((PROJECT_ROOT / "output").resolve()).as_posix()
+    except ValueError:
+        return None
+    team = rel.split("/", 1)[0]
+    if team not in _HEAD_OBJECT_URLS:
+        published: dict[str, tuple[str, str | None]] = {}
+        try:
+            import subprocess
+            r = subprocess.run(
+                ["git", "-C", str(PROJECT_ROOT), "show", f"HEAD:output/{team}/{team}-object-urls.json"],
+                capture_output=True,
+            )
+            if r.returncode == 0:
+                for obj in json.loads(r.stdout.decode("utf-8")).get("objects") or []:
+                    for key, value in obj.items():
+                        if key.endswith("_url") and isinstance(value, str) and "?v=" in value:
+                            base, ver = value.split("?v=", 1)
+                            if "/output/" in base:
+                                published[base.split("/output/", 1)[1]] = (ver, obj.get("modified"))
+        except Exception:
+            pass
+        _HEAD_OBJECT_URLS[team] = published
+    return _HEAD_OBJECT_URLS[team].get(rel)
+
+
+def _pin_unchanged_to_head(entry: dict, files: list[tuple[str, Path, str]]) -> None:
+    """Keep the committed ?v= for every file whose bytes are unchanged from HEAD.
+
+    The previous-entry baseline is the working copy, which a re-run on a branch
+    may already have bumped; HEAD is what TTS clients have cached. Pinning per
+    file also stops an unchanged card back from re-downloading when only its
+    front changed.
+    """
+    pinned = []
+    changed_mtimes = []
+    for key, file_path, url in files:
+        published = _head_published(file_path) if _same_as_head(file_path) else None
+        if published is None:
+            try:
+                changed_mtimes.append(Path(file_path).stat().st_mtime)
+            except OSError:
+                pass
+            continue
+        entry[key] = f"{url}?v={published[0]}"
+        pinned.append(published[1])
+    if not pinned:
+        return
+    if not changed_mtimes:
+        if pinned[0]:
+            entry["modified"] = pinned[0]
+    else:
+        entry["modified"] = datetime.fromtimestamp(max(changed_mtimes), tz=timezone.utc).isoformat()
 
 
 def _published_versions(team_name: str) -> dict[str, str]:
@@ -433,6 +527,7 @@ def _reuse_or_new_single(prev_entry, file_path, url, entry):
             mtime = file_path.stat().st_mtime
             entry["url"] = f"{url}?v={int(mtime)}"
             entry["modified"] = datetime.fromtimestamp(mtime, tz=timezone.utc).isoformat()
+    _pin_unchanged_to_head(entry, [("url", file_path, url)])
     entry["hash"] = new_hash
     return entry
 
@@ -480,6 +575,7 @@ def _reuse_or_new_pair(prev_entry, file_a, file_b, url_a, url_b, key_a, key_b, e
             _emit_prev()
         else:
             _emit_new()
+    _pin_unchanged_to_head(entry, [(key_a, file_a, url_a), (key_b, file_b, url_b)])
     entry["hash"] = new_hash
     return entry
 

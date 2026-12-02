@@ -1,6 +1,6 @@
 {
   "team": "chaos-cult",
-  "generated_at": "2026-10-28T13:54:04.628147+00:00",
+  "generated_at": "2026-12-02T12:09:53.073911+00:00",
   "datacards": [
     {
       "name": "CULT DEMAGOGUE",
@@ -15,21 +15,53 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "3/6",
-          "special_rules": "Range 2\", Stun"
+          "special_rules": "Range 2\", Stun",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Stun": "If you retain any critical successes, subtract 1 from the APL stat of the operative this weapon is being used against until the end of its next activation."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "3/6",
+            "WR": "Range 2\", Stun"
+          }
         },
         {
           "name": "Pistol",
           "attacks": "4",
           "hit": "4+",
           "damage": "2/3",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": "Range 8\""
+          }
         },
         {
           "name": "Diabolical stave (melee)",
           "attacks": "4",
           "hit": "4+",
           "damage": "3/6",
-          "special_rules": "Shock, Stun"
+          "special_rules": "Shock, Stun",
+          "type": "melee",
+          "weapon_rules": {
+            "Shock": "The first time you strike with a critical success in each sequence, also discard one of your opponent's unresolved normal successes (or one of their critical successes if there are none).",
+            "Stun": "If you retain any critical successes, subtract 1 from the APL stat of the operative this weapon is being used against until the end of its next activation."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "3/6",
+            "WR": "Shock, Stun"
+          }
         }
       ],
       "passive_abilities": [],
@@ -50,18 +82,24 @@
         "DARK COMMUNE",
         "CULT DEMAGOGUE"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Stun",
-          "Shock"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 8,
+        "Base": 32
+      },
+      "abilities": [],
+      "actions": [
+        {
+          "name": "INCITE SLAUGHTER (1AP)",
+          "text": "SUPPORT. One other friendly CHAOS CULT operative visible to and within 9\" of this operative can immediately perform a free Fight action. This operative cannot perform this action while within control range of an enemy operative."
+        },
+        {
+          "name": "INCITE URGENCY (1AP)",
+          "text": "SUPPORT. One other friendly CHAOS CULT operative visible to and within 9\" of this operative can immediately perform a free Charge or Dash action (for the former, it cannot move more than 3\")."
+        }
+      ]
     },
     {
       "name": "BLESSED BLADE",
@@ -76,7 +114,15 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "4/6",
-          "special_rules": "Lethal 5+"
+          "special_rules": "Lethal 5+",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "4/6",
+            "WR": "Lethal 5+"
+          }
         }
       ],
       "passive_abilities": [
@@ -96,12 +142,24 @@
         "DARK COMMUNE",
         "BLESSED BLADE"
       ],
-      "node": {
-        "weapon_types": [
-          "melee"
-        ],
-        "weapon_rule_names": []
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 8,
+        "Base": 28
+      },
+      "abilities": [
+        {
+          "name": "Cut Them Down",
+          "text": "Whenever an enemy operative performs the Fall Back action while within control range of this operative, you can use this rule. If you do, inflict D3+1 damage on that enemy operative before it moves. If that enemy operative is within control range of two of these operatives, inflict 2D3+2 damage instead."
+        },
+        {
+          "name": "Attuned In Purpose",
+          "text": "Whenever this operative is activated, you can activate another ready friendly BLESSED BLADE operative within 6\" of it at the same time. Complete their activations action by action in any order."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "ICONARCH",
@@ -116,20 +174,50 @@
           "attacks": "4",
           "hit": "2+",
           "damage": "4/4",
-          "special_rules": "Range 5\", Saturate, Torrent 2\""
+          "special_rules": "Range 5\", Saturate, Torrent 2\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Saturate": "The defender cannot retain cover saves.",
+            "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "2+",
+            "DMG": "4/4",
+            "WR": "Range 5\", Saturate, Torrent 2\""
+          }
         },
         {
           "name": "Pistol",
           "attacks": "4",
           "hit": "4+",
           "damage": "2/3",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": "Range 8\""
+          }
         },
         {
           "name": "Crude melee weapon",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -151,18 +239,25 @@
         "PSYKER",
         "ICONARCH"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Saturate",
-          "Torrent x"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 8,
+        "Base": 32
+      },
+      "abilities": [
+        {
+          "name": "Icon Bearer",
+          "text": "Whenever determining control of a marker, treat this operative's APL stat as 1 higher. Note this isn't a change to its APL stat, so any changes are cumulative with this."
+        }
+      ],
+      "actions": [
+        {
+          "name": "RUINOUS ICON (1AP)",
+          "text": "PSYCHIC. Select one of the following effects to last until the start of this operative's next activation, until it's incapacitated or until it performs this action again (whichever comes first):\n• Invigoration: PSYCHIC. Whenever a friendly CHAOS CULT operative is within 4\" of this operative, Normal and Critical Dmg of 4 or more inflicts 1 less damage on that operative.\n• Deterioration: PSYCHIC. Whenever an enemy operative is within 4\" of this operative, Normal and Critical Dmg inflicts 1 more damage on that operative. This operative cannot perform this action while within control range of an enemy operative."
+        }
+      ]
     },
     {
       "name": "MINDWITCH",
@@ -177,13 +272,32 @@
           "attacks": "5",
           "hit": "3+",
           "damage": "0/0",
-          "special_rules": "PSYCHIC, Range 6\", Devastating 2, Lethal 3+"
+          "special_rules": "PSYCHIC, Range 6\", Devastating 2, Lethal 3+",
+          "type": "ranged",
+          "weapon_rules": {
+            "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "0/0",
+            "WR": "PSYCHIC, Range 6\", Devastating 2, Lethal 3+"
+          }
         },
         {
           "name": "Fists",
           "attacks": "3",
           "hit": "5+",
-          "damage": "1/2"
+          "damage": "1/2",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "5+",
+            "DMG": "1/2",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [],
@@ -194,7 +308,7 @@
         },
         {
           "name": "MALEFIC VORTEX (1AP)",
-          "description": "PSYCHIC. Remove your Malefic Vortex marker from the killzone (if any). Then place your Malefic Vortex marker visible to this operative, or on Vantage terrain of a terrain feature that’s visible to this operative. Inflict 1 damage on each enemy operative within 2\" of that marker. In addition, in the Ready step of each Strategy phase, inflict 1 damage on each enemy operative within 2\" of that marker. This operative cannot perform this action while within control range of an enemy operative."
+          "description": "PSYCHIC. Remove your Malefic Vortex marker from the killzone (if any). Then place your Malefic Vortex marker visible to this operative, or on Vantage terrain of a terrain feature that’s visible to this operative. Inflict 1 damage on each enemy operative with that marker within its control range. In addition, in the Ready step of each Strategy phase, inflict 1 damage on each enemy operative with that marker within its control range. This operative cannot perform this action while within control range of an enemy operative."
         }
       ],
       "keywords": [
@@ -204,16 +318,24 @@
         "PSYKER",
         "MINDWITCH"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Devastating x",
-          "Range x"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 8,
+        "Base": 32
+      },
+      "abilities": [],
+      "actions": [
+        {
+          "name": "HEINOUS DELUGE (1AP)",
+          "text": "PSYCHIC. Select one enemy operative that's a valid target for this operative. Until the end of that operative's next activation, subtract 1 from its APL stat. This operative cannot perform this action while within control range of an enemy operative."
+        },
+        {
+          "name": "MALEFIC VORTEX (1AP)",
+          "text": "PSYCHIC. Remove your Malefic Vortex marker from the killzone (if any). Then place your Malefic Vortex marker visible to this operative, or on Vantage terrain of a terrain feature that's visible to this operative. Inflict 1 damage on each enemy operative with that marker within its control range. In addition, in the Ready step of each Strategy phase, inflict 1 damage on each enemy operative with that marker within its control range. This operative cannot perform this action while within control range of an enemy operative."
+        }
+      ]
     },
     {
       "name": "CHAOS DEVOTEE",
@@ -228,13 +350,31 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "2/3",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": "Range 8\""
+          }
         },
         {
           "name": "Crude melee weapon",
           "attacks": "4",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -249,15 +389,20 @@
         "CHAOS",
         "DEVOTEE"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 7,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Group Activation",
+          "text": "Whenever this operative is expended, you must then activate one other ready friendly CHAOS CULT DEVOTEE operative (if able) before your opponent activates. When that other operative is expended, your opponent then activates as normal (in other words, you cannot activate more than two operatives in succession with this rule)."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "CHAOS MUTANT",
@@ -272,7 +417,18 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "3/4",
-          "special_rules": "Ceaseless, Rending"
+          "special_rules": "Ceaseless, Rending",
+          "type": "melee",
+          "weapon_rules": {
+            "Ceaseless": "You can re-roll any of your attack dice results of one result (e.g. results of 2).",
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "3/4",
+            "WR": "Ceaseless, Rending"
+          }
         }
       ],
       "passive_abilities": [
@@ -291,15 +447,24 @@
         "CHAOS",
         "MUTANT"
       ],
-      "node": {
-        "weapon_types": [
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Ceaseless",
-          "Rending"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 7,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Accursed Mutant",
+          "text": "This operative cannot perform unique actions. You must spend 1 additional AP for this operative to perform the Pick Up Marker and mission actions (excluding Breach and Operate Hatch)."
+        },
+        {
+          "name": "Unnatural Regeneration",
+          "text": "Whenever an attack dice inflicts damage of 3 or more on this operative, roll one D6: on a 5+, subtract 1 from that inflicted damage."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "CHAOS TORMENT",
@@ -314,7 +479,18 @@
           "attacks": "5",
           "hit": "4+",
           "damage": "4/5",
-          "special_rules": "Ceaseless, Rending"
+          "special_rules": "Ceaseless, Rending",
+          "type": "melee",
+          "weapon_rules": {
+            "Ceaseless": "You can re-roll any of your attack dice results of one result (e.g. results of 2).",
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
+          },
+          "stats": {
+            "ATK": "5",
+            "HIT": "4+",
+            "DMG": "4/5",
+            "WR": "Ceaseless, Rending"
+          }
         }
       ],
       "passive_abilities": [
@@ -337,15 +513,28 @@
         "CHAOS",
         "TORMENT"
       ],
-      "node": {
-        "weapon_types": [
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Ceaseless",
-          "Rending"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 13,
+        "Base": 40
+      },
+      "abilities": [
+        {
+          "name": "Accursed Torment",
+          "text": "This operative cannot use any weapons that aren't on its datacard, or perform the Pick Up Marker, unique or mission actions (excluding Breach and Operate Hatch)."
+        },
+        {
+          "name": "Brute",
+          "text": "Whenever your opponent is selecting a valid target, if this operative has a Conceal order, it cannot use Light terrain for cover. While this can allow this operative to be targeted (assuming it's visible), it doesn't remove its cover save (if any)."
+        },
+        {
+          "name": "Unnatural Regeneration",
+          "text": "Whenever an attack dice inflicts damage of 3 or more on this operative, roll one D6: on a 5+, subtract 1 from that inflicted damage."
+        }
+      ],
+      "actions": []
     }
   ],
   "equipment": [
@@ -429,8 +618,7 @@
   "operatives_selection": [
     {
       "name": "OPERATIVE SELECTION",
-      "text": "CHAOS CULT \nKILL TEAM\nARCHETYPES: INFILTRATION, SEEK & DESTROY\nOPERATIVES\n \n↘ 1 CULT DEMAGOGUE operative\n \n↘ 2 BLESSED BLADE operatives\n \n↘ 9 CHAOS DEVOTEE operatives\n \n↘ 1 ICONARCH operative\n \n↘ 1 MINDWITCH operative",
-      "selection": {}
+      "text": "CHAOS CULT \nKILL TEAM\nARCHETYPES: INFILTRATION, SEEK & DESTROY\nOPERATIVES\n \n↘ 1 CULT DEMAGOGUE operative\n \n↘ 2 BLESSED BLADE operatives\n \n↘ 9 CHAOS DEVOTEE operatives\n \n↘ 1 ICONARCH operative\n \n↘ 1 MINDWITCH operative"
     }
   ],
   "strategy_ploys": [
@@ -448,17 +636,8 @@
     },
     {
       "name": "sickening-aura",
-      "text": "CHAOS CULT\nSTRATEGY PLOY\nSICKENING AURA\nSickening corruption flows from the hideous form of \nMutant and Torment, eroding the sanity and strength of \nthose who gaze upon them.\nWhenever an enemy operative is within 2\" of \nfriendly CHAOS CULT MUTANT or CHAOS CULT \nTORMENT operatives, worsen the Hit stat of \nthat enemy operative’s weapons by 1. This isn’t \ncumulative with being injured."
+      "text": "CHAOS CULT\nSTRATEGY PLOY\nSICKENING AURA\nSickening corruption flows from the hideous form of \nMutant and Torment, eroding the sanity and strength of \nthose who gaze upon them.\nWhenever an enemy operative is within control \nrange of friendly CHAOS CULT MUTANT or \nCHAOS CULT TORMENT operatives, worsen the \nHit stat of that enemy operative’s weapons by 1. \nThis isn’t cumulative with being injured."
     }
   ],
-  "node_weapon_rules": {
-    "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
-    "Stun": "If you retain any critical successes, subtract 1 from the APL stat of the operative this weapon is being used against until the end of its next activation.",
-    "Shock": "The first time you strike with a critical success in each sequence, also discard one of your opponent's unresolved normal successes (or one of their critical successes if there are none).",
-    "Saturate": "The defender cannot retain cover saves.",
-    "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately).",
-    "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
-    "Ceaseless": "You can re-roll any of your attack dice results of one result (e.g. results of 2).",
-    "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
-  }
+  "model_data_version": 1
 }

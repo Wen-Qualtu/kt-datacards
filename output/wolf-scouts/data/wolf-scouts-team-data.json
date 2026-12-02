@@ -1,6 +1,6 @@
 {
   "team": "wolf-scouts",
-  "generated_at": "2026-08-26T15:18:16.965479+00:00",
+  "generated_at": "2026-12-02T12:10:52.697741+00:00",
   "datacards": [
     {
       "name": "WOLF SCOUT PACK LEADER",
@@ -15,21 +15,52 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Range 8\", Piercing 1"
+          "special_rules": "Range 8\", Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/5",
+            "WR": "Range 8\", Piercing 1"
+          }
         },
         {
           "name": "Plasma pistol (supercharge)",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Range 8\", Hot, Lethal 5+, Piercing 1"
+          "special_rules": "Range 8\", Hot, Lethal 5+, Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Hot": "After an operative uses this weapon, roll one D6: if the result is less than the weapon's Hit stat, inflict damage on that operative equal to the result multiplied by two. If it's used multiple times in one action (e.g. Blast), still only roll one D6.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": "Range 8\", Hot, Lethal 5+, Piercing 1"
+          }
         },
         {
           "name": "Power weapon",
           "attacks": "5",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Lethal 5+"
+          "special_rules": "Lethal 5+",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "4/6",
+            "WR": "Lethal 5+"
+          }
         }
       ],
       "passive_abilities": [
@@ -51,18 +82,24 @@
         "PACK",
         "LEADER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Piercing x",
-          "Range x",
-          "Hot"
-        ]
-      }
+      "stats": {
+        "APL": 3,
+        "Move": 7,
+        "Save": 3,
+        "Wounds": 13,
+        "Base": 32
+      },
+      "abilities": [
+        {
+          "name": "Lupine Guile",
+          "text": "Once per battle, after rolling off to decide initiative, if this operative is in the killzone, you can re-roll your dice."
+        },
+        {
+          "name": "Grizzled Veteran",
+          "text": "The first time this operative would be incapacitated during the battle, it's not incapacitated, has 1 wound remaining and cannot be incapacitated for the remainder of the action. All remaining attack dice are discarded (including yours if this operative is fighting or retaliating). You cannot use the Counterattack firefight ploy or inflict damage as a result of the Savage Fighters strategy ploy at the end of that action."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "WOLF SCOUT FANGBEARER",
@@ -77,13 +114,32 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Range 8\", Piercing Crits 1"
+          "special_rules": "Range 8\", Piercing Crits 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": "Range 8\", Piercing Crits 1"
+          }
         },
         {
           "name": "Combat blade",
           "attacks": "5",
           "hit": "3+",
-          "damage": "4/5"
+          "damage": "4/5",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -105,16 +161,25 @@
         "SPACE WOLVES",
         "FANGBEARER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Piercing x",
-          "Range x"
-        ]
-      }
+      "stats": {
+        "APL": 3,
+        "Move": 7,
+        "Save": 3,
+        "Wounds": 13,
+        "Base": 32
+      },
+      "abilities": [
+        {
+          "name": "Spiritual Chirurgy",
+          "text": "You can ignore any changes to the stats of friendly WOLF SCOUT operatives (excluding FENRISIAN WOLF) from being injured (including their weapons' stats). Note that friendly operatives have this rule if you select this operative for the battle (even if it's incapacitated later)."
+        }
+      ],
+      "actions": [
+        {
+          "name": "HEALING BALMS (1AP)",
+          "text": "Select one friendly WOLF SCOUT operative within this operative's control range to regain up to D3+3 lost wounds. This operative cannot perform this action while within control range of an enemy operative, or more than once per turning point."
+        }
+      ]
     },
     {
       "name": "WOLF SCOUT FROSTEYE",
@@ -129,13 +194,32 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Piercing Crits 1, Silent"
+          "special_rules": "Piercing Crits 1, Silent",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Silent": "An operative can perform the Shoot action with this weapon while it has a Conceal order."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Piercing Crits 1, Silent"
+          }
         },
         {
           "name": "Combat blade",
           "attacks": "4",
           "hit": "3+",
-          "damage": "4/5"
+          "damage": "4/5",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -157,16 +241,25 @@
         "SPACE WOLVES",
         "FROSTEYE"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Piercing x",
-          "Silent"
-        ]
-      }
+      "stats": {
+        "APL": 3,
+        "Move": 7,
+        "Save": 3,
+        "Wounds": 13,
+        "Base": 32
+      },
+      "abilities": [
+        {
+          "name": "Storm-veiled Execution",
+          "text": "Whenever this operative is wholly within your STORM:\n• It can perform the Guard action regardless of the killzone (see close quarters rules, Kill Team Core Book).\n• It can perform the Guard action while it has a Conceal order."
+        }
+      ],
+      "actions": [
+        {
+          "name": "HUNTER'S SENSES (1AP)",
+          "text": "Select one of the following rules for this operative's instigator bolt carbine to have until the start of its next activation:\n• Severe.\n• Saturate, and whenever this operative is shooting with that weapon, enemy operatives cannot be obscured. This operative cannot perform this action while within control range of an enemy operative."
+        }
+      ]
     },
     {
       "name": "WOLF SCOUT GUNNER",
@@ -181,20 +274,49 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Piercing 1"
+          "special_rules": "Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/6",
+            "WR": "Piercing 1"
+          }
         },
         {
           "name": "Plasma gun (supercharge)",
           "attacks": "4",
           "hit": "3+",
           "damage": "5/6",
-          "special_rules": "Hot, Lethal 5+, Piercing 1"
+          "special_rules": "Hot, Lethal 5+, Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Hot": "After an operative uses this weapon, roll one D6: if the result is less than the weapon's Hit stat, inflict damage on that operative equal to the result multiplied by two. If it's used multiple times in one action (e.g. Blast), still only roll one D6.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "5/6",
+            "WR": "Hot, Lethal 5+, Piercing 1"
+          }
         },
         {
           "name": "Combat blade",
           "attacks": "4",
           "hit": "3+",
-          "damage": "4/5"
+          "damage": "4/5",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -211,17 +333,20 @@
         "SPACE WOLVES",
         "GUNNER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Piercing x",
-          "Hot"
-        ]
-      }
+      "stats": {
+        "APL": 3,
+        "Move": 7,
+        "Save": 3,
+        "Wounds": 13,
+        "Base": 32
+      },
+      "abilities": [
+        {
+          "name": "Tempest's Fury",
+          "text": "Whenever this operative is wholly within your STORM:\n• All profiles of its plasma gun have the Punishing weapon rule.\n• Its plasma gun (supercharge) doesn't have the Hot weapon rule."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "WOLF SCOUT HUNTER",
@@ -236,20 +361,51 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Range 8\", Piercing 1"
+          "special_rules": "Range 8\", Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/5",
+            "WR": "Range 8\", Piercing 1"
+          }
         },
         {
           "name": "Plasma pistol (supercharge)",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Range 8\", Hot, Lethal 5+, Piercing 1"
+          "special_rules": "Range 8\", Hot, Lethal 5+, Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Hot": "After an operative uses this weapon, roll one D6: if the result is less than the weapon's Hit stat, inflict damage on that operative equal to the result multiplied by two. If it's used multiple times in one action (e.g. Blast), still only roll one D6.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": "Range 8\", Hot, Lethal 5+, Piercing 1"
+          }
         },
         {
           "name": "Combat blade",
           "attacks": "5",
           "hit": "3+",
-          "damage": "4/5"
+          "damage": "4/5",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -266,18 +422,20 @@
         "SPACE WOLVES",
         "HUNTER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Piercing x",
-          "Range x",
-          "Hot"
-        ]
-      }
+      "stats": {
+        "APL": 3,
+        "Move": 7,
+        "Save": 3,
+        "Wounds": 13,
+        "Base": 32
+      },
+      "abilities": [
+        {
+          "name": "Fierce Temperament",
+          "text": "Whenever this operative is wholly within your STORM, its weapons have the Severe weapon rule."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "WOLF SCOUT RUNE PRIEST SKJALD",
@@ -292,28 +450,73 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Range 8\""
+          }
         },
         {
           "name": "Jaws of the World Wolf",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "PSYCHIC, Blast 2\", Severe"
+          "special_rules": "PSYCHIC, Blast 2\", Severe",
+          "type": "ranged",
+          "weapon_rules": {
+            "Blast x": "The target you select is the primary target. After shooting the primary target, shoot with this weapon against each secondary target in an order of your choice (roll each sequence separately). Secondary targets are other operatives visible to and within x of the primary target, e.g. Blast 2\" (they are all valid targets, regardless of a Conceal order). Secondary targets are in cover and obscured if the primary target was.",
+            "Severe": "If you don't retain any critical successes, you can change one of your normal successes to a critical success. The Devastating and Piercing Crits weapon rules still take effect, but Punishing and Rending don't."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/5",
+            "WR": "PSYCHIC, Blast 2\", Severe"
+          }
         },
         {
           "name": "Thunderclap",
           "attacks": "5",
           "hit": "2+",
           "damage": "2/2",
-          "special_rules": "PSYCHIC, Range 6\", Saturate, Seek Light, Stun, Torrent 2\""
+          "special_rules": "PSYCHIC, Range 6\", Saturate, Seek Light, Stun, Torrent 2\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Saturate": "The defender cannot retain cover saves.",
+            "Seek": "When selecting a valid target, operatives with a Conceal order cannot use terrain for cover. If the rule is Seek Light, they cannot use Light terrain for cover. While this can allow operatives to be targeted (assuming they're visible), it doesn't remove their cover save (if any).",
+            "Stun": "If you retain any critical successes, subtract 1 from the APL stat of the operative this weapon is being used against until the end of its next activation.",
+            "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately)."
+          },
+          "stats": {
+            "ATK": "5",
+            "HIT": "2+",
+            "DMG": "2/2",
+            "WR": "PSYCHIC, Range 6\", Saturate, Seek Light, Stun, Torrent 2\""
+          }
         },
         {
           "name": "Runic stave",
           "attacks": "5",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "PSYCHIC, Shock"
+          "special_rules": "PSYCHIC, Shock",
+          "type": "melee",
+          "weapon_rules": {
+            "Shock": "The first time you strike with a critical success in each sequence, also discard one of your opponent's unresolved normal successes (or one of their critical successes if there are none)."
+          },
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "4/6",
+            "WR": "PSYCHIC, Shock"
+          }
         }
       ],
       "passive_abilities": [
@@ -336,24 +539,25 @@
         "PSYKER",
         "RUNE PRIEST SKJALD"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Blast x",
-          "Severe",
-          "Saturate",
-          "Seek",
-          "Stun",
-          "Torrent x",
-          "Shock"
-        ]
-      }
+      "stats": {
+        "APL": 3,
+        "Move": 7,
+        "Save": 3,
+        "Wounds": 13,
+        "Base": 32
+      },
+      "abilities": [
+        {
+          "name": "Cast the Runes",
+          "text": "After selecting this operative, before the battle, roll three D6 and put them to one side. For each result of 1-4, you can use the Command Re-roll firefight ploy for OCP once during the turning point that matches the result. If one or more results are 5-6, you gain 1CP. For example, if you roll 2, 2 and 5, you gain 1CP and twice during the second turning point you can use Command Re-roll for 0CP."
+        }
+      ],
+      "actions": [
+        {
+          "name": "CALL THE STORM (1AP)",
+          "text": "PSYCHIC. Remove your Storm marker from the killzone (if any), then place it in the killzone. PSYCHIC. Alternatively, instead of resolving the above effect, select one friendly WOLF SCOUT operative. Until the start of this operative's next activation, until it's incapacitated or until it performs this action again (whichever comes first), whenever that friendly operative is wholly within your STORM and more than 3\" from the active operative, it's obscured."
+        }
+      ]
     },
     {
       "name": "WOLF SCOUT TRAPMASTER",
@@ -368,20 +572,51 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Range 8\", Piercing 1"
+          "special_rules": "Range 8\", Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/5",
+            "WR": "Range 8\", Piercing 1"
+          }
         },
         {
           "name": "Plasma pistol (supercharge)",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Range 8\", Hot, Lethal 5+, Piercing 1"
+          "special_rules": "Range 8\", Hot, Lethal 5+, Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Hot": "After an operative uses this weapon, roll one D6: if the result is less than the weapon's Hit stat, inflict damage on that operative equal to the result multiplied by two. If it's used multiple times in one action (e.g. Blast), still only roll one D6.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": "Range 8\", Hot, Lethal 5+, Piercing 1"
+          }
         },
         {
           "name": "Combat blade",
           "attacks": "5",
           "hit": "3+",
-          "damage": "4/5"
+          "damage": "4/5",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -391,7 +626,7 @@
         },
         {
           "name": "Proximity Mine",
-          "description": "The first time your Haywire Mine marker is within another operative’s control range, remove that marker, subtract 1 from that operative’s APL stat until the end of its next activation, and inflict 2D3+3 damage on it (or D3+6 if that marker is within 6\" horizontally of your Storm marker); if it isn’t incapacitated, end its action (if any), even if that action’s effects aren’t fulfilled. If it cannot be placed, move it the minimum amount to do so. Note that this operative is ignored for these effects (i.e. it cannot set it off or take damage from that marker)."
+          "description": "The first time your Haywire Mine marker is within another operative’s control range, remove that marker, subtract 1 from that operative’s APL stat until the end of its next activation, and inflict 2D3+3 damage on it (or D3+6 if that marker is wholly within 6\" horizontally of your Storm marker); if it isn’t incapacitated, end its action (if any), even if that action’s effects aren’t fulfilled. If it cannot be placed, move it the minimum amount to do so. Note that this operative is ignored for these effects (i.e. it cannot set it off or take damage from that marker)."
         }
       ],
       "unique_actions": [],
@@ -402,18 +637,24 @@
         "SPACE WOLVES",
         "TRAPMASTER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Piercing x",
-          "Range x",
-          "Hot"
-        ]
-      }
+      "stats": {
+        "APL": 3,
+        "Move": 7,
+        "Save": 3,
+        "Wounds": 13,
+        "Base": 32
+      },
+      "abilities": [
+        {
+          "name": "Haywire Mine",
+          "text": "This operative is carrying your Haywire Mine marker. It can perform the Pick Up Marker action on that marker, but that marker cannot be placed within another operative's control range (if this operative is incapacitated while carrying that marker and that marker cannot be placed, it's removed with this operative)."
+        },
+        {
+          "name": "Proximity Mine",
+          "text": "The first time your Haywire Mine marker is within another operative's control range, remove that marker, subtract 1 from that operative's APL stat until the end of its next activation, and inflict 2D3+3 damage on it (or D3+6 if that marker is wholly within 6\" horizontally of your Storm marker); if it isn't incapacitated, end its action (if any), even if that action's effects aren't fulfilled. If it cannot be placed, move it the minimum amount to do so. Note that this operative is ignored for these effects (i.e. it cannot set it off or take damage from that marker)."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "WOLF SCOUT FENRISIAN WOLF",
@@ -428,7 +669,17 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Rending"
+          "special_rules": "Rending",
+          "type": "melee",
+          "weapon_rules": {
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": "Rending"
+          }
         }
       ],
       "passive_abilities": [
@@ -449,14 +700,24 @@
         "SPACE WOLVES",
         "FENRISIAN WOLF"
       ],
-      "node": {
-        "weapon_types": [
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Rending"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 8,
+        "Save": 5,
+        "Wounds": 9,
+        "Base": "60x35"
+      },
+      "abilities": [
+        {
+          "name": "Instinctive Predator",
+          "text": "This operative cannot perform any actions other than Charge, Dash, Fall Back, Fight, Guard and Reposition. It cannot use any weapons that aren't on its datacard. This operative can perform the Charge action while it has a Conceal order."
+        },
+        {
+          "name": "Pounce",
+          "text": "Once per battle STRATEGIC GAMBIT. If this operative's APL stat is 2 or more, this operative can perform a free Charge, Fall Back or Reposition action. If it does, until the end of its next activation, subtract 1 from its APL stat and it cannot perform any of the aforementioned actions."
+        }
+      ],
+      "actions": []
     }
   ],
   "equipment": [
@@ -484,7 +745,7 @@
     },
     {
       "name": "hunting-astartes",
-      "text": "WOLF SCOUT\nFACTION RULE\nHUNTING ASTARTES\nWolf Scouts are experienced Space Marines who \nare utterly lethal on the hunt. These genetically \nmodified superhumans are merciless warriors capable \nof exploiting strange climatic events to conceal \ntheir approach.\nDuring each friendly WOLF SCOUT operative’s \nactivation, it can perform either two Shoot actions \nor two Fight actions. If it’s two Shoot actions:\n• 1 additional AP must be spent for the second \naction if both actions are using a plasma gun or \nplasma pistol.\n• You cannot select two PSYCHIC \nranged weapons.\nEach friendly WOLF SCOUT operative can \ncounteract regardless of its order. Whenever \nit does so within your STORM, you can change \nits order first, or change its order instead of \nperforming an action (for the latter, still treat it as \nhaving counteracted this turning point)."
+      "text": "WOLF SCOUT\nFACTION RULE\nHUNTING ASTARTES\nWolf Scouts are experienced Space Marines who \nare utterly lethal on the hunt. These genetically \nmodified superhumans are merciless warriors capable \nof exploiting strange climatic events to conceal \ntheir approach.\nDuring each friendly WOLF SCOUT operative’s \nactivation, it can perform either two Shoot actions \nor two Fight actions. If it’s two Shoot actions:\n• 1 additional AP must be spent for the second \naction if both actions are using a plasma gun or \nplasma pistol.\n• You cannot select two PSYCHIC \nranged weapons.\nEach friendly WOLF SCOUT operative can \ncounteract regardless of its order. Whenever \nit does so wholly within your STORM, you can \nchange its order first, or change its order instead \nof performing an action (for the latter, still treat it \nas having counteracted this turning point)."
     }
   ],
   "firefight_ploys": [
@@ -508,16 +769,7 @@
   "operatives_selection": [
     {
       "name": "OPERATIVE SELECTION",
-      "text": "WOLF SCOUTS \nKILL TEAM\nARCHETYPES: RECON, SEEK & DESTROY\nOPERATIVES\n \n↘ 1 WOLF SCOUT FENRISIAN WOLF\n \n↘ 5 WOLF SCOUT operatives selected from the \nfollowing list:\n• PACK LEADER\n• FANGBEARER\n• FROSTEYE\n• GUNNER\n• TRAPMASTER\n• RUNE PRIEST SKJALD\n• HUNTER \nOther than HUNTER operatives, your kill team can \nonly include each operative on this list once.",
-      "selection": {
-        "WOLF SCOUT RUNE PRIEST SKJALD": [],
-        "WOLF SCOUT PACK LEADER": [],
-        "WOLF SCOUT FANGBEARER": [],
-        "WOLF SCOUT FROSTEYE": [],
-        "WOLF SCOUT GUNNER": [],
-        "WOLF SCOUT TRAPMASTER": [],
-        "WOLF SCOUT HUNTER": []
-      }
+      "text": "WOLF SCOUTS \nKILL TEAM\nARCHETYPES: RECON, SEEK & DESTROY\nOPERATIVES\n \n↘ 1 WOLF SCOUT FENRISIAN WOLF\n \n↘ 5 WOLF SCOUT operatives selected from the \nfollowing list:\n• PACK LEADER\n• FANGBEARER\n• FROSTEYE\n• GUNNER\n• TRAPMASTER\n• RUNE PRIEST SKJALD\n• HUNTER \nOther than HUNTER operatives, your kill team can \nonly include each operative on this list once."
     }
   ],
   "strategy_ploys": [
@@ -538,18 +790,5 @@
       "text": "WOLF SCOUT\nSTRATEGY PLOY\nSAVAGE FIGHTERS\nOnce their prey have been cornered, the Wolf Scouts \nsavagely sustain the pressure, ensuring no opportunity \nis missed to weaken their quarry.\nWhenever a friendly WOLF SCOUT operative \nfinishes retaliating, if it wasn’t incapacitated and \nis still within control range of the enemy operative \nin that sequence, you can inflict D3+1 damage on \nthat enemy operative."
     }
   ],
-  "node_weapon_rules": {
-    "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
-    "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
-    "Hot": "After an operative uses this weapon, roll one D6: if the result is less than the weapon's Hit stat, inflict damage on that operative equal to the result multiplied by two. If it's used multiple times in one action (e.g. Blast), still only roll one D6.",
-    "Silent": "An operative can perform the Shoot action with this weapon while it has a Conceal order.",
-    "Blast x": "The target you select is the primary target. After shooting the primary target, shoot with this weapon against each secondary target in an order of your choice (roll each sequence separately). Secondary targets are other operatives visible to and within x of the primary target, e.g. Blast 2\" (they are all valid targets, regardless of a Conceal order). Secondary targets are in cover and obscured if the primary target was.",
-    "Severe": "If you don't retain any critical successes, you can change one of your normal successes to a critical success. The Devastating and Piercing Crits weapon rules still take effect, but Punishing and Rending don't.",
-    "Saturate": "The defender cannot retain cover saves.",
-    "Seek": "When selecting a valid target, operatives with a Conceal order cannot use terrain for cover. If the rule is Seek Light, they cannot use Light terrain for cover. While this can allow operatives to be targeted (assuming they're visible), it doesn't remove their cover save (if any).",
-    "Stun": "If you retain any critical successes, subtract 1 from the APL stat of the operative this weapon is being used against until the end of its next activation.",
-    "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately).",
-    "Shock": "The first time you strike with a critical success in each sequence, also discard one of your opponent's unresolved normal successes (or one of their critical successes if there are none).",
-    "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
-  }
+  "model_data_version": 1
 }

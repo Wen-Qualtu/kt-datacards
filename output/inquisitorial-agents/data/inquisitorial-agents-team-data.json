@@ -1,6 +1,6 @@
 {
   "team": "inquisitorial-agents",
-  "generated_at": "2026-10-28T13:54:58.730112+00:00",
+  "generated_at": "2026-12-02T12:09:57.317348+00:00",
   "datacards": [
     {
       "name": "INTERROGATOR AGENT",
@@ -15,13 +15,31 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "2/4",
-          "special_rules": "Range 12\", Lethal 5+"
+          "special_rules": "Range 12\", Lethal 5+",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "2/4",
+            "WR": "Range 12\", Lethal 5+"
+          }
         },
         {
           "name": "Fists",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -35,7 +53,7 @@
         },
         {
           "name": "Sanctification",
-          "description": "Whenever an enemy operative is shooting against, fighting against or retaliating against a friendly INQUISITORIAL AGENT operative within 2\" of friendly operatives with this rule, subtract 1 from the Atk stat of that enemy operative’s weapons."
+          "description": "Whenever an enemy operative is shooting against, fighting against or retaliating against a friendly INQUISITORIAL AGENT operative within 2\" of friendly operatives with this rule, subtract 1 from the Atk stat of that enemy operative’s weapons (to a minimum of 2)."
         }
       ],
       "unique_actions": [],
@@ -46,15 +64,28 @@
         "LEADER",
         "INTERROGATOR"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 8,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Inquisitorial Tomes",
+          "text": "STRATEGIC GAMBIT if this operative is in the killzone. Select one of the following INQUISITORIAL TOME rules for this operative to have, and one for a friendly INQUISITORIAL AGENT TOME-SKULL operative to have (they cannot be the same, and ignore the rule you didn't select for each operative):"
+        },
+        {
+          "name": "Denunciation",
+          "text": "Whenever a friendly INQUISITORIAL AGENT operative is shooting against, fighting against or retaliating against an enemy operative within 2\" of friendly operatives with this rule, add 1 to the Atk stat of that friendly operative's weapons."
+        },
+        {
+          "name": "Sanctification",
+          "text": "Whenever an enemy operative is shooting against, fighting against or retaliating against a friendly INQUISITORIAL AGENT operative within 2\" of friendly operatives with this rule, subtract 1 from the Atk stat of that enemy operative's weapons (to a minimum of 2)."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "TOME-SKULL",
@@ -88,10 +119,32 @@
         "INQUISITION",
         "TOME-SKULL"
       ],
-      "node": {
-        "weapon_types": [],
-        "weapon_rule_names": []
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 5,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Consecrated Tome",
+          "text": "This operative can have an INQUISITORIAL TOME rule (see INTERROGATOR). Note it keeps that rule even if that friendly INTERROGATOR operative is removed from the killzone."
+        },
+        {
+          "name": "Machine",
+          "text": "• This operative cannot perform any actions other than Charge, Dash, Fall Back and Reposition.\n• It cannot retaliate or assist in a fight.\n• Whenever determining control of a marker, treat this operative's APL stat as 1 lower. Note this isn't a change to its APL stat, so any changes are cumulative with this.\n• Whenever this operative has a Conceal order and is in cover, it cannot be selected as a valid target, taking precedence over all other rules (e.g. Seek, Vantage terrain) except being within 2\"."
+        },
+        {
+          "name": "Expendable",
+          "text": "This operative is ignored for your opponent's kill/ elimination op (when it's incapacitated, and when determining your starting number of operatives). It's also ignored for victory conditions and scoring VPs if either require operatives to 'escape', 'survive' or be incapacitated by enemy operatives (if it escapes/survives/is incapacitated, determining how many operatives must escape/survive/be incapacitated, etc.)."
+        },
+        {
+          "name": "Group Activation",
+          "text": "Whenever this operative is expended, you must then activate a ready friendly INQUISITORIAL AGENT INTERROGATOR operative (if able) before your opponent activates. The same is true in reverse (INTERROGATOR followed by TOME-SKULL). When that other operative is expended, your opponent then activates as normal. TOME-"
+        }
+      ],
+      "actions": []
     },
     {
       "name": "AUTOSAVANT AGENT",
@@ -105,7 +158,15 @@
           "name": "Mechanical appendages",
           "attacks": "3",
           "hit": "5+",
-          "damage": "1/2"
+          "damage": "1/2",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "5+",
+            "DMG": "1/2",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -129,12 +190,28 @@
         "INQUISITION",
         "AUTOSAVANT"
       ],
-      "node": {
-        "weapon_types": [
-          "melee"
-        ],
-        "weapon_rule_names": []
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 4,
+        "Wounds": 7,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Scrivener",
+          "text": "Each subsequent time your opponent uses each ploy during the battle (excluding Command Re-roll), if this operative is in the killzone, you gain 1CP (to a maximum of 2CP per turning point)."
+        },
+        {
+          "name": "Irrefutable Report",
+          "text": "Whenever this operative contests an objective marker or one of your mission markers, it always controls that marker. This takes precedence over all other rules."
+        },
+        {
+          "name": "Lightly Armed",
+          "text": "This operative cannot use any weapons that aren't on its datacard, or perform unique actions."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "DEATH WORLD VETERAN AGENT",
@@ -149,20 +226,46 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "2/3",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": "Range 8\""
+          }
         },
         {
           "name": "Knife",
           "attacks": "1",
           "hit": "2+",
           "damage": "5/7",
-          "special_rules": "Lethal 5+"
+          "special_rules": "Lethal 5+",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "1",
+            "HIT": "2+",
+            "DMG": "5/7",
+            "WR": "Lethal 5+"
+          }
         },
         {
           "name": "Polearm",
           "attacks": "4",
           "hit": "3+",
-          "damage": "4/5"
+          "damage": "4/5",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -182,16 +285,24 @@
         "INQUISITION",
         "DEATH WORLD VETERAN"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 7,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Hunter",
+          "text": "This operative can perform the Charge action while it has a Conceal order."
+        },
+        {
+          "name": "Weathered",
+          "text": "Once per turning point, when this operative is fighting or retaliating, in the Resolve Attack Dice step, you can ignore the damage inflicted on it from one normal success."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "ENLIGHTENER AGENT",
@@ -206,14 +317,35 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "2/3",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": "Range 8\""
+          }
         },
         {
           "name": "Paired blades",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Balanced, Rending"
+          "special_rules": "Balanced, Rending",
+          "type": "melee",
+          "weapon_rules": {
+            "Balanced": "You can re-roll one of your attack dice.",
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/5",
+            "WR": "Balanced, Rending"
+          }
         }
       ],
       "passive_abilities": [
@@ -233,17 +365,24 @@
         "INQUISITION",
         "ENLIGHTENER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Balanced",
-          "Rending"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 7,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "No Escape",
+          "text": "Whenever an enemy operative would perform the Fall Back action while within control range of this operative, you can use this rule. If you do, roll one D6, subtracting 1 from the result if that enemy operative has a higher Wounds stat than this operative, and adding 1 if that enemy operative is wounded: on a 4+, that enemy operative cannot perform that action during that activation/counteraction (the AP spent on it isn't refunded)."
+        },
+        {
+          "name": "Extract Information",
+          "text": "Whenever an enemy operative is incapacitated within this operative's control range, you gain 1CP."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "HEXORCIST AGENT",
@@ -258,13 +397,31 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/3",
-          "special_rules": "Range 6\""
+          "special_rules": "Range 6\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/3",
+            "WR": "Range 6\""
+          }
         },
         {
           "name": "Fists",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -285,15 +442,25 @@
         "INQUISITION",
         "HEXORCIST"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 7,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Hexorcise",
+          "text": "Whenever an enemy operative is visible to and within 6\" of this operative, your opponent cannot re-roll their attack or defence dice for that operative."
+        }
+      ],
+      "actions": [
+        {
+          "name": "CHASTEN (1AP)",
+          "text": "Select one enemy operative that's a valid target for this operative and within 6\" of it, then select one additional rule (including a unique action) that enemy operative has on its datacard (excluding a weapon rule or a rule that states it is ignored for the kill/ elimination op). Until the end of that enemy operative's next activation, it's treated as not having that additional rule. This operative cannot perform this action while within control range of an enemy operative."
+        }
+      ]
     },
     {
       "name": "MYSTIC AGENT",
@@ -308,13 +475,32 @@
           "attacks": "4",
           "hit": "2+",
           "damage": "2/3",
-          "special_rules": "Range 8\", Seek"
+          "special_rules": "Range 8\", Seek",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Seek": "When selecting a valid target, operatives with a Conceal order cannot use terrain for cover. If the rule is Seek Light, they cannot use Light terrain for cover. While this can allow operatives to be targeted (assuming they're visible), it doesn't remove their cover save (if any)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "2+",
+            "DMG": "2/3",
+            "WR": "Range 8\", Seek"
+          }
         },
         {
           "name": "Fists",
           "attacks": "3",
           "hit": "5+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "5+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -340,16 +526,29 @@
         "PSYKER",
         "MYSTIC"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Seek"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 7,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Icon Bearer",
+          "text": "Whenever determining control of a marker, treat this operative's APL stat as 1 higher. Note this isn't a change to its APL stat, so any changes are cumulative with this."
+        },
+        {
+          "name": "Lightly Armed",
+          "text": "This operative cannot use any weapons that aren't on its datacard."
+        }
+      ],
+      "actions": [
+        {
+          "name": "SCRY (1AP)",
+          "text": "PSYCHIC. Select one friendly INQUISITORIAL AGENT operative within 6\" of this operative, then select one of the following effects to last until the start of this operative's next activation, until it's incapacitated or until it performs this action again (whichever comes first):\n• Guidance: PSYCHIC. Whenever the selected operative is shooting, fighting or retaliating, in the Roll Attack Dice step, you can retain one of your fails as a normal success instead of discarding it, or retain one of your normal successes as a critical success instead.\n• Protection: PSYCHIC. Whenever an operative is shooting the selected operative, in the Roll Defence Dice step, you can retain one of your fails as a normal success instead of discarding it, or retain one of your normal successes as a critical success instead. This operative cannot perform this action while within control range of an enemy operative."
+        }
+      ]
     },
     {
       "name": "PENAL LEGIONNAIRE AGENT",
@@ -364,13 +563,33 @@
           "attacks": "4",
           "hit": "2+",
           "damage": "3/3",
-          "special_rules": "Range 6\", Saturate, Torrent 1\""
+          "special_rules": "Range 6\", Saturate, Torrent 1\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Saturate": "The defender cannot retain cover saves.",
+            "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "2+",
+            "DMG": "3/3",
+            "WR": "Range 6\", Saturate, Torrent 1\""
+          }
         },
         {
           "name": "Chainsword",
           "attacks": "4",
           "hit": "4+",
-          "damage": "4/5"
+          "damage": "4/5",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "4/5",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -390,17 +609,24 @@
         "INQUISITION",
         "PENAL LEGIONNAIRE"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Saturate",
-          "Torrent x"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 7,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Chem-mask",
+          "text": "You can ignore any changes to this operative's APL stat, and any changes to its stats from being injured. This operative isn't affected by enemy operatives' Shock and Stun weapon rules."
+        },
+        {
+          "name": "Cruel",
+          "text": "Whenever this operative is shooting against, fighting against or retaliating against a wounded enemy operative, this operative's weapons have the Relentless weapon rule."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "PISTOLIER AGENT",
@@ -415,27 +641,69 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Range 12\", Piercing 1"
+          "special_rules": "Range 12\", Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/5",
+            "WR": "Range 12\", Piercing 1"
+          }
         },
         {
           "name": "Scoped plasma pistol (supercharge)",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Range 12\", Hot, Lethal 5+, Piercing 1"
+          "special_rules": "Range 12\", Hot, Lethal 5+, Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Hot": "After an operative uses this weapon, roll one D6: if the result is less than the weapon's Hit stat, inflict damage on that operative equal to the result multiplied by two. If it's used multiple times in one action (e.g. Blast), still only roll one D6.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": "Range 12\", Hot, Lethal 5+, Piercing 1"
+          }
         },
         {
           "name": "Suppressed autopistol",
           "attacks": "4",
           "hit": "3+",
           "damage": "2/3",
-          "special_rules": "Range 8\", Silent"
+          "special_rules": "Range 8\", Silent",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Silent": "An operative can perform the Shoot action with this weapon while it has a Conceal order."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "2/3",
+            "WR": "Range 8\", Silent"
+          }
         },
         {
           "name": "Fists",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -456,20 +724,25 @@
         "INQUISITION",
         "PISTOLIER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Piercing x",
-          "Range x",
-          "Hot",
-          "Silent"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 7,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Pistolier",
+          "text": "You can ignore any changes to the Hit stat of this operative's ranged weapons."
+        }
+      ],
+      "actions": [
+        {
+          "name": "PISTOL BARRAGE (1AP)",
+          "text": "Perform two free Shoot actions with this operative (this takes precedence over action restrictions). You must select a profile of its scoped plasma pistol for one action and its suppressed autopistol for the other (in any order)."
+        }
+      ]
     },
     {
       "name": "QUESTKEEPER AGENT",
@@ -484,14 +757,34 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "2/3",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": "Range 8\""
+          }
         },
         {
           "name": "Eviscerator",
           "attacks": "4",
           "hit": "4+",
           "damage": "5/6",
-          "special_rules": "Brutal"
+          "special_rules": "Brutal",
+          "type": "melee",
+          "weapon_rules": {
+            "Brutal": "Your opponent can only block with critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "5/6",
+            "WR": "Brutal"
+          }
         }
       ],
       "passive_abilities": [
@@ -511,16 +804,24 @@
         "INQUISITION",
         "QUESTKEEPER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Brutal"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 7,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Irrepressible Purpose",
+          "text": "If this operative is incapacitated during the Fight action, you can strike the enemy operative in that sequence with one of your unresolved successes before this operative is removed from the killzone."
+        },
+        {
+          "name": "Zealot",
+          "text": "Whenever an attack dice inflicts damage of 3 or more on this operative, roll one D6: on a 5+, subtract 1 from that inflicted damage."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "REQUISITIONED GUN SERVITOR",
@@ -535,41 +836,109 @@
           "attacks": "5",
           "hit": "4+",
           "damage": "4/5",
-          "special_rules": "Heavy (Dash only), Piercing Crits 1"
+          "special_rules": "Heavy (Dash only), Piercing Crits 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "5",
+            "HIT": "4+",
+            "DMG": "4/5",
+            "WR": "Heavy (Dash only), Piercing Crits 1"
+          }
         },
         {
           "name": "Heavy bolter (sweeping)",
           "attacks": "4",
           "hit": "4+",
           "damage": "4/5",
-          "special_rules": "Heavy (Dash only), Piercing Crits 1, Torrent 1\""
+          "special_rules": "Heavy (Dash only), Piercing Crits 1, Torrent 1\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "4/5",
+            "WR": "Heavy (Dash only), Piercing Crits 1, Torrent 1\""
+          }
         },
         {
           "name": "Multi-melta",
           "attacks": "4",
           "hit": "4+",
           "damage": "6/3",
-          "special_rules": "Devastating 4, Heavy (Dash only), Piercing 2"
+          "special_rules": "Devastating 4, Heavy (Dash only), Piercing 2",
+          "type": "ranged",
+          "weapon_rules": {
+            "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "6/3",
+            "WR": "Devastating 4, Heavy (Dash only), Piercing 2"
+          }
         },
         {
           "name": "Plasma cannon (standard)",
           "attacks": "4",
           "hit": "4+",
           "damage": "4/6",
-          "special_rules": "Blast 2\", Heavy (Dash only), Piercing 1"
+          "special_rules": "Blast 2\", Heavy (Dash only), Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Blast x": "The target you select is the primary target. After shooting the primary target, shoot with this weapon against each secondary target in an order of your choice (roll each sequence separately). Secondary targets are other operatives visible to and within x of the primary target, e.g. Blast 2\" (they are all valid targets, regardless of a Conceal order). Secondary targets are in cover and obscured if the primary target was.",
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "4/6",
+            "WR": "Blast 2\", Heavy (Dash only), Piercing 1"
+          }
         },
         {
           "name": "Plasma cannon (supercharge)",
           "attacks": "4",
           "hit": "4+",
           "damage": "5/6",
-          "special_rules": "Blast 2\", Heavy (Dash only), Hot, Lethal 5+, Piercing 1"
+          "special_rules": "Blast 2\", Heavy (Dash only), Hot, Lethal 5+, Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Blast x": "The target you select is the primary target. After shooting the primary target, shoot with this weapon against each secondary target in an order of your choice (roll each sequence separately). Secondary targets are other operatives visible to and within x of the primary target, e.g. Blast 2\" (they are all valid targets, regardless of a Conceal order). Secondary targets are in cover and obscured if the primary target was.",
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
+            "Hot": "After an operative uses this weapon, roll one D6: if the result is less than the weapon's Hit stat, inflict damage on that operative equal to the result multiplied by two. If it's used multiple times in one action (e.g. Blast), still only roll one D6.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "5/6",
+            "WR": "Blast 2\", Heavy (Dash only), Hot, Lethal 5+, Piercing 1"
+          }
         },
         {
           "name": "Servo claw",
           "attacks": "3",
           "hit": "4+",
-          "damage": "4/5"
+          "damage": "4/5",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "4/5",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -585,53 +954,49 @@
         "INQUISITION",
         "GUN SERVITOR"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "ranged",
-          "ranged",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Heavy",
-          "Piercing x",
-          "Torrent x",
-          "Devastating x",
-          "Blast x",
-          "Hot"
-        ],
-        "selection": {
-          "groups": [
-            [
-              {
-                "label": "Heavy bolter; servo claw",
-                "weapons": [
-                  0,
-                  1,
-                  5
-                ]
-              },
-              {
-                "label": "Multi-melta; servo claw",
-                "weapons": [
-                  2,
-                  5
-                ]
-              },
-              {
-                "label": "Plasma cannon; servo claw",
-                "weapons": [
-                  3,
-                  4,
-                  5
-                ]
-              }
-            ]
-          ],
-          "fixed": []
+      "stats": {
+        "APL": 1,
+        "Move": 5,
+        "Save": 4,
+        "Wounds": 11,
+        "Base": 32
+      },
+      "abilities": [
+        {
+          "name": "Lobotomised",
+          "text": "Whenever this operative is activated, if it's visible to and within 3\" of another friendly INQUISITORIAL AGENT operative (excluding GUN SERVITOR) or vice versa, add 1 to this operative's APL stat until the end of that activation."
         }
+      ],
+      "actions": [],
+      "selection": {
+        "groups": [
+          [
+            {
+              "label": "Heavy bolter; servo claw",
+              "weapons": [
+                0,
+                1,
+                5
+              ]
+            },
+            {
+              "label": "Multi-melta; servo claw",
+              "weapons": [
+                2,
+                5
+              ]
+            },
+            {
+              "label": "Plasma cannon; servo claw",
+              "weapons": [
+                3,
+                4,
+                5
+              ]
+            }
+          ]
+        ],
+        "fixed": []
       }
     },
     {
@@ -646,13 +1011,29 @@
           "name": "Boltgun",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": ""
+          }
         },
         {
           "name": "Gun butt",
           "attacks": "4",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -669,13 +1050,20 @@
         "SISTER OF SILENCE",
         "PROSECUTOR"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged"
-        ],
-        "weapon_rule_names": []
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 3,
+        "Wounds": 8,
+        "Base": 32
+      },
+      "abilities": [
+        {
+          "name": "Psychic Null",
+          "text": "PSYCHIC ranged weapons cannot inflict damage on this operative. For the effects of PSYCHIC actions, this operative cannot be selected and is never treated as being within those actions' required distances. Whenever an operative is within 6\" of this operative:\n• That operative cannot perform PSYCHIC actions or use PSYCHIC additional rules.\n• That operative cannot use PSYCHIC ranged weapons.\n• PSYCHIC melee weapons have no weapon rules and cannot have Dmg stats higher than 3/4."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "SISTER OF SILENCE VIGILATOR",
@@ -690,7 +1078,15 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Lethal 5+"
+          "special_rules": "Lethal 5+",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/6",
+            "WR": "Lethal 5+"
+          }
         }
       ],
       "passive_abilities": [
@@ -707,12 +1103,20 @@
         "SISTER OF SILENCE",
         "VIGILATOR"
       ],
-      "node": {
-        "weapon_types": [
-          "melee"
-        ],
-        "weapon_rule_names": []
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 3,
+        "Wounds": 8,
+        "Base": 32
+      },
+      "abilities": [
+        {
+          "name": "Psychic Null",
+          "text": "PSYCHIC ranged weapons cannot inflict damage on this operative. For the effects of PSYCHIC actions, this operative cannot be selected and is never treated as being within those actions' required distances. Whenever an operative is within 6\" of this operative:\n• That operative cannot perform PSYCHIC actions or use PSYCHIC additional rules.\n• That operative cannot use PSYCHIC ranged weapons.\n• PSYCHIC melee weapons have no weapon rules and cannot have Dmg stats higher than 3/4."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "SISTER OF SILENCE WITCHSEEKER",
@@ -727,13 +1131,33 @@
           "attacks": "4",
           "hit": "2+",
           "damage": "3/3",
-          "special_rules": "Range 8\", Saturate, Torrent 2\""
+          "special_rules": "Range 8\", Saturate, Torrent 2\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Saturate": "The defender cannot retain cover saves.",
+            "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "2+",
+            "DMG": "3/3",
+            "WR": "Range 8\", Saturate, Torrent 2\""
+          }
         },
         {
           "name": "Gun butt",
           "attacks": "4",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -750,17 +1174,20 @@
         "SISTER OF SILENCE",
         "WITCHSEEKER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Saturate",
-          "Torrent x"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 3,
+        "Wounds": 8,
+        "Base": 32
+      },
+      "abilities": [
+        {
+          "name": "Psychic Null",
+          "text": "PSYCHIC ranged weapons cannot inflict damage on this operative. For the effects of PSYCHIC actions, this operative cannot be selected and is never treated as being within those actions' required distances. Whenever an operative is within 6\" of this operative:\n• That operative cannot perform PSYCHIC actions or use PSYCHIC additional rules.\n• That operative cannot use PSYCHIC ranged weapons.\n• PSYCHIC melee weapons have no weapon rules and cannot have Dmg stats higher than 3/4."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "TEMPESTUS SCION GUNNER",
@@ -775,62 +1202,156 @@
           "attacks": "4",
           "hit": "2+",
           "damage": "3/3",
-          "special_rules": "Range 8\", Saturate, Torrent 2\""
+          "special_rules": "Range 8\", Saturate, Torrent 2\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Saturate": "The defender cannot retain cover saves.",
+            "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "2+",
+            "DMG": "3/3",
+            "WR": "Range 8\", Saturate, Torrent 2\""
+          }
         },
         {
           "name": "Grenade launcher (frag)",
           "attacks": "4",
           "hit": "3+",
           "damage": "2/4",
-          "special_rules": "Blast 2\""
+          "special_rules": "Blast 2\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Blast x": "The target you select is the primary target. After shooting the primary target, shoot with this weapon against each secondary target in an order of your choice (roll each sequence separately). Secondary targets are other operatives visible to and within x of the primary target, e.g. Blast 2\" (they are all valid targets, regardless of a Conceal order). Secondary targets are in cover and obscured if the primary target was."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "2/4",
+            "WR": "Blast 2\""
+          }
         },
         {
           "name": "Grenade launcher (krak)",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Piercing 1"
+          "special_rules": "Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": "Piercing 1"
+          }
         },
         {
           "name": "Hot-shot volley gun (focused)",
           "attacks": "5",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Piercing Crits 1"
+          "special_rules": "Piercing Crits 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Piercing Crits 1"
+          }
         },
         {
           "name": "Hot-shot volley gun (sweeping)",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Piercing Crits 1, Torrent 1\""
+          "special_rules": "Piercing Crits 1, Torrent 1\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Piercing Crits 1, Torrent 1\""
+          }
         },
         {
           "name": "Meltagun",
           "attacks": "4",
           "hit": "3+",
           "damage": "6/3",
-          "special_rules": "Range 6\", Devastating 4, Piercing 2"
+          "special_rules": "Range 6\", Devastating 4, Piercing 2",
+          "type": "ranged",
+          "weapon_rules": {
+            "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "6/3",
+            "WR": "Range 6\", Devastating 4, Piercing 2"
+          }
         },
         {
           "name": "Plasma gun (standard)",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Piercing 1"
+          "special_rules": "Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/6",
+            "WR": "Piercing 1"
+          }
         },
         {
           "name": "Plasma gun (supercharge)",
           "attacks": "4",
           "hit": "3+",
           "damage": "5/6",
-          "special_rules": "Hot, Lethal 5+, Piercing 1"
+          "special_rules": "Hot, Lethal 5+, Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Hot": "After an operative uses this weapon, roll one D6: if the result is less than the weapon's Hit stat, inflict damage on that operative equal to the result multiplied by two. If it's used multiple times in one action (e.g. Blast), still only roll one D6.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "5/6",
+            "WR": "Hot, Lethal 5+, Piercing 1"
+          }
         },
         {
           "name": "Gun butt",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "keywords": [
@@ -840,28 +1361,15 @@
         "TEMPESTUS SCION",
         "GUNNER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "ranged",
-          "ranged",
-          "ranged",
-          "ranged",
-          "ranged",
-          "ranged",
-          "ranged"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Saturate",
-          "Torrent x",
-          "Blast x",
-          "Piercing x",
-          "Devastating x",
-          "Hot"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 4,
+        "Wounds": 8,
+        "Base": 25
+      },
+      "abilities": [],
+      "actions": []
     },
     {
       "name": "TEMPESTUS SCION MEDIC",
@@ -875,13 +1383,29 @@
           "name": "Hot-shot lasgun",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": ""
+          }
         },
         {
           "name": "Gun butt",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -903,13 +1427,25 @@
         "TEMPESTUS SCION",
         "MEDIC"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged"
-        ],
-        "weapon_rule_names": []
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 4,
+        "Wounds": 8,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Medic!",
+          "text": "The first time during each turning point that another friendly INQUISITORIAL AGENT operative would be incapacitated while visible to and within 3\" of this operative, you can use this rule, providing neither this nor that operative is within control range of an enemy operative. If you do, that friendly operative isn't incapacitated, has 1 wound remaining and cannot be incapacitated for the remainder of the action. After that action, that friendly operative can immediately perform a free Dash action, but must end that move within this operative's control range. Subtract 1 from this and that operative's APL stats until the end of their next activations respectively, and if this rule was used during that friendly operative's activation, that activation ends. You cannot use this rule if this operative is incapacitated, or if it's a Shoot action and this operative would be a primary or secondary target."
+        }
+      ],
+      "actions": [
+        {
+          "name": "MEDIKIT (1AP)",
+          "text": "Select one friendly INQUISITORIAL AGENT operative within this operative's control range to regain up to 2D3 lost wounds. It cannot be an operative that the Medic! rule was used on during this turning point. This operative cannot perform this action while within control range of an enemy operative."
+        }
+      ]
     },
     {
       "name": "TEMPESTUS SCION TROOPER",
@@ -923,13 +1459,29 @@
           "name": "Hot-shot lasgun",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": ""
+          }
         },
         {
           "name": "Gun butt",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -946,13 +1498,20 @@
         "TEMPESTUS SCION",
         "TROOPER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged"
-        ],
-        "weapon_rule_names": []
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 4,
+        "Wounds": 8,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Adaptive Equipment",
+          "text": "You can do each of the following once per turning point:\n• One friendly INQUISITORIAL AGENT TEMPESTUS SCION TROOPER operative can perform the Smoke Grenade action.\n• One friendly INQUISITORIAL AGENT TEMPESTUS SCION TROOPER operative can perform the Stun Grenade action. The rules for these actions are found in universal equipment. Performing these actions using this rule doesn't count towards their action limits (i.e. if you also select those grenades from equipment)."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "TEMPESTUS SCION VOX-OPERATOR",
@@ -966,13 +1525,29 @@
           "name": "Hot-shot lasgun",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": ""
+          }
         },
         {
           "name": "Gun butt",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [],
@@ -989,13 +1564,20 @@
         "TEMPESTUS SCION",
         "VOX-OPERATOR"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged"
-        ],
-        "weapon_rule_names": []
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 4,
+        "Wounds": 8,
+        "Base": 25
+      },
+      "abilities": [],
+      "actions": [
+        {
+          "name": "SIGNAL (1AP)",
+          "text": "SUPPORT. Select one other friendly INQUISITORIAL AGENT operative in the killzone. Until the end of that operative's next activation, add 1 to its APL stat. This operative can perform this action twice during its activation, but cannot perform this action while within control range of an enemy operative."
+        }
+      ]
     }
   ],
   "equipment": [
@@ -1068,7 +1650,7 @@
   "firefight_ploys": [
     {
       "name": "absolute-authority",
-      "text": "INQUISITORIAL AGENT\nFIREFIGHT PLOY\nABSOLUTE AUTHORITY\nAll who know of the Inquisition fear its limitless reach. \nThose unfortunate enough to draw the ire of its Agents \nare often stricken by fear.\nUse this firefight ploy during the battle, when \nan opponent uses a strategy or firefight ploy \n(excluding Command Re-roll or one that costs \n0CP). Their ploy isn’t used, the CP spent on it is \nrefunded and they cannot use that ploy again \nduring this turning point. This ploy cannot be \nused to stop the same ploy more than once \nper battle."
+      "text": "INQUISITORIAL AGENT\nFIREFIGHT PLOY\nABSOLUTE AUTHORITY\nAll who know of the Inquisition fear its limitless reach. \nThose unfortunate enough to draw the ire of its Agents \nare often stricken by fear.\nUse this firefight ploy during the battle, when \nan opponent uses a strategy or firefight ploy \n(excluding Command Re-roll or one that costs \n0CP). Their ploy isn’t used, the CP spent on it is \nrefunded and they cannot use that ploy again \nduring this turning point. This ploy cannot be \nused to stop the same ploy more than once per \nbattle. This ploy costs 1 additional CP to use if the \nopponent’s ploy is a strategy ploy."
     },
     {
       "name": "relentless-in-pursuit",
@@ -1086,24 +1668,7 @@
   "operatives_selection": [
     {
       "name": "OPERATIVE SELECTION",
-      "text": "INQUISITORIAL AGENTS \nKILL TEAM\nARCHETYPES: ANY\nOPERATIVES\n \n↘ 1 INQUISITORIAL AGENT INTERROGATOR \noperative\n \n↘ 1 INQUISITORIAL AGENT TOME-SKULL \noperative\n \n↘ 5 INQUISITORIAL AGENT operatives selected \nfrom the following list:\n• AUTOSAVANT\n• QUESTKEEPER\n• DEATH WORLD \nVETERAN\n• ENLIGHTENER\n• HEXORCIST\n• MYSTIC\n• PENAL \nLEGIONNAIRE\n• PISTOLIER\n• GUN SERVITOR \nwith one of the \nfollowing options:\n \n○ Heavy bolter; \nservo claw\n \n○ Multi-melta; \nservo claw\n \n○ Plasma \ncannon; \nservo claw\nCONTINUES ON OTHER SIDE\n\n---\n\n↘ 5 INQUISITORIAL AGENT operatives selected \nfrom the list on the other side of this card, or \nREQUISITIONED operatives from one group in \nthe Inquisitorial Requisition faction rule (you \ncannot select REQUISITIONED operatives from \ndifferent groups). \nYour kill team can only include each operative \non this list once, unless you’re not including any \nREQUISITIONED operatives, in which case you \ncan include up to two GUN SERVITOR operatives, \nbut each one must have different options. \nYour kill team (including any REQUISITIONED \noperatives) cannot include more than one \nweapon with the Piercing 2 weapon rule, and \ncannot include more than three weapons with the \nPiercing X (excluding Piercing Crits X) weapon \nrule combined.",
-      "selection": {
-        "DEATH WORLD VETERAN AGENT": [],
-        "REQUISITIONED GUN SERVITOR": [
-          [
-            "Heavy bolter; servo claw",
-            "Multi-melta; servo claw",
-            "Plasma cannon; servo claw"
-          ]
-        ],
-        "AUTOSAVANT AGENT": [],
-        "QUESTKEEPER AGENT": [],
-        "ENLIGHTENER AGENT": [],
-        "HEXORCIST AGENT": [],
-        "MYSTIC AGENT": [],
-        "PENAL LEGIONNAIRE AGENT": [],
-        "PISTOLIER AGENT": []
-      }
+      "text": "INQUISITORIAL AGENTS \nKILL TEAM\nARCHETYPES: ANY\nOPERATIVES\n \n↘ 1 INQUISITORIAL AGENT INTERROGATOR \noperative\n \n↘ 1 INQUISITORIAL AGENT TOME-SKULL \noperative\n \n↘ 5 INQUISITORIAL AGENT operatives selected \nfrom the following list:\n• AUTOSAVANT\n• QUESTKEEPER\n• DEATH WORLD \nVETERAN\n• ENLIGHTENER\n• HEXORCIST\n• MYSTIC\n• PENAL \nLEGIONNAIRE\n• PISTOLIER\n• GUN SERVITOR \nwith one of the \nfollowing options:\n \n○ Heavy bolter; \nservo claw\n \n○ Multi-melta; \nservo claw\n \n○ Plasma \ncannon; \nservo claw\nCONTINUES ON OTHER SIDE\n\n---\n\n↘ 5 INQUISITORIAL AGENT operatives selected \nfrom the list on the other side of this card, or \nREQUISITIONED operatives from one group in \nthe Inquisitorial Requisition faction rule (you \ncannot select REQUISITIONED operatives from \ndifferent groups). \nYour kill team can only include each operative \non this list once, unless you’re not including any \nREQUISITIONED operatives, in which case you \ncan include up to two GUN SERVITOR operatives, \nbut each one must have different options. \nYour kill team (including any REQUISITIONED \noperatives) cannot include more than one \nweapon with the Piercing 2 weapon rule, and \ncannot include more than three weapons with the \nPiercing X (excluding Piercing Crits X) weapon \nrule combined."
     }
   ],
   "strategy_ploys": [
@@ -1124,19 +1689,5 @@
       "text": "INQUISITORIAL AGENT\nSTRATEGY PLOY\nIRREFUTABLE JURISDICTION\nThe Agents of the Inquisition are emboldened by their \nnear-limitless authority, and will bow before neither \ntraitor nor xenos.\nWhenever an operative is shooting a friendly \nINQUISITORIAL AGENT operative that’s within \n3\" of an objective marker, you can re-roll one \nof your defence dice. If that friendly operative \ncontests that marker, you can re-roll any of your \ndefence dice results of one result instead (e.g. \nresults of 2)."
     }
   ],
-  "node_weapon_rules": {
-    "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
-    "Balanced": "You can re-roll one of your attack dice.",
-    "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead.",
-    "Seek": "When selecting a valid target, operatives with a Conceal order cannot use terrain for cover. If the rule is Seek Light, they cannot use Light terrain for cover. While this can allow operatives to be targeted (assuming they're visible), it doesn't remove their cover save (if any).",
-    "Saturate": "The defender cannot retain cover saves.",
-    "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately).",
-    "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
-    "Hot": "After an operative uses this weapon, roll one D6: if the result is less than the weapon's Hit stat, inflict damage on that operative equal to the result multiplied by two. If it's used multiple times in one action (e.g. Blast), still only roll one D6.",
-    "Silent": "An operative can perform the Shoot action with this weapon while it has a Conceal order.",
-    "Brutal": "Your opponent can only block with critical successes.",
-    "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
-    "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
-    "Blast x": "The target you select is the primary target. After shooting the primary target, shoot with this weapon against each secondary target in an order of your choice (roll each sequence separately). Secondary targets are other operatives visible to and within x of the primary target, e.g. Blast 2\" (they are all valid targets, regardless of a Conceal order). Secondary targets are in cover and obscured if the primary target was."
-  }
+  "model_data_version": 1
 }

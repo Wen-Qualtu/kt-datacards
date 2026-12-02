@@ -1,6 +1,6 @@
 {
   "team": "elucidian-starstriders",
-  "generated_at": "2026-07-25T17:11:33.797348+00:00",
+  "generated_at": "2026-12-02T12:09:50.511175+00:00",
   "datacards": [
     {
       "name": "ELUCIA VHANE",
@@ -15,14 +15,34 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Range 8\", Piercing Crits 1, Seek Light"
+          "special_rules": "Range 8\", Piercing Crits 1, Seek Light",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Seek": "When selecting a valid target, operatives with a Conceal order cannot use terrain for cover. If the rule is Seek Light, they cannot use Light terrain for cover. While this can allow operatives to be targeted (assuming they're visible), it doesn't remove their cover save (if any)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": "Range 8\", Piercing Crits 1, Seek Light"
+          }
         },
         {
           "name": "Monomolecular cane-rapier",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/6",
-          "special_rules": "Lethal 5+"
+          "special_rules": "Lethal 5+",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/6",
+            "WR": "Lethal 5+"
+          }
         }
       ],
       "passive_abilities": [
@@ -50,17 +70,32 @@
         "LEADER",
         "ELUCIA VHANE"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Piercing x",
-          "Range x",
-          "Seek"
-        ]
-      }
+      "stats": {
+        "APL": 3,
+        "Move": 6,
+        "Save": 4,
+        "Wounds": 8,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Digital Lasers",
+          "text": "Whenever this operative performs the Fight action, at the start of the Roll Attack Dice step, you can use this rule. If you do, inflict 1 damage on the enemy operative in that sequence."
+        },
+        {
+          "name": "Merciless",
+          "text": "Whenever this operative is shooting against, fighting against or retaliating against an enemy operative that was already wounded when the action started, this operative's weapons have the Balanced weapon rule; if the weapon already has that weapon rule, it has the Ceaseless weapon rule instead of Balanced."
+        },
+        {
+          "name": "Disruption Field",
+          "text": "Whenever an operative is shooting this operative, ignore the Piercing weapon rule."
+        },
+        {
+          "name": "Reputation to Maintain",
+          "text": "The first time this operative incapacitates an enemy operative during the battle, you can either gain 1 additional CP or use an additional WARRANT OF TRADE rule (up to four uses per battle, instead of three). Note that you still cannot use the same WARRANT OF TRADE rule more than once per battle."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "CANID",
@@ -75,7 +110,17 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Rending"
+          "special_rules": "Rending",
+          "type": "melee",
+          "weapon_rules": {
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Rending"
+          }
         }
       ],
       "passive_abilities": [
@@ -99,14 +144,29 @@
         "IMPERIUM",
         "CANID"
       ],
-      "node": {
-        "weapon_types": [
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Rending"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 8,
+        "Save": 5,
+        "Wounds": 7,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Beast",
+          "text": "This operative cannot perform any actions other than Charge, Dash, Fall Back, Fight, Gather, Guard, Reposition, Pick Up Marker and Place Marker. It cannot use any weapons that aren't on its datacard."
+        },
+        {
+          "name": "Loyal Companion",
+          "text": "Whenever an enemy operative performs the Fight action, if this operative is a valid operative to fight against, you can force them to select this operative to fight against instead. Whenever an enemy operative ends the Charge action within control range of another friendly ELUCIDIAN STARSTRIDER operative within 3\" of this operative, if this operative isn't within control range of enemy operatives, this operative can immediately perform a free Charge action, but must end that move within control range of that enemy operative."
+        }
+      ],
+      "actions": [
+        {
+          "name": "GATHER (1AP)",
+          "text": "Perform a free Dash or Reposition action with this operative. During that move, it can perform a free Pick Up Marker or Place Marker action (you can determine control during that action to do so), and any remaining move distance it had from the Dash or Reposition action can be used after it does so."
+        }
+      ]
     },
     {
       "name": "DEATH CULT EXECUTIONER",
@@ -121,14 +181,34 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "1/1",
-          "special_rules": "Range 6\", Lethal 5+, Silent, Stun"
+          "special_rules": "Range 6\", Lethal 5+, Silent, Stun",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Silent": "An operative can perform the Shoot action with this weapon while it has a Conceal order.",
+            "Stun": "If you retain any critical successes, subtract 1 from the APL stat of the operative this weapon is being used against until the end of its next activation."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "1/1",
+            "WR": "Range 6\", Lethal 5+, Silent, Stun"
+          }
         },
         {
           "name": "Power weapon",
           "attacks": "5",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Lethal 5+"
+          "special_rules": "Lethal 5+",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "4/6",
+            "WR": "Lethal 5+"
+          }
         }
       ],
       "passive_abilities": [
@@ -156,17 +236,33 @@
         "IMPERIUM",
         "DEATH CULT EXECUTIONER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Silent",
-          "Stun"
-        ]
-      }
+      "stats": {
+        "APL": 3,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 8,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Rapid Reflexes",
+          "text": "Whenever an operative is shooting this operative, ignore the Piercing weapon rule."
+        },
+        {
+          "name": "Bladed Stance",
+          "text": "Whenever this operative is fighting or retaliating, you can resolve one of your successes before the normal order. If you do, that success must be used to block."
+        },
+        {
+          "name": "Zealot",
+          "text": "If this operative is incapacitated during the Fight action, you can strike the enemy operative in that sequence with one of your unresolved successes before this operative is removed from the killzone."
+        }
+      ],
+      "actions": [
+        {
+          "name": "TRAINED ASSASSIN (1AP)",
+          "text": "Change this operative's order. This operative cannot perform this action while within control range of an enemy operative."
+        }
+      ]
     },
     {
       "name": "LECTRO-MAESTER",
@@ -181,13 +277,33 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "4/4",
-          "special_rules": "Range 8\", 1\" Devastating 1, Rending"
+          "special_rules": "Range 8\", 1\" Devastating 1, Rending",
+          "type": "ranged",
+          "weapon_rules": {
+            "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/4",
+            "WR": "Range 8\", 1\" Devastating 1, Rending"
+          }
         },
         {
           "name": "Gun butt",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -210,17 +326,28 @@
         "IMPERIUM",
         "LECTRO-MAESTER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged"
-        ],
-        "weapon_rule_names": [
-          "Devastating x",
-          "Range x",
-          "Rending"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 4,
+        "Wounds": 8,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Missionary of the Martian Creed",
+          "text": "Once during each of this operative's activations, it can perform the Pick Up Marker, Place Marker or a mission action for 1 less AP."
+        },
+        {
+          "name": "Voltaghiest Array",
+          "text": "Whenever an operative is shooting a friendly ELUCIDIAN STARSTRIDER operative that's within 4\" of this operative, you can re-roll one of your defence dice."
+        },
+        {
+          "name": "CALIBRATE VOLTAGHEIST",
+          "text": "Select one of the following effects to last until the start of this operative's next activation, until it's incapacitated or until it performs this action again (whichever comes first):\n• Charge: This operative's voltaic pistol has the Lethal 4+ weapon rule.\n• Field: Whenever an enemy operative ends the Charge, Dash, Fall Back or Reposition action visible to and within 4\" of this operative, inflict D6 damage on that enemy operative. This operative cannot perform this action while within control range of an enemy operative."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "REJUVENAT ADEPT",
@@ -235,14 +362,34 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "2/3",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": "Range 8\""
+          }
         },
         {
           "name": "Scalpel claw",
           "attacks": "3",
           "hit": "4+",
           "damage": "3/4",
-          "special_rules": "Rending"
+          "special_rules": "Rending",
+          "type": "melee",
+          "weapon_rules": {
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
+          },
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "3/4",
+            "WR": "Rending"
+          }
         }
       ],
       "passive_abilities": [
@@ -267,16 +414,29 @@
         "MEDIC",
         "REJUVENAT ADEPT"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Rending"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 4,
+        "Wounds": 8,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Medic!",
+          "text": "The first time during each turning point that another friendly ELUCIDIAN STARSTRIDER operative would be incapacitated while visible to and within 3\" of this operative, you can use this rule, providing neither this nor that operative is within control range of an enemy operative. If you do, that friendly operative isn't incapacitated, has 3 wounds remaining and cannot be incapacitated for the remainder of the action. After that action, that friendly operative can immediately perform a free Dash action, but must end that move within this operative's control range. If this rule was used during that friendly operative's activation, that activation ends. You cannot use this rule if this operative is incapacitated, or if it's a Shoot action and this operative would be a primary or secondary target."
+        },
+        {
+          "name": "Normaliser Helm",
+          "text": "Whenever a friendly ELUCIDIAN STARSTRIDER operative is within 6\" of this operative, you can ignore any changes to that operative's stats from being injured (including its weapons' stats)."
+        }
+      ],
+      "actions": [
+        {
+          "name": "HEALING SERUM (1AP)",
+          "text": "Select one friendly ELUCIDIAN STARSTRIDER operative within this operative's control range to regain up to D3+3 lost wounds. It cannot be an operative that the Medic! rule was used on during this turning point. This operative cannot perform this action while within control range of an enemy operative."
+        }
+      ]
     },
     {
       "name": "VOIDMASTER",
@@ -291,26 +451,62 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "4/4",
-          "special_rules": "Range 6\""
+          "special_rules": "Range 6\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/4",
+            "WR": "Range 6\""
+          }
         },
         {
           "name": "Artificer shotgun (long range)",
           "attacks": "4",
           "hit": "5+",
-          "damage": "2/2"
+          "damage": "2/2",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "5+",
+            "DMG": "2/2",
+            "WR": ""
+          }
         },
         {
           "name": "Relic laspistol",
           "attacks": "4",
           "hit": "3+",
           "damage": "2/4",
-          "special_rules": "Range 8\", Lethal 5+"
+          "special_rules": "Range 8\", Lethal 5+",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "2/4",
+            "WR": "Range 8\", Lethal 5+"
+          }
         },
         {
           "name": "Gun butt",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -335,17 +531,29 @@
         "NAVIS",
         "VOIDMASTER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "ranged",
-          "ranged"
-        ],
-        "weapon_rule_names": [
-          "Range x"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 8,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Disciplinarian",
+          "text": "SUPPORT. Whenever another friendly ELUCIDIAN STARSTRIDER NAVIS operative is within 3\" of this operative, that friendly operative's ranged weapons (excluding PRIVATEER SUPPORT ASSET weapons) have the Balanced weapon rule; if the weapon already has that weapon rule, it has the Ceaseless weapon rule instead of Balanced."
+        },
+        {
+          "name": "Hardy",
+          "text": "Once per battle, when an attack dice inflicts Normal Dmg on this operative, you can ignore that inflicted damage."
+        }
+      ],
+      "actions": [
+        {
+          "name": "UNCOMPROMISING FIRE (1AP)",
+          "text": "Perform two free Shoot actions with this operative (this takes precedence over action restrictions). You must select its relic laspistol for one action and its artificer shotgun (close range) for the other (in any order). This operative cannot perform this action while it has a Conceal order, or during an activation in which it performed the Shoot action (or vice versa)."
+        }
+      ]
     },
     {
       "name": "VOIDSMAN",
@@ -359,27 +567,66 @@
           "name": "Lasgun",
           "attacks": "4",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         },
         {
           "name": "Rotor cannon (focused)",
           "attacks": "5",
           "hit": "4+",
           "damage": "4/5",
-          "special_rules": "Heavy (Dash only), Rending"
+          "special_rules": "Heavy (Dash only), Rending",
+          "type": "ranged",
+          "weapon_rules": {
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
+          },
+          "stats": {
+            "ATK": "5",
+            "HIT": "4+",
+            "DMG": "4/5",
+            "WR": "Heavy (Dash only), Rending"
+          }
         },
         {
           "name": "Rotor cannon (sweeping)",
           "attacks": "4",
           "hit": "4+",
           "damage": "4/5",
-          "special_rules": "Heavy (Dash only), Rending, Torrent 1\""
+          "special_rules": "Heavy (Dash only), Rending, Torrent 1\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead.",
+            "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "4/5",
+            "WR": "Heavy (Dash only), Rending, Torrent 1\""
+          }
         },
         {
           "name": "Gun butt",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -395,40 +642,41 @@
         "NAVIS",
         "VOIDSMAN"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "ranged",
-          "ranged"
-        ],
-        "weapon_rule_names": [
-          "Heavy",
-          "Rending",
-          "Torrent x"
-        ],
-        "selection": {
-          "groups": [
-            [
-              {
-                "label": "lasgun and gun butt",
-                "weapons": [
-                  0,
-                  3
-                ]
-              },
-              {
-                "label": "rotor cannon and gun butt",
-                "weapons": [
-                  1,
-                  2,
-                  3
-                ]
-              }
-            ]
-          ],
-          "fixed": []
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 7,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Crewmen",
+          "text": "Once per turning point, whenever you would counteract, if you haven't used a PRIVATEER SUPPORT ASSET during this turning point, you can use this rule. If you do, you can counteract with one friendly ELUCIDIAN STARSTRIDER VOIDSMAN operative that has a Conceal order, but during that counteraction you cannot perform any actions other than Shoot, and you must use a PRIVATEER SUPPORT ASSET to do so."
         }
+      ],
+      "actions": [],
+      "selection": {
+        "groups": [
+          [
+            {
+              "label": "lasgun and gun butt",
+              "weapons": [
+                0,
+                3
+              ]
+            },
+            {
+              "label": "rotor cannon and gun butt",
+              "weapons": [
+                1,
+                2,
+                3
+              ]
+            }
+          ]
+        ],
+        "fixed": []
       }
     }
   ],
@@ -514,21 +762,7 @@
   "operatives_selection": [
     {
       "name": "OPERATIVE SELECTION",
-      "text": "ELUCIDIAN STARSTRIDERS \nKILL TEAM\nARCHETYPE: RECON, SECURITY\nOPERATIVES\n \n↘ Every ELUCIDIAN STARSTRIDER operative in \nthe following list:\n• 1 ELUCIA VHANE\n• 1 CANID\n• 1 DEATH CULT EXECUTIONER\n• 1 LECTRO-MAESTER\n• 1 REJUVENAT ADEPT\n• 1 VOIDMASTER\n• 3 VOIDSMAN with lasgun and gun butt\n• 1 VOIDSMAN with rotor cannon and \ngun butt",
-      "selection": {
-        "DEATH CULT EXECUTIONER": [],
-        "ELUCIA VHANE": [],
-        "REJUVENAT ADEPT": [],
-        "CANID": [],
-        "LECTRO-MAESTER": [],
-        "VOIDMASTER": [],
-        "VOIDSMAN": [
-          [
-            "lasgun and gun butt",
-            "rotor cannon and gun butt"
-          ]
-        ]
-      }
+      "text": "ELUCIDIAN STARSTRIDERS \nKILL TEAM\nARCHETYPE: RECON, SECURITY\nOPERATIVES\n \n↘ Every ELUCIDIAN STARSTRIDER operative in \nthe following list:\n• 1 ELUCIA VHANE\n• 1 CANID\n• 1 DEATH CULT EXECUTIONER\n• 1 LECTRO-MAESTER\n• 1 REJUVENAT ADEPT\n• 1 VOIDMASTER\n• 3 VOIDSMAN with lasgun and gun butt\n• 1 VOIDSMAN with rotor cannon and \ngun butt"
     }
   ],
   "strategy_ploys": [
@@ -538,7 +772,7 @@
     },
     {
       "name": "stake-claim",
-      "text": "ELUCIDIAN STARSTRIDER\nSTRATEGY PLOY\nSTAKE CLAIM\nWhen Elucia Vhane stakes her claim upon a prize, the \nStarstriders will strive to ensure it is delivered into \nher hands.\nPlace your Claim marker in the killzone. \nWhenever a friendly ELUCIDIAN STARSTRIDER \noperative is shooting against, fighting against \nor retaliating against an enemy operative that’s \nwithin 3\" of that marker, in the Roll Attack Dice \nstep, you can retain one of your fails as a normal \nsuccess instead of discarding it, or retain one \nof your normal successes as a critical success \ninstead. At the end of the turning point, remove \nyour Claim marker from the killzone."
+      "text": "ELUCIDIAN STARSTRIDER\nSTRATEGY PLOY\nSTAKE CLAIM\nWhen Elucia Vhane stakes her claim upon a prize, the \nStarstriders will strive to ensure it is delivered into \nher hands.\nPlace your Claim marker in the killzone. \nWhenever a friendly ELUCIDIAN STARSTRIDER \noperative is shooting against (excluding with \nPRIVATEER SUPPORT ASSET weapons), fighting \nagainst or retaliating against an enemy operative \nthat’s within 3\" of that marker, in the Roll Attack \nDice step, you can retain one of your fails as \na normal success instead of discarding it, or \nretain one of your normal successes as a critical \nsuccess instead. At the end of the turning point, \nremove your Claim marker from the killzone."
     },
     {
       "name": "undaunted-explorers",
@@ -549,15 +783,5 @@
       "text": "ELUCIDIAN STARSTRIDER\nSTRATEGY PLOY\nQUICK MARCH\nAs fearless as any elite Astra Militarum regiment, the \nElucidian Starstriders advance swiftly to outflank and \nisolate their enemies.\nWhenever a friendly ELUCIDIAN STARSTRIDER \noperative performs the Reposition action \nduring its activation, you can use this rule. If \nyou do, add 1\" to its Move stat until the end \nof that activation, but it must end that move \ncloser to your opponent’s drop zone and cannot \nuse a PRIVATEER SUPPORT ASSET during \nthat activation."
     }
   ],
-  "node_weapon_rules": {
-    "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
-    "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
-    "Seek": "When selecting a valid target, operatives with a Conceal order cannot use terrain for cover. If the rule is Seek Light, they cannot use Light terrain for cover. While this can allow operatives to be targeted (assuming they're visible), it doesn't remove their cover save (if any).",
-    "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead.",
-    "Silent": "An operative can perform the Shoot action with this weapon while it has a Conceal order.",
-    "Stun": "If you retain any critical successes, subtract 1 from the APL stat of the operative this weapon is being used against until the end of its next activation.",
-    "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
-    "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
-    "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately)."
-  }
+  "model_data_version": 1
 }

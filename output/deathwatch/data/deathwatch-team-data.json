@@ -1,6 +1,6 @@
 {
   "team": "deathwatch",
-  "generated_at": "2026-10-28T13:54:05.380559+00:00",
+  "generated_at": "2026-12-02T12:09:53.521920+00:00",
   "datacards": [
     {
       "name": "DEATHWATCH WATCH SERGEANT",
@@ -15,21 +15,52 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Range 8\", Piercing 1"
+          "special_rules": "Range 8\", Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/5",
+            "WR": "Range 8\", Piercing 1"
+          }
         },
         {
           "name": "Plasma pistol (supercharge)",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Range 8\", Hot, Lethal 5+, Piercing 1"
+          "special_rules": "Range 8\", Hot, Lethal 5+, Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Hot": "After an operative uses this weapon, roll one D6: if the result is less than the weapon's Hit stat, inflict damage on that operative equal to the result multiplied by two. If it's used multiple times in one action (e.g. Blast), still only roll one D6.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": "Range 8\", Hot, Lethal 5+, Piercing 1"
+          }
         },
         {
           "name": "Power weapon",
           "attacks": "5",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Lethal 5+"
+          "special_rules": "Lethal 5+",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "4/6",
+            "WR": "Lethal 5+"
+          }
         }
       ],
       "passive_abilities": [
@@ -50,18 +81,24 @@
         "LEADER",
         "WATCH SERGEANT"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Piercing x",
-          "Range x",
-          "Hot"
-        ]
-      }
+      "stats": {
+        "APL": 3,
+        "Move": 6,
+        "Save": 3,
+        "Wounds": 15,
+        "Base": 32
+      },
+      "abilities": [
+        {
+          "name": "Adaptable Armoury",
+          "text": "You can select one additional equipment option."
+        },
+        {
+          "name": "Strategic Command",
+          "text": "You can do each of the following once per battle if this operative is in the killzone:\n• Use a DEATHWATCH strategy ploy for 0CP.\n• Use a DEATHWATCH firefight ploy for 0CP."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "DEATHWATCH AEGIS VETERAN",
@@ -76,14 +113,34 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Range 8\""
+          }
         },
         {
           "name": "Power maul & storm shield",
           "attacks": "5",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Shock, Shield*"
+          "special_rules": "Shock, Shield*",
+          "type": "melee",
+          "weapon_rules": {
+            "Shock": "The first time you strike with a critical success in each sequence, also discard one of your opponent's unresolved normal successes (or one of their critical successes if there are none)."
+          },
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "4/6",
+            "WR": "Shock, Shield*"
+          }
         }
       ],
       "passive_abilities": [
@@ -103,16 +160,24 @@
         "ADEPTUS ASTARTES",
         "AEGIS"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Shock"
-        ]
-      }
+      "stats": {
+        "APL": 3,
+        "Move": 6,
+        "Save": 2,
+        "Wounds": 15,
+        "Base": 32
+      },
+      "abilities": [
+        {
+          "name": "*Shield",
+          "text": "Whenever this operative is fighting or retaliating with this weapon, each of your blocks can be allocated to block two unresolved successes (instead of one)."
+        },
+        {
+          "name": "Storm Shield",
+          "text": "Whenever an operative is shooting this operative, worsen the x of the Piercing weapon rule by 1 (if any). Note that Piercing 1 would therefore be ignored."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "DEATHWATCH BLADEMASTER VETERAN",
@@ -127,21 +192,52 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\", Piercing 1"
+          "special_rules": "Range 8\", Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Range 8\", Piercing 1"
+          }
         },
         {
           "name": "Xenophase blade (duel)",
           "attacks": "5",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Brutal, Lethal 5+"
+          "special_rules": "Brutal, Lethal 5+",
+          "type": "melee",
+          "weapon_rules": {
+            "Brutal": "Your opponent can only block with critical successes."
+          },
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "4/6",
+            "WR": "Brutal, Lethal 5+"
+          }
         },
         {
           "name": "Xenophase blade (phase sweep)",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Brutal, Lethal 5+, Phase Sweep*"
+          "special_rules": "Brutal, Lethal 5+, Phase Sweep*",
+          "type": "melee",
+          "weapon_rules": {
+            "Brutal": "Your opponent can only block with critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/6",
+            "WR": "Brutal, Lethal 5+, Phase Sweep*"
+          }
         }
       ],
       "passive_abilities": [
@@ -161,18 +257,24 @@
         "ADEPTUS ASTARTES",
         "BLADEMASTER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Piercing x",
-          "Range x",
-          "Brutal"
-        ]
-      }
+      "stats": {
+        "APL": 3,
+        "Move": 6,
+        "Save": 3,
+        "Wounds": 15,
+        "Base": 32
+      },
+      "abilities": [
+        {
+          "name": "Adaptive Swordsmanship",
+          "text": "You can ignore any changes to the Hit stat of this operative's xenophase blade. Whenever this operative is fighting or retaliating, you can resolve one of your successes before the normal order. If you do, that success must be used to block."
+        },
+        {
+          "name": "*Phase Sweep",
+          "text": "Whenever this operative performs the Fight action with this weapon profile, if it isn't incapacitated, it can immediately perform a free Fight action afterwards, but you must select this weapon profile and it can only fight against each enemy operative within its control range once per activation or counteraction using this weapon profile. This takes precedence over action restrictions, and you can continue to perform free Fight actions until this operative is incapacitated or has fought against every enemy operative within its control range."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "DEATHWATCH BOMBARD VETERAN",
@@ -187,27 +289,66 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Range 8\""
+          }
         },
         {
           "name": "Frag cannon (shell)",
           "attacks": "4",
           "hit": "3+",
           "damage": "5/7",
-          "special_rules": "Piercing 1"
+          "special_rules": "Piercing 1, Rending",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "5/7",
+            "WR": "Piercing 1, Rending"
+          }
         },
         {
           "name": "Frag cannon (shrapnel)",
           "attacks": "5",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Torrent 2\""
+          "special_rules": "Torrent 2\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately)."
+          },
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": "Torrent 2\""
+          }
         },
         {
           "name": "Fists",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": ""
+          }
         }
       ],
       "keywords": [
@@ -217,19 +358,15 @@
         "GRAVIS",
         "BOMBARD"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Piercing x",
-          "Torrent x"
-        ]
-      }
+      "stats": {
+        "APL": 3,
+        "Move": 5,
+        "Save": 3,
+        "Wounds": 18,
+        "Base": 40
+      },
+      "abilities": [],
+      "actions": []
     },
     {
       "name": "DEATHWATCH BREACHER VETERAN",
@@ -244,34 +381,86 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "2/4",
-          "special_rules": "Blast 2\" (frag)"
+          "special_rules": "Blast 2\" (frag)",
+          "type": "ranged",
+          "weapon_rules": {
+            "Blast x": "The target you select is the primary target. After shooting the primary target, shoot with this weapon against each secondary target in an order of your choice (roll each sequence separately). Secondary targets are other operatives visible to and within x of the primary target, e.g. Blast 2\" (they are all valid targets, regardless of a Conceal order). Secondary targets are in cover and obscured if the primary target was."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "2/4",
+            "WR": "Blast 2\" (frag)"
+          }
         },
         {
           "name": "Auxiliary grenade launcher",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Piercing 1 (krak)"
+          "special_rules": "Piercing 1 (krak)",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": "Piercing 1 (krak)"
+          }
         },
         {
           "name": "Hellstorm bolt rifle",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Torrent 1\""
+          "special_rules": "Torrent 1\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": "Torrent 1\""
+          }
         },
         {
           "name": "Melta bomb",
           "attacks": "4",
           "hit": "3+",
           "damage": "5/3",
-          "special_rules": "Range 3\", Devastating 3, Heavy (Reposition only), Limited 1, Piercing 2"
+          "special_rules": "Range 3\", Devastating 3, Heavy (Reposition only), Limited 1, Piercing 2",
+          "type": "ranged",
+          "weapon_rules": {
+            "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
+            "Limited x": "After an operative uses this weapon a number of times in the battle equal to x, they no longer have it. If it's used multiple times in one action (e.g. Blast), treat this as one use.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "5/3",
+            "WR": "Range 3\", Devastating 3, Heavy (Reposition only), Limited 1, Piercing 2"
+          }
         },
         {
           "name": "Fists",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": ""
+          }
         }
       ],
       "keywords": [
@@ -281,24 +470,15 @@
         "GRAVIS",
         "BREACHER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "ranged",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Blast x",
-          "Piercing x",
-          "Torrent x",
-          "Devastating x",
-          "Heavy",
-          "Limited x",
-          "Range x"
-        ]
-      }
+      "stats": {
+        "APL": 3,
+        "Move": 5,
+        "Save": 3,
+        "Wounds": 18,
+        "Base": 40
+      },
+      "abilities": [],
+      "actions": []
     },
     {
       "name": "DEATHWATCH DEMOLISHER VETERAN",
@@ -313,14 +493,35 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Range 8\""
+          }
         },
         {
           "name": "Heavy thunder hammer",
           "attacks": "5",
           "hit": "4+",
           "damage": "6/7",
-          "special_rules": "Shock, Stun"
+          "special_rules": "Shock, Stun",
+          "type": "melee",
+          "weapon_rules": {
+            "Shock": "The first time you strike with a critical success in each sequence, also discard one of your opponent's unresolved normal successes (or one of their critical successes if there are none).",
+            "Stun": "If you retain any critical successes, subtract 1 from the APL stat of the operative this weapon is being used against until the end of its next activation."
+          },
+          "stats": {
+            "ATK": "5",
+            "HIT": "4+",
+            "DMG": "6/7",
+            "WR": "Shock, Stun"
+          }
         }
       ],
       "passive_abilities": [
@@ -340,17 +541,24 @@
         "ADEPTUS ASTARTES",
         "DEMOLISHER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Shock",
-          "Stun"
-        ]
-      }
+      "stats": {
+        "APL": 3,
+        "Move": 6,
+        "Save": 3,
+        "Wounds": 15,
+        "Base": 32
+      },
+      "abilities": [
+        {
+          "name": "Brutal Assault",
+          "text": "Whenever this operative is fighting, its heavy thunder hammer has the Brutal weapon rule. Whenever this operative performs the Charge action, its heavy thunder hammer has the Ceaseless weapon rule until the end of the activation/counteraction."
+        },
+        {
+          "name": "Aggressive Force",
+          "text": "Whenever this operative is fighting or retaliating, Normal and Critical Dmg of 3 or more inflicts 1 less damage on it. This isn't cumulative with the Shield that Slays strategy ploy."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "DEATHWATCH DISRUPTOR VETERAN",
@@ -365,13 +573,29 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Lethal 5+"
+          "special_rules": "Lethal 5+",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Lethal 5+"
+          }
         },
         {
           "name": "Fists",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -391,13 +615,24 @@
         "ADEPTUS ASTARTES",
         "DISRUPTOR"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": []
-      }
+      "stats": {
+        "APL": 3,
+        "Move": 7,
+        "Save": 3,
+        "Wounds": 13,
+        "Base": 32
+      },
+      "abilities": [
+        {
+          "name": "Advanced Omni-Scrambler",
+          "text": "STRATEGIC GAMBIT. Select one enemy operative visible to or within 6\" of this operative, then roll one D6. In the Firefight phase of this turning point, that enemy operative cannot be activated or perform actions until one of the following is true:\n• Your opponent has completed the activation of a number of enemy operatives equal to the result of the D6.\n• It's the last enemy operative to be activated."
+        },
+        {
+          "name": "Auspex Triangulation",
+          "text": "The Advanced Auspex Scan firefight ploy costs you 0CP when both of the following are true:\n• This operative isn't within control range of enemy operatives.\n• The target of that Shoot action (primary target, if relevant) is visible to this operative. Note that it doesn't have to be this operative performing the Shoot action, and that any subsequent Shoot actions during that activation/counteraction must meet these same requirements (or that ploy has no effect on those subsequent Shoot actions)."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "DEATHWATCH GUNNER VETERAN",
@@ -412,27 +647,66 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Range 8\""
+          }
         },
         {
           "name": "Heavy plasma incinerator",
           "attacks": "5",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Piercing 1 (standard)"
+          "special_rules": "Piercing 1 (standard)",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "4/6",
+            "WR": "Piercing 1 (standard)"
+          }
         },
         {
           "name": "Heavy plasma incinerator",
           "attacks": "5",
           "hit": "3+",
           "damage": "5/6",
-          "special_rules": "Hot, Lethal 5+, Piercing 1 (supercharge)"
+          "special_rules": "Hot, Lethal 5+, Piercing 1 (supercharge)",
+          "type": "ranged",
+          "weapon_rules": {
+            "Hot": "After an operative uses this weapon, roll one D6: if the result is less than the weapon's Hit stat, inflict damage on that operative equal to the result multiplied by two. If it's used multiple times in one action (e.g. Blast), still only roll one D6.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "5/6",
+            "WR": "Hot, Lethal 5+, Piercing 1 (supercharge)"
+          }
         },
         {
           "name": "Fists",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": ""
+          }
         }
       ],
       "keywords": [
@@ -441,19 +715,15 @@
         "ADEPTUS ASTARTES",
         "GUNNER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Piercing x",
-          "Hot"
-        ]
-      }
+      "stats": {
+        "APL": 3,
+        "Move": 6,
+        "Save": 3,
+        "Wounds": 15,
+        "Base": 32
+      },
+      "abilities": [],
+      "actions": []
     },
     {
       "name": "DEATHWATCH HEADTAKER VETERAN",
@@ -468,13 +738,32 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\", Piercing 1"
+          "special_rules": "Range 8\", Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Range 8\", Piercing 1"
+          }
         },
         {
           "name": "Combat knives",
           "attacks": "5",
           "hit": "3+",
-          "damage": "4/5"
+          "damage": "4/5",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -494,16 +783,24 @@
         "ADEPTUS ASTARTES",
         "HEADTAKER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Piercing x",
-          "Range x"
-        ]
-      }
+      "stats": {
+        "APL": 3,
+        "Move": 7,
+        "Save": 3,
+        "Wounds": 13,
+        "Base": 32
+      },
+      "abilities": [
+        {
+          "name": "Grav-chute and Grapnel Launcher",
+          "text": "Whenever this operative is climbing, treat the vertical distance as 2\" (regardless of how far the operative actually moves vertically). Whenever this operative is dropping, ignore the vertical distance."
+        },
+        {
+          "name": "Clandestine Headtaker",
+          "text": "This operative can perform the Charge action while it has a Conceal order. Whenever this operative is fighting against an operative it wasn't visible to at the start of the activation/counteraction, the first time you strike during that sequence, you can immediately resolve another of your successes as a strike (before your opponent)."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "DEATHWATCH HORDE-SLAYER VETERAN",
@@ -518,34 +815,85 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Range 8\""
+          }
         },
         {
           "name": "Infernus heavy bolter (flame)",
           "attacks": "5",
           "hit": "2+",
           "damage": "3/3",
-          "special_rules": "Range 8\", Saturate, Torrent 2\""
+          "special_rules": "Range 8\", Saturate, Torrent 2\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Saturate": "The defender cannot retain cover saves.",
+            "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately)."
+          },
+          "stats": {
+            "ATK": "5",
+            "HIT": "2+",
+            "DMG": "3/3",
+            "WR": "Range 8\", Saturate, Torrent 2\""
+          }
         },
         {
           "name": "Infernus heavy bolter",
           "attacks": "5",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Piercing Crits 1 (focused bolt)"
+          "special_rules": "Piercing Crits 1 (focused bolt)",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": "Piercing Crits 1 (focused bolt)"
+          }
         },
         {
           "name": "Infernus heavy bolter",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Piercing Crits 1, Torrent 1\" (sweeping bolt)"
+          "special_rules": "Piercing Crits 1, Torrent 1\" (sweeping bolt)",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": "Piercing Crits 1, Torrent 1\" (sweeping bolt)"
+          }
         },
         {
           "name": "Fists",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": ""
+          }
         }
       ],
       "keywords": [
@@ -555,21 +903,15 @@
         "GRAVIS",
         "HORDE-SLAYER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "ranged",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Saturate",
-          "Torrent x",
-          "Piercing x"
-        ]
-      }
+      "stats": {
+        "APL": 3,
+        "Move": 5,
+        "Save": 3,
+        "Wounds": 18,
+        "Base": 40
+      },
+      "abilities": [],
+      "actions": []
     },
     {
       "name": "DEATHWATCH MARKSMAN VETERAN",
@@ -583,20 +925,47 @@
           "name": "Stalker bolt rifle (mobile)",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": ""
+          }
         },
         {
           "name": "Stalker bolt rifle (heavy)",
           "attacks": "4",
           "hit": "2+",
           "damage": "3/5",
-          "special_rules": "Heavy (Dash only), Lethal 5+, Piercing Crits 1"
+          "special_rules": "Heavy (Dash only), Lethal 5+, Piercing Crits 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "2+",
+            "DMG": "3/5",
+            "WR": "Heavy (Dash only), Lethal 5+, Piercing Crits 1"
+          }
         },
         {
           "name": "Fists",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -612,17 +981,20 @@
         "ADEPTUS ASTARTES",
         "MARKSMAN"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Heavy",
-          "Piercing x"
-        ]
-      }
+      "stats": {
+        "APL": 3,
+        "Move": 6,
+        "Save": 3,
+        "Wounds": 15,
+        "Base": 32
+      },
+      "abilities": [
+        {
+          "name": "Vigilant Marksman",
+          "text": "This operative can perform the Guard action during its activation regardless of the killzone (see close quarters rules, Kill Team: Tomb World). When using the close quarters rules, once per turning point, after this operative performs a free Shoot action on guard, it can immediately perform a free Guard action. However, if it does, it cannot counteract during that turning point (nor Guard twice if it's counteracted)."
+        }
+      ],
+      "actions": []
     }
   ],
   "equipment": [
@@ -656,7 +1028,7 @@
   "firefight_ploys": [
     {
       "name": "suffer-not-the-alien",
-      "text": "DEATHWATCH\nFIREFIGHT PLOY\nSUFFER NOT THE ALIEN\nEvery tool at their disposal, every scrap of knowledge, \nis sharpened upon the whetstone of the Deathwatch’s \nhatred of the alien.\nUse this firefight ploy after rolling your attack dice \nfor a friendly DEATHWATCH operative, if it’s \nshooting against, fighting against, or retaliating \nagainst an operative that doesn’t have the CHAOS \nor IMPERIUM keyword. You can re-roll any of your \nattack dice."
+      "text": "DEATHWATCH\nFIREFIGHT PLOY\nSUFFER NOT THE ALIEN\nEvery tool at their disposal, every scrap of knowledge, \nis sharpened upon the whetstone of the Deathwatch’s \nhatred of the alien.\nUse this firefight ploy after rolling your attack \ndice for a friendly DEATHWATCH operative, \nif it’s shooting against, fighting against, or \nretaliating against an operative that doesn’t \nhave the IMPERIUM keyword. That friendly \noperative’s weapons have the Ceaseless weapon \nrule until the end of that sequence; if that \nenemy operative also doesn’t have the CHAOS \nkeyword, that friendly operative’s weapons have \nthe Relentless weapon rule until the end of that \nsequence instead."
     },
     {
       "name": "auspicator-tracking",
@@ -674,20 +1046,7 @@
   "operatives_selection": [
     {
       "name": "OPERATIVE SELECTION",
-      "text": "DEATHWATCH \nKILL TEAM\nARCHETYPES: SEEK & DESTROY, SECURITY\nOPERATIVES\n \n↘ 5 DEATHWATCH operatives selected from \nthe following list:\n• WATCH SERGEANT\n• AEGIS\n• BLADEMASTER\n• BOMBARD\n• BREACHER\n• DEMOLISHER\n• DISRUPTOR\n• GUNNER\n• HEADTAKER\n• HORDE-SLAYER\n• MARKSMAN \nYour kill team can only include each operative \non this list once, and can only include up to one \nGRAVIS operative.",
-      "selection": {
-        "DEATHWATCH WATCH SERGEANT": [],
-        "DEATHWATCH AEGIS VETERAN": [],
-        "DEATHWATCH BLADEMASTER VETERAN": [],
-        "DEATHWATCH BOMBARD VETERAN": [],
-        "DEATHWATCH BREACHER VETERAN": [],
-        "DEATHWATCH DEMOLISHER VETERAN": [],
-        "DEATHWATCH DISRUPTOR VETERAN": [],
-        "DEATHWATCH GUNNER VETERAN": [],
-        "DEATHWATCH HEADTAKER VETERAN": [],
-        "DEATHWATCH HORDE-SLAYER VETERAN": [],
-        "DEATHWATCH MARKSMAN VETERAN": []
-      }
+      "text": "DEATHWATCH \nKILL TEAM\nARCHETYPES: SEEK & DESTROY, SECURITY\nOPERATIVES\n \n↘ 5 DEATHWATCH operatives selected from \nthe following list:\n• WATCH SERGEANT\n• AEGIS\n• BLADEMASTER\n• BOMBARD\n• BREACHER\n• DEMOLISHER\n• DISRUPTOR\n• GUNNER\n• HEADTAKER\n• HORDE-SLAYER\n• MARKSMAN \nYour kill team can only include each operative \non this list once, and can only include up to one \nGRAVIS operative."
     }
   ],
   "strategy_ploys": [
@@ -708,18 +1067,5 @@
       "text": "DEATHWATCH\nSTRATEGY PLOY\nAND THEY SHALL KNOW NO FEAR\nSpace Marines possess extraordinary courage and are \nutterly unflinching in the face of terrifying horrors and \noverwhelming odds.\nYou can ignore any changes to the stats of \nfriendly DEATHWATCH operatives from being \ninjured (including their weapons’ stats)."
     }
   ],
-  "node_weapon_rules": {
-    "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
-    "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
-    "Hot": "After an operative uses this weapon, roll one D6: if the result is less than the weapon's Hit stat, inflict damage on that operative equal to the result multiplied by two. If it's used multiple times in one action (e.g. Blast), still only roll one D6.",
-    "Shock": "The first time you strike with a critical success in each sequence, also discard one of your opponent's unresolved normal successes (or one of their critical successes if there are none).",
-    "Brutal": "Your opponent can only block with critical successes.",
-    "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately).",
-    "Blast x": "The target you select is the primary target. After shooting the primary target, shoot with this weapon against each secondary target in an order of your choice (roll each sequence separately). Secondary targets are other operatives visible to and within x of the primary target, e.g. Blast 2\" (they are all valid targets, regardless of a Conceal order). Secondary targets are in cover and obscured if the primary target was.",
-    "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
-    "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
-    "Limited x": "After an operative uses this weapon a number of times in the battle equal to x, they no longer have it. If it's used multiple times in one action (e.g. Blast), treat this as one use.",
-    "Stun": "If you retain any critical successes, subtract 1 from the APL stat of the operative this weapon is being used against until the end of its next activation.",
-    "Saturate": "The defender cannot retain cover saves."
-  }
+  "model_data_version": 1
 }

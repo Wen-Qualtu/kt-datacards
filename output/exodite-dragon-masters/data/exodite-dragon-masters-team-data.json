@@ -1,6 +1,6 @@
 {
   "team": "exodite-dragon-masters",
-  "generated_at": "2026-10-28T14:24:34.124248+00:00",
+  "generated_at": "2026-12-02T12:09:57.829087+00:00",
   "datacards": [
     {
       "name": "DRAGON MASTER CLANBLADE",
@@ -15,21 +15,49 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/3",
-          "special_rules": "Devastating 1"
+          "special_rules": "Devastating 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/3",
+            "WR": "Devastating 1"
+          }
         },
         {
           "name": "Drakesteed fangs & talons",
           "attacks": "6",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Brutal"
+          "special_rules": "Brutal",
+          "type": "melee",
+          "weapon_rules": {
+            "Brutal": "Your opponent can only block with critical successes."
+          },
+          "stats": {
+            "ATK": "6",
+            "HIT": "3+",
+            "DMG": "3/5",
+            "WR": "Brutal"
+          }
         },
         {
           "name": "Moonblades",
           "attacks": "5",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Lethal 5+"
+          "special_rules": "Lethal 5+",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "4/6",
+            "WR": "Lethal 5+"
+          }
         }
       ],
       "passive_abilities": [
@@ -49,15 +77,47 @@
         "MOUNTED",
         "CLANBLADE"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Devastating x",
-          "Brutal"
+      "stats": {
+        "APL": 4,
+        "Move": 12,
+        "Save": 3,
+        "Wounds": 24,
+        "Base": "75x42"
+      },
+      "abilities": [
+        {
+          "name": "Scaleshield",
+          "text": "Whenever an operative is shooting this operative, and no attack dice are retained as critical successes, worsen the x of the Piercing weapon rule by 1 (if any). Note that Piercing 1 would therefore be ignored."
+        },
+        {
+          "name": "Clanblade Upgrades",
+          "text": "When this operative is selected for the battle, select up to two different Clanblade Upgrade rules (see Faction Rules) to be added to its datacard for the battle."
+        }
+      ],
+      "actions": [],
+      "upgrades": {
+        "select": 2,
+        "options": [
+          {
+            "name": "MOONSONG CULL",
+            "text": "Once during each of this operative's activations,\nafter it's performed the Sprint action forwards\nand incapacitated an enemy operative during\nthe Fight action, if it's no longer within control\nrange of enemy operatives, you can use this\nrule. If you do, it can immediately perform a\nfree Sprint action forwards using any remaining\nmove distance it had from that first Sprint action,\nbut it cannot pivot during that free action. That\noperative can perform two Sprint actions during\nits activation to do so, and its SPEED is measured\nby the distance moved during both Sprint actions\ncombined. The operative cannot have performed\nany other actions between those actions."
+          },
+          {
+            "name": "SPECTRAL NIMBUS",
+            "text": "Once per turning point, when this operative is\nfighting or retaliating, after your opponent rolls\ntheir attack dice, but before re-rolls, you can\nuse this rule. If you do, your opponent cannot\nretain attack dice results of less than 6 as critical\nsuccesses during that sequence (e.g. as a result\nof the Lethal, Rending or Severe weapon rules)."
+          },
+          {
+            "name": "FOCUSED REFLECTION",
+            "text": "Whenever an enemy operative is shooting this\noperative while within 6\" of it, if you allocate\none or more critical successes to block your\nopponent's attack dice, you can use this rule.\nIf you do, after the action, before incapacitated\noperatives are removed (including this one,\nif relevant), inflict 1 damage on that enemy\noperative for each critical success allocated\nthis way."
+          },
+          {
+            "name": "SPEARTIP OF THE CLAN",
+            "text": "Whenever this operative is fighting:\n• If it has SPEED 4+, the first time you strike with\na normal success during that sequence, inflict\n1 additional damage.\n• If it has SPEED 7+, add 1 to the Normal Dmg\nstat of melee weapons on its datacard."
+          },
+          {
+            "name": "BLADED STANCE",
+            "text": "Whenever this operative is fighting or retaliating\nwith its moonblades, you can resolve one of your\nsuccesses before the normal order. If you do, that\nsuccess must be used to block."
+          }
         ]
       }
     },
@@ -74,28 +134,66 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/3",
-          "special_rules": "Devastating 1"
+          "special_rules": "Devastating 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/3",
+            "WR": "Devastating 1"
+          }
         },
         {
           "name": "Long rifle (stationary)",
           "attacks": "4",
           "hit": "2+",
           "damage": "3/3",
-          "special_rules": "Devastating 3, Aimed*"
+          "special_rules": "Devastating 3, Aimed*",
+          "type": "ranged",
+          "weapon_rules": {
+            "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "2+",
+            "DMG": "3/3",
+            "WR": "Devastating 3, Aimed*"
+          }
         },
         {
           "name": "Drakesteed fangs & talons",
           "attacks": "6",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Brutal"
+          "special_rules": "Brutal",
+          "type": "melee",
+          "weapon_rules": {
+            "Brutal": "Your opponent can only block with critical successes."
+          },
+          "stats": {
+            "ATK": "6",
+            "HIT": "3+",
+            "DMG": "3/5",
+            "WR": "Brutal"
+          }
         },
         {
           "name": "Hunting blade",
           "attacks": "3",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Lethal 5+"
+          "special_rules": "Lethal 5+",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "3+",
+            "DMG": "3/5",
+            "WR": "Lethal 5+"
+          }
         }
       ],
       "passive_abilities": [
@@ -119,16 +217,51 @@
         "MOUNTED",
         "LEYSTALKER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "melee",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Devastating x",
-          "Brutal"
+      "stats": {
+        "APL": 4,
+        "Move": 12,
+        "Save": 3,
+        "Wounds": 24,
+        "Base": "75x42"
+      },
+      "abilities": [
+        {
+          "name": "*Aimed",
+          "text": "This operative cannot use this weapon during an activation in which it moved more than 3\", and it cannot move more than 3\" during an activation in which it used this weapon. This weapon rule has no effect on preventing the Guard action."
+        },
+        {
+          "name": "Implacable Darkscale",
+          "text": "You can ignore any changes to this operative's drakesteed fangs & talons weapon's Hit stat from being injured."
+        },
+        {
+          "name": "Leystalker Upgrades",
+          "text": "When this operative is selected for the battle, select up to two different Leystalker Upgrade rules (see Faction Rules) to be added to its datacard for the battle."
+        }
+      ],
+      "actions": [],
+      "upgrades": {
+        "select": 2,
+        "options": [
+          {
+            "name": "NOMAD EXECUTIONER",
+            "text": "Whenever this operative is performing the Sprint\naction, it can perform the Shoot action during\nthat action (it must do so in a location it can be\nplaced, and any remaining move distance it had\nfrom that Sprint action can be used after it does\nso). Note that as the Shoot action occurs before\nthe Sprint action ends, for that Shoot action,\nthis operative's SPEED is whatever it had before\nbeginning the Sprint action."
+          },
+          {
+            "name": "ELUSIVE PHANTASM",
+            "text": "At the end of each Firefight phase, if this\noperative isn't within control range of enemy\noperatives, it can perform a free Sprint or\nTurn action, but it cannot move more than 3\"\nduring that action and its SPEED remains the\nsame. Note that it must still have the necessary\namount of movement allowance remaining this\nturning point."
+          },
+          {
+            "name": "FATED SHOT",
+            "text": "Once per turning point, when this operative\nperforms the Shoot action and you select a profile\nof its long rifle, you can use this rule. If you do,\nselect one of the following rules for it to have until\nthe end of that sequence:\n• Enemy operatives cannot be obscured.\n• Having other friendly EXODITE DRAGON\nMASTER operatives within an enemy\noperative's control range doesn't prevent that\nenemy operative from being selected as a\nvalid target."
+          },
+          {
+            "name": "NEXUS SENTINEL",
+            "text": "Once per turning point, this operative can\nperform the Guard action during its activation\nregardless of the killzone if it has SPEED 3- (see\nclose quarters rules, Kill Team Core Book).\nWhenever this operative performs a point-\nblank shot as a result of the Guard action, don't\nworsen the Hit stat of its weapons as a result of\nperforming a point-blank shot."
+          },
+          {
+            "name": "GLOAMING MANTLE",
+            "text": "Whenever an operative is shooting this operative\nfrom more than 8\" away, if you cannot retain any\ncover saves, you can retain one of your defence\ndice as a normal success without rolling it; if you\ncan retain any cover saves, you can retain one\ncover save as a critical success instead."
+          }
         ]
       }
     },
@@ -145,28 +278,71 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/3",
-          "special_rules": "Devastating 1"
+          "special_rules": "Devastating 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/3",
+            "WR": "Devastating 1"
+          }
         },
         {
           "name": "Venomcrest spit",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\", Severe, Torrent 2\""
+          "special_rules": "Range 8\", Severe, Torrent 2\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Severe": "If you don't retain any critical successes, you can change one of your normal successes to a critical success. The Devastating and Piercing Crits weapon rules still take effect, but Punishing and Rending don't.",
+            "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Range 8\", Severe, Torrent 2\""
+          }
         },
         {
           "name": "Drakesteed fangs & talons",
           "attacks": "6",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Brutal"
+          "special_rules": "Brutal",
+          "type": "melee",
+          "weapon_rules": {
+            "Brutal": "Your opponent can only block with critical successes."
+          },
+          "stats": {
+            "ATK": "6",
+            "HIT": "3+",
+            "DMG": "3/5",
+            "WR": "Brutal"
+          }
         },
         {
           "name": "Stone stave",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "PSYCHIC, Lethal 5+, Shock, Stun"
+          "special_rules": "PSYCHIC, Lethal 5+, Shock, Stun",
+          "type": "melee",
+          "weapon_rules": {
+            "Shock": "The first time you strike with a critical success in each sequence, also discard one of your opponent's unresolved normal successes (or one of their critical successes if there are none).",
+            "Stun": "If you retain any critical successes, subtract 1 from the APL stat of the operative this weapon is being used against until the end of its next activation."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/5",
+            "WR": "PSYCHIC, Lethal 5+, Shock, Stun"
+          }
         }
       ],
       "passive_abilities": [
@@ -188,21 +364,48 @@
         "PSYKER",
         "STONESINGER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "melee",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Devastating x",
-          "Range x",
-          "Severe",
-          "Torrent x",
-          "Brutal",
-          "Shock",
-          "Stun"
+      "stats": {
+        "APL": 4,
+        "Move": 12,
+        "Save": 3,
+        "Wounds": 24,
+        "Base": "75x42"
+      },
+      "abilities": [
+        {
+          "name": "Stonesinger Upgrades",
+          "text": "When this operative is selected for the battle, select up to two different Stonesinger Upgrade rules (see Faction Rules) to be added to its datacard for the battle."
+        }
+      ],
+      "actions": [
+        {
+          "name": "SONG OF RENEWAL (1AP)",
+          "text": "PSYCHIC. Select one friendly EXODITE DRAGON MASTER operative visible to this operative. That operative regains up to 2D3 lost wounds. PSYCHIC. Alternatively, each friendly EXODITE DRAGON MASTER operative can regain up to D3 lost wounds. This operative cannot perform this action while within control range of an enemy operative, or more than once per turning point."
+        }
+      ],
+      "upgrades": {
+        "select": 2,
+        "options": [
+          {
+            "name": "WAILS OF THE WORLD",
+            "text": "WAILS OF THE WORLD\n1AP\nPSYCHIC. Select one enemy operative visible\nto this operative. Subtract 2\" from the Move\nstat of that operative and each other enemy\noperative within 2\" of it until the end of\ntheir next activations respectively (this isn't\ncumulative with being injured). MOUNTED\noperatives are unaffected.\nRULE CONTINUES ON OTHER SIDE"
+          },
+          {
+            "name": "CLEANSING OF THE PALE MOON",
+            "text": "1AP\nTHE PALE MOON\nPSYCHIC. Select one friendly EXODITE\nDRAGON MASTER operative visible to this\noperative. Remove one rules effect or stat\nchange your opponent has applied to it (e.g.\nPoison token, -1APL, cannot be activated or\nperform actions, etc.) This cannot allow it to\nregain lost wounds, remove mission pack rules\nor ignore the effects of being injured.\nThis operative cannot perform this action while\nwithin control range of an enemy operative.\nNote that unlike this operative's other unique\naction upgrades, it can perform this action\nmore than once per turning point."
+          },
+          {
+            "name": "SOW THE SEEDS",
+            "text": "Once per turning point, during this operative's\nactivation, before or after it performs an action,\nyou can use this rule. If you do, select one\nobjective marker it controls. Until this operative\nis incapacitated, until you use this rule again or\nuntil an enemy operative controls that marker\n(whichever comes first), this operative is treated\nas contesting that marker with an APL of 1 and\ncontrolling it for the purposes of mission actions\nand victory conditions (even if it's not within this\noperative's control range). Note that this could\nallow this operative to perform a mission action\nthat would require it to control that marker."
+          },
+          {
+            "name": "WIND’S GRACE",
+            "text": "WIND'S GRACE\n1AP\nPSYCHIC. Select one friendly EXODITE\nDRAGON MASTER operative visible to this\noperative. Until the start of this operative's first\nactivation in the next turning point, until it's\nincapacitated or until it performs this action\nagain (whichever comes first), that selected\noperative's SPEED is one higher (i.e. if it would\nhave SPEED 3-, it has SPEED 4+; if it would\nhave SPEED 4+, it has SPEED 7+).\nThis operative cannot perform this action while\nwithin control range of an enemy operative, or\nmore than once per turning point."
+          },
+          {
+            "name": "EARTHEN WRATH",
+            "text": "This operative has the following ranged weapon:\nNAME\nATK HIT DMG\nEarthen Wrath\n4\n3+\n4/3\nWR\nDevastating 2, Saturate, Earthen Wrath*\n*Earthen Wrath: If the target is in cover, this\nweapon has the Lethal 5+ weapon rule."
+          }
         ]
       }
     },
@@ -219,7 +422,17 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Rending"
+          "special_rules": "Rending",
+          "type": "melee",
+          "weapon_rules": {
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Rending"
+          }
         }
       ],
       "passive_abilities": [
@@ -238,21 +451,27 @@
         "AELDARI",
         "DRAKOLITHE"
       ],
-      "node": {
-        "weapon_types": [
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Rending"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 8,
+        "Save": 5,
+        "Wounds": 7,
+        "Base": 32
+      },
+      "abilities": [
+        {
+          "name": "Preternatural Evasion",
+          "text": "Whenever this operative performs the Charge, Fall Back or Reposition action, if it ends that action more than 2\" from its previous location, it has SPEED 4+; if it ends more than 5\" from its previous location, it has SPEED 7+ instead. Whenever this operative ends its activation, if it didn't gain SPEED 4+ or SPEED 7+ during that activation, it has SPEED 3-. Note that it's the distance from the previous location, not the distance moved (in other words it cannot just circle back to its previous location and gain high SPEED)."
+        },
+        {
+          "name": "Beast",
+          "text": "This operative cannot perform any actions other than Charge, Dash, Fall Back, Fight, Guard, Pick Up Marker, Place Marker, Reposition and mission actions. This operative cannot perform the Pick Up Marker, Place Marker or mission actions unless there's a friendly LEYSTALKER operative that isn't incapacitated. It cannot use any weapons that aren't on its datacard."
+        }
+      ],
+      "actions": []
     }
   ],
   "equipment": [
-    {
-      "name": "spirit-stones",
-      "text": "EXODITE DRAGON MASTER\nFACTION EQUIPMENT\nSPIRIT STONES\nSpirit stones carrying the souls of a former triad are \npriceless artefacts whose occupants provide wisdom to \ntheir living peers. Should the bearer of such treasures \nfall in battle, their comrades fight all the harder to \nrecover their stone and those of the long departed. Such \na collection of the clan’s most powerful souls cannot be \nallowed to slip into the enemy’s profane clutches.\nWhenever a friendly EXODITE DRAGON \nMASTER MOUNTED operative is incapacitated, \nyou gain 1CP."
-    },
     {
       "name": "dragonscale-mesh",
       "text": "EXODITE DRAGON MASTER\nFACTION EQUIPMENT\nDRAGONSCALE MESH\nThese unique suits of mesh armour incorporate the \nglittering, crystalline scales of elder dragons and can \nwithstand even esoteric assaults.\nOnce per turning point, when an operative \nis shooting a friendly EXODITE DRAGON \nMASTER MOUNTED operative, in the Roll \nDefence Dice step, you can retain one of your \nnormal successes as a critical success instead."
@@ -264,6 +483,10 @@
     {
       "name": "lileathan-crystal-matrices",
       "text": "EXODITE DRAGON MASTER\nFACTION EQUIPMENT\nLILEATHAN CRYSTAL MATRICES\nExceptionally rare crystals from the hardest to reach \nmaiden worlds focus the shots of the Exodites’ laser \nweaponry into searing beams.\nOnce per turning point, when a friendly EXODITE \nDRAGON MASTER operative is performing the \nShoot action and you select a solar carbine or a \nprofile of its long rifle, you can use this rule. If you \ndo, until the end of that activation, that weapon \nhas the Piercing 1 weapon rule."
+    },
+    {
+      "name": "spirit-stones",
+      "text": "EXODITE DRAGON MASTER\nFACTION EQUIPMENT\nSPIRIT STONES\nSpirit stones carrying the souls of a former triad are \npriceless artefacts whose occupants provide wisdom to \ntheir living peers. Should the bearer of such treasures \nfall in battle, their comrades fight all the harder to \nrecover their stone and those of the long departed. Such \na collection of the clan’s most powerful souls cannot be \nallowed to slip into the enemy’s profane clutches.\nWhenever a friendly EXODITE DRAGON \nMASTER MOUNTED operative is incapacitated, \nyou gain 1CP."
     }
   ],
   "faction_rules": [
@@ -368,27 +591,26 @@
   ],
   "firefight_ploys": [
     {
-      "name": "riding-mastery",
-      "text": "EXODITE DRAGON MASTER\nFIREFIGHT PLOY\nRIDING MASTERY\nDragon Masters’ command of their drakesteeds is \npaired with the exceptional dexterity and athleticism \nof their own species. In defence of their clan’s future, \nDragon Masters can perform incredible feats of \nmanoeuvre while surging through hostile territory.\nUse this firefight ploy when a friendly EXODITE \nDRAGON MASTER MOUNTED operative \nperforms the Sprint action during its activation. \nDuring that action, that operative can perform the \nPick Up Marker, Place Marker or a mission action \n(you can determine control during that action \nto do so), and any remaining move distance it \nhad from that Sprint action can be used after it \ndoes so."
-    },
-    {
       "name": "survivalist-spirit",
       "text": "EXODITE DRAGON MASTER\nFIREFIGHT PLOY\nSURVIVALIST SPIRIT\nDragon Masters have endured long lives of gruelling \ntrials. Their deep reserves of spiritual resilience harden \nthem against many hurts.\nUse this firefight ploy during a friendly EXODITE \nDRAGON MASTER MOUNTED operative’s \nactivation or counteraction, before or after it \nperforms an action. Until the start of its next \nactivation, you can ignore any changes to that \noperative's weapon stats from being injured."
     },
     {
       "name": "leap",
-      "text": "EXODITE DRAGON MASTER\nFIREFIGHT PLOY\nLEAP\nThe preternatural agility and corded muscles of \ndrakesteeds enable them to rapidly reposition in a \nsingle, nimble motion.\nUse this firefight ploy when a friendly EXODITE \nDRAGON MASTER MOUNTED operative \nperforms the Sprint action. Instead of moving that \noperative, remove it from the killzone and set it \nback up in a location it can be placed within 1\" \nhorizontally of its original location. This distance \ncannot be measured through terrain features \nmore than 2\" tall, and that operative cannot be \nset up on Vantage terrain higher than 2\" from the \nkillzone floor. That operative is treated as having \nmoved 3\" for the purposes of its movement \nallowance and has SPEED 3-."
+      "text": "EXODITE DRAGON MASTER\nFIREFIGHT PLOY\nLEAP\nThe preternatural agility and corded muscles of \ndrakesteeds enable them to rapidly reposition in a \nsingle, nimble motion.\nUse this firefight ploy when a friendly EXODITE \nDRAGON MASTER MOUNTED operative \nperforms the Sprint action. Instead of moving that \noperative, remove it from the killzone and set it \nback up in a location it can be placed within 1\" \nhorizontally of its original location. This distance \ncannot be measured through terrain features \nmore than 2\" tall, and that operative cannot be \nset up on Vantage terrain higher than 2\" from the \nkillzone floor. That operative is treated as having \nmoved 4\" for the purposes of its movement \nallowance and has SPEED 3-."
     },
     {
       "name": "feral-hunger",
       "text": "EXODITE DRAGON MASTER\nFIREFIGHT PLOY\nFERAL HUNGER\nWith the scent of blood and fear in the air, the Exodites \nwill willingly unleash their carnivorous dragons’ most \nvicious and feral instincts.\nUse this firefight ploy after rolling your \nattack dice for a friendly EXODITE DRAGON \nMASTER operative, if it’s fighting against a \nwounded enemy operative with its Drakesteed \nfangs & talons or fangs & talons. You can re-roll \nany of your attack dice."
+    },
+    {
+      "name": "riding-mastery",
+      "text": "EXODITE DRAGON MASTER\nFIREFIGHT PLOY\nRIDING MASTERY\nDragon Masters’ command of their drakesteeds is \npaired with the exceptional dexterity and athleticism \nof their own species. In defence of their clan’s future, \nDragon Masters can perform incredible feats of \nmanoeuvre while surging through hostile territory.\nUse this firefight ploy when a friendly EXODITE \nDRAGON MASTER MOUNTED operative \nperforms the Sprint action during its activation. \nDuring that action, that operative can perform the \nPick Up Marker, Place Marker or a mission action \n(you can determine control during that action \nto do so), and any remaining move distance it \nhad from that Sprint action can be used after it \ndoes so."
     }
   ],
   "operatives_selection": [
     {
       "name": "OPERATIVE SELECTION",
-      "text": "EXODITE DRAGON MASTERS \nKILL TEAM\nARCHETYPE: RECON, SEEK & DESTROY\nOPERATIVES\n \n↘ 1 EXODITE DRAGON MASTER \nCLANBLADE operative \n \n↘ 1 EXODITE DRAGON MASTER \nLEYSTALKER operative \n \n↘ 1 EXODITE DRAGON MASTER \nSTONESINGER operative \n \n↘ 2 EXODITE DRAGON MASTER \nDRAKOLITHE operatives",
-      "selection": {}
+      "text": "EXODITE DRAGON MASTERS \nKILL TEAM\nARCHETYPE: RECON, SEEK & DESTROY\nOPERATIVES\n \n↘ 1 EXODITE DRAGON MASTER \nCLANBLADE operative \n \n↘ 1 EXODITE DRAGON MASTER \nLEYSTALKER operative \n \n↘ 1 EXODITE DRAGON MASTER \nSTONESINGER operative \n \n↘ 2 EXODITE DRAGON MASTER \nDRAKOLITHE operatives"
     }
   ],
   "strategy_ploys": [
@@ -409,14 +631,5 @@
       "text": "EXODITE DRAGON MASTER\nSTRATEGY PLOY\nRIDE THEM DOWN\nDrakesteeds are large and ferocious beasts, utterly \ndeadly when their slashing talons and rending fangs are \nmagnified by crushing impact.\nOnce during each friendly EXODITE DRAGON \nMASTER MOUNTED operative’s activation, \nwhenever it ends its move during the \nSprint action:\n• If it moved 4\" or more during that action, you \ncan inflict 1 damage on one enemy operative \nwithin its control range.\n• If it moved 7\" or more during that action, or \nit's a CLANBLADE operative, you can inflict \nD3 damage on one enemy operative within its \ncontrol range instead."
     }
   ],
-  "node_weapon_rules": {
-    "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
-    "Brutal": "Your opponent can only block with critical successes.",
-    "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
-    "Severe": "If you don't retain any critical successes, you can change one of your normal successes to a critical success. The Devastating and Piercing Crits weapon rules still take effect, but Punishing and Rending don't.",
-    "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately).",
-    "Shock": "The first time you strike with a critical success in each sequence, also discard one of your opponent's unresolved normal successes (or one of their critical successes if there are none).",
-    "Stun": "If you retain any critical successes, subtract 1 from the APL stat of the operative this weapon is being used against until the end of its next activation.",
-    "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
-  }
+  "model_data_version": 1
 }

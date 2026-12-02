@@ -1,6 +1,6 @@
 {
   "team": "ratlings",
-  "generated_at": "2026-10-28T13:55:20.958435+00:00",
+  "generated_at": "2026-12-02T12:10:54.119163+00:00",
   "datacards": [
     {
       "name": "RATLING FIXER",
@@ -14,26 +14,61 @@
           "name": "Battle rifle",
           "attacks": "4",
           "hit": "2+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "2+",
+            "DMG": "3/4",
+            "WR": ""
+          }
         },
         {
           "name": "Sniper rifle (mobile)",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": ""
+          }
         },
         {
           "name": "Sniper rifle (stationary)",
           "attacks": "4",
           "hit": "2+",
           "damage": "3/3",
-          "special_rules": "Devastating 3, Heavy"
+          "special_rules": "Devastating 3, Heavy",
+          "type": "ranged",
+          "weapon_rules": {
+            "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "2+",
+            "DMG": "3/3",
+            "WR": "Devastating 3, Heavy"
+          }
         },
         {
           "name": "Fists",
           "attacks": "3",
           "hit": "5+",
-          "damage": "1/2"
+          "damage": "1/2",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "5+",
+            "DMG": "1/2",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -54,39 +89,45 @@
         "LEADER",
         "FIXER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Devastating x",
-          "Heavy"
-        ],
-        "selection": {
-          "groups": [
-            [
-              {
-                "label": "Battle rifle; fists",
-                "weapons": [
-                  0,
-                  3
-                ]
-              },
-              {
-                "label": "Sniper rifle; fists",
-                "weapons": [
-                  1,
-                  2,
-                  3
-                ]
-              }
-            ]
-          ],
-          "fixed": []
+      "stats": {
+        "APL": 2,
+        "Move": 5,
+        "Save": 5,
+        "Wounds": 7,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Munitorum Contacts",
+          "text": "You can select one additional equipment option."
+        },
+        {
+          "name": "Target Designation",
+          "text": "STRATEGIC GAMBIT. Select one enemy operative. Until the end of the turning point, whenever a friendly RATLING operative is shooting that enemy operative with a rifle, that weapon has the Lethal 5+ weapon rule."
         }
+      ],
+      "actions": [],
+      "selection": {
+        "groups": [
+          [
+            {
+              "label": "Battle rifle; fists",
+              "weapons": [
+                0,
+                3
+              ]
+            },
+            {
+              "label": "Sniper rifle; fists",
+              "weapons": [
+                1,
+                2,
+                3
+              ]
+            }
+          ]
+        ],
+        "fixed": []
       }
     },
     {
@@ -101,7 +142,15 @@
           "name": "Bite",
           "attacks": "4",
           "hit": "3+",
-          "damage": "2/4"
+          "damage": "2/4",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "2/4",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -121,12 +170,24 @@
         "ASTRA MILITARUM",
         "BATTLEMUTT"
       ],
-      "node": {
-        "weapon_types": [
-          "melee"
-        ],
-        "weapon_rule_names": []
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 4,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Early Warning",
+          "text": "Once per turning point, after an enemy operative performs an action in which it moves or is set up, you can interrupt to use this rule. If you do, each friendly RATLING operative (excluding OGRYN and BULLGRYN) within 6\" of this operative and within 2\" of that enemy operative can immediately perform a free Dash or Fall Back action in an order of your choice (choose separately for each), but it cannot move more than 3\" during that action. In either case, each one cannot end that move within 2\" of an enemy operative unless it's not visible to every enemy operative when it ends that move (if this isn't possible for an operative, it cannot move)."
+        },
+        {
+          "name": "Beast",
+          "text": "This operative cannot perform any actions other than Charge, Dash, Fall Back, Fight and Reposition. It cannot use any weapons that aren't on its datacard."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "BULLGRYN",
@@ -141,26 +202,62 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "3/5",
-          "special_rules": "Blast 2\""
+          "special_rules": "Blast 2\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Blast x": "The target you select is the primary target. After shooting the primary target, shoot with this weapon against each secondary target in an order of your choice (roll each sequence separately). Secondary targets are other operatives visible to and within x of the primary target, e.g. Blast 2\" (they are all valid targets, regardless of a Conceal order). Secondary targets are in cover and obscured if the primary target was."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "3/5",
+            "WR": "Blast 2\""
+          }
         },
         {
           "name": "Power maul",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Shock"
+          "special_rules": "Shock",
+          "type": "melee",
+          "weapon_rules": {
+            "Shock": "The first time you strike with a critical success in each sequence, also discard one of your opponent's unresolved normal successes (or one of their critical successes if there are none)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/6",
+            "WR": "Shock"
+          }
         },
         {
           "name": "Brute shield",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": ""
+          }
         },
         {
           "name": "Slabshield",
           "attacks": "4",
           "hit": "4+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "3/4",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -184,50 +281,60 @@
         "ASTRA MILITARUM",
         "BULLGRYN"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee",
-          "melee",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Blast x",
-          "Shock"
-        ],
-        "selection": {
-          "groups": [
-            [
-              {
-                "label": "Grenadier gauntlet",
-                "weapons": [
-                  0
-                ]
-              },
-              {
-                "label": "power maul",
-                "weapons": [
-                  1
-                ]
-              }
-            ],
-            [
-              {
-                "label": "Brute shield",
-                "weapons": [
-                  2
-                ]
-              },
-              {
-                "label": "slabshield",
-                "weapons": [
-                  3
-                ]
-              }
-            ]
-          ],
-          "fixed": []
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 4,
+        "Wounds": 16,
+        "Base": 40
+      },
+      "abilities": [
+        {
+          "name": "Shield",
+          "text": "If this operative has a slabshield, it has a 3+ Save stat; if it has a brute shield, whenever it's fighting or retaliating, each of your blocks can be allocated to block two unresolved successes (instead of one)."
+        },
+        {
+          "name": "Brute",
+          "text": "Whenever your opponent is selecting a valid target, if this operative has a Conceal order, it cannot use Light terrain for cover. While this can allow this operative to be targeted (assuming it's visible), it doesn't remove its cover save (if any)."
+        },
+        {
+          "name": "Slow-witted",
+          "text": "You must spend 1 additional AP for this operative to perform the Pick Up Marker and mission actions (excluding Breach and Operate Hatch)."
         }
+      ],
+      "actions": [],
+      "selection": {
+        "groups": [
+          [
+            {
+              "label": "Grenadier gauntlet",
+              "weapons": [
+                0
+              ]
+            },
+            {
+              "label": "power maul",
+              "weapons": [
+                1
+              ]
+            }
+          ],
+          [
+            {
+              "label": "Brute shield",
+              "weapons": [
+                2
+              ]
+            },
+            {
+              "label": "slabshield",
+              "weapons": [
+                3
+              ]
+            }
+          ]
+        ],
+        "fixed": []
       }
     },
     {
@@ -243,13 +350,32 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Range 8\", Punishing"
+          "special_rules": "Range 8\", Punishing",
+          "type": "ranged",
+          "weapon_rules": {
+            "Punishing": "If you retain any critical successes, you can retain one of your fails as a normal success instead of discarding it.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": "Range 8\", Punishing"
+          }
         },
         {
           "name": "Bayonet",
           "attacks": "4",
           "hit": "3+",
-          "damage": "4/5"
+          "damage": "4/5",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -273,16 +399,28 @@
         "ASTRA MILITARUM",
         "OGRYN"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Punishing",
-          "Range x"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 16,
+        "Base": 40
+      },
+      "abilities": [
+        {
+          "name": "Bayonet Charge",
+          "text": "Whenever this operative finishes moving during the Charge action, you can inflict D3+1 damage on one enemy operative within its control range."
+        },
+        {
+          "name": "Brute",
+          "text": "Whenever your opponent is selecting a valid target, if this operative has a Conceal order, it cannot use Light terrain for cover. While this can allow this operative to be targeted (assuming it's visible), it doesn't remove its cover save (if any)."
+        },
+        {
+          "name": "Slow-witted",
+          "text": "You must spend 1 additional AP for this operative to perform the Pick Up Marker and mission actions (excluding Breach and Operate Hatch)."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "RATLING BIG SHOT",
@@ -297,20 +435,53 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "4/4",
-          "special_rules": "Devastating 1, Heavy (Dash only), Piercing 1"
+          "special_rules": "Devastating 1, Heavy (Dash only), Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/4",
+            "WR": "Devastating 1, Heavy (Dash only), Piercing 1"
+          }
         },
         {
           "name": "Tankstopper rifle (stationary)",
           "attacks": "4",
           "hit": "2+",
           "damage": "4/2",
-          "special_rules": "Devastating 4, Heavy, Piercing 1, Severe"
+          "special_rules": "Devastating 4, Heavy, Piercing 1, Severe",
+          "type": "ranged",
+          "weapon_rules": {
+            "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Severe": "If you don't retain any critical successes, you can change one of your normal successes to a critical success. The Devastating and Piercing Crits weapon rules still take effect, but Punishing and Rending don't."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "2+",
+            "DMG": "4/2",
+            "WR": "Devastating 4, Heavy, Piercing 1, Severe"
+          }
         },
         {
           "name": "Fists",
           "attacks": "3",
           "hit": "5+",
-          "damage": "1/2"
+          "damage": "1/2",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "5+",
+            "DMG": "1/2",
+            "WR": ""
+          }
         }
       ],
       "keywords": [
@@ -319,19 +490,15 @@
         "ASTRA MILITARUM",
         "BIG SHOT"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Devastating x",
-          "Heavy",
-          "Piercing x",
-          "Severe"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 5,
+        "Save": 5,
+        "Wounds": 6,
+        "Base": 28
+      },
+      "abilities": [],
+      "actions": []
     },
     {
       "name": "RATLING BOMBER",
@@ -346,26 +513,68 @@
           "attacks": "5",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Range 3\", Blast 1\", Heavy (Reposition only), Limited 1, Piercing 1, Saturate"
+          "special_rules": "Range 3\", Blast 1\", Heavy (Reposition only), Limited 1, Piercing 1, Saturate",
+          "type": "ranged",
+          "weapon_rules": {
+            "Blast x": "The target you select is the primary target. After shooting the primary target, shoot with this weapon against each secondary target in an order of your choice (roll each sequence separately). Secondary targets are other operatives visible to and within x of the primary target, e.g. Blast 2\" (they are all valid targets, regardless of a Conceal order). Secondary targets are in cover and obscured if the primary target was.",
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
+            "Limited x": "After an operative uses this weapon a number of times in the battle equal to x, they no longer have it. If it's used multiple times in one action (e.g. Blast), treat this as one use.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Saturate": "The defender cannot retain cover saves."
+          },
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": "Range 3\", Blast 1\", Heavy (Reposition only), Limited 1, Piercing 1, Saturate"
+          }
         },
         {
           "name": "Sniper rifle (mobile)",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": ""
+          }
         },
         {
           "name": "Sniper rifle (stationary)",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/3",
-          "special_rules": "Devastating 3, Heavy"
+          "special_rules": "Devastating 3, Heavy",
+          "type": "ranged",
+          "weapon_rules": {
+            "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/3",
+            "WR": "Devastating 3, Heavy"
+          }
         },
         {
           "name": "Bionic arm",
           "attacks": "3",
           "hit": "5+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "5+",
+            "DMG": "3/4",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -385,23 +594,24 @@
         "ASTRA MILITARUM",
         "BOMBER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Blast x",
-          "Heavy",
-          "Limited x",
-          "Piercing x",
-          "Range x",
-          "Saturate",
-          "Devastating x"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 5,
+        "Save": 4,
+        "Wounds": 2,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Tripwire",
+          "text": "When setting up equipment before the battle, you can set up to two of your Tripwire markers up wholly within your territory and more than 2\" from other markers, access points and Accessible terrain. The first time that marker is within an enemy operative's control range, remove that marker, subtract 1 from that operative's APL stat until the end of its next activation and end its action (if any), even if that action's effects aren't fulfilled. If it cannot be placed, move it the minimum amount to do so."
+        },
+        {
+          "name": "Mine",
+          "text": "Mines you select from universal equipment inflict 2D3+3 damage instead, and friendly RATLING operatives (excluding OGRYN and BULLGRYN) are ignored for your mines' effects (i.e. they cannot trigger or take damage from them). This takes precedence over the normal mines rules."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "RATLING HARDBIT",
@@ -415,14 +625,32 @@
           "name": "Battle rifle",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": ""
+          }
         },
         {
           "name": "Combat knife",
           "attacks": "3",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Balanced"
+          "special_rules": "Balanced",
+          "type": "melee",
+          "weapon_rules": {
+            "Balanced": "You can re-roll one of your attack dice."
+          },
+          "stats": {
+            "ATK": "3",
+            "HIT": "3+",
+            "DMG": "3/5",
+            "WR": "Balanced"
+          }
         }
       ],
       "passive_abilities": [
@@ -442,15 +670,24 @@
         "ASTRA MILITARUM",
         "HARDBIT"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Balanced"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 5,
+        "Save": 5,
+        "Wounds": 6,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Hunter",
+          "text": "This operative can perform the Charge action while it has a Conceal order. If it does so during its activation, until the end of that activation, add 1 to the Atk stat of its combat knife and that melee weapon has the Brutal weapon rule."
+        },
+        {
+          "name": "Lie in Wait",
+          "text": "Whenever this operative is retaliating while Light or Heavy terrain is within its control range, you resolve the first attack dice (i.e. defender instead of attacker)."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "RATLING RAIDER",
@@ -465,20 +702,50 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Silent"
+          "special_rules": "Silent",
+          "type": "ranged",
+          "weapon_rules": {
+            "Silent": "An operative can perform the Shoot action with this weapon while it has a Conceal order."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Silent"
+          }
         },
         {
           "name": "Suppressed sniper rifle (stationary)",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/3",
-          "special_rules": "Devastating 2, Heavy, Silent"
+          "special_rules": "Devastating 2, Heavy, Silent",
+          "type": "ranged",
+          "weapon_rules": {
+            "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
+            "Silent": "An operative can perform the Shoot action with this weapon while it has a Conceal order."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/3",
+            "WR": "Devastating 2, Heavy, Silent"
+          }
         },
         {
           "name": "Dagger",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "keywords": [
@@ -493,18 +760,20 @@
           "description": "Select a point on a terrain feature; that point must be visible to and within 6\" of this operative. Remove this operative from the killzone and set it back up in a location it can be placed wholly within 6\" horizontally of that point, not within control range of enemy operatives, and with that point visible to it. This action is treated as a Reposition action. This operative cannot perform this action while within control range of an enemy operative, or during an activation in which it performed the Charge, Fall Back or Shoot action (or vice versa). Grappling Hook: Whenever this operative is climbing up, you can treat the vertical distance as 2\" (regardless of how far the operative actually moves vertically). SLINGSHOT WHOLLY WITHIN 6\" WITHIN 6\""
         }
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Silent",
-          "Devastating x",
-          "Heavy"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 5,
+        "Save": 5,
+        "Wounds": 6,
+        "Base": 25
+      },
+      "abilities": [],
+      "actions": [
+        {
+          "name": "SLINGSHOT (1AP)",
+          "text": "Select a point on a terrain feature; that point must be visible to and within 6\" of this operative. Remove this operative from the killzone and set it back up in a location it can be placed wholly within 6\" horizontally of that point, not within control range of enemy operatives, and with that point visible to it. This action is treated as a Reposition action. This operative cannot perform this action while within control range of an enemy operative, or during an activation in which it performed the Charge, Fall Back or Shoot action (or vice versa). Grappling Hook: Whenever this operative is climbing up, you can treat the vertical distance as 2\" (regardless of how far the operative actually moves vertically). SLINGSHOT WHOLLY WITHIN 6\" WITHIN 6\""
+        }
+      ]
     },
     {
       "name": "RATLING SNEAK",
@@ -519,20 +788,50 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Silent"
+          "special_rules": "Silent",
+          "type": "ranged",
+          "weapon_rules": {
+            "Silent": "An operative can perform the Shoot action with this weapon while it has a Conceal order."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Silent"
+          }
         },
         {
           "name": "Suppressed sniper rifle (stationary)",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/3",
-          "special_rules": "Devastating 2, Heavy, Silent"
+          "special_rules": "Devastating 2, Heavy, Silent",
+          "type": "ranged",
+          "weapon_rules": {
+            "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
+            "Silent": "An operative can perform the Shoot action with this weapon while it has a Conceal order."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/3",
+            "WR": "Devastating 2, Heavy, Silent"
+          }
         },
         {
           "name": "Fists",
           "attacks": "3",
           "hit": "5+",
-          "damage": "1/2"
+          "damage": "1/2",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "5+",
+            "DMG": "1/2",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [],
@@ -548,18 +847,20 @@
         "ASTRA MILITARUM",
         "SNEAK"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Silent",
-          "Devastating x",
-          "Heavy"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 5,
+        "Save": 5,
+        "Wounds": 6,
+        "Base": 25
+      },
+      "abilities": [],
+      "actions": [
+        {
+          "name": "OPTICS (1AP)",
+          "text": "Until the start of this operative's next activation, whenever it's shooting, enemy operatives cannot be obscured and the stationary profile of this operative's suppressed sniper rifle has the Lethal 5+ weapon rule. Evade: Once per turning point, after an enemy operative performs an action, you can interrupt and perform a free Dash action with this operative. Note this operative cannot use the Scarper faction rule (it has this rule instead)."
+        }
+      ]
     },
     {
       "name": "RATLING SNIPER",
@@ -573,20 +874,47 @@
           "name": "Sniper rifle (mobile)",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": ""
+          }
         },
         {
           "name": "Sniper rifle (stationary)",
           "attacks": "4",
           "hit": "2+",
           "damage": "3/3",
-          "special_rules": "Devastating 3, Heavy"
+          "special_rules": "Devastating 3, Heavy",
+          "type": "ranged",
+          "weapon_rules": {
+            "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "2+",
+            "DMG": "3/3",
+            "WR": "Devastating 3, Heavy"
+          }
         },
         {
           "name": "Fists",
           "attacks": "3",
           "hit": "5+",
-          "damage": "1/2"
+          "damage": "1/2",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "5+",
+            "DMG": "1/2",
+            "WR": ""
+          }
         }
       ],
       "keywords": [
@@ -595,17 +923,15 @@
         "ASTRA MILITARUM",
         "SNIPER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Devastating x",
-          "Heavy"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 5,
+        "Save": 5,
+        "Wounds": 6,
+        "Base": 25
+      },
+      "abilities": [],
+      "actions": []
     },
     {
       "name": "RATLING SPOTTER",
@@ -619,20 +945,47 @@
           "name": "Sniper rifle (mobile)",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": ""
+          }
         },
         {
           "name": "Sniper rifle (stationary)",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/3",
-          "special_rules": "Devastating 3, Heavy"
+          "special_rules": "Devastating 3, Heavy",
+          "type": "ranged",
+          "weapon_rules": {
+            "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/3",
+            "WR": "Devastating 3, Heavy"
+          }
         },
         {
           "name": "Fists",
           "attacks": "3",
           "hit": "5+",
-          "damage": "1/2"
+          "damage": "1/2",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "5+",
+            "DMG": "1/2",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [],
@@ -648,17 +1001,20 @@
         "ASTRA MILITARUM",
         "SPOTTER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Devastating x",
-          "Heavy"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 5,
+        "Save": 5,
+        "Wounds": 6,
+        "Base": 25
+      },
+      "abilities": [],
+      "actions": [
+        {
+          "name": "SPOT (1AP)",
+          "text": "SUPPORT. Select one enemy operative visible to this operative. Until the end of the turning point, whenever a friendly RATLING operative within 3\" of this operative is shooting that enemy operative, you can use this effect. If you do:\n• That friendly operative's ranged weapons have the Seek Light weapon rule.\n• That enemy operative cannot be obscured."
+        }
+      ]
     },
     {
       "name": "RATLING STASHMASTER",
@@ -672,20 +1028,47 @@
           "name": "Sniper rifle (mobile)",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": ""
+          }
         },
         {
           "name": "Sniper rifle (stationary)",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/3",
-          "special_rules": "Devastating 3, Heavy"
+          "special_rules": "Devastating 3, Heavy",
+          "type": "ranged",
+          "weapon_rules": {
+            "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/3",
+            "WR": "Devastating 3, Heavy"
+          }
         },
         {
           "name": "Fists",
           "attacks": "3",
           "hit": "5+",
-          "damage": "1/2"
+          "damage": "1/2",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "5+",
+            "DMG": "1/2",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -705,17 +1088,24 @@
         "ASTRA MILITARUM",
         "STASHMASTER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Devastating x",
-          "Heavy"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 5,
+        "Save": 5,
+        "Wounds": 6,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Light-fingered",
+          "text": "Once during each of this operative's activations, it can perform the Pick Up Marker, Place Marker or a mission action for 1 less AP."
+        },
+        {
+          "name": "Well Stocked",
+          "text": "If you select an Ammo Cache from universal equipment, you can set up an additional Ammo Cache marker."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "RATLING VOX-THIEF",
@@ -729,20 +1119,47 @@
           "name": "Sniper rifle (mobile)",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": ""
+          }
         },
         {
           "name": "Sniper rifle (stationary)",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/3",
-          "special_rules": "Devastating 3, Heavy"
+          "special_rules": "Devastating 3, Heavy",
+          "type": "ranged",
+          "weapon_rules": {
+            "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/3",
+            "WR": "Devastating 3, Heavy"
+          }
         },
         {
           "name": "Fists",
           "attacks": "3",
           "hit": "5+",
-          "damage": "1/2"
+          "damage": "1/2",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "5+",
+            "DMG": "1/2",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [],
@@ -758,17 +1175,20 @@
         "ASTRA MILITARUM",
         "VOX-THIEF"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Devastating x",
-          "Heavy"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 5,
+        "Save": 5,
+        "Wounds": 6,
+        "Base": 25
+      },
+      "abilities": [],
+      "actions": [
+        {
+          "name": "INTERCEPT COMMUNICATIONS (1AP)",
+          "text": "SUPPORT. Select one other friendly RATLING operative visible to and within 6\" of this operative. Until the end of its next activation, add 1 to that operative's APL stat. This operative cannot perform this action while within control range of an enemy operative."
+        }
+      ]
     }
   ],
   "equipment": [
@@ -810,42 +1230,13 @@
     },
     {
       "name": "shoot-and-hide",
-      "text": "RATLING\nFIREFIGHT PLOY\nSHOOT AND HIDE\nA sniper is vulnerable once their position has been \ndetected, thus Ratling sharpshooters are constantly \nsneaking away.\nUse this firefight ploy after a friendly RATLING \noperative that has an Engage order performs the \nShoot action with a rifle. If it’s more than 3\" from \nenemy operatives, or not visible to every enemy \noperative, you can change its order to Conceal."
+      "text": "RATLING\nFIREFIGHT PLOY\nSHOOT AND HIDE\nA sniper is vulnerable once their position has been \ndetected, thus Ratling sharpshooters are constantly \nsneaking away.\nUse this firefight ploy after a friendly RATLING \noperative that has an Engage order performs the \nShoot action with a rifle. If it’s more than 3\" from \nenemy operatives, or not visible to every enemy \noperative, you can change its order to Conceal.\nAlternatively, use this firefight ploy when a \nfriendly RATLING operative is on Vantage terrain \nand is shooting. During that action, you can \nignore ramparts less than 2\" tall within its control \nrange when determining visibility."
     }
   ],
   "operatives_selection": [
     {
       "name": "OPERATIVE SELECTION",
-      "text": "RATLING KILL TEAM\nARCHETYPES: SECURITY, INFILTRATION\nOPERATIVES\n \n↘ 1 RATLING FIXER operative with one of the \nfollowing options:\n• Battle rifle; fists\n• Sniper rifle; fists \n \n↘ 10 RATLING operatives selected from the \nfollowing list:\n• BATTLEMUTT\n• BULLGRYN \nwith one option \nfrom each of \nthe following:\n \n○ Grenadier \ngauntlet or \npower maul\n \n○ Brute shield or \nslabshield\n• OGRYN\n• BIG SHOT\n• BOMBER\n• HARDBIT\n• RAIDER\n• SNEAK\n• SNIPER\n• SPOTTER\n• STASHMASTER\n• VOX-THIEF\nCONTINUES ON OTHER SIDE\n\n---\n\nOther than BULLGRYN, OGRYN and SNIPER \noperatives, your kill team can only include each \noperative on this list once.\n You cannot select more than three of these \noperatives combined. Up to three times, \ninstead of selecting one of these operatives, \nyou can select one RATLING ploy to cost you \n0CP for the battle.\nSome RATLING rules refer to a ‘rifle’. This \nis a ranged weapon that includes ‘rifle’ in its \nname, e.g. tankstopper rifle, all profiles of a \nsniper rifle, etc.",
-      "selection": {
-        "RATLING FIXER": [
-          [
-            "Battle rifle; fists",
-            "Sniper rifle; fists"
-          ]
-        ],
-        "RATLING BIG SHOT": [],
-        "RATLING BATTLEMUTT": [],
-        "BULLGRYN": [
-          [
-            "Grenadier gauntlet",
-            "power maul"
-          ],
-          [
-            "Brute shield",
-            "slabshield"
-          ]
-        ],
-        "OGRYN": [],
-        "RATLING BOMBER": [],
-        "RATLING HARDBIT": [],
-        "RATLING RAIDER": [],
-        "RATLING SNEAK": [],
-        "RATLING SNIPER": [],
-        "RATLING SPOTTER": [],
-        "RATLING STASHMASTER": [],
-        "RATLING VOX-THIEF": []
-      }
+      "text": "RATLING KILL TEAM\nARCHETYPES: SECURITY, INFILTRATION\nOPERATIVES\n \n↘ 1 RATLING FIXER operative with one of the \nfollowing options:\n• Battle rifle; fists\n• Sniper rifle; fists \n \n↘ 10 RATLING operatives selected from the \nfollowing list:\n• BATTLEMUTT\n• BULLGRYN \nwith one option \nfrom each of \nthe following:\n \n○ Grenadier \ngauntlet or \npower maul\n \n○ Brute shield or \nslabshield\n• OGRYN\n• BIG SHOT\n• BOMBER\n• HARDBIT\n• RAIDER\n• SNEAK\n• SNIPER\n• SPOTTER\n• STASHMASTER\n• VOX-THIEF\nCONTINUES ON OTHER SIDE\n\n---\n\nOther than BULLGRYN, OGRYN and SNIPER \noperatives, your kill team can only include each \noperative on this list once.\n You cannot select more than three of these \noperatives combined. Up to three times, \ninstead of selecting one of these operatives, \nyou can select one RATLING ploy to cost you \n0CP for the battle.\nSome RATLING rules refer to a ‘rifle’. This \nis a ranged weapon that includes ‘rifle’ in its \nname, e.g. tankstopper rifle, all profiles of a \nsniper rifle, etc."
     }
   ],
   "strategy_ploys": [
@@ -866,18 +1257,5 @@
       "text": "RATLING\nSTRATEGY PLOY\nFRONTLINE ASSAULT\nOgryns are brutish, muscular soldiers who are most \neffective when deployed as close combat troops.\nWhenever a friendly RATLING BULLGRYN or \nfriendly RATLING OGRYN operative within your \nopponent’s territory or within 3\" of an objective \nmarker is shooting, fighting or retaliating, its \nweapons have the Balanced weapon rule."
     }
   ],
-  "node_weapon_rules": {
-    "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
-    "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
-    "Blast x": "The target you select is the primary target. After shooting the primary target, shoot with this weapon against each secondary target in an order of your choice (roll each sequence separately). Secondary targets are other operatives visible to and within x of the primary target, e.g. Blast 2\" (they are all valid targets, regardless of a Conceal order). Secondary targets are in cover and obscured if the primary target was.",
-    "Shock": "The first time you strike with a critical success in each sequence, also discard one of your opponent's unresolved normal successes (or one of their critical successes if there are none).",
-    "Punishing": "If you retain any critical successes, you can retain one of your fails as a normal success instead of discarding it.",
-    "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
-    "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
-    "Severe": "If you don't retain any critical successes, you can change one of your normal successes to a critical success. The Devastating and Piercing Crits weapon rules still take effect, but Punishing and Rending don't.",
-    "Limited x": "After an operative uses this weapon a number of times in the battle equal to x, they no longer have it. If it's used multiple times in one action (e.g. Blast), treat this as one use.",
-    "Saturate": "The defender cannot retain cover saves.",
-    "Balanced": "You can re-roll one of your attack dice.",
-    "Silent": "An operative can perform the Shoot action with this weapon while it has a Conceal order."
-  }
+  "model_data_version": 1
 }
