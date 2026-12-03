@@ -1,7 +1,8 @@
-"""Saved TTS objects for the shared tools (KT UI Extender board, Command Node).
+"""Saved TTS objects for the shared tools (KT UI Extender board, Command Node,
+KT Move node, KT Targeting node).
 
 `generate_tts` writes them to output/_generic-tts-objects; the tools/ builders
-write branch builds to dev/. Both objects are thin: their logic is downloaded
+write branch builds to dev/. The objects are thin: their logic is downloaded
 from the repo (`repo_base_url(branch)`) when they run.
 """
 from __future__ import annotations
@@ -11,11 +12,13 @@ import json
 from pathlib import Path
 
 from .ktui_model_script import EXTENDER_STATIC_DIR, compose_extender_static, extender_board_header
+from . import shared_tools
 
 EXTENDER_NAME = "UI Extender + Tools (KT Datacards)"
 EXTENDER_FILE = "KT UI Extender.json"
 COMMAND_NODE_FILE = "Kill Team Command Node.json"
 NODE_STATIC_DIR = Path("_generic-tts-objects") / "scripts" / "command-node"
+SHARED_NODE_FILES = {role: f"{shared_tools.NODE_NAMES[role]}.json" for role in shared_tools.NODE_ROLES}
 
 
 def repo_base_url(branch: str) -> str:
@@ -110,7 +113,9 @@ def build_command_node_save(config_dir: Path, branch: str) -> dict:
 
 def build_extender_board(config_dir: Path, branch: str) -> dict:
     """Our extender board: the manifest URL + the current logic, which it
-    replaces from the manifest when a newer one is published."""
+    replaces from the manifest when a newer one is published. Between them it
+    keeps the shared-tools model parts (KT_EXTENDER_FALLBACK), stamped when the
+    manifest can't be read; an update drops them with the old logic."""
     url = f"{repo_base_url(branch)}/output/{EXTENDER_STATIC_DIR.as_posix()}/manifest.json"
     static = compose_extender_static(config_dir)
     version = json.loads(static["manifest.json"])["board"]["version"]
@@ -124,7 +129,8 @@ def build_extender_board(config_dir: Path, branch: str) -> dict:
             "the context menu by right-clicking the extended miniatures\n"
             "- Updates itself from the KT Datacards repo when the table loads"
         ),
-        "LuaScript": extender_board_header(url, version) + static["board.lua"],
+        "LuaScript": (extender_board_header(url, version) + shared_tools.extender_fallback(config_dir)
+                      + static["board.lua"]),
         "LuaScriptState": "",
     })
     return board
@@ -135,6 +141,34 @@ def build_extender_save(config_dir: Path, branch: str) -> dict:
     board = build_extender_board(config_dir, branch)
     save["SaveName"] = board["Nickname"]
     save["ObjectStates"] = [board]
+    return save
+
+
+def build_shared_node_save(config_dir: Path, branch: str, role: str) -> dict:
+    """The KT Move node or KT Targeting node: an orange tile running the node's
+    logic, which it replaces from scripts/<role>-node when a newer one is
+    published. Operatives with the KT_TOOLS connector find it by its tag."""
+    base = repo_base_url(branch)
+    static = shared_tools.compose_node_static(config_dir, role)
+    version = json.loads(static["manifest.json"])[role]["version"]
+    url = f"{base}/output/{shared_tools.node_static_dir(role).as_posix()}/manifest.json"
+    name = shared_tools.NODE_NAMES[role]
+    save = build_save(shared_tools.node_header(url, role, version) + static[f"{role}.lua"])
+    obj = save["ObjectStates"][0]
+    obj.update({
+        "GUID": shared_tools.NODE_GUIDS[role],
+        "Nickname": name if branch == "main" else f"{name} [{branch}]",
+        "Description": (
+            ("Shared Move / Dash / Charge" if role == "move" else "Shared targeting lines")
+            + " for operatives extended with the KT Tools connector. Keep exactly one on the table. "
+            "Updates itself from the KT Datacards repo when the table loads."
+        ),
+        "ColorDiffuse": {"r": 1.0, "g": 1.0, "b": 1.0},
+        "Tags": [shared_tools.NODE_TAGS[role]],
+        "Locked": True,
+    })
+    obj["CustomImage"]["ImageURL"] = f"{base}/output/_generic-tts-objects/{role}-node-icon.png"
+    save["SaveName"] = obj["Nickname"]
     return save
 
 

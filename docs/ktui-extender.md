@@ -76,13 +76,56 @@ boards saved before this one. Those boards do not update themselves.
 ## Shared saved objects (`output/_generic-tts-objects/`)
 
 Thin objects: they download their logic, so they only change when the object itself
-does (buttons, image, URLs). Rewrite the extender and Command Node by hand with
+does (buttons, image, URLs). Rewrite them by hand with
 `python -m tools.build_generic_objects [--branch X]` (default `main`):
 
 | File | Object |
 |---|---|
 | `KT UI Extender.json` | This board |
 | `Kill Team Command Node.json` | The Command Node: updates itself the same way from `scripts/command-node/` (`docs/command-node.md`), downloads team data + its loader when used |
+| `KT Move Node.json` | Shared Move / Dash / Charge (orange tile, tag `KTMoveNode`), from `scripts/move-node/` |
+| `KT Targeting Node.json` | Shared targeting lines (orange tile, tag `KTTargetingNode`), from `scripts/targeting-node/` |
 | `Kill Team Spawner.json` | The team spawner (written with the manager bag) |
 
-Scripts that objects download at runtime go in `scripts/`.
+Scripts that objects download at runtime go in `scripts/`. The node icons are drawn by
+`python -m tools.generate_node_icons`.
+
+## Shared Move and Targeting nodes
+
+Instead of every operative carrying the movement and targeting tools (~150 KB each), the
+tools can live once on the table: operatives then carry only the `KT_TOOLS` connector
+(`kt-tools-connector.lua`), whose Move / Dash / Charge / Targeting lines items call the
+one object tagged `KTMoveNode` / `KTTargetingNode`. MOUNTED operatives keep their own
+Sprint/Turn/Leap block (no shared Sprint yet). Counters and other tagged blocks stay on
+the model. Sources: `shared-move-node.lua` (the Move tool's rules, one session per
+player), `shared-targeting-node.lua` (spawns the cone with `ktui-target-cone.lua`),
+`shared-node-updater.lua`; composed by `pipeline/utils/shared_tools.py`.
+
+**Status: not switched on.** `main` still publishes the operatives' own tools as the
+board's `model` / `move` / `sprint` parts (`SHARED_TOOLS_PUBLISHED = False`). The saved
+board embeds the shared parts as `KT_EXTENDER_FALLBACK`, between its header and its
+logic, and stamps them only when the manifest can't be read. Turning the flag on
+publishes the shared parts (model = base + facing, move = `KT_TOOLS`, sprint =
+`KT_TOOLS` + the Sprint block): every board then stamps them on its next Extend, with
+no new objects. The table needs one KT Move node and one KT Targeting node by then.
+Re-stamping replaces either layout (`KT_TOOLS` and `KT_TARGETING_LINES` are in the
+board's replaced blocks), and Extend skips models in the middle of a move or sprint.
+
+### Node contract (never break; nodes on tables depend on it)
+
+- `scripts/move-node/manifest.json` and `scripts/targeting-node/manifest.json` stay, as
+  `{schema: 1, <role>: {file, version}}` with the file next to the manifest.
+- A saved node's script starts with three lines, written by `build_shared_node_save` and
+  by the node when it updates:
+
+  ```lua
+  KT_SHARED_MANIFEST_URL = "https://raw.githubusercontent.com/.../scripts/move-node/manifest.json"
+  KT_SHARED_ROLE = "move"
+  KT_SHARED_VERSION = "<version>"
+  ```
+
+- The published file starts with `-- KT_SHARED_ROLE <role> --`, contains the
+  `-- KT_SHARED_UPDATER --` updater and must compile; anything else is ignored.
+- The Move node does not update while a move (or a helper spawn) is active.
+- The connector calls `sharedStartMove`, `sharedModelEvent` (Move node) and
+  `sharedStartTargeting` (Targeting node); keep these names and the node tags.

@@ -318,8 +318,15 @@ end
 local nodeScale = {x = 2, y = 0.2, z = 2}
 local nodeYaw = 0
 local nodeLines
+local teamVisibility = {}
 self = {
-    UI = {setXml = function(xml) lastXml = xml end},
+    UI = {
+        setXml = function(xml) lastXml = xml; teamVisibility = {} end,
+        setAttribute = function(id, key, value)
+            assert(key == "active")
+            teamVisibility[id] = value
+        end,
+    },
     getGUID = function() return "node" end,
     setName = function() end,
     createButton = function(parameters) startButton = parameters end,
@@ -338,14 +345,14 @@ self = {
     end,
 }
 
-local function assertPanelAboveNode()
+local function assertPanelAboveNode(maxHeight)
     local center = assert(tonumber(lastXml:match('position="0 ([%d.]+) %-80"')))
     local height = assert(tonumber(lastXml:match('height="(%d+)"')))
     local scale = assert(tonumber(lastXml:match('scale="([%d.]+)')))
     local nearEdge = (center - height * scale * 0.5) / 100 * nodeScale.z
     assert(math.abs(nearEdge - self.getBoundsNormalized().size.z * 0.5) < 0.001)
     assert(scale < 1)
-    assert(height >= 124 and height <= 560)
+    assert(height >= 124 and height <= (maxHeight or 560))
     return height
 end
 
@@ -408,23 +415,34 @@ commandNodeStart(nil, "White")
 assert(startButton.label == "" and startButton.width == 0 and startButton.height == 0)
 assert(not lastXml:find("<VerticalScrollView", 1, true))
 assert(not lastXml:find('allowDragging="true"', 1, true))
-local teamPanelHeight = assertPanelAboveNode()
-assert(teamPanelHeight == 558)
+local teamPanelHeight = assertPanelAboveNode(1000)
+assert(teamPanelHeight == 840)
 assert(lastXml:find('alignment="UpperCenter" preferredHeight="48">Choose a team</Text>', 1, true))
-assert(lastXml:find('minHeight="28" preferredHeight="28" flexibleHeight="0" childForceExpandHeight="false"', 1, true))
-assert(lastXml:find('preferredWidth="36" flexibleWidth="0" minHeight="28" preferredHeight="28" flexibleHeight="0"', 1, true))
-assert(lastXml:find('interactable="false">&lt;</Button>', 1, true))
-assert(not lastXml:find('tooltip=', 1, true))
+assert(lastXml:find('id="node_team_search" onValueChanged="commandNodeSearch" onSubmit="commandNodeSubmit"', 1, true))
+assert(lastXml:find('constraint="FixedColumnCount" constraintCount="3"', 1, true))
+assert(not lastXml:find('id="page_next"', 1, true))
 assert(lastXml:find('id="team_1"', 1, true))
-assert(lastXml:find('id="team_20"', 1, true))
-assert(not lastXml:find('id="team_21"', 1, true))
-local _, teamRows = lastXml:gsub('<HorizontalLayout spacing="6" preferredHeight="34"', "")
-assert(teamRows == 10)
-for _ = 1, 2 do commandNodePage({color = "White"}, nil, "page_next") end
 assert(lastXml:find('id="team_50"', 1, true))
 assert(not lastXml:find('id="team_51"', 1, true))
-for _ = 1, 2 do commandNodePage({color = "White"}, nil, "page_prev") end
-commandNodeChooseTeam({color = "White"}, nil, "team_1")
+commandNodeSearch({color = "Red"}, "test")
+assert(next(teamVisibility) == nil)
+commandNodeSearch({color = "White"}, "TEST")
+assert(teamVisibility.team_1 == "true" and teamVisibility.team_2 == "false")
+commandNodeSearch({color = "White"}, "zzz-team-49")
+local visibleTeams = 0
+for _, visible in pairs(teamVisibility) do
+    if visible == "true" then visibleTeams = visibleTeams + 1 end
+end
+assert(teamVisibility.team_1 == "false" and visibleTeams == 1)
+commandNodeSearch({color = "White"}, "")
+assert(teamVisibility.team_1 == "true" and teamVisibility.team_50 == "true")
+commandNodeSubmit({color = "White"}, "absent")
+assert(messages[#messages]:find("No team matches", 1, true))
+commandNodeSubmit({color = "White"}, "zzz")
+assert(messages[#messages]:find("49 teams match", 1, true))
+commandNodeSubmit({color = "Red"}, "test")
+assert(#requests == 1)
+commandNodeSubmit({color = "White"}, "test")
 assert(requests[2]:find(NODE_REPO_BASE_URL .. "/output/test/test-object-urls.json", 1, true) == 1)
 assert(requests[3] == NODE_REPO_BASE_URL .. "/output/test/data/test-team-data.json?v=abc123")
 assert(#requests == 4)

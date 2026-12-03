@@ -203,6 +203,14 @@ Order prefix (`[FF5500]E[-]`) + wounds (`{8/8}`) + operative name
   (`docs/ktui-extender.md`); `_generic-tts-objects/ktui-model-scripts.json` stays for old boards.
   The Command Node self-updates the same way from `scripts/command-node/` (manifest + `node.lua`,
   `docs/command-node.md`). Saved objects: `python -m tools.build_generic_objects [--branch X]`.
+- **Shared Move / Targeting nodes (ready, not switched on)** — `KT Move Node` / `KT Targeting
+  Node` (orange tiles, tags `KTMoveNode` / `KTTargetingNode`, self-updating from
+  `scripts/move-node/` / `scripts/targeting-node/`; `pipeline/utils/shared_tools.py`). In shared
+  mode operatives carry only the `KT_TOOLS` connector (`kt-tools-connector.lua`) instead of the
+  move tool + targeting lines; MOUNTED keep their own Sprint block. `main` still publishes the
+  operatives' own tools (`SHARED_TOOLS_PUBLISHED = False`); the saved extender embeds the shared
+  parts as `KT_EXTENDER_FALLBACK` (used only when its manifest can't be read). Flipping the flag
+  switches every board without new objects (`docs/ktui-extender.md`).
 
 ## Key Conventions
 

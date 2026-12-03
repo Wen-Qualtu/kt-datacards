@@ -16,8 +16,9 @@ replaces itself during a setup, and a failed download keeps the current logic.
 Keep that path, the manifest fields and the `KT_NODE_LOGIC` marker: saved nodes
 depend on them.
 
-In Tabletop Simulator, start the node, choose a team and quantities, then create
-the placement slots. Select each slot in the panel to adjust its loadout. Place
+In Tabletop Simulator, start the node and choose a team from the searchable
+three-column list. Search by name or slug; submit a unique match to select it.
+Choose quantities, then create the placement slots. Select each slot in the panel to adjust its loadout. Place
 one model on each named outline and confirm. The node validates placements before
 applying stats, and reports a slot if it needs attention. Already-applied slots
 are skipped on retry after an error.

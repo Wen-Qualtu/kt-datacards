@@ -44,6 +44,7 @@ from .templates.tts_templates import (
 from ..utils import paths as _paths
 from ..utils import naming
 from ..utils import tts_saved_objects
+from ..utils import shared_tools
 from ..utils.lua_minify import read_lua
 from ..utils.ktui_model_script import (
     compose_command_node_loader, compose_ktui_model_script, compose_model_scripts_bundle,
@@ -1993,11 +1994,15 @@ def write_ktui_model_scripts(config_dir: Path, output_dir: Path) -> Path:
 
 def write_ktui_extender_static(config_dir: Path, output_dir: Path) -> Path:
     """Publish the self-updating extender board's manifest, logic and model scripts,
-    and the self-updating command node's manifest + logic."""
+    the self-updating command node's manifest + logic, and the KT Move / KT
+    Targeting nodes' manifests + logic."""
     files = {output_dir / EXTENDER_STATIC_DIR / name: text
              for name, text in compose_extender_static(config_dir).items()}
     files.update({output_dir / tts_saved_objects.NODE_STATIC_DIR / name: text
                   for name, text in tts_saved_objects.compose_command_node_static(config_dir).items()})
+    for role in shared_tools.NODE_ROLES:
+        files.update({output_dir / shared_tools.node_static_dir(role) / name: text
+                      for name, text in shared_tools.compose_node_static(config_dir, role).items()})
     for target, text in files.items():
         target.parent.mkdir(parents=True, exist_ok=True)
         contents = text.encode("utf-8")
@@ -2007,13 +2012,18 @@ def write_ktui_extender_static(config_dir: Path, output_dir: Path) -> Path:
 
 
 def write_generic_saved_objects(config_dir: Path, output_dir: Path, branch: str = URL_BRANCH) -> list[Path]:
-    """Saved objects for the shared tools: our KT UI Extender board and the
-    Command Node (the Kill Team Spawner is written with the manager bag)."""
+    """Saved objects for the shared tools: our KT UI Extender board, the
+    Command Node and the KT Move / KT Targeting nodes (the Kill Team Spawner is
+    written with the manager bag)."""
     target_dir = output_dir / "_generic-tts-objects"
     target_dir.mkdir(parents=True, exist_ok=True)
     written = []
-    for name, save in ((tts_saved_objects.EXTENDER_FILE, tts_saved_objects.build_extender_save(config_dir, branch)),
-                       (tts_saved_objects.COMMAND_NODE_FILE, tts_saved_objects.build_command_node_save(config_dir, branch))):
+    saves = [(tts_saved_objects.EXTENDER_FILE, tts_saved_objects.build_extender_save(config_dir, branch)),
+             (tts_saved_objects.COMMAND_NODE_FILE, tts_saved_objects.build_command_node_save(config_dir, branch))]
+    saves += [(tts_saved_objects.SHARED_NODE_FILES[role],
+               tts_saved_objects.build_shared_node_save(config_dir, branch, role))
+              for role in shared_tools.NODE_ROLES]
+    for name, save in saves:
         target = target_dir / name
         contents = tts_saved_objects.dump_save(save).encode("utf-8")
         if not target.exists() or target.read_bytes() != contents:

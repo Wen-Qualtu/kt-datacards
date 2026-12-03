@@ -79,7 +79,15 @@ local function getManifest(callback, fresh)
 end
 
 -- quiet: a prefetch, no warning when it fails. Parts are downloaded one after
--- another, and only those whose version changed.
+-- another, and only those whose version changed. A part that can't be read
+-- comes from KT_EXTENDER_FALLBACK (the parts the saved board was built with),
+-- when the saved board has it.
+local function fallbackPart(key)
+  local fallback = KT_EXTENDER_FALLBACK
+  local part = type(fallback) == "table" and fallback[key]
+  return type(part) == "string" and part ~= "" and part or nil
+end
+
 local function withScripts(callback, quiet)
   table.insert(pending, callback)
   if #pending > 1 then return end
@@ -92,14 +100,23 @@ local function withScripts(callback, quiet)
     end
     for _, cb in ipairs(waiting) do cb(scripts) end
   end
+  local function useFallback()
+    for _, key in ipairs(SCRIPT_PARTS) do
+      if not parts[key] then parts[key], partVersions[key] = fallbackPart(key), nil end
+    end
+    if parts.model and parts.move and parts.sprint then scripts = parts end
+  end
   getManifest(function(current)
-    if not current then return finish("could not download the manifest.") end
+    if not current then
+      useFallback()
+      return finish("could not download the manifest.")
+    end
     local i = 0
     local function nextPart()
       i = i + 1
       local key = SCRIPT_PARTS[i]
       if not key then
-        if parts.model and parts.move and parts.sprint then scripts = parts end
+        useFallback()
         return finish("could not download the model scripts.")
       end
       local entry = current[key]
@@ -176,9 +193,10 @@ local function liftedPosition(model)
 end
 
 -- Blocks every loader writes itself (and their older names): replaced, never
--- kept. Movement is listed so a model switching Move <-> Sprint drops the other.
+-- kept. Movement and targeting are listed so a model switching Move <-> Sprint,
+-- or between its own tools and the shared nodes' KT_TOOLS, drops the other.
 local REPLACED_BLOCKS = {
-  KT_MOVE_TOOL = true, KT_SPRINT_TOOL = true,
+  KT_MOVE_TOOL = true, KT_SPRINT_TOOL = true, KT_TOOLS = true, KT_TARGETING_LINES = true,
   KT_MODELSCRIPT = true, KT_TARGETING = true, KT_EXTENSION = true, KT_NODE_OVAL = true,
 }
 
@@ -279,18 +297,38 @@ function detectItemOnTop()
   })
 end
 
+-- A model in the middle of a move or sprint is left alone: re-stamping it
+-- would end the action without putting the model back.
+local PLAYER_COLORS = {"White", "Brown", "Red", "Orange", "Yellow", "Green", "Teal", "Blue", "Purple", "Pink"}
+local function inAction(model)
+  local guid = model.getGUID()
+  for _, color in ipairs(PLAYER_COLORS) do
+    local shared = Global.getVar("KT_SHARED_MOVE_ACTIVE_" .. color)
+    if Global.getVar("KT_MOVE_ACTIVE_" .. color) == guid or Global.getVar("KT_SPRINT_ACTIVE_" .. color) == guid
+      or (type(shared) == "string" and shared:match(":([^:]+)$") == guid) then
+      return true
+    end
+  end
+  return false
+end
+
 function ExtendUI(player)
   withScripts(function()
-    local extended, current = 0, 0
+    local extended, current, busy = 0, 0, 0
     for _, hit in ipairs(detectItemOnTop()) do
       local object = hit.hit_object
       if object.tag == "Figurine" then
-        local _, reloaded = extendModel(object, player.steam_id)
-        if reloaded then extended = extended + 1 else current = current + 1 end
+        if inAction(object) then
+          busy = busy + 1
+        else
+          local _, reloaded = extendModel(object, player.steam_id)
+          if reloaded then extended = extended + 1 else current = current + 1 end
+        end
       end
     end
     local text = "Extended KT UI on " .. extended .. " model(s)"
     if current > 0 then text = text .. ", " .. current .. " already up to date" end
+    if busy > 0 then text = text .. ", " .. busy .. " skipped (finish their move first)" end
     player.broadcast(text)
   end)
 end

@@ -508,7 +508,7 @@ def test_builder_can_target_a_feature_branch_without_embedded_data(tmp_path):
     assert "MOVE_TOOL_CODE =" not in node
     assert "SPRINT_TOOL_CODE =" not in node
     assert "function ktCommandNodeAddCounters" not in node
-    assert len(node.encode("utf-8")) < 60_000
+    assert len(node.encode("utf-8")) < 64_000
 
 
 def test_shared_helper_includes_composed_model_and_card_loader():
@@ -1984,7 +1984,8 @@ def test_model_scripts_bundle_is_tagged_and_published(tmp_path):
 def test_extender_board_stamps_our_script_with_movement_and_owner():
     from tools.build_ktui_extender import build_board
     board = build_board("main")
-    assert "_generic-tts-objects/scripts/ktui-extender/manifest.json" in board["LuaScript"] and "xSpaghettyx" not in board["LuaScript"]
+    logic = board["LuaScript"][board["LuaScript"].index("KT_EXTENDER_XML = "):]
+    assert "_generic-tts-objects/scripts/ktui-extender/manifest.json" in board["LuaScript"] and "xSpaghettyx" not in logic
     assert "onClick=\"ExtendUI\"" in board["XmlUI"]
     script = r"""
 local requests, broadcasts, waits = {}, {}, {}
@@ -2016,6 +2017,8 @@ JSON = {decode = function(text)
     return text
 end}
 local conditions = {}
+local activeVars = {}
+Global = {getVar = function(k) return activeVars[k] end}
 Wait = {frames = function(fn) fn() end, time = function(fn) table.insert(waits, fn) end,
     condition = function(run, check) conditions[#conditions + 1] = {run, check} end}
 local function loaded(m)
@@ -2107,6 +2110,10 @@ assert(said == "Extended KT UI on 0 model(s), 1 already up to date", said)
 goretank.vars.KT_MODELSCRIPT_VERSION = "old"
 ExtendUI(player)
 assert(goretank.reloaded == 1, "an older version is still re-stamped")
+activeVars.KT_SPRINT_ACTIVE_Red = "g"
+goretank.vars.KT_MODELSCRIPT_VERSION = "old"
+ExtendUI(player)
+assert(goretank.reloaded == 1 and said:find("1 skipped", 1, true), "a model mid-sprint is left alone: " .. said)
 print("extender board passed")
 """
     result = subprocess.run(
@@ -2332,8 +2339,9 @@ print("node update passed")
 def test_generic_saved_objects_point_at_the_branch(tmp_path):
     written = tts_impl.write_generic_saved_objects(CONFIG, tmp_path, "main")
     assert [p.relative_to(tmp_path).as_posix() for p in written] == [
-        "_generic-tts-objects/KT UI Extender.json", "_generic-tts-objects/Kill Team Command Node.json"]
-    extender, node = (json.loads(p.read_text(encoding="utf-8"))["ObjectStates"][0] for p in written)
+        "_generic-tts-objects/KT UI Extender.json", "_generic-tts-objects/Kill Team Command Node.json",
+        "_generic-tts-objects/KT Move Node.json", "_generic-tts-objects/KT Targeting Node.json"]
+    extender, node = (json.loads(p.read_text(encoding="utf-8"))["ObjectStates"][0] for p in written[:2])
     base = "https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/refs/heads/main"
     assert extender["LuaScript"].startswith(
         f'KT_EXTENDER_MANIFEST_URL = "{base}/output/_generic-tts-objects/scripts/ktui-extender/manifest.json"')

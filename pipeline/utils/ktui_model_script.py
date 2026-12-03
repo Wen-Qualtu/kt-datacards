@@ -229,9 +229,13 @@ def compose_extender_static(config_dir: Path) -> dict[str, str]:
         "board": {"file": "board.lua", "version": _short_version(board)},
         "scripts": {"file": "model-scripts.json", "version": _short_version(scripts)},
     }
+    # The parts the board stamps: the operatives' own tools, or (once switched
+    # on) the KT_TOOLS connector that calls the shared Move / Targeting nodes.
+    from .shared_tools import SHARED_TOOLS_PUBLISHED, compose_shared_model_parts
+    parts = compose_shared_model_parts(config_dir) if SHARED_TOOLS_PUBLISHED else bundle
     for key in ("model", "move", "sprint"):
-        files[f"{key}.lua"] = bundle[key]
-        manifest[key] = {"file": f"{key}.lua", "version": _short_version(bundle[key])}
+        files[f"{key}.lua"] = parts[key]
+        manifest[key] = {"file": f"{key}.lua", "version": _short_version(parts[key])}
     return {"manifest.json": json.dumps(manifest, indent=1) + "\n", **files}
 
 

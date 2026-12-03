@@ -392,14 +392,35 @@ end
 
 local function showTeams()
     panelRender = showTeams
-    local rows = {}
-    for index = 1, #teams, 2 do
-        local right = teams[index + 1]
-            and button("team_" .. (index + 1), "commandNodeChooseTeam", teams[index + 1].name) or "<Text></Text>"
-        rows[#rows + 1] = '<HorizontalLayout spacing="6" preferredHeight="34" flexibleHeight="0" childForceExpandHeight="false">'
-            .. button("team_" .. index, "commandNodeChooseTeam", teams[index].name) .. right .. '</HorizontalLayout>'
+    local buttons = {}
+    for index, team in ipairs(teams) do
+        buttons[#buttons + 1] = button("team_" .. index, "commandNodeChooseTeam", team.name)
     end
-    panel("Choose a team", rows, button("cancel", "commandNodeCancel", "Cancel"))
+    local columns, cellWidth, cellHeight, spacing = 3, 290, 36, 6
+    local rowCount = math.ceil(#teams / columns)
+    local gridHeight = rowCount * cellHeight + math.max(0, rowCount - 1) * spacing
+    local panelHeight = 28 + 48 + 8 + 40 + 8 + gridHeight
+    local panelWidth = columns * cellWidth + (columns - 1) * spacing + 28
+    local nodeScale = self.getScale()
+    local scaleX, scaleY = 0.8 / nodeScale.x, 0.8 / nodeScale.z
+    local halfDepth = self.getBoundsNormalized().size.z * 0.5
+    local position = halfDepth / nodeScale.z * 100 + panelHeight * scaleY * 0.5
+    self.UI.setXml(string.format([[
+<Panel id="nodePanel" width="%d" height="%d" position="0 %.3f -80" rotation="0 0 180" scale="%.4f %.4f 1"
+       color="#171D1FF2" padding="14 14 14 14">
+  <VerticalLayout spacing="8" childForceExpandWidth="true" childForceExpandHeight="false">
+    <Text fontSize="25" fontStyle="Bold" color="#FFFFFF" alignment="UpperCenter" preferredHeight="48">Choose a team</Text>
+    <HorizontalLayout spacing="8" preferredHeight="40" flexibleHeight="0" childForceExpandWidth="false" childForceExpandHeight="false">
+      <InputField id="node_team_search" onValueChanged="commandNodeSearch" onSubmit="commandNodeSubmit" placeholder="Search teams..."
+                  flexibleWidth="1" preferredHeight="40" fontSize="18"></InputField>
+      <Button id="cancel" onClick="commandNodeCancel" preferredWidth="120" flexibleWidth="0" preferredHeight="40" fontSize="17"
+              colors="#34454A|#56686D|#293336|#333333" textColor="#FFFFFF">Cancel</Button>
+    </HorizontalLayout>
+    <GridLayout cellSize="%d %d" spacing="%d %d" constraint="FixedColumnCount" constraintCount="%d"
+                preferredHeight="%d" flexibleHeight="0">%s</GridLayout>
+  </VerticalLayout>
+</Panel>]], panelWidth, panelHeight, position, scaleX, scaleY,
+        cellWidth, cellHeight, spacing, spacing, columns, gridHeight, table.concat(buttons)))
 end
 
 local function showRoster()
@@ -513,6 +534,34 @@ function commandNodePage(player, _, id)
     panelRender()
 end
 
+local function teamMatches(team, needle)
+    return needle == "" or team.name:lower():find(needle, 1, true) ~= nil
+        or team.slug:find(needle, 1, true) ~= nil
+end
+
+function commandNodeSearch(player, value)
+    if not isSessionPlayer(player) or panelRender ~= showTeams then return end
+    local needle = (value or ""):lower()
+    for index, team in ipairs(teams) do
+        self.UI.setAttribute("team_" .. index, "active", tostring(teamMatches(team, needle)))
+    end
+end
+
+function commandNodeSubmit(player, value)
+    if not isSessionPlayer(player) or panelRender ~= showTeams then return end
+    local needle = (value or ""):lower()
+    local found, count = nil, 0
+    for index, team in ipairs(teams) do
+        if teamMatches(team, needle) then found, count = index, count + 1 end
+    end
+    if count == 1 then
+        commandNodeChooseTeam(player, nil, "team_" .. found)
+    else
+        notify(player.color, count == 0 and "No team matches '" .. (value or "") .. "'."
+            or count .. " teams match; type more or click one.")
+    end
+end
+
 local function setStartVisible(visible)
     self.editButton({index = 0, label = visible and "New team" or "",
         width = visible and 900 or 0, height = visible and 320 or 0})
@@ -616,10 +665,11 @@ function commandNodeStart(_, playerColor)
 end
 
 function commandNodeChooseTeam(player, _, id)
-    if not isSessionPlayer(player) then return end
+    if not isSessionPlayer(player) or panelRender ~= showTeams then return end
     local index = tonumber(id:match("^team_(%d+)$"))
     local team = index and teams[index]
     if not team then return end
+    panelRender = nil
     sessionVersion = sessionVersion + 1
     local version = sessionVersion
     panel("Loading " .. team.name .. "...", {}, button("cancel", "commandNodeCancel", "Cancel"))

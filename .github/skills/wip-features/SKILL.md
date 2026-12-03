@@ -367,6 +367,16 @@ Includes the Vantage targeting work (`3bd39c2fa`). Full rule-by-rule behaviour i
 ---
 
 ## Cross-cutting reminders
+- **RESUME (2026-12-02): `feat/self-updating-shared-tools`** = the squashed self-update release
+  (`origin/feat/self-updating-objects`) + the Command Node's searchable team picker + the shared
+  KT Move / KT Targeting nodes (ready, NOT switched on: `SHARED_TOOLS_PUBLISHED = False`, see
+  `docs/ktui-extender.md`). Saved objects for the base table (all pointing at `main`):
+  `output/_generic-tts-objects/{KT UI Extender, Kill Team Command Node, KT Move Node,
+  KT Targeting Node}.json`. The extender embeds the shared parts as its offline fallback.
+  Next: user replaces the base table's objects and tests, then PR to `main` (explicit OK).
+  Not yet shared: Sprint (MOUNTED keep their block), card Load stats + Command Node still stamp
+  the operatives' own tools; Exodite counters written untagged by old boxes are dropped on a
+  re-stamp (the shared-tools prototype migrated them; not ported).
 - **RESUME (2026-11-30): `feat/ktui-extender-self-update` verified in TTS by the user** (self-updating
   extender + command node, no load freeze, models don't stick, Measure Movement on, counters as
   `KT_COUNTER_*` blocks survive re-stamps, KT_MODEL_FACING, tags without `_V1`). Next: more testing,

@@ -1,0 +1,306 @@
+"""KT Move / KT Targeting nodes, their self-updater, the KT_TOOLS model parts and
+the extender board's embedded shared-tools fallback (Lua run with fengari)."""
+import json
+import shutil
+import subprocess
+
+import pytest
+
+from pipeline.steps import tts_impl
+from pipeline.utils import shared_tools, tts_saved_objects
+from pipeline.utils.ktui_model_script import compose_extender_static
+from tools.build_command_node import ROOT
+
+CONFIG = ROOT / "config"
+MAIN = "https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/refs/heads/main"
+pytestmark = pytest.mark.skipif(not shutil.which("npx"), reason="npx is required for Lua integration")
+
+
+def lua_long(text):
+    equals = "="
+    while f"]{equals}]" in text:
+        equals += "="
+    return f"[{equals}[{text}]{equals}]"
+
+
+def run_lua(script, expected):
+    result = subprocess.run(
+        [shutil.which("npx"), "--yes", "--package=fengari-node-cli", "fengari", "-"],
+        input=script, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=True,
+    )
+    assert result.stdout.strip() == expected, result.stderr
+    assert not result.stderr
+
+
+def node_script(role):
+    return tts_saved_objects.build_shared_node_save(CONFIG, "main", role)["ObjectStates"][0]["LuaScript"]
+
+
+def test_nodes_and_their_published_scripts(tmp_path):
+    tts_impl.write_ktui_extender_static(CONFIG, tmp_path)
+    for role, tag in (("move", "KTMoveNode"), ("targeting", "KTTargetingNode")):
+        folder = tmp_path / shared_tools.node_static_dir(role)
+        manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+        assert manifest == {"schema": 1, role: {"file": f"{role}.lua", "version": manifest[role]["version"]}}
+        logic = (folder / f"{role}.lua").read_text(encoding="utf-8")
+        assert logic.startswith(f"-- KT_SHARED_ROLE {role} --\n") and "-- KT_SHARED_UPDATER --" in logic
+        obj = tts_saved_objects.build_shared_node_save(CONFIG, "main", role)["ObjectStates"][0]
+        assert obj["LuaScript"] == shared_tools.node_header(
+            f"{MAIN}/output/_generic-tts-objects/scripts/{role}-node/manifest.json", role,
+            manifest[role]["version"]) + logic
+        assert obj["Tags"] == [tag] and obj["Locked"] is True
+        assert obj["CustomImage"]["ImageURL"] == f"{MAIN}/output/_generic-tts-objects/{role}-node-icon.png"
+        assert (ROOT / "output" / "_generic-tts-objects" / f"{role}-node-icon.png").exists()
+    connector = (CONFIG / "defaults" / "tts-script" / "kt-tools-connector.lua").read_text(encoding="utf-8")
+    assert '"KTMoveNode"' in connector and '"KTTargetingNode"' in connector
+
+
+def test_main_still_publishes_the_operatives_own_tools():
+    static = compose_extender_static(CONFIG)
+    assert shared_tools.SHARED_TOOLS_PUBLISHED is False
+    assert "-- START KT_MOVE_TOOL --" in static["move.lua"] and "KT_TOOLS" not in static["model.lua"]
+    board = tts_saved_objects.build_extender_board(CONFIG, "main")["LuaScript"]
+    version = json.loads(static["manifest.json"])["board"]["version"]
+    assert f'KT_EXTENDER_BOARD_VERSION = "{version}"' in board, "same logic as main: no reload once published"
+    assert board.endswith(static["board.lua"]) and "KT_EXTENDER_FALLBACK = {" in board
+
+
+def test_shared_model_parts():
+    parts = shared_tools.compose_shared_model_parts(CONFIG)
+    assert "-- START KTUI_EXTENDER_BASE --" in parts["model"] and "-- START KT_MODEL_FACING --" in parts["model"]
+    assert "KT_TARGETING_LINES" not in parts["model"] and '"Targeting lines"' not in parts["model"]
+    assert parts["move"].startswith("-- START KT_TOOLS --") and "KT_MOVE_TOOL" not in parts["move"]
+    assert parts["sprint"].startswith(parts["move"]) and "-- START KT_SPRINT_TOOL --" in parts["sprint"]
+    for key, text in parts.items():
+        run_lua(f"assert(load({lua_long(text.replace('!=', '~='))}))\nprint('{key} ok')", f"{key} ok")
+
+
+def test_mounted_part_has_targeting_and_sprint_actions():
+    sprint = shared_tools.compose_shared_model_parts(CONFIG)["sprint"].replace("!=", "~=")
+    script = r'''
+math.atan2 = math.atan2 or function(y, x) return math.atan(y, x) end
+local items, vars, calls = {}, {}, {}
+state = {info = {categories = {"Exodite", "Mounted"}}}
+self = {
+    clearContextMenu = function() end, addContextMenuItem = function(n, f) items[n] = f end,
+    getGUID = function() return "rider" end, getPosition = function() return {x = 0, y = 1, z = 0} end,
+    getTransformForward = function() return {x = 0, y = 0, z = 1} end,
+    getRotation = function() return {x = 0, y = 0, z = 0} end, setPosition = function() end,
+    setRotation = function() end, getScale = function() return {x = 1, y = 1, z = 1} end,
+    positionToLocal = function(p) return p end, getButtons = function() return {} end,
+    createButton = function() end,
+}
+Global = {getVar = function(k) return vars[k] end, setVar = function(k, v) vars[k] = v end,
+    setVectorLines = function() end,
+    UI = {getXml = function() return "ktmove_hud_v3" end, setAttribute = function() end, setValue = function() end}}
+Color = setmetatable({}, {__call = function() return {} end})
+Wait = {time = function() return 1 end, stop = function() end, frames = function() end}
+Player = {Red = {broadcast = function() end}}
+function Vector(x, y, z) return {x = x, y = y, z = z} end
+function broadcastToColor() end
+function addHotkey() end
+local node = {call = function(name, params) calls[#calls + 1] = {name, params} end}
+function getObjectsWithTag(tag) return tag == "KTTargetingNode" and {node} or {} end
+''' + f"assert(load({lua_long(sprint)}))()\n" + r'''
+onLoad()
+setupSprintTool()
+assert(items["Targeting lines"] and not items.Move, "mounted: targeting, no Move/Dash/Charge")
+items["Targeting lines"]("Red")
+assert(calls[1][1] == "sharedStartTargeting" and calls[1][2].guid == "rider" and calls[1][2].color == "Red")
+for _, name in ipairs({"Sprint", "Turn", "Leap"}) do
+    items[name]("Red")
+    assert(vars.KT_SPRINT_ACTIVE_Red == "rider", name)
+    sprintKeyCancel({color = "Red"})
+    assert(vars.KT_SPRINT_ACTIVE_Red == "", name)
+end
+print("mounted ok")
+'''
+    run_lua(script, "mounted ok")
+
+
+def test_board_stamps_the_shared_fallback_offline_and_main_parts_online():
+    board = tts_saved_objects.build_extender_board(CONFIG, "main")["LuaScript"]
+    static = compose_extender_static(CONFIG)
+    script = board + "\n" + f"MAIN_MODEL, MAIN_MOVE = {lua_long(static['model.lua'])}, {lua_long(static['move.lua'])}\n" + r'''
+local online = false
+WebRequest = {get = function(url, cb)
+    if not online then return cb({is_error = true}) end
+    if url:find("manifest.json?t=", 1, true) then return cb({text = "manifest"}) end
+    if url:find("/model.lua?v=", 1, true) then return cb({text = MAIN_MODEL}) end
+    if url:find("/move.lua?v=", 1, true) then return cb({text = MAIN_MOVE}) end
+    return cb({text = "-- START KT_SPRINT_TOOL --\n-- END KT_SPRINT_TOOL --"})
+end}
+JSON = {decode = function(text)
+    if text == "manifest" then
+        local function part(f) return {file = f, version = "v"} end
+        return {schema = 1, board = {file = "board.lua", version = KT_EXTENDER_BOARD_VERSION},
+            model = part("model.lua"), move = part("move.lua"), sprint = part("sprint.lua")}
+    end
+    return text
+end}
+Global = {getVar = function() return nil end}
+Wait = {frames = function(fn) fn() end, time = function() end, condition = function(run) run() end}
+local warnings = {}
+function broadcastToAll(m) warnings[#warnings + 1] = m end
+local function figurine(guid, state, script)
+    local m = {tag = "Figurine", tags = {}, script_state = state, script = script}
+    m.setLuaScript = function(s) m.script = s end
+    m.getLuaScript = function() return m.script or "" end
+    m.reload = function() m.reloaded = (m.reloaded or 0) + 1; return m end
+    m.getLock = function() return false end
+    m.setLock = function() end
+    m.addTag = function(t) m.tags[t] = true end
+    m.getGUID = function() return guid end
+    m.call = function() end
+    m.getPosition = function() return {x = 0, y = 1, z = 0} end
+    m.setPosition = function() end
+    m.getBounds = function() return {center = {y = 1}, size = {y = 1}} end
+    m.getVar = function() return nil end
+    return m
+end
+local counter = "-- START KT_COUNTER_GORE_TANK --\nkeepCounter = true\n-- END KT_COUNTER_GORE_TANK --"
+local old = "-- START KTUI_EXTENDER_BASE --\nold\n-- END KTUI_EXTENDER_BASE --\n\n"
+    .. "-- START KT_TARGETING_LINES --\nold cone\n-- END KT_TARGETING_LINES --\n\n"
+    .. "-- START KT_MOVE_TOOL --\nold move\n-- END KT_MOVE_TOOL --\n\n" .. counter
+local trooper = figurine("t", '{"info":{"categories":["Goremongers"]}}', old)
+local rider = figurine("r", '{"info":{"categories":["Exodite","Mounted"]}}', nil)
+JSON.decode = (function(decode) return function(text)
+    if text == trooper.script_state then return {info = {categories = {"Goremongers"}}} end
+    if text == rider.script_state then return {info = {categories = {"Exodite", "Mounted"}}} end
+    return decode(text)
+end end)(JSON.decode)
+self = {getPosition = function() return {0, 1, 0} end, getBounds = function() return {center = {y = 1}, size = {y = 0.4}} end}
+Physics = {cast = function() return {{hit_object = trooper}, {hit_object = rider}} end}
+local said
+local player = {steam_id = "1", broadcast = function(m) said = m end}
+ExtendUI(player)
+assert(said == "Extended KT UI on 2 model(s)", tostring(said) .. " / " .. tostring(warnings[1]))
+assert(trooper.script:sub(1, #KT_EXTENDER_FALLBACK.model) == KT_EXTENDER_FALLBACK.model, "offline: shared fallback")
+assert(trooper.script:find("-- START KT_TOOLS --", 1, true) and trooper.script:find("keepCounter", 1, true))
+for _, gone in ipairs({"old cone", "old move", "\nold\n"}) do assert(not trooper.script:find(gone, 1, true), gone) end
+assert(rider.script:find("-- START KT_TOOLS --", 1, true) and rider.script:find("-- START KT_SPRINT_TOOL --", 1, true))
+-- Once the manifest is reachable the board uses main's parts and drops KT_TOOLS.
+online = true
+os.time = (function(t) return function() return t() + 1000 end end)(os.time)
+ExtendUI(player)
+assert(trooper.script:sub(1, #MAIN_MODEL) == MAIN_MODEL and trooper.script:find("-- START KT_MOVE_TOOL --", 1, true))
+assert(not trooper.script:find("KT_TOOLS", 1, true) and trooper.script:find("keepCounter", 1, true))
+print("fallback ok")
+'''
+    run_lua(script, "fallback ok")
+
+
+def test_move_node_runs_sessions_per_player():
+    script = r'''
+math.atan2 = math.atan2 or function(y, x) return math.atan(y, x) end
+vars, waits, errors, hud, pendingHelpers = {}, {}, {}, {}, {}
+Global = {getVar = function(k) return vars[k] end, setVar = function(k, v) vars[k] = v end,
+    UI = {getXml = function() return "ktmove_hud_v3" end, setXml = function() end,
+        setAttribute = function() end, setValue = function(k, v) hud[k] = v end}}
+Player = {Red = {getPointerPosition = function() return {x = 0, y = 0, z = 0} end, broadcast = function() end},
+    Blue = {getPointerPosition = function() return {x = 0, y = 0, z = 0} end, broadcast = function() end}}
+Color = {White = {}, fromString = function()
+    return {lerp = function() return {toHex = function() return "FFFFFF" end} end} end}
+Wait = {time = function(fn, delay, repetitions)
+    if repetitions == -1 then waits[#waits + 1] = fn end
+    return #waits
+end, stop = function() end, frames = function() end}
+JSON = {decode = function() return {base = {x = 32, z = 32}, stats = {Move = 6, Wounds = 8}, wounds = 8} end}
+Physics = {cast = function() return {} end}
+WebRequest = {get = function() end}
+function Vector(x, y, z) return {x = x, y = y, z = z} end
+function getAllObjects() return {} end
+function getObjectsWithTag() return {} end
+function spawnObjectData(p) pendingHelpers[#pendingHelpers + 1] = p.callback_function end
+function broadcastToColor() end
+function printToColor() end
+function printToAll() end
+local realPrint = print
+function print(v) errors[#errors + 1] = v end
+self = {getGUID = function() return "host" end, setVectorLines = function() end,
+    addContextMenuItem = function() end, positionToLocal = function(p) return {x = p[1], y = p[2], z = p[3]} end}
+local function model(g)
+    local obj = {script_state = "state", liveState = {base = {x = 32, z = 32}, stats = {Move = 6, Wounds = 8}, wounds = 8},
+        getGUID = function() return g end, getPosition = function() return {x = 0, y = 1, z = 0} end,
+        getTransformForward = function() return {x = 0, y = 0, z = 1} end, getGMNotes = function() return "" end,
+        getBoundsNormalized = function() return {size = {x = 1, y = 1, z = 1}} end,
+        getButtons = function() return {} end, removeButton = function() end, createButton = function() end,
+        positionToLocal = function(p) return {x = p[1], y = p[2], z = p[3]} end,
+        getScale = function() return {x = 1, y = 1, z = 1} end, getRotation = function() return {x = 0, y = 0, z = 0} end}
+    obj.getTable = function(name) if name == "state" then return obj.liveState end end
+    return obj
+end
+models = {m1 = model("m1"), m2 = model("m2")}
+function getObjectFromGUID(g) return models[g] end
+''' + node_script("move") + r'''
+onLoad()
+models.m1.liveState.stats.Move = 7
+models.m1.liveState.wounds = 2
+assert(sharedStartMove({guid = "m1", color = "Red", action = "move"}))
+assert(vars.KT_SHARED_MOVE_ACTIVE_Red == "host:m1")
+assert(sharedStartMove({guid = "m2", color = "Blue", action = "dash"}))
+waits[1](); waits[2]()
+assert(#errors == 0, table.concat(errors, "; "))
+assert(hud.ktmove_txt_Red:find(' / 5"', 1, true), "injured Move 7 - 2: " .. tostring(hud.ktmove_txt_Red))
+assert(not sharedStartMove({guid = "m1", color = "Blue"}), "one session per model")
+assert(not sharedModelEvent({guid = "m1", color = "Blue", event = "number", number = 0}), "only the driver")
+assert(sharedModelEvent({guid = "m1", color = "Red", event = "number", number = 0}))
+assert(vars.KT_SHARED_MOVE_ACTIVE_Red == "")
+assert(sharedToolsBusy(), "a session or helper spawn is still active")
+onObjectPickUp("Blue", models.m2)
+assert(vars.KT_SHARED_MOVE_ACTIVE_Blue == "")
+for _, complete in ipairs(pendingHelpers) do complete({destruct = function() end}) end
+assert(not sharedToolsBusy())
+realPrint("move node ok")
+'''
+    run_lua(script, "move node ok")
+
+
+def test_node_updater_installs_only_valid_logic_when_idle():
+    updater = (CONFIG / "defaults" / "tts-script" / "shared-node-updater.lua").read_text(encoding="utf-8")
+    body = "-- KT_SHARED_ROLE move --\nroleLoads = (roleLoads or 0) + 1\n" + updater
+    script = (f"BODY = {lua_long(body)}\n" + r'''
+KT_SHARED_MANIFEST_URL = "https://example.test/scripts/move-node/manifest.json"
+KT_SHARED_ROLE, KT_SHARED_VERSION = "move", "old"
+local requests, timers, reloads, busy = {}, {}, 0, false
+local manifestVersion, scriptText = "new", BODY
+self = {script = "installed", getLuaScript = function() return self.script end,
+    setLuaScript = function(s) self.script = s end, reload = function() reloads = reloads + 1 end,
+    addContextMenuItem = function() end}
+WebRequest = {get = function(url, cb) requests[#requests + 1] = url
+    if url:find("manifest.json?t=", 1, true) then return cb({response_code = 200, text = "manifest"}) end
+    return cb({response_code = 200, text = scriptText})
+end}
+JSON = {decode = function() return {schema = 1, move = {file = "move.lua", version = manifestVersion}} end}
+Wait = {time = function(cb) timers[#timers + 1] = cb; return #timers end, stop = function() end}
+function printToColor() end
+function printToAll() end
+function sharedToolsBusy() return busy end
+''' + updater + r'''
+onLoad()
+manifestVersion = "old"
+sharedCheckUpdates()
+assert(#requests == 1 and self.script == "installed", "same version: nothing downloaded")
+manifestVersion = "new"
+for _, bad in ipairs({"<html>404</html>", BODY:gsub("ROLE move", "ROLE targeting", 1), "-- KT_SHARED_ROLE move --\nreturn"}) do
+    scriptText = bad
+    sharedCheckUpdates()
+    assert(self.script == "installed" and reloads == 0, "invalid logic kept out")
+end
+scriptText, busy = BODY, true
+sharedCheckUpdates()
+assert(self.script == "installed", "never replaced during a move")
+busy = false
+timers[#timers]()
+assert(reloads == 1 and self.script == 'KT_SHARED_MANIFEST_URL = "' .. KT_SHARED_MANIFEST_URL
+    .. '"\nKT_SHARED_ROLE = "move"\nKT_SHARED_VERSION = "new"\n' .. BODY, self.script:sub(1, 200))
+assert(requests[#requests] == "https://example.test/scripts/move-node/move.lua?v=new", requests[#requests])
+print("updater ok")
+''')
+    run_lua(script, "updater ok")
+
+
+def test_saved_objects_compile():
+    for name, script in (("extender", tts_saved_objects.build_extender_board(CONFIG, "main")["LuaScript"]),
+                         ("move", node_script("move")), ("targeting", node_script("targeting"))):
+        run_lua(f"assert(load({lua_long(script.replace('!=', '~='))}))\nprint('{name} ok')", f"{name} ok")
