@@ -3,6 +3,8 @@
 -- tagged KTTargetingNode; the cone it spawns carries the targeting script
 -- (ktui-target-cone.lua, SHARED_TARGET_CONE_CODE) only while it exists.
 function sharedStartTargeting(params)
+    -- First use after the table loads: check for an update (quietly, never on load).
+    if type(sharedCheckOnFirstUse) == "function" then pcall(sharedCheckOnFirstUse) end
     local model = params and getObjectFromGUID(params.guid or "")
     if not model then
         if params and params.color then

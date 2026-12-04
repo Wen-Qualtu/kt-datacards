@@ -845,6 +845,7 @@ end
 
 ]]
 function sharedStartTargeting(params)
+    if type(sharedCheckOnFirstUse) == "function" then pcall(sharedCheckOnFirstUse) end
     local model = params and getObjectFromGUID(params.guid or "")
     if not model then
         if params and params.color then
@@ -891,8 +892,11 @@ local sharedUpdaterPreviousDestroy = onDestroy
 local sharedUpdaterChecking = false
 local sharedUpdaterDestroyed = false
 local sharedUpdaterTimer = nil
+local sharedUpdaterQuiet = false      -- the automatic first-use check says nothing
+local sharedUpdaterFirstUseDone = false
 
 local function sharedUpdaterMessage(message, player)
+    if sharedUpdaterQuiet then return end
     local text = "[KT " .. tostring(KT_SHARED_ROLE) .. " node] " .. message
     if player and player ~= "" then
         printToColor(text, player, {1, 0.75, 0.3})
@@ -968,9 +972,10 @@ local function sharedUpdaterInstall(body, version, player, deferred)
     sharedUpdaterMessage("Updated to " .. version .. ".", player)
 end
 
-function sharedCheckUpdates(player)
+function sharedCheckUpdates(player, quiet)
     if sharedUpdaterDestroyed then return end
     if sharedUpdaterChecking then
+        if not quiet then sharedUpdaterQuiet = false end
         sharedUpdaterMessage("An update check is already in progress.", player)
         return
     end
@@ -982,6 +987,7 @@ function sharedCheckUpdates(player)
         return
     end
     sharedUpdaterChecking = true
+    sharedUpdaterQuiet = quiet == true
     local function fail(reason)
         sharedUpdaterChecking = false
         sharedUpdaterMessage(reason .. "; keeping installed script.", player)
@@ -1037,10 +1043,15 @@ function onLoad(...)
         if not ok then sharedUpdaterMessage("Original onLoad failed: " .. tostring(err)) end
     end
     self.addContextMenuItem("Refresh", function(player) sharedCheckUpdates(player) end)
-    sharedUpdaterTimer = Wait.time(function()
-        sharedUpdaterTimer = nil
-        sharedCheckUpdates()
-    end, 5)
+end
+
+-- Called by the node on its first use after the table loads (a move / targeting):
+-- the update check runs then, quietly, never on load. A newer version is
+-- installed once no move is running (sharedToolsBusy).
+function sharedCheckOnFirstUse()
+    if sharedUpdaterFirstUseDone then return end
+    sharedUpdaterFirstUseDone = true
+    sharedCheckUpdates(nil, true)
 end
 
 function onDestroy(...)

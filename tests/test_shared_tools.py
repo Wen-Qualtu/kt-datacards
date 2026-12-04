@@ -409,14 +409,20 @@ WebRequest = {get = function(url, cb) requests[#requests + 1] = url
 end}
 JSON = {decode = function() return {schema = 1, move = {file = "move.lua", version = manifestVersion}} end}
 Wait = {time = function(cb) timers[#timers + 1] = cb; return #timers end, stop = function() end}
-function printToColor() end
-function printToAll() end
+local said = {}
+function printToColor(m) said[#said + 1] = m end
+function printToAll(m) said[#said + 1] = m end
 function sharedToolsBusy() return busy end
 ''' + updater + r'''
 onLoad()
+assert(#requests == 0 and #timers == 0, "nothing is checked on load")
 manifestVersion = "old"
-sharedCheckUpdates()
-assert(#requests == 1 and self.script == "installed", "same version: nothing downloaded")
+sharedCheckOnFirstUse()
+sharedCheckOnFirstUse()
+assert(#requests == 1 and self.script == "installed", "first use: one check, same version: nothing downloaded")
+assert(#said == 0, "the automatic check says nothing")
+sharedCheckUpdates("Red")
+assert(#requests == 2 and said[#said]:find("Already up to date", 1, true), "Refresh reports")
 manifestVersion = "new"
 for _, bad in ipairs({"<html>404</html>", BODY:gsub("ROLE move", "ROLE targeting", 1), "-- KT_SHARED_ROLE move --\nreturn"}) do
     scriptText = bad

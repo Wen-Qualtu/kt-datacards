@@ -200,7 +200,7 @@ def build_shared_node_save(config_dir: Path, branch: str, role: str) -> dict:
         "Description": (
             ("Shared Move / Dash / Charge" if role == "move" else "Shared targeting lines")
             + " for operatives extended with the KT Tools connector. Keep exactly one on the table. "
-            "Updates itself from the KT Datacards repo when the table loads."
+            "Checks the KT Datacards repo for an update on its first use after the table loads (right-click: Refresh)."
         ),
         "ColorDiffuse": {"r": 1.0, "g": 1.0, "b": 1.0},
         "Tags": [shared_tools.NODE_TAGS[role]],

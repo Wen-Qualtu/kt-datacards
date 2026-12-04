@@ -2882,6 +2882,8 @@ end
 -- active registry, instead of taking another move's HUD/catcher or stealing a model.
 function sharedStartMove(params)
  params = params or {}
+ -- First use after the table loads: check for an update (quietly, never on load).
+ if type(sharedCheckOnFirstUse) == "function" then pcall(sharedCheckOnFirstUse) end
  local guid, color, action = params.guid, params.color, params.action or "move"
  if type(guid) ~= "string" or guid == "" or type(color) ~= "string" or not Player[color] then
   return false, "guid and player color required"

@@ -129,6 +129,8 @@ the operatives' own tools.
 
 - The published file starts with `-- KT_SHARED_ROLE <role> --`, contains the
   `-- KT_SHARED_UPDATER --` updater and must compile; anything else is ignored.
+- A node checks for an update only on its first use after the table loads (first move /
+  targeting), quietly, or when someone clicks Refresh (which reports the result); never on load.
 - The Move node does not update while a move (or a helper spawn) is active.
 - The connector calls `sharedStartMove`, `sharedModelEvent` (Move node) and
   `sharedStartTargeting` (Targeting node); keep these names and the node tags.
