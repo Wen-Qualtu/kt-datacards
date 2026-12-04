@@ -4,6 +4,7 @@ local host = self
 local byColor, byGuid, lineSets, pendingHelpers = {}, {}, {}, {}
 local serial = 0
 local profiling = false
+local castWrapped = false
 function sharedToggleProfile(color)
  profiling = not profiling
  printToColor("[KT move profile] " .. (profiling and "on: a timing summary is shown after each move." or "off."),
@@ -1583,7 +1584,12 @@ local function tick()
 		modifier = modifier + applied
 		adjustQueue = 0
 	end
-	if Levels.busy then Levels.step() end
+	local prof = bridge.profile
+	if Levels.busy then
+		local t0 = os.clock()
+		Levels.step()
+		if prof then prof.levels, prof.levelTicks = prof.levels + os.clock() - t0, prof.levelTicks + 1 end
+	end
 	local pointer = Player[controlColor].getPointerPosition()
 	if not pointer then return end
 	resizeCatcher()
@@ -1614,9 +1620,11 @@ local function tick()
 	ticksSinceDraw = 0
 	local active = {}
 	readoutText = nil
+	local t1 = os.clock()
 	local raw, e = legPreview(pointer)
 	prevRaw, prevEndPos = raw, e
 	local terrain = legTerrain(curPos, e)
+	if prof then prof.path = prof.path + os.clock() - t1 end
 	prevTerrain = terrain
 	appendLegCorridor(active, curPos, e, COL_LEG, terrain)
 	if e.y < curPos.y - toUnits(CLIMB_IGNORE_IN) then
@@ -1656,8 +1664,10 @@ local function tick()
 	for _, w in ipairs(warns) do
 		readoutText = readoutText .. "\n<color=#" .. HUD_WARN_HEX .. ">" .. w .. "</color>"
 	end
+	local t2 = os.clock()
 	redraw(active, e, not areaOnHelper)
 	hudShow(controlColor, readoutText)
+	if prof then prof.draw = prof.draw + os.clock() - t2 end
 end
 local function startLoop()
 	if loopHandle then return end
@@ -2162,8 +2172,24 @@ function sharedStartMove(params)
  serial = serial + 1
  local rec = {guid=guid, color=color, token=tostring(serial)}
  local bridge = {host=host, token=rec.token}
+ rec.bridge = bridge
  if profiling then
-  bridge.profile = {ticks=0, cpu=0, max=0, draws=0, points=0, started=os.time()}
+  bridge.profile = {ticks=0, cpu=0, max=0, draws=0, points=0, started=os.time(),
+   levels=0, levelTicks=0, path=0, draw=0, casts=0, castTime=0}
+  if not castWrapped then
+   local cast = Physics.cast
+   castWrapped = true
+   Physics.cast = function(...)
+    local t0 = os.clock()
+    local r = cast(...)
+    local d = os.clock() - t0
+    for _, other in pairs(byColor) do
+     local pr = other.bridge and other.bridge.profile
+     if pr then pr.casts, pr.castTime = pr.casts + 1, pr.castTime + d end
+    end
+    return r
+   end
+  end
  end
  bridge.pending = function(waiting) pendingHelpers[rec] = waiting or nil end
  bridge.lines = function(lines)
@@ -2184,6 +2210,10 @@ function sharedStartMove(params)
     "[KT move profile] %ds: %d ticks (%.1f/s, expected %d/s), tick avg %.1f ms, max %.1f ms; %d redraws, %d points/redraw",
     secs, prof.ticks, prof.ticks / secs, 30, 1000 * prof.cpu / prof.ticks, 1000 * prof.max,
     prof.draws, prof.draws > 0 and math.floor(prof.points / prof.draws) or 0), color, {0.6, 1, 0.6})
+   printToColor(string.format(
+    "[KT move profile] per tick: edges %.1f ms (%d ticks tracing), path %.1f ms, draw %.1f ms; %.1f casts/tick at %.2f ms",
+    1000 * prof.levels / prof.ticks, prof.levelTicks, 1000 * prof.path / prof.ticks, 1000 * prof.draw / prof.ticks,
+    prof.casts / prof.ticks, prof.casts > 0 and 1000 * prof.castTime / prof.casts or 0), color, {0.6, 1, 0.6})
   end
   local key = "KT_SHARED_MOVE_ACTIVE_" .. color
   if Global.getVar(key) == host.getGUID() .. ":" .. guid then Global.setVar(key, "") end
