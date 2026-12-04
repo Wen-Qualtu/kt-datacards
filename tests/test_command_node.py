@@ -1,4 +1,4 @@
-import hashlib
+﻿import hashlib
 import json
 import os
 import re
@@ -826,7 +826,16 @@ Player = {Red = {steam_id = "me", broadcast = function(text) said[#said + 1] = t
                  getPointerPosition = function() return pointer end}}
 Physics = {cast = function() return {} end}
 getObjectsWithTag = function() return {} end
-getAllObjects = function() return enemyObjects end
+-- Terrain in these tests only exists as Physics.cast hits; this stand-in (no
+-- readable bounds, far away) keeps the open-ground shortcut off.
+local unknownTerrain = {type = "Generic", hasTag = function() return false end, getTags = function() return {} end,
+    getName = function() return "" end, getDescription = function() return "" end, getGUID = function() return "unknown" end,
+    getPosition = function() return {x = 1000, y = 1, z = 1000} end}
+getAllObjects = function()
+    local all = {unknownTerrain}
+    for _, o in ipairs(enemyObjects) do all[#all + 1] = o end
+    return all
+end
 Wait = {time = function(fn) loop = fn; return 1 end, stop = function() end, frames = function() end}
 self = {
     script_state = "me", getGUID = function() return "mover" end, getGMNotes = function() return "" end,
@@ -849,6 +858,37 @@ def run_move_tool(body):
         [shutil.which("npx"), "--yes", "--package=fengari-node-cli", "fengari", "-"],
         input=script, cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
     )
+
+
+@pytest.mark.skipif(not shutil.which("npx"), reason="npx is required for Lua movement integration")
+def test_move_tool_skips_the_ray_checks_on_open_ground():
+    result = run_move_tool(r"""
+local casts = 0
+Physics = {cast = function() casts = casts + 1; return {} end}
+local crate = {type = "Generic", hasTag = function() return false end, getTags = function() return {} end,
+    getName = function() return "Crate" end, getDescription = function() return "" end, getGUID = function() return "crate" end,
+    getPosition = function() return {x = 0, y = 1, z = 7} end,
+    getBounds = function() return {center = {x = 0, y = 1, z = 7}, size = {x = 2, y = 2, z = 2}} end}
+local function castsFor(objects, target)
+    getAllObjects = function() return objects end
+    pointer = target
+    moveHotkeyTrigger({color = "Red"})
+    casts = 0
+    frames()
+    local n = casts
+    moveScriptingButton(0, "Red")
+    return n
+end
+local open = castsFor({crate}, {x = 0, y = 1, z = 4})         -- crate from 6" on: corridor clear
+local near = castsFor({crate}, {x = 0, y = 1, z = 5.5})       -- the base's reach touches it
+local unknown = castsFor({}, {x = 0, y = 1, z = 4})            -- nothing listed: also open
+assert(open <= 6, "open ground: no path scan / gap rays, got " .. open)
+assert(unknown <= 6, "empty table: no path scan / gap rays, got " .. unknown)
+assert(near > open + 20, "terrain near the leg: full checks, got " .. near .. " vs " .. open)
+print("open ground passed")
+""")
+    assert result.stdout.strip() == "open ground passed", result.stderr
+    assert not result.stderr
 
 
 @pytest.mark.skipif(not shutil.which("npx"), reason="npx is required for Lua movement integration")

@@ -854,6 +854,51 @@ local Rules = (function()
 	end
 	R.reach = reach
 
+	-- Terrain bounds near the move, taken once at move start (terrain doesn't
+	-- move during a move). A leg whose corridor (the base's reach either side)
+	-- touches none of them is open ground: the ray checks (path scan, gaps) are
+	-- skipped, which is most legs and most of the per-frame cost.
+	R.near = {}
+	function R.scanNear(c)
+		R.near = {}
+		local lim = toUnits(40)
+		for _, ob in ipairs(getAllObjects() or {}) do
+			if isPathTerrain(ob) then
+				local ok, bb = pcall(function() return ob.getBounds() end)
+				if ok and bb and bb.size and bb.center then
+					local hx, hz = bb.size.x * 0.5, bb.size.z * 0.5
+					if math.abs(bb.center.x - c.x) <= lim + hx and math.abs(bb.center.z - c.z) <= lim + hz then
+						R.near[#R.near + 1] = { x0 = bb.center.x - hx, x1 = bb.center.x + hx,
+							z0 = bb.center.z - hz, z1 = bb.center.z + hz }
+					end
+				else
+					R.near[#R.near + 1] = { anywhere = true }   -- extent unknown: no shortcut
+				end
+			end
+		end
+	end
+	function R.openGround(a, b)
+		local m = math.max(halfLong(), halfWide()) + toUnits(0.3)
+		local dx, dz = b.x - a.x, b.z - a.z
+		for _, r in ipairs(R.near) do
+			if r.anywhere then return false end
+			local t0, t1, hit = 0, 1, true
+			for _, ax in ipairs({ { a.x, dx, r.x0 - m, r.x1 + m }, { a.z, dz, r.z0 - m, r.z1 + m } }) do
+				local p, d, lo, hi = ax[1], ax[2], ax[3], ax[4]
+				if math.abs(d) < 1e-9 then
+					if p < lo or p > hi then hit = false; break end
+				else
+					local u0, u1 = (lo - p) / d, (hi - p) / d
+					if u0 > u1 then u0, u1 = u1, u0 end
+					t0, t1 = math.max(t0, u0), math.min(t1, u1)
+					if t0 > t1 then hit = false; break end
+				end
+			end
+			if hit then return false end
+		end
+		return true
+	end
+
 	-- The gaps the leg a -> b crosses, in path order:
 	-- { t0, t1 (fractions along the leg), lip, land, bottom (heights), jump }.
 	function R.gaps(a, b)
@@ -1075,9 +1120,12 @@ local function legTerrain(a, b)
 			end
 		end
 	end
-	probe("left", sx, sz)
-	probe("centre", 0, 0)
-	probe("right", -sx, -sz)
+	local open = Rules.openGround(a, b)
+	if not open then
+		probe("left", sx, sz)
+		probe("centre", 0, 0)
+		probe("right", -sx, -sz)
+	end
 
 	-- Through a door in a building's mesh: that building is no climb this leg.
 	local doorCount, doorThrough = Doors.cross(a, b)
@@ -1135,7 +1183,7 @@ local function legTerrain(a, b)
 	-- Obstacles and gaps (Rules.gaps) in path order.
 	local events = {}
 	for _, o in ipairs(obstacles) do events[#events + 1] = o end
-	for _, g in ipairs(Rules.gaps(a, b)) do
+	for _, g in ipairs(open and {} or Rules.gaps(a, b)) do
 		g.gap, g.tIn = true, g.t0
 		events[#events + 1] = g
 	end
@@ -2688,6 +2736,7 @@ local function beginMove(pc, forcedBase, mode)
 	scanOpenings()
 	Doors.scan()
 	scanEnemies(pc)
+	Rules.scanNear(startPos)
 	-- Starting in enemy control range, a Move can only be a Fall Back: it may
 	-- move through control range (a Dash can't be done there at all).
 	fallbackMode = (mode == nil) and (forcedBase == nil) and inEnemyRange(p.x, p.y, p.z)
