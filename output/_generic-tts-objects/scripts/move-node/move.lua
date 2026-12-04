@@ -1,29 +1,4 @@
 -- KT_SHARED_ROLE move --
-local function ktNodeRemoveHud()
-    local ok, cur = pcall(function() return Global.UI.getXml() end)
-    if not ok or type(cur) ~= "string" then return false end
-    local s = cur:find('<Panel id="ktmove_hud"', 1, true)
-    if not s then return false end
-    local closing = "</VerticalLayout></Panel>"
-    local e = cur:find(closing, s, true)
-    Global.UI.setXml(cur:sub(1, s - 1) .. (e and cur:sub(e + #closing) or ""))
-    return true
-end
-function ktNodeDeleteHud(color)
-    local removed = ktNodeRemoveHud()
-    printToColor(removed and "KT HUD removed; it comes back with the next move or targeting."
-        or "No KT HUD on the table.", color, {0.6, 1, 0.6})
-end
-function ktNodeRefreshHud(color)
-    if type(sharedResetPlayer) == "function" then sharedResetPlayer(color) end
-    ktNodeRemoveHud()
-    printToColor("KT HUD refreshed.", color, {0.6, 1, 0.6})
-end
-function ktNodeHudMenu()
-    self.addContextMenuItem("Refresh HUD", function(color) ktNodeRefreshHud(color) end)
-    self.addContextMenuItem("Delete HUD", function(color) ktNodeDeleteHud(color) end)
-end
-
 ;(function()
 local host = self
 local byColor, byGuid, lineSets, pendingHelpers = {}, {}, {}, {}
@@ -2279,10 +2254,6 @@ function sharedModelEvent(params)
  end
  return false
 end
-function sharedResetPlayer(color)
- local rec = byColor[color]
- if rec then rec.run(rec.session.abort) end
-end
 function KTSharedMoveCatcherClick(obj, color, alt)
  local rec = byColor[color]
  if rec and obj and obj.getGUID() == rec.guid then rec.run(rec.session.click, color, alt) end
@@ -2353,7 +2324,6 @@ end
 end)()
 function onLoad()
     sharedMoveInit()
-    ktNodeHudMenu()
 end
 function onObjectPickUp(color, obj)
     sharedObjectPickup(color, obj)
@@ -2529,7 +2499,7 @@ function onLoad(...)
         local ok, err = pcall(sharedUpdaterPreviousLoad, ...)
         if not ok then sharedUpdaterMessage("Original onLoad failed: " .. tostring(err)) end
     end
-    self.addContextMenuItem("Check for updates", function(player) sharedCheckUpdates(player) end)
+    self.addContextMenuItem("Refresh", function(player) sharedCheckUpdates(player) end)
     sharedUpdaterTimer = Wait.time(function()
         sharedUpdaterTimer = nil
         sharedCheckUpdates()

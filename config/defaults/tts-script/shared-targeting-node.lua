@@ -32,7 +32,3 @@ function sharedStartTargeting(params)
     cone.use_gravity = false
     cone.setLuaScript('GUIDModel = "' .. model.getGUID() .. '"\n' .. SHARED_TARGET_CONE_CODE)
 end
-
-function onLoad()
-    ktNodeHudMenu()
-end

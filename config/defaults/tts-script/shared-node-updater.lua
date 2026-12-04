@@ -158,7 +158,7 @@ function onLoad(...)
         local ok, err = pcall(sharedUpdaterPreviousLoad, ...)
         if not ok then sharedUpdaterMessage("Original onLoad failed: " .. tostring(err)) end
     end
-    self.addContextMenuItem("Check for updates", function(player) sharedCheckUpdates(player) end)
+    self.addContextMenuItem("Refresh", function(player) sharedCheckUpdates(player) end)
     sharedUpdaterTimer = Wait.time(function()
         sharedUpdaterTimer = nil
         sharedCheckUpdates()

@@ -377,25 +377,19 @@ print("casts=" .. casts)
     assert whole > 200 and split < whole + 40, (whole, split)
 
 
-def test_nodes_offer_refresh_and_delete_hud():
+def test_nodes_offer_only_refresh():
     script = r"""
-local items, said, xml = {}, {}, nil
+local items = {}
 self = {addContextMenuItem = function(name, fn) items[name] = fn end}
-Global = {UI = {getXml = function() return xml end, setXml = function(x) xml = x end}}
-function printToColor(m) said[#said + 1] = m end
 Wait = {time = function() return 1 end, stop = function() end}
 """ + node_script("targeting") + r"""
 onLoad()
-assert(items["Refresh HUD"] and items["Delete HUD"] and items["Check for updates"], "HUD + update items")
-assert(not items["Node version"], "the update check already reports the version")
-xml = '<Panel id="other"></Panel><Panel id="ktmove_hud" class="x"><VerticalLayout><Text/></VerticalLayout></Panel><Panel id="after"></Panel>'
-items["Delete HUD"]("Red")
-assert(xml == '<Panel id="other"></Panel><Panel id="after"></Panel>', xml)
-items["Refresh HUD"]("Red")
-assert(said[#said]:find("refreshed", 1, true))
-print("hud ok")
+local names = {}
+for name in pairs(items) do names[#names + 1] = name end
+assert(#names == 1 and items.Refresh, table.concat(names, ", "))
+print("menu ok")
 """
-    run_lua(script, "hud ok")
+    run_lua(script, "menu ok")
 
 
 def test_node_updater_installs_only_valid_logic_when_idle():

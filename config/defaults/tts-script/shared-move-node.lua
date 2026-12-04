@@ -2961,12 +2961,6 @@ function sharedModelEvent(params)
  return false
 end
 
--- Refresh HUD (shared-node-hud.lua): end this player's move, if any.
-function sharedResetPlayer(color)
- local rec = byColor[color]
- if rec then rec.run(rec.session.abort) end
-end
-
 function KTSharedMoveCatcherClick(obj, color, alt)
  local rec = byColor[color]
  if rec and obj and obj.getGUID() == rec.guid then rec.run(rec.session.click, color, alt) end
@@ -3050,7 +3044,6 @@ end)()
 
 function onLoad()
     sharedMoveInit()
-    ktNodeHudMenu()
 end
 
 function onObjectPickUp(color, obj)
