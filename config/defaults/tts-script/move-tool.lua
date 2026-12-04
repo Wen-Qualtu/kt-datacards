@@ -1426,9 +1426,11 @@ local Levels = (function()
 
 	local L = { version = 0, lines = nil, busy = false, sig = nil }
 	local job, sliceStart, insigCache = nil, 0, {}
+	-- An unfinished trace (the move ended first) carries on in the next move.
+	local running, pendingJob, pendingSig = false, nil, nil
 
 	local function yield()
-		if os.clock() - sliceStart > SLICE_SEC then coroutine.yield() end
+		if running and os.clock() - sliceStart > SLICE_SEC then coroutine.yield() end
 	end
 
 	-- Surfaces under (x, z): { y, insig } for terrain tops and the table /
@@ -1449,6 +1451,7 @@ local Levels = (function()
 				end
 			end
 		end
+		yield()   -- the budget is checked after every ray, not every column
 		return out
 	end
 
@@ -1907,17 +1910,24 @@ local Levels = (function()
 			return
 		end
 		L.lines, L.busy, L.sig = nil, true, sig
+		if pendingJob and pendingSig == sig and coroutine.status(pendingJob) ~= "dead" then
+			job = pendingJob
+			return
+		end
 		local origin = { x = o.x, y = o.y, z = o.z }
 		job = coroutine.create(function() return compute(origin, rect) end)
+		pendingJob, pendingSig = job, sig
 	end
 
 	-- Advance by one time slice. True when it finished (L.lines set; nil on error:
 	-- then only the circle is drawn).
 	function L.step()
 		if not job then return false end
-		sliceStart = os.clock()
+		sliceStart, running = os.clock(), true
 		local ok, lines = coroutine.resume(job)
+		running = false
 		if ok and coroutine.status(job) ~= "dead" then return false end
+		if pendingJob == job then pendingJob, pendingSig = nil, nil end
 		job, L.busy, L.lines = nil, false, ok and lines or nil
 		if ok then
 			cache = { sig = L.sig, lines = lines }

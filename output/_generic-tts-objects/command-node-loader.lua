@@ -4267,8 +4267,9 @@ local Levels = (function()
 	local COL_UNDER    = { 0.92, 0.92, 0.92 }
 	local L = { version = 0, lines = nil, busy = false, sig = nil }
 	local job, sliceStart, insigCache = nil, 0, {}
+	local running, pendingJob, pendingSig = false, nil, nil
 	local function yield()
-		if os.clock() - sliceStart > SLICE_SEC then coroutine.yield() end
+		if running and os.clock() - sliceStart > SLICE_SEC then coroutine.yield() end
 	end
 	local function surfaces(x, z, fromY)
 		local hits = Physics.cast({ origin = { x = x, y = fromY, z = z }, direction = { 0, -1, 0 },
@@ -4286,6 +4287,7 @@ local Levels = (function()
 				end
 			end
 		end
+		yield()
 		return out
 	end
 	local function hasLevel(list, y, tol)
@@ -4678,14 +4680,21 @@ local Levels = (function()
 			return
 		end
 		L.lines, L.busy, L.sig = nil, true, sig
+		if pendingJob and pendingSig == sig and coroutine.status(pendingJob) ~= "dead" then
+			job = pendingJob
+			return
+		end
 		local origin = { x = o.x, y = o.y, z = o.z }
 		job = coroutine.create(function() return compute(origin, rect) end)
+		pendingJob, pendingSig = job, sig
 	end
 	function L.step()
 		if not job then return false end
-		sliceStart = os.clock()
+		sliceStart, running = os.clock(), true
 		local ok, lines = coroutine.resume(job)
+		running = false
 		if ok and coroutine.status(job) ~= "dead" then return false end
+		if pendingJob == job then pendingJob, pendingSig = nil, nil end
 		job, L.busy, L.lines = nil, false, ok and lines or nil
 		if ok then
 			cache = { sig = L.sig, lines = lines }
