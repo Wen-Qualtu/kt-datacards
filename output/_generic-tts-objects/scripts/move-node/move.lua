@@ -3,6 +3,12 @@
 local host = self
 local byColor, byGuid, lineSets, pendingHelpers = {}, {}, {}, {}
 local serial = 0
+local profiling = false
+function sharedToggleProfile(color)
+ profiling = not profiling
+ printToColor("[KT move profile] " .. (profiling and "on: a timing summary is shown after each move." or "off."),
+  color, {0.6, 1, 0.6})
+end
 local function publishLines()
  local all = {}
  for _, lines in pairs(lineSets) do
@@ -1656,7 +1662,14 @@ end
 local function startLoop()
 	if loopHandle then return end
 	loopHandle = Wait.time(function()
+		local prof = bridge.profile
+		local t0 = prof and os.clock()
 		local ok, err = pcall(tick)
+		if prof then
+			local d = os.clock() - t0
+			prof.ticks, prof.cpu = prof.ticks + 1, prof.cpu + d
+			if d > prof.max then prof.max = d end
+		end
 		if not ok then bridge.fail(err) end
 	end, 1 / PREVIEW_HZ, -1)
 end
@@ -2149,9 +2162,29 @@ function sharedStartMove(params)
  serial = serial + 1
  local rec = {guid=guid, color=color, token=tostring(serial)}
  local bridge = {host=host, token=rec.token}
+ if profiling then
+  bridge.profile = {ticks=0, cpu=0, max=0, draws=0, points=0, started=os.time()}
+ end
  bridge.pending = function(waiting) pendingHelpers[rec] = waiting or nil end
- bridge.lines = function(lines) lineSets[rec] = lines; publishLines() end
+ bridge.lines = function(lines)
+  lineSets[rec] = lines
+  local prof = bridge.profile
+  if prof then
+   prof.draws = prof.draws + 1
+   for _, line in ipairs(lines) do prof.points = prof.points + #line.points end
+  end
+  publishLines()
+ end
  bridge.release = function()
+  local prof = bridge.profile
+  bridge.profile = nil
+  if prof and prof.ticks > 0 then
+   local secs = math.max(1, os.time() - prof.started)
+   printToColor(string.format(
+    "[KT move profile] %ds: %d ticks (%.1f/s, expected %d/s), tick avg %.1f ms, max %.1f ms; %d redraws, %d points/redraw",
+    secs, prof.ticks, prof.ticks / secs, 30, 1000 * prof.cpu / prof.ticks, 1000 * prof.max,
+    prof.draws, prof.draws > 0 and math.floor(prof.points / prof.draws) or 0), color, {0.6, 1, 0.6})
+  end
   local key = "KT_SHARED_MOVE_ACTIVE_" .. color
   if Global.getVar(key) == host.getGUID() .. ":" .. guid then Global.setVar(key, "") end
   if byColor[color] == rec then byColor[color] = nil end
@@ -2267,6 +2300,7 @@ end
 end)()
 function onLoad()
     sharedMoveInit()
+    self.addContextMenuItem("Profile moves", function(color) sharedToggleProfile(color) end)
 end
 function onObjectPickUp(color, obj)
     sharedObjectPickup(color, obj)

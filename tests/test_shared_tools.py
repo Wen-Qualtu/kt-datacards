@@ -272,6 +272,9 @@ models = {m1 = model("m1"), m2 = model("m2")}
 function getObjectFromGUID(g) return models[g] end
 ''' + node_script("move") + r'''
 onLoad()
+local profiles = {}
+function printToColor(m) if m:find("[KT move profile]", 1, true) then profiles[#profiles + 1] = m end end
+sharedToggleProfile("Red")
 models.m1.liveState.stats.Move = 7
 models.m1.liveState.wounds = 2
 assert(sharedStartMove({guid = "m1", color = "Red", action = "move"}))
@@ -287,6 +290,7 @@ assert(not sharedStartMove({guid = "m1", color = "Blue"}), "one session per mode
 assert(not sharedModelEvent({guid = "m1", color = "Blue", event = "number", number = 0}), "only the driver")
 assert(sharedModelEvent({guid = "m1", color = "Red", event = "number", number = 0}))
 assert(vars.KT_SHARED_MOVE_ACTIVE_Red == "")
+assert(profiles[2] and profiles[2]:find("ticks", 1, true), "profiled move prints a summary: " .. tostring(profiles[2]))
 assert(sharedToolsBusy(), "a session or helper spawn is still active")
 onObjectPickUp("Blue", models.m2)
 assert(vars.KT_SHARED_MOVE_ACTIVE_Blue == "")
