@@ -9,6 +9,9 @@ local host = self
 local byColor, byGuid, lineSets, pendingHelpers = {}, {}, {}, {}
 local serial = 0
 local profiling = false
+-- The raised-edge trace outlives a move: an unfinished trace carries on in the
+-- next move and its result is reused (sessions are per move).
+local edgeShared = {sliceStart = 0, running = false}
 local castWrapped = false
 
 function sharedToggleProfile(color)
@@ -1341,10 +1344,11 @@ local Levels = (function()
 	local COL_UNDER    = { 0.92, 0.92, 0.92 }   -- a raised level's edge, projected onto the surface below
 
 	local L = { version = 0, lines = nil, busy = false, sig = nil }
-	local job, sliceStart, insigCache = nil, 0, {}
+	local job, insigCache = nil, {}
+	local shared = bridge.edges
 
 	local function yield()
-		if os.clock() - sliceStart > SLICE_SEC then coroutine.yield() end
+		if shared.running and os.clock() - shared.sliceStart > SLICE_SEC then coroutine.yield() end
 	end
 
 	-- Surfaces under (x, z): { y, insig } for terrain tops and the table /
@@ -1365,6 +1369,7 @@ local Levels = (function()
 				end
 			end
 		end
+		yield()   -- the budget is checked after every ray, not every column
 		return out
 	end
 
@@ -1740,7 +1745,6 @@ local Levels = (function()
 	-- it is shared as a Global STRING (tables can't be shared between object
 	-- scripts) with a signature of the terrain it was traced over, and only
 	-- traced again when that terrain changed (moved, added, removed).
-	local cache = nil   -- { sig, lines } decoded in this script
 
 	local function encode(lines)
 		local parts = {}
@@ -1812,31 +1816,39 @@ local Levels = (function()
 		L.version = L.version + 1
 		local rect, sig = area(o)
 		if not rect then L.lines, L.busy, job = nil, false, nil; return end
-		if cache and cache.sig == sig then
-			L.lines, L.busy, job = cache.lines, false, nil
+		if shared.cache and shared.cache.sig == sig then
+			L.lines, L.busy, job = shared.cache.lines, false, nil
 			return
 		end
-		local shared = Global.getVar("KT_MOVE_EDGES")
-		if type(shared) == "string" and Global.getVar("KT_MOVE_EDGES_SIG") == sig then
-			cache = { sig = sig, lines = decode(shared) }
-			L.lines, L.busy, job = cache.lines, false, nil
+		local text = Global.getVar("KT_MOVE_EDGES")
+		if type(text) == "string" and Global.getVar("KT_MOVE_EDGES_SIG") == sig then
+			shared.cache = { sig = sig, lines = decode(text) }
+			L.lines, L.busy, job = shared.cache.lines, false, nil
 			return
 		end
 		L.lines, L.busy, L.sig = nil, true, sig
+		-- The same terrain is still being traced (an earlier move ended first): carry on.
+		if shared.job and shared.jobSig == sig and coroutine.status(shared.job) ~= "dead" then
+			job = shared.job
+			return
+		end
 		local origin = { x = o.x, y = o.y, z = o.z }
 		job = coroutine.create(function() return compute(origin, rect) end)
+		shared.job, shared.jobSig = job, sig
 	end
 
 	-- Advance by one time slice. True when it finished (L.lines set; nil on error:
 	-- then only the circle is drawn).
 	function L.step()
 		if not job then return false end
-		sliceStart = os.clock()
+		shared.sliceStart, shared.running = os.clock(), true
 		local ok, lines = coroutine.resume(job)
+		shared.running = false
 		if ok and coroutine.status(job) ~= "dead" then return false end
+		if shared.job == job then shared.job, shared.jobSig = nil, nil end
 		job, L.busy, L.lines = nil, false, ok and lines or nil
 		if ok then
-			cache = { sig = L.sig, lines = lines }
+			shared.cache = { sig = L.sig, lines = lines }
 			Global.setVar("KT_MOVE_EDGES", encode(lines))
 			Global.setVar("KT_MOVE_EDGES_SIG", L.sig)
 		end
@@ -2869,6 +2881,7 @@ function sharedStartMove(params)
  local rec = {guid=guid, color=color, token=tostring(serial)}
  local bridge = {host=host, token=rec.token}
  rec.bridge = bridge
+ bridge.edges = edgeShared
  -- Opt-in timing (node context menu "Profile moves"): a summary per move.
  if profiling then
   bridge.profile = {ticks=0, cpu=0, max=0, draws=0, points=0, started=os.time(),

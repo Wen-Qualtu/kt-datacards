@@ -1,4 +1,4 @@
-"""KT Move / KT Targeting nodes, their self-updater, the KT_TOOLS model parts and
+﻿"""KT Move / KT Targeting nodes, their self-updater, the KT_TOOLS model parts and
 the extender board's embedded shared-tools fallback (Lua run with fengari)."""
 import json
 import shutil
@@ -299,6 +299,85 @@ assert(not sharedToolsBusy())
 realPrint("move node ok")
 '''
     run_lua(script, "move node ok")
+
+
+def test_move_node_carries_an_unfinished_edge_trace_into_the_next_move():
+    def run(interrupt):
+        return r"""
+math.atan2 = math.atan2 or function(y, x) return math.atan(y, x) end
+vars, waits, hud = {}, {}, {}
+local casts, clock = 0, 0
+os.clock = function() clock = clock + 0.004; return clock end
+Global = {getVar = function(k) return vars[k] end, setVar = function(k, v) vars[k] = v end,
+    setVectorLines = function() end,
+    UI = {getXml = function() return "ktmove_hud_v3" end, setXml = function() end,
+        setAttribute = function() end, setValue = function() end}}
+Player = {Red = {getPointerPosition = function() return {x = 0, y = 1, z = 0} end, broadcast = function() end}}
+Color = {White = {}, fromString = function()
+    return {lerp = function() return {toHex = function() return "FFFFFF" end} end} end}
+Wait = {time = function(fn, delay, repetitions)
+    if repetitions == -1 then waits[#waits + 1] = fn end
+    return #waits
+end, stop = function() end, frames = function() end}
+JSON = {decode = function() return {} end}
+Physics = {cast = function() casts = casts + 1; return {} end}
+WebRequest = {get = function() end}
+function Vector(x, y, z) return {x = x, y = y, z = z} end
+local crate = {type = "Generic", getPosition = function() return {x = 3, y = 1, z = 3} end,
+    getBounds = function() return {center = {x = 3, y = 1, z = 3}, size = {x = 10, y = 2, z = 10}} end,
+    hasTag = function() return false end, getTags = function() return {} end, getGUID = function() return "crate" end,
+    getName = function() return "Crate" end, getDescription = function() return "" end}
+function getAllObjects() return {crate} end
+function getObjectsWithTag() return {} end
+function spawnObjectData(p) end
+function broadcastToColor() end
+function printToColor() end
+function printToAll() end
+self = {getGUID = function() return "host" end, setVectorLines = function() end, addContextMenuItem = function() end}
+local function model(g)
+    local obj = {script_state = "", getGUID = function() return g end, getPosition = function() return {x = 0, y = 1, z = 0} end,
+        getTransformForward = function() return {x = 0, y = 0, z = 1} end, getGMNotes = function() return "" end,
+        getBoundsNormalized = function() return {size = {x = 1, y = 1, z = 1}} end,
+        getButtons = function() return {} end, removeButton = function() end, createButton = function() end,
+        editButton = function() end, positionToLocal = function(p) return {x = p[1], y = p[2], z = p[3]} end,
+        getScale = function() return {x = 1, y = 1, z = 1} end, getRotation = function() return {x = 0, y = 0, z = 0} end,
+        getTable = function() return {base = {x = 32, z = 32}, stats = {Move = 6, Wounds = 8}, wounds = 8} end}
+    return obj
+end
+models = {m1 = model("m1")}
+function getObjectFromGUID(g) return models[g] end
+""" + node_script("move") + r"""
+onLoad()
+local INTERRUPT = """ + ("true" if interrupt else "false") + r"""
+assert(sharedStartMove({guid = "m1", color = "Red", action = "move"}))
+local loop = waits[#waits]
+for i = 1, (INTERRUPT and 20 or 100000) do
+    if vars.KT_MOVE_EDGES_SIG then break end
+    loop()
+end
+if INTERRUPT then
+    assert(not vars.KT_MOVE_EDGES_SIG, "trace still running when the move ends")
+    assert(sharedModelEvent({guid = "m1", color = "Red", event = "number", number = 0}))
+    assert(sharedStartMove({guid = "m1", color = "Red", action = "move"}))
+    loop = waits[#waits]
+    for i = 1, 100000 do
+        if vars.KT_MOVE_EDGES_SIG then break end
+        loop()
+    end
+end
+assert(vars.KT_MOVE_EDGES_SIG, "trace finished")
+print("casts=" .. casts)
+"""
+    def casts(interrupt):
+        result = subprocess.run(
+            [shutil.which("npx"), "--yes", "--package=fengari-node-cli", "fengari", "-"],
+            input=run(interrupt), cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
+        assert result.returncode == 0 and not result.stderr, result.stderr[-2000:]
+        return int(result.stdout.split("casts=")[1].split()[0])
+    whole, split = casts(False), casts(True)
+    # The interrupted trace is continued, not restarted: the same trace work,
+    # plus the second move's first preview.
+    assert whole > 200 and split < whole + 40, (whole, split)
 
 
 def test_node_updater_installs_only_valid_logic_when_idle():
