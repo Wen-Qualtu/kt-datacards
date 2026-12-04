@@ -82,8 +82,9 @@ def compose_node_logic(config_dir: Path, role: str) -> str:
                 + "\n" + read_lua(tdir / "shared-targeting-node.lua"))
     else:
         raise ValueError(f"unknown node role: {role}")
+    hud = read_lua(tdir / "shared-node-hud.lua")
     updater = (tdir / "shared-node-updater.lua").read_text(encoding="utf-8").replace("\r\n", "\n")
-    return f"-- KT_SHARED_ROLE {role} --\n" + body + "\n\n" + updater
+    return f"-- KT_SHARED_ROLE {role} --\n" + hud + "\n" + body + "\n\n" + updater
 
 
 def compose_node_static(config_dir: Path, role: str) -> dict[str, str]:

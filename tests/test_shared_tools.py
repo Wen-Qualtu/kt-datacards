@@ -49,7 +49,8 @@ def test_nodes_and_their_published_scripts(tmp_path):
             f"{MAIN}/output/_generic-tts-objects/scripts/{role}-node/manifest.json", role,
             manifest[role]["version"]) + logic
         assert obj["Tags"] == [tag] and obj["Locked"] is True
-        assert obj["CustomImage"]["ImageURL"] == f"{MAIN}/output/_generic-tts-objects/{role}-node-icon.png"
+        assert obj["CustomImage"]["ImageURL"].startswith(f"{MAIN}/output/_generic-tts-objects/{role}-node-icon.png?v=")
+        assert obj["CustomImage"]["CustomTile"]["Type"] == 0 and obj["Transform"]["scaleX"] == 0.7
         assert (ROOT / "output" / "_generic-tts-objects" / f"{role}-node-icon.png").exists()
     connector = (CONFIG / "defaults" / "tts-script" / "kt-tools-connector.lua").read_text(encoding="utf-8")
     assert '"KTMoveNode"' in connector and '"KTTargetingNode"' in connector
@@ -272,9 +273,6 @@ models = {m1 = model("m1"), m2 = model("m2")}
 function getObjectFromGUID(g) return models[g] end
 ''' + node_script("move") + r'''
 onLoad()
-local profiles = {}
-function printToColor(m) if m:find("[KT move profile]", 1, true) then profiles[#profiles + 1] = m end end
-sharedToggleProfile("Red")
 models.m1.liveState.stats.Move = 7
 models.m1.liveState.wounds = 2
 assert(sharedStartMove({guid = "m1", color = "Red", action = "move"}))
@@ -290,7 +288,6 @@ assert(not sharedStartMove({guid = "m1", color = "Blue"}), "one session per mode
 assert(not sharedModelEvent({guid = "m1", color = "Blue", event = "number", number = 0}), "only the driver")
 assert(sharedModelEvent({guid = "m1", color = "Red", event = "number", number = 0}))
 assert(vars.KT_SHARED_MOVE_ACTIVE_Red == "")
-assert(profiles[2] and profiles[2]:find("ticks", 1, true), "profiled move prints a summary: " .. tostring(profiles[2]))
 assert(sharedToolsBusy(), "a session or helper spawn is still active")
 onObjectPickUp("Blue", models.m2)
 assert(vars.KT_SHARED_MOVE_ACTIVE_Blue == "")
@@ -378,6 +375,27 @@ print("casts=" .. casts)
     # The interrupted trace is continued, not restarted: the same trace work,
     # plus the second move's first preview.
     assert whole > 200 and split < whole + 40, (whole, split)
+
+
+def test_nodes_offer_refresh_and_delete_hud():
+    script = r"""
+local items, said, xml = {}, {}, nil
+self = {addContextMenuItem = function(name, fn) items[name] = fn end}
+Global = {UI = {getXml = function() return xml end, setXml = function(x) xml = x end}}
+function printToColor(m) said[#said + 1] = m end
+Wait = {time = function() return 1 end, stop = function() end}
+""" + node_script("targeting") + r"""
+onLoad()
+assert(items["Refresh HUD"] and items["Delete HUD"] and items["Check for updates"], "HUD + update items")
+assert(not items["Node version"], "the update check already reports the version")
+xml = '<Panel id="other"></Panel><Panel id="ktmove_hud" class="x"><VerticalLayout><Text/></VerticalLayout></Panel><Panel id="after"></Panel>'
+items["Delete HUD"]("Red")
+assert(xml == '<Panel id="other"></Panel><Panel id="after"></Panel>', xml)
+items["Refresh HUD"]("Red")
+assert(said[#said]:find("refreshed", 1, true))
+print("hud ok")
+"""
+    run_lua(script, "hud ok")
 
 
 def test_node_updater_installs_only_valid_logic_when_idle():

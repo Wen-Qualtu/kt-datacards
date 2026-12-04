@@ -159,9 +159,6 @@ function onLoad(...)
         if not ok then sharedUpdaterMessage("Original onLoad failed: " .. tostring(err)) end
     end
     self.addContextMenuItem("Check for updates", function(player) sharedCheckUpdates(player) end)
-    self.addContextMenuItem("Node version", function(player)
-        sharedUpdaterMessage("Installed version: " .. tostring(KT_SHARED_VERSION), player)
-    end)
     sharedUpdaterTimer = Wait.time(function()
         sharedUpdaterTimer = nil
         sharedCheckUpdates()

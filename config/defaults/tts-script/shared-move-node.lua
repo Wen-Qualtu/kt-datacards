@@ -8,17 +8,9 @@
 local host = self
 local byColor, byGuid, lineSets, pendingHelpers = {}, {}, {}, {}
 local serial = 0
-local profiling = false
 -- The raised-edge trace outlives a move: an unfinished trace carries on in the
 -- next move and its result is reused (sessions are per move).
 local edgeShared = {sliceStart = 0, running = false}
-local castWrapped = false
-
-function sharedToggleProfile(color)
- profiling = not profiling
- printToColor("[KT move profile] " .. (profiling and "on: a timing summary is shown after each move." or "off."),
-  color, {0.6, 1, 0.6})
-end
 
 -- Like the per-model tool, the preview goes to Global vector lines in world
 -- coordinates (all sessions combined). Converting every point to this object's
@@ -2190,12 +2182,7 @@ local function tick()
 
 	-- Raised areas' edges: started at move start (Levels.begin); advance a running
 	-- trace by one slice.
-	local prof = bridge.profile
-	if Levels.busy then
-		local t0 = os.clock()
-		Levels.step()
-		if prof then prof.levels, prof.levelTicks = prof.levels + os.clock() - t0, prof.levelTicks + 1 end
-	end
+	if Levels.busy then Levels.step() end
 
 	local pointer = Player[controlColor].getPointerPosition()
 	if not pointer then return end
@@ -2242,11 +2229,9 @@ local function tick()
 	local active = {}
 	readoutText = nil
 
-	local t1 = os.clock()
 	local raw, e = legPreview(pointer)
 	prevRaw, prevEndPos = raw, e
 	local terrain = legTerrain(curPos, e)
-	if prof then prof.path = prof.path + os.clock() - t1 end
 	prevTerrain = terrain
 	appendLegCorridor(active, curPos, e, COL_LEG, terrain)
 	-- A drop: also show the base where it steps off (start height, straight
@@ -2298,23 +2283,14 @@ local function tick()
 		readoutText = readoutText .. "\n<color=#" .. HUD_WARN_HEX .. ">" .. w .. "</color>"
 	end
 
-	local t2 = os.clock()
 	redraw(active, e, not areaOnHelper)
 	hudShow(controlColor, readoutText)
-	if prof then prof.draw = prof.draw + os.clock() - t2 end
 end
 
 local function startLoop()
 	if loopHandle then return end
 	loopHandle = Wait.time(function()
-		local prof = bridge.profile
-		local t0 = prof and os.clock()
 		local ok, err = pcall(tick)
-		if prof then
-			local d = os.clock() - t0
-			prof.ticks, prof.cpu = prof.ticks + 1, prof.cpu + d
-			if d > prof.max then prof.max = d end
-		end
 		if not ok then bridge.fail(err) end
 	end, 1 / PREVIEW_HZ, -1)
 end
@@ -2929,52 +2905,13 @@ function sharedStartMove(params)
  serial = serial + 1
  local rec = {guid=guid, color=color, token=tostring(serial)}
  local bridge = {host=host, token=rec.token}
- rec.bridge = bridge
  bridge.edges = edgeShared
- -- Opt-in timing (node context menu "Profile moves"): a summary per move.
- if profiling then
-  bridge.profile = {ticks=0, cpu=0, max=0, draws=0, points=0, started=os.time(),
-   levels=0, levelTicks=0, path=0, draw=0, casts=0, castTime=0}
-  -- Time every Physics.cast while profiling (all profiled sessions).
-  if not castWrapped then
-   local cast = Physics.cast
-   castWrapped = true
-   Physics.cast = function(...)
-    local t0 = os.clock()
-    local r = cast(...)
-    local d = os.clock() - t0
-    for _, other in pairs(byColor) do
-     local pr = other.bridge and other.bridge.profile
-     if pr then pr.casts, pr.castTime = pr.casts + 1, pr.castTime + d end
-    end
-    return r
-   end
-  end
- end
  bridge.pending = function(waiting) pendingHelpers[rec] = waiting or nil end
  bridge.lines = function(lines)
   lineSets[rec] = lines
-  local prof = bridge.profile
-  if prof then
-   prof.draws = prof.draws + 1
-   for _, line in ipairs(lines) do prof.points = prof.points + #line.points end
-  end
   publishLines()
  end
  bridge.release = function()
-  local prof = bridge.profile
-  bridge.profile = nil
-  if prof and prof.ticks > 0 then
-   local secs = math.max(1, os.time() - prof.started)
-   printToColor(string.format(
-    "[KT move profile] %ds: %d ticks (%.1f/s, expected %d/s), tick avg %.1f ms, max %.1f ms; %d redraws, %d points/redraw",
-    secs, prof.ticks, prof.ticks / secs, 30, 1000 * prof.cpu / prof.ticks, 1000 * prof.max,
-    prof.draws, prof.draws > 0 and math.floor(prof.points / prof.draws) or 0), color, {0.6, 1, 0.6})
-   printToColor(string.format(
-    "[KT move profile] per tick: edges %.1f ms (%d ticks tracing), path %.1f ms, draw %.1f ms; %.1f casts/tick at %.2f ms",
-    1000 * prof.levels / prof.ticks, prof.levelTicks, 1000 * prof.path / prof.ticks, 1000 * prof.draw / prof.ticks,
-    prof.casts / prof.ticks, prof.casts > 0 and 1000 * prof.castTime / prof.casts or 0), color, {0.6, 1, 0.6})
-  end
   local key = "KT_SHARED_MOVE_ACTIVE_" .. color
   if Global.getVar(key) == host.getGUID() .. ":" .. guid then Global.setVar(key, "") end
   if byColor[color] == rec then byColor[color] = nil end
@@ -3022,6 +2959,12 @@ function sharedModelEvent(params)
   return rec.run(fn, color)
  end
  return false
+end
+
+-- Refresh HUD (shared-node-hud.lua): end this player's move, if any.
+function sharedResetPlayer(color)
+ local rec = byColor[color]
+ if rec then rec.run(rec.session.abort) end
 end
 
 function KTSharedMoveCatcherClick(obj, color, alt)
@@ -3107,7 +3050,7 @@ end)()
 
 function onLoad()
     sharedMoveInit()
-    self.addContextMenuItem("Profile moves", function(color) sharedToggleProfile(color) end)
+    ktNodeHudMenu()
 end
 
 function onObjectPickUp(color, obj)

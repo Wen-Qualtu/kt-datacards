@@ -83,12 +83,13 @@ does (buttons, image, URLs). Rewrite them by hand with
 |---|---|
 | `KT UI Extender.json` | This board |
 | `Kill Team Command Node.json` | The Command Node: updates itself the same way from `scripts/command-node/` (`docs/command-node.md`) when Start is first clicked (nothing on load), downloads team data + its loader when used |
-| `KT Move Node.json` | Shared Move / Dash / Charge (orange tile, tag `KTMoveNode`), from `scripts/move-node/` |
-| `KT Targeting Node.json` | Shared targeting lines (orange tile, tag `KTTargetingNode`), from `scripts/targeting-node/` |
+| `KT Move Node.json` | Shared Move / Dash / Charge (tag `KTMoveNode`), from `scripts/move-node/`. Context menu: Check for updates, Refresh HUD (also ends that player's stuck move), Delete HUD |
+| `KT Targeting Node.json` | Shared targeting lines (tag `KTTargetingNode`), from `scripts/targeting-node/`. Context menu: Check for updates, Refresh HUD, Delete HUD |
 | `Kill Team Spawner.json` | The team spawner: nothing on load; the first Spawn Team click updates it from `scripts/team-spawner/` (manifest `{schema, spawner: {file, version}}` + `spawner.lua`, header lines `SPAWNER_REPO_BASE_URL` / `KT_SPAWNER_MANIFEST_URL` / `KT_SPAWNER_VERSION`, marker `KT_SPAWNER_LOGIC`), then it downloads the team list. Spawners saved before this have no header and don't update; replace them once |
 
 Scripts that objects download at runtime go in `scripts/`. The node icons are drawn by
-`python -m tools.generate_node_icons`.
+`python -m tools.generate_node_icons`: the base table's Datasheet HUD module frame with xSpaghettyx's
+operative UI icons (Reposition, Attack), and the nodes use the same tile shape as that module.
 
 ## Shared Move and Targeting nodes
 

@@ -206,7 +206,13 @@ def build_shared_node_save(config_dir: Path, branch: str, role: str) -> dict:
         "Tags": [shared_tools.NODE_TAGS[role]],
         "Locked": True,
     })
-    obj["CustomImage"]["ImageURL"] = f"{base}/output/_generic-tts-objects/{role}-node-icon.png"
+    # Same tile as the base table's "Datasheet HUD module": square, thin, ~0.7 scale.
+    obj["Transform"].update({"scaleX": 0.7, "scaleY": 1.0, "scaleZ": 0.7})
+    obj["CustomImage"]["CustomTile"].update({"Type": 0, "Thickness": 0.1})
+    icon = f"{role}-node-icon.png"
+    icon_path = Path(__file__).resolve().parents[2] / "output" / "_generic-tts-objects" / icon
+    icon_version = hashlib.sha1(icon_path.read_bytes()).hexdigest()[:12] if icon_path.exists() else "1"
+    obj["CustomImage"]["ImageURL"] = f"{base}/output/_generic-tts-objects/{icon}?v={icon_version}"
     save["SaveName"] = obj["Nickname"]
     return save
 
