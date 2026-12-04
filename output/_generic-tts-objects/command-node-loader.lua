@@ -6615,6 +6615,3623 @@ function onNumberTyped(playerColor, number, alt)
 end
 ]]
 
+KT_NODE_MODEL = [==[KT_MODELSCRIPT_VERSION = "2f12f272a41b"
+
+-- START KTUI_EXTENDER_BASE --
+self.clearContextMenu()
+
+KT_UI_PARTS = {}
+
+function ktUiXml(xml)
+    for _, part in ipairs(KT_UI_PARTS) do
+        if part.xml then
+            local ok, changed = pcall(part.xml, xml)
+            if ok and type(changed) == "string" then xml = changed end
+        end
+    end
+    return xml
+end
+
+function ktUiAssets(bundle)
+    for _, part in ipairs(KT_UI_PARTS) do
+        for _, asset in ipairs(part.assets or {}) do table.insert(bundle, asset) end
+    end
+    return bundle
+end
+
+-- KTUI EXTENDER + KTMT Spaghetty mod--
+
+-- Original mods by Nyirsh, Feuerfritas, Ixidior and Mal20k--
+
+
+
+  self.addContextMenuItem("Save place", function(pc) savePosition() end)
+
+  self.addContextMenuItem("Load place", function(pc) loadPosition() end)
+
+
+
+-- [KT] Movement context item removed (we load our own movement).
+
+
+
+--parte2
+
+function agregaRuta()
+
+--Actualizado KTMT
+
+CUBO = nill
+
+DataObjeto = 
+
+{
+
+    type = "Custom_Model",
+
+    scale = {1,1,1},
+
+    rotation = {0, 0, 0},
+
+    position = {85, 2, 100}
+
+}
+
+DataModel =
+
+{
+
+    mesh = "https://raw.githubusercontent.com/Ixidior/KTMT/main/"..state.base.x.."MM.obj",
+
+    diffuse = "https://raw.githubusercontent.com/xSpaghettyx/KT24-Table-The-Killzone-Mod/refs/heads/main/KTMT%20Diffuse.png",
+
+    collider = "https://raw.githubusercontent.com/Ixidior/KTMT/main/collider4.obj",
+
+    type = 0,
+
+    material = 0,
+
+    specular_intensity = 0,
+
+	specular_sharpness = 7,
+
+	freshnel_strength = 0.4
+
+   
+
+}
+
+if CUBO == nill then
+
+
+
+        CUBO = spawnObject(DataObjeto)
+
+	--print(CUBO.getGUID())
+
+        CUBO.setCustomObject(DataModel)
+
+	CUBO.angular_drag = 0.1
+
+	CUBO.bounciness = 0
+
+	CUBO.dynamic_friction = 0.7
+
+	CUBO.drag = 0.1
+
+	CUBO.mass = 1
+
+	CUBO.static_friction = 1
+
+
+
+end
+
+ WebRequest.get("https://raw.githubusercontent.com/xSpaghettyx/KT24-Table-The-Killzone-Mod/refs/heads/main/KTMT%20Movement.lua", function(req)
+
+local script = req.text
+
+CUBO.setLuaScript(script)
+
+CUBO.setVar("GUIDModel",self.getGUID())
+
+CUBO.setVar("GUIDNodPrev",self.getGUID())
+
+end
+
+
+
+)
+
+end
+
+
+
+function agregaCono()
+
+CONO = nill
+
+DataObjetoCono = 
+
+{
+
+    type = "Custom_Model",
+
+    scale = {1,1,1},
+
+    rotation = {0, 0, 0},
+
+    position = {0, 2, 0}
+
+}
+
+DataModelCono =
+
+{
+
+    mesh = "https://raw.githubusercontent.com/Ixidior/KTMT/refs/heads/main/CONE.obj",
+
+    diffuse = "https://raw.githubusercontent.com/xSpaghettyx/KT24-Table-The-Killzone-Mod/refs/heads/main/KTMT%20Diffuse.png",
+
+    collider = "https://raw.githubusercontent.com/Ixidior/KTMT/refs/heads/main/CONE_COLLIDER.obj",
+
+    type = 0,
+
+    material = 0,
+
+    specular_intensity = 0,
+
+	specular_sharpness = 7,
+
+	freshnel_strength = 0.4
+
+   
+
+}
+
+if CONO == nill then
+
+
+
+        CONO = spawnObject(DataObjetoCono)
+
+	--print(CUBO.getGUID())
+
+        CONO.setCustomObject(DataModelCono)
+
+	CONO.angular_drag = 120
+
+	CONO.bounciness = 0
+
+	CONO.dynamic_friction = 1
+
+	CONO.drag = 120
+
+	CONO.mass = 10
+
+	CONO.static_friction = 1
+
+	CONO.use_gravity = false
+
+
+
+end
+
+ ktLocalScript(KT_TARGET_CONE_CODE, function(req)
+
+local script = 'GUIDModel = "' .. self.getGUID() .. '"\n' .. req.text
+
+CONO.setLuaScript(script)
+
+--CONO.setColorTint(Color.fromString(pc))
+
+--print(self.getGUID())
+
+CONO.setVar("GUIDModel",self.getGUID())
+
+end
+
+
+
+)
+
+--self.setLock(true)
+
+--self.interactable = false
+
+
+
+
+
+end
+
+function agregaConoR()
+
+
+
+CONO = nill
+
+DataObjetoCono = 
+
+{
+
+    type = "Custom_Model",
+
+    scale = {1,1,1},
+
+    rotation = {0, 0, 0},
+
+    position = {self.getPosition().x+1, self.getPosition().y, self.getPosition().z}
+
+}
+
+DataModelCono =
+
+{
+
+    mesh = "https://raw.githubusercontent.com/Ixidior/KTMT/refs/heads/main/CONE.obj",
+
+    diffuse = "https://raw.githubusercontent.com/xSpaghettyx/KT24-Table-The-Killzone-Mod/refs/heads/main/KTMT%20Diffuse.png",
+
+    collider = "https://raw.githubusercontent.com/Ixidior/KTMT/refs/heads/main/CONE.obj",
+
+    type = 0,
+
+    material = 0,
+
+    specular_intensity = 0,
+
+	specular_sharpness = 7,
+
+	freshnel_strength = 0.4
+
+   
+
+}
+
+if CONO == nill then
+
+
+
+        CONO = spawnObject(DataObjetoCono)
+
+	--print(CUBO.getGUID())
+
+        CONO.setCustomObject(DataModelCono)
+
+	CONO.angular_drag = 120
+
+	CONO.bounciness = 0
+
+	CONO.dynamic_friction = 1
+
+	CONO.drag = 120
+
+	CONO.mass = 10
+
+	CONO.static_friction = 1
+
+	CONO.use_gravity = true
+
+
+
+end
+
+ WebRequest.get("https://raw.githubusercontent.com/Ixidior/KTMT/refs/heads/main/ScriptConoR", function(req)
+
+local script = req.text
+
+CONO.setLuaScript(script)
+
+--CONO.setColorTint(Color.fromString(pc))
+
+--print(self.getGUID())
+
+CONO.setVar("GUIDModel",self.getGUID())
+
+end
+
+
+
+)
+
+--self.setLock(true)
+
+--self.interactable = false
+
+
+
+
+
+end
+
+
+
+-----------------------------------------------
+
+-----------------------------------------------
+
+
+
+state = {}
+
+
+
+self.max_typed_number=99
+
+
+
+ranges = {
+
+  triangle={
+
+    color=Color(0.10,0.10,0.09),
+
+    range=1
+
+  },
+
+  circle={
+
+    color=Color(1,1,1),
+
+    range=2
+
+  },
+
+  square={
+
+    color=Color(0,0.36,0.62),
+
+    range=3
+
+  },
+
+  pentagon={
+
+    color=Color(0.80,0.08,0.09),
+
+    range=6
+
+  }
+
+}
+
+
+
+triangle = "(1\")"
+
+circle   = "(2\")"
+
+square   = "(3\")"
+
+pentagon = "(6\")"
+
+
+
+function textColorXml( color, text )
+
+  return string.format("<textcolor color=\"#%s\">%s</textcolor>", color, text)
+
+end
+
+
+
+function textColorMd( color, text )
+
+  return string.format("[%s]%s[-]", color, text)
+
+end
+
+
+
+secrets = {
+
+  "ktcnid-status-hiddenRole"
+
+}
+
+
+
+text_subs = {
+
+  ["1&&"]   = textColorXml("000000", triangle),
+
+  ["2&&"]   = textColorXml("ffffff", circle),
+
+  ["3&&"]   = textColorXml("1E87FF", square),
+
+  ["6&&"]   = textColorXml("DA1A18", pentagon),
+
+  ["%(R%)"] = textColorXml("1E87FF", "R"),
+
+  ["%(M%)"] = textColorXml("F4641D", "M")
+
+}
+
+
+
+md_subs = {
+
+  ["1&&"]   = textColorMd("000000", triangle),
+
+  ["2&&"]   = textColorMd("ffffff", circle),
+
+  ["3&&"]   = textColorMd("1E87FF", square),
+
+  ["6&&"]   = textColorMd("DA1A18", pentagon),
+
+  ["%(R%)"] = textColorMd("1E87FF", "R"),
+
+  ["%(M%)"] = textColorMd("F4641D", "M")
+
+}
+
+
+
+function secretVisibility()
+
+  local p = getOwningPlayer()
+
+  if p == nil then return "" end
+
+  return table.concat( {"Jokers", p.color}, "|" )
+
+end
+
+
+
+function hideSecrets()
+
+  local sv = secretVisibility()
+
+  for i,v in ipairs(secrets) do
+
+    self.UI.setAttribute(v, "visibility", sv)
+
+  end
+
+end
+
+
+
+modelMeasureLineRadius = 0.05
+
+base                   = {}
+
+baseLineRadius         = 0.0125
+
+baseLineHeight         = 0.2
+
+
+
+rangeShown             = false
+
+measureColor           = nil
+
+measureRange           = 0
+
+
+
+function onNumberTyped( pc, n )
+
+  local handled = true
+
+  rangeShown = n > 0
+
+  measureColor = Color.fromString(pc)
+
+  measureRange = n
+
+
+
+  scaleFactor = 1/self.getScale().x
+
+
+
+  if lastRange == measureRange then
+
+    sphereRange = getCircleVectorPoints(measureRange - modelMeasureLineRadius + 0.05, 0.125, 1)[1].x * 2 / scaleFactor
+
+    Physics.cast({
+
+          origin       = self.getPosition(),
+
+          direction    = {0,1,0},
+
+          type         = 2,
+
+          size         = {sphereRange,sphereRange,sphereRange},
+
+          max_distance = 0,
+
+          debug        = true,
+
+    })
+
+    handled = false -- allow other handlers to trigger (eg: state change)
+
+  end
+
+  lastRange = measureRange
+
+  refreshVectors()
+
+  Player[pc].broadcast(string.format("%d\"", measureRange))
+
+  return handled
+
+end
+
+
+
+function saveState()
+
+  local old_state = self.script_state
+
+  -- why are we missing attachments?
+
+  if state.attachments == nil then
+
+    state.attachments = {}
+
+  end
+
+  self.script_state = JSON.encode(state)
+
+  if old_state != self.script_state then
+
+    local event = {
+
+      guid = self.getGUID(),
+
+      old_state = old_state,
+
+      cur_state = self.script_state
+
+    }
+
+    local gamelogGuid = "bafa93"
+
+    local _kt_gl = getObjectFromGUID(gamelogGuid)
+    if _kt_gl then _kt_gl.call("gameLogAppendOperativeChangedState", event) end
+
+  end
+
+end
+
+
+
+function loadState()
+
+  state = JSON.decode(self.script_state)
+
+end
+
+
+
+function savePosition(p, r)
+
+  local savePos = {
+
+    position=p or self.getPosition(),
+
+    rotation=r or self.getRotation()
+
+  }
+
+  state.savePos = savePos
+
+  saveState()
+
+  self.highlightOn(Color(0.19, 0.63, 0.87), 0.5)
+
+end
+
+
+
+function loadPosition()
+
+  local sp = state.savePos
+
+  local event = {
+
+    id = self.getGUID(),
+
+    operative = self.getName(),
+
+    coords= sp.position,
+
+    old_coords = self.getPosition()
+
+  }
+
+  if sp then
+
+    self.setPositionSmooth(sp.position, false, true)
+
+    self.setRotationSmooth(sp.rotation, false, true)
+
+    self.highlightOn(Color(0.87, 0.43, 0.19), 0.5)
+
+  end
+
+  local gamelog = getObjectFromGUID("bafa93")
+
+  if gamelog then
+
+    gamelog.call("gameLogAppendOperativeMovedEvent", event)
+
+  end
+
+end
+
+
+
+-- Nyirsh: a bit redundant with the RefreshUI, maybe we can put these two together
+
+function refreshWounds()
+
+
+
+  local w = state.wounds
+
+  local m = state.stats.Wounds
+
+
+
+  local uiwstring = function()
+
+    if w == 0 then
+
+      return textColorXml("DA1A18", "DEAD")
+
+    end
+
+    return string.format("%d/%d", w, m)
+
+  end
+
+
+
+  local namewstring = function()
+
+    if w == 0 then
+
+      return "{[DA1A18]DEAD[-]}"
+
+    elseif w < m/2 then
+
+      return string.format("{[9A1111]*[-]%d/%d[9A1111]*[-]}", w, m)
+
+    end
+
+    return string.format("{%d/%d}", w, m)
+
+  end
+
+
+
+
+
+  self.UI.setValue("ktcnid-status-wounds", uiwstring())
+
+  local nname = self.getName()
+
+
+
+  if string.find(nname, "%b{}") == nil then
+
+    nname = "{} "..nname
+
+  else
+
+    nname = string.sub(nname, string.find(nname, "%b{}"), 100)
+
+  end
+
+
+
+  local norder = "[FF5500]"
+
+  if state.ready == false then
+
+    norder = "[999999]"
+
+  end
+
+
+
+  if state.order == "Conceal" then
+
+    norder = norder.."C"
+
+  else
+
+    norder = norder.."E"
+
+  end
+
+  norder = norder.."[-] "
+
+
+
+  self.setName(string.gsub(nname, "%b{}", norder..namewstring()))
+
+end
+
+
+
+function callback_attachment(player, value, id)
+
+  local attachment = id:gsub("ktcnid[-]status[-]", "")
+
+  local mustRefresh = false
+
+  if state.attachments[attachment].active == false or state.attachments[attachment].removable == false then return end
+
+  if state.attachments[attachment].stackable then
+
+    local stackModifier = -1
+
+    if value == "-1" then stackModifier = 1 end
+
+    state.attachments[attachment].stack = state.attachments[attachment].stack + stackModifier
+
+    if state.attachments[attachment].stack <= 0 then
+
+      state.attachments[attachment].stack = 0
+
+      state.attachments[attachment].active = false
+
+    end
+
+    mustRefresh = true
+
+  else
+
+    if value == "-2" then
+
+      state.attachments[attachment].active = false
+
+      mustRefresh = true
+
+    end
+
+  end
+
+
+
+  if mustRefresh then
+
+    saveState()
+
+    refreshUI()
+
+  end
+
+end
+
+
+
+function callback_secret(player, value, id)
+
+  local attachment = id:gsub("ktcnid[-]status[-]", "")
+
+  if value == "-1" then
+
+    state.attachments[attachment].active = not state.attachments[attachment].active
+
+  end
+
+  saveState()
+
+  refreshUI()
+
+end
+
+
+
+function callback_orders(player, value, id)
+
+  if value == '-1' then
+
+    if state.ready == nil or state.ready then
+
+      state.ready = false
+
+    else
+
+      state.ready = true
+
+    end
+
+    if state.order == "Guard" or state.order == "GuardConceal" then
+
+      state.order = "Engage"
+
+      state.ready = false
+
+    end
+
+  elseif
+
+    state.order == "Guard" or state.order == "GuardConceal" then
+
+      state.order = "Engage"
+
+      state.ready = false
+
+  else
+
+    if state.order == "Engage" then
+
+      state.order = "Conceal"
+
+    else
+
+      state.order = "Engage"
+
+    end
+
+  end
+
+  refreshUI()
+
+  refreshWounds()
+
+  saveState()
+
+end
+
+
+
+-- HP Bar ===========================
+
+local function getWoundPanelWidth()
+
+  local wounds = state.stats and state.stats.Wounds or 0
+
+  if wounds <= 7 then
+
+    return 60
+
+  elseif wounds <= 10 then
+
+    return 80
+
+  elseif wounds <= 14 then
+
+    return 100
+
+  elseif wounds <= 18 then
+
+    return 120
+
+  else
+
+    return 140
+
+  end
+
+end
+
+
+
+function buildHPBar()
+
+  local maxWounds = state.stats.Wounds or 0
+
+  local currentWounds = state.wounds or 0
+
+  local panelWidth = getWoundPanelWidth()
+
+  local rectHeight = 23
+
+  local filledWidth = 0
+
+
+
+  if maxWounds > 0 then
+
+    filledWidth = math.floor(panelWidth * currentWounds / maxWounds)
+
+  end
+
+
+
+  local barColor = "#098e00"
+
+  if currentWounds < (maxWounds / 2) then
+
+    barColor = "#FF0000"
+
+  elseif currentWounds < maxWounds then
+
+    barColor = "#e29300"
+
+  else
+
+    barColor = "#098e00"
+
+  end
+
+
+
+  return '<Panel width="'..panelWidth..'" height="'..rectHeight..'" color="#000000" outline="#FF5500" outlineSize="2 2" rectAlignment="LowerCenter" raycastTarget="false">'..
+
+           '<Panel width="'..filledWidth..'" height="'..rectHeight..'" color="'..barColor..'" rectAlignment="MiddleLeft" raycastTarget="false" />'..
+
+         '</Panel>'
+
+end
+
+
+
+-- ====================================
+
+
+
+function refreshUI()
+
+  local sc = self.getScale()
+
+  local scaleFactorX = 1/sc.x
+
+  local scaleFactorY = 1/sc.y
+
+  local scaleFactorZ = 1/sc.z
+
+
+
+  local circOffset = function(d, a)
+
+    local ra = math.rad(a)
+
+    return string.format("%d %d", math.cos(ra)*d, math.sin(ra)*d)
+
+  end
+
+
+
+  local off_injured = -35
+
+  local off_order = 65
+
+  if state.display_arrows then
+
+    off_injured = -75
+
+    off_order = 95
+
+  end
+
+
+
+  local p = getOwningPlayer()
+
+  local wound_color = (p ~= nil and p.color ~= "Red") and "blue" or "red"
+
+
+
+  local position = getUIPosition()
+
+
+
+  local hpBarXML = '<Panel offsetXY="'..circOffset(0, 90)..'" rectAlignment="UpperCenter">'..buildHPBar()..'</Panel>'
+
+
+
+  local woundPanelWidth = getWoundPanelWidth()
+
+
+
+  local xmlTable = [[<Defaults>
+
+    <Image class="statusDisplay" hideAnimation="Shrink" showAnimation="Grow" preserveAspect="true" />
+
+   </Defaults>
+
+   <Panel position="]]..position..[[" width="100" height="100" rotation="0 0 ]]..(state.uiAngle or 0)..[[" scale="]]..scaleFactorX..[[ ]]..scaleFactorY..[[ ]]..scaleFactorZ..[[">
+
+
+
+    <HorizontalLayout spacing="3" width="@totalSecret" height="20" offsetXY="-30 -10">
+
+      --@EquipmentPlaceholder
+
+      --@SecretsPlaceholder
+
+    </HorizontalLayout>
+
+
+
+    ]]..hpBarXML..[[
+
+
+
+    <Panel color="#80808000" outline="#FF5500" outlineSize="2 2" width="]]..woundPanelWidth..[[" height="25" offsetXY="]]..circOffset(40, 270)..[[">
+
+      <Text id="ktcnid-status-wounds" text="]]..string.format("%d/%d", state.wounds or 0, state.stats.Wounds or 0)..[[" resizeTextForBestFit="true" color="#ffffff" rectAlignment="UpperCenter" onClick="change_wounds" />
+
+      <Image id="ktcnid-status-injured" image="Wound_]]..wound_color..[[" width="30" height="30" rectAlignment="MiddleLeft" offsetXY="]]..off_injured..[[ 0" active="]]..tostring(isInjured())..[[" />
+
+      <Image id="ktcnid-status-order" image="]]..getCurrentOrder()..[[" rectAlignment="MiddleRight" width="55" height="55" offsetXY="]]..off_order..[[ 0" active="true" onClick="callback_orders" />
+
+    </Panel>
+
+
+
+    <HorizontalLayout spacing="3" width="@totalAtt" height="30" offsetXY="]]..circOffset(80, 270)..[[">
+
+      --@AttachmentPlaceholder
+
+    </HorizontalLayout>
+
+  </Panel>]]
+
+
+
+
+
+  local hasRoles = next(state.roles) ~= nil
+
+  local hiddenRoles = next(state.hiddenRoles) ~= nil
+
+  local holding = state.holding
+
+  local items = next(state.items) ~= nil
+
+
+
+  xmlTable = xmlTable:gsub("@items", tostring(items))
+
+
+
+  local totalAtt = 0
+
+  local totalStack = 0
+
+  local totalSecrets = 0
+
+
+
+  local secretxmlAttachmentFormatted = "--@SecretsPlaceholder"
+
+
+
+  if state.attachments == nil then
+
+    -- whyy
+
+    state.attachments = {}
+
+  end
+
+  for _,i in pairs(state.attachments) do
+
+    if i.equipment == true and i.active == true then
+
+      totalSecrets = totalSecrets + 1
+
+      local xmlAttachmentFormatted = [[<Image id="ktcnid-status-]]..i.name..[[" image="]]..i.name..[[" width="30" height="30" preserveAspect="true"]]
+
+      xmlAttachmentFormatted = xmlAttachmentFormatted..[[ active="true" onclick="callback_attachment" /> --@EquipmentPlaceholder]]
+
+      xmlTable = xmlTable:gsub("--@EquipmentPlaceholder", xmlAttachmentFormatted)
+
+    elseif i.secret == false then
+
+      if i.active then
+
+        totalAtt = totalAtt + 1
+
+        local xmlAttachmentFormatted = [[<Image id="ktcnid-status-]]..i.name..[[" image="]]..i.name..[[" width="30" height="30" preserveAspect="true" ]]
+
+        if i.removable then xmlAttachmentFormatted = xmlAttachmentFormatted..[[ onclick="callback_attachment" ]] end
+
+        xmlAttachmentFormatted = xmlAttachmentFormatted..[[ active="true" /> --@AttachmentPlaceholder]]
+
+        if i.stackable and (i.stack or 0) > 0 then
+
+          totalStack = totalStack + 1
+
+          xmlAttachmentFormatted = [[<Panel width="30" height="30"><Text id="ktcnid-status-stack-]]..i.name..[[" text="]]..i.stack..[[x" width="20" rectAlignment="Middle" color="#ffffff" /></Panel> ]]..xmlAttachmentFormatted
+
+        end
+
+        xmlTable = xmlTable:gsub("--@AttachmentPlaceholder", xmlAttachmentFormatted)
+
+      end
+
+    else
+
+      totalSecrets = totalSecrets + 1
+
+      local xmlAttachmentFormatted = [[<Image id="ktcnid-status-]]..i.name..[[" image="]]..i.name..[[" width="30" height="30" preserveAspect="true"]]
+
+      if i.active then
+
+        xmlAttachmentFormatted = xmlAttachmentFormatted..[[ visibility="]]..tostring(sv)..[[" color="#333333DD" ]]
+
+      end
+
+      xmlAttachmentFormatted = xmlAttachmentFormatted..[[ active="true" onclick="callback_secret" /> --@SecretsPlaceholder]]
+
+
+
+      if i.active then
+
+        secretxmlAttachmentFormatted = secretxmlAttachmentFormatted:gsub("--@SecretsPlaceholder", xmlAttachmentFormatted)
+
+      else
+
+        xmlTable = xmlTable:gsub("--@SecretsPlaceholder", xmlAttachmentFormatted)
+
+      end
+
+    end
+
+  end
+
+  --xmlTable = xmlTable:gsub("@items", "true")
+
+
+
+  xmlTable = xmlTable:gsub("@totalAtt", tostring((totalAtt * 30) + (totalStack * 25)))
+
+  xmlTable = xmlTable:gsub("@totalSecret", tostring((totalSecrets * 30)))
+
+  xmlTable = xmlTable:gsub("--@SecretsPlaceholder", secretxmlAttachmentFormatted)
+
+
+
+
+
+  self.UI.setXml(ktUiXml(xmlTable))
+
+  if state.wounds == 0 then
+
+    Wait.frames(function() refreshWounds() end, 1)
+
+  end
+
+end
+
+
+
+function createUI()
+
+  local baseBundle = {
+
+    {name="Engage_ready", url=[=[https://raw.githubusercontent.com/xSpaghettyx/KT24-Table-The-Killzone-Mod/refs/heads/main/Engage%20Ready.png?v=2]=]},
+
+    {name="Engage_activated", url=[=[https://raw.githubusercontent.com/xSpaghettyx/KT24-Table-The-Killzone-Mod/refs/heads/main/Engage%20Expended.png?v=2]=]},
+
+    {name="Conceal_ready", url=[=[https://raw.githubusercontent.com/xSpaghettyx/KT24-Table-The-Killzone-Mod/refs/heads/main/Conceal%20Ready.png?v=2]=]},
+
+    {name="Conceal_activated", url=[=[https://raw.githubusercontent.com/xSpaghettyx/KT24-Table-The-Killzone-Mod/refs/heads/main/Conceal%20Expended.png?v=3]=]},
+
+    {name="Guard_ready", url=[=[https://raw.githubusercontent.com/xSpaghettyx/KT24-Table-The-Killzone-Mod/refs/heads/main/Guard.png]=]},
+
+    {name="Guard_activated", url=[=[https://raw.githubusercontent.com/xSpaghettyx/KT24-Table-The-Killzone-Mod/refs/heads/main/Guard.png]=]},
+
+    {name="GuardConceal_ready", url=[=[https://raw.githubusercontent.com/xSpaghettyx/KT24-Table-The-Killzone-Mod/refs/heads/main/Guard%20Conceal.png]=]},
+
+    {name="GuardConceal_activated", url=[=[https://raw.githubusercontent.com/xSpaghettyx/KT24-Table-The-Killzone-Mod/refs/heads/main/Guard%20Conceal.png]=]},
+
+    {name="Wound_blue",   url=[=[https://steamusercontent-a.akamaihd.net/ugc/1857171492582455772/CFB7B4D001501AC54B4D0CC7FEE35AF679B73D34/]=]},
+
+	  {name="Wound_red",   url=[=[https://steamusercontent-a.akamaihd.net/ugc/1857171826950614938/C515FF37C3D1D269533C1B5FDA675895F792BC15/]=]},
+
+  }
+
+
+
+  for _,i in pairs(state.attachments) do
+
+    table.insert(baseBundle, {name=i.name, url=i.url})
+
+  end
+
+  self.UI.setCustomAssets(ktUiAssets(baseBundle))
+
+end
+
+
+
+function isInjured()
+
+  return state.stats.Wounds and state.wounds < state.stats.Wounds / 2 or false
+
+end
+
+
+
+local notifyTimer = nil
+
+local pendingMessage = nil
+
+
+
+-- notification logic update ==============================
+
+function notify(pc, message)
+
+  if type(pc) == "userdata" then
+
+    pc = pc.color
+
+  end
+
+
+
+  pendingMessage = message
+
+
+
+  if notifyTimer then
+
+    Timer.destroy(notifyTimer)
+
+    notifyTimer = nil
+
+  end
+
+
+
+  notifyTimer = "notifyTimer_" .. math.random(1000000)
+
+  Timer.create({
+
+    identifier = notifyTimer,
+
+    function_name = "notifyBroadcast",
+
+    delay = 0.7
+
+  })
+
+end
+
+-- ======================================================
+
+
+
+function notifyBroadcast()
+
+  if pendingMessage then
+
+    broadcastToAll(pendingMessage)
+
+    pendingMessage = nil
+
+  end
+
+  notifyTimer = nil
+
+end
+
+
+
+function change_wounds(player, value, id)
+
+  if value == "-1" then
+
+    damage()
+
+  elseif value == "-2" then
+
+    heal()
+
+  end
+
+end
+
+
+
+function damage(pc)
+
+  local si = isInjured()
+
+  state.wounds = math.max(0, (state.wounds or 0) - 1)
+
+  if not si and isInjured() then
+
+    self.UI.show("ktcnid-status-injured")
+
+  end
+
+  saveState()
+
+  refreshWounds()
+
+  refreshUI()
+
+  notify(pc, string.format("%s took damage", self.getName()))
+
+end
+
+
+
+function heal(pc)
+
+  local si = isInjured()
+
+  state.wounds = math.min((state.stats.Wounds or 0), (state.wounds or 0) + 1)
+
+  if si and not isInjured() then
+
+    self.UI.hide("ktcnid-status-injured")
+
+  end
+
+  saveState()
+
+  refreshWounds()
+
+  refreshUI()
+
+  notify(pc, string.format("%s recovered", self.getName()))
+
+end
+
+
+
+function kill(pc)
+
+  state.wounds = 0
+
+  saveState()
+
+  refreshWounds()
+
+  notify(pc, string.format("%s KO", self.getName()))
+
+end
+
+
+
+function updateStats(pc)
+
+  if getOwningPlayer().color ~= pc then
+
+      notify(pc, "Only the model's owner can update stats")
+
+      return
+
+  end
+
+  notify(pc, "Updating stats from values in description")
+
+  local statsub = {}
+
+  local prevW = state.stats.Wounds or 0
+
+  local wounds = state.wounds or 0
+
+  local desc = self.getDescription() or ""
+
+  local innerUpdate = function(stat)
+
+      local statNames = {
+
+          ["WOUNDS"] = "Wounds",
+
+          ["APL"] = "APL",
+
+          ["MOVE"] = "Move",
+
+          ["SAVE"] = "Save",
+
+      }
+
+      local innerStat = statNames[stat]
+
+      local sstring = "%[84E680%]" .. stat .. "%[%-%]%s*%[ffffff%]%s*(%d+).*%[%-%]"
+
+      for match in string.gmatch(desc, "%b[]") do
+
+          local s = match:match(sstring)
+
+          if s then
+
+              local ss = state.stats[innerStat]
+
+              table.insert(statsub, string.format("%s = %s", stat, s))
+
+              if ss and ss == tonumber(s) then
+
+                  return false
+
+              end
+
+              state.stats[innerStat] = tonumber(s)
+
+
+
+              -- notify(pc, string.format("%s set to %s", stat, s))
+
+              return true
+
+          end
+
+      end
+
+      table.insert(statsub, string.format("%s = [ff0000]X[-]", stat))
+
+      return false
+
+  end
+
+  innerUpdate("APL")
+
+  innerUpdate("MOVE")
+
+  innerUpdate("SAVE")
+
+  if innerUpdate("WOUNDS") then
+
+      if wounds == prevW then
+
+          state.wounds = state.stats.Wounds or 0
+
+      else
+
+          state.wounds = min(state.stats.Wounds or 0)
+
+      end
+
+      refreshWounds()
+
+  end
+
+  saveState()
+
+  notify(pc, table.concat(statsub, ", "))
+
+end
+
+
+
+function onLoad(ls)
+
+  loadState()
+
+
+
+  if not state.stats then
+
+    state.stats = {}
+
+  end
+
+
+
+  if state.stats.Wounds == nil and state.stats.W then
+
+      state.stats.Wounds = tonumber(state.stats.W) or 0
+
+  end
+
+  if state.stats.Move == nil and state.stats.M then
+
+      state.stats.Move = tonumber(state.stats.M) or 0
+
+  end
+
+  if state.stats.Save == nil and state.stats.SV then
+
+      state.stats.Save = tonumber(state.stats.SV) or 0
+
+  end
+
+
+
+  if state.wounds == nil then
+
+      state.wounds = state.stats.Wounds or 0
+
+  elseif state.wounds > (state.stats.Wounds or 0) then
+
+      state.wounds = state.stats.Wounds or 0
+
+  end
+
+
+
+  state.display_arrows = false
+
+  if state.attachments == nil then
+
+    state.attachments = {}
+
+  end
+
+
+
+  self.addContextMenuItem("Update stats", updateStats)
+
+
+
+  for i, w in ipairs(state.info.weapons) do
+
+    local weaponName = string.sub(w.name,1,21):gsub("%(R%)", "[1E87FF]R[-]"):gsub("%(M%)", "[F4641D]M[-]")
+
+  	if string.len(w.name) > 21 then
+
+  		weaponName = weaponName.."..."
+
+  	end
+
+  end
+
+
+
+if state.uiPositionIndex == nil then
+
+        state.uiPositionIndex = 1
+
+    end
+
+
+
+    self.addContextMenuItem("Change UI position", function(pc)
+
+        state.uiPositionIndex = state.uiPositionIndex + 1
+
+        if state.uiPositionIndex > 5 then
+
+            state.uiPositionIndex = 1
+
+        end
+
+        refreshUI()
+
+    end, true)
+
+
+
+
+
+  local taglist = {state.modelid, "Operative"}
+
+  for _,category in pairs(state.info.categories) do
+
+    table.insert(taglist, category)
+
+  end
+
+  self.setTags(taglist)
+
+  self.addTag("KTUIMini")
+
+  createUI()
+
+  refreshUI()
+
+  refreshVectors(true)
+
+  Wait.frames(function() refreshWounds() end, 1)
+
+end
+
+
+
+function callback_Attack(i)
+
+    local weaponName = state.info.weapons[i].name:gsub("%(R%)", "[1E87FF]R[-]"):gsub("%(M%)", "[F4641D]M[-]")
+
+    local weaponAttacks = state.info.weapons[i].stats["ATK"]
+
+    local weaponLimit = state.info.weapons[i].stats["HIT"]
+
+
+
+	if isInjured() == true then
+
+		weaponLimit = weaponLimit + 1
+
+		print("Attacking with "..weaponName.." "..weaponAttacks.."D6 @ [FF0000]"..weaponLimit.."+[-]")
+
+	else
+
+		print("Attacking with "..weaponName.." "..weaponAttacks.."D6 @ "..weaponLimit)
+
+	end
+
+    local op = getOwningPlayer()
+
+    local roller = nil
+
+    if op == nil then
+
+      return
+
+    end
+
+
+
+    for _, obj in ipairs(getAllObjects()) do
+
+      if obj.hasTag("KTUIDiceRoller") then
+
+        roller = obj
+
+      end
+
+    end
+
+
+
+    if roller == nil then return end
+
+
+
+    Wait.frames(function()
+
+      Player[op.color].clearSelectedObjects()
+
+      roller.call("askSpawn", { player = op, number = weaponAttacks, auto = 1})
+
+    end, 5)
+
+end
+
+
+
+function setGuard()
+
+  state.order = "Guard"
+
+  state.ready = true
+
+  refreshUI()
+
+end
+
+
+
+function setGuardConceal()
+
+  state.order = "GuardConceal"
+
+  state.ready = true
+
+  refreshUI()
+
+end
+
+
+
+function setEngage()
+
+  state.order = "Engage"
+
+  state.ready = true
+
+  refreshUI()
+
+end
+
+
+
+function setConceal()
+
+  state.order = "Conceal"
+
+  state.ready = true
+
+  refreshUI()
+
+end
+
+
+
+function getCurrentOrder()
+
+  local orderName = state.order or "Engage"
+
+  if state.ready == nil or state.ready then
+
+    return orderName.."_ready"
+
+  else
+
+    return orderName.."_activated"
+
+  end
+
+end
+
+
+
+function onPickUp(pc)
+
+  if rangeShown then
+
+    refreshVectors(true)
+
+  end
+
+end
+
+
+
+function tryRandomize(playerColor)
+
+    local manager = getObjectFromGUID("efa3fe")
+
+    if not manager then
+
+        return false
+
+    end
+
+    manager.call("onOperativeRandomize", { self, playerColor })
+
+
+
+    return false
+
+end
+
+
+
+function getOwningPlayer()
+
+  for _, player in ipairs(Player.getPlayers()) do
+
+    if player.steam_id == state.owner then
+
+      return player
+
+    end
+
+  end
+
+  return nil
+
+end
+
+
+
+function setOwningPlayer(newOwner)
+
+	state.owner = newOwner
+
+end
+
+
+
+function onPlayerChangeColor(color)
+
+  if color ~= "Grey" then
+
+    local p = Player[color]
+
+    if p.steam_id == state.owner then
+
+      refreshVectors()
+
+      hideSecrets()
+
+    end
+
+  end
+
+end
+
+
+
+function refreshVectors(norotate)
+
+  local op = getOwningPlayer()
+
+  local circ = {}
+
+  local scaleFactor = 1/self.getScale().x
+
+
+
+  local rotation = self.getRotation()
+
+
+
+  local newLines = {
+
+    {
+
+      points = getCircleVectorPoints(0 - baseLineRadius, baseLineHeight),
+
+      color = op and Color.fromString(op.color) or {0.5, 0.5, 0.5},
+
+      thickness = baseLineRadius*1*scaleFactor
+
+    }
+
+  }
+
+
+
+  if rangeShown then
+
+    if measureRange > 0 then
+
+      table.insert(newLines,{
+
+        points=getCircleVectorPoints(measureRange - modelMeasureLineRadius + 0.05, 0.125),
+
+        color = measureColor,
+
+        thickness = modelMeasureLineRadius*1*scaleFactor,
+
+        rotation = (norotate and {0, 0, 0} or {-rotation.x, 0, -rotation.z})
+
+      })
+
+      end
+
+    end
+
+
+
+  self.setVectorLines(newLines)
+
+end
+
+
+
+function getCircleVectorPoints(radius, height, segments)
+
+    local bounds = self.getBoundsNormalized()
+
+    local result = {}
+
+    local scaleFactorX = 1/self.getScale().x
+
+    local scaleFactorY = 1/self.getScale().y
+
+    local scaleFactorZ = 1/self.getScale().z
+
+    local steps = segments or 64
+
+    local degrees,sin,cos,toRads = 360/steps, math.sin, math.cos, math.rad
+
+    local modelBase = state.base
+
+
+
+    local mtoi = 0.0393701
+
+    local baseX = modelBase.x * 0.5 * mtoi
+
+    local baseZ = modelBase.z * 0.5 * mtoi
+
+
+
+    for i = 0,steps do
+
+        table.insert(result,{
+
+            x = cos(toRads(degrees*i))*((radius+baseX)*scaleFactorX),
+
+            z = sin(toRads(degrees*i))*((radius+baseZ)*scaleFactorZ),
+
+            y = height*scaleFactorY
+
+        })
+
+    end
+
+
+
+    return result
+
+end
+
+
+
+function doAutoSize()
+
+  local nx = state.base.x
+
+  local nz = state.base.z
+
+  local bounds = self.getBoundsNormalized()
+
+  if bounds.size.x == 0 or bounds.size.y == 0 then
+
+      local r = self.getRotation()
+
+      self.setRotation(Vector(0,0,0))
+
+      bounds = self.getBounds()
+
+      self.setRotation(r)
+
+  end
+
+  local scale = self.getScale()
+
+  local xi = nx / 25.4
+
+  local zi = nz / 25.4
+
+  local xs = (xi / bounds.size.x) * scale.x
+
+  local zs = (zi / bounds.size.z) * scale.z
+
+
+
+  self.setScale(Vector(xs, (xs + zs) / 2, zs))
+
+  refreshVectors()
+
+end
+
+
+
+function setBaseSize( x, z )
+
+  state.base = {x=x, z=z}
+
+  -- state.uiHeight=((x + z)/25)
+
+  saveState()
+
+  refreshVectors()
+
+  refreshUI()
+
+end
+
+
+
+function addRole( role, hidden )
+
+  local rg = hidden and state.hiddenRoles or state.roles
+
+  local empty = next(rg) == nil
+
+  table.insert(rg, role)
+
+  if empty then
+
+    self.UI.show(hidden and "ktcnid-status-hiddenRole" or "ktcnid-status-role")
+
+  end
+
+  saveState()
+
+end
+
+
+
+function removeRole( role )
+
+  local rri = function( rg, id )
+
+    local nr = {}
+
+    for i,v in ipairs(rg) do
+
+      if v ~= role then table.insert(nr, v) end
+
+    end
+
+    rg = nr
+
+    if next(rg) == nil then
+
+      self.UI.hide(id)
+
+    end
+
+  end
+
+  rri(state.roles, "ktcnid-status-role")
+
+  rri(state.hiddenRoles, "ktcnid-status-hiddenRole")
+
+end
+
+
+
+function revealRole( role )
+
+  removeRole(role)
+
+  addRole(role, false)
+
+end
+
+
+
+isColliding = false
+
+function onCollisionEnter(a)
+
+  if isColliding == true then
+
+    return
+
+  end
+
+
+
+  if a.collision_object.getLock() == true then
+
+    return
+
+  end
+
+
+
+  isColliding = true
+
+
+
+  local mustRefresh = false
+
+  if a.collision_object.hasTag("KTUITokenOrder") then
+
+    local newState = a.collision_object.getDescription()
+
+    a.collision_object.destruct()
+
+    if newState:startswith("Engage") then state.order = "Engage" else state.order = "Conceal" end
+
+    if newState:endswith("ready") then state.ready = true else state.ready = false end
+
+    mustRefresh = true
+
+  elseif a.collision_object.hasTag("KTUITokenGuard") then
+
+    a.collision_object.destruct()
+
+    state.ready = true
+
+    state.order = "Guard"
+
+    mustRefresh = true
+
+  elseif a.collision_object.hasTag("KTUITokenGuardConceal") then
+
+    a.collision_object.destruct()
+
+    state.ready = true
+
+    state.order = "GuardConceal"
+
+    mustRefresh = true
+
+  elseif a.collision_object.hasTag("KTUITokenSimple") or a.collision_object.hasTag("KTUITokenEquipment") or a.collision_object.hasTag("KTUIStackable") then
+
+    local newState = a.collision_object.getDescription()
+
+    local imageUrl = a.collision_object.getCustomObject().image
+
+    local stackable = a.collision_object.getCustomObject().stackable or a.collision_object.hasTag("KTUIStackable")
+
+    local equipment = a.collision_object.hasTag("KTUITokenEquipment")
+
+    local removable = true
+
+    a.collision_object.destruct()
+
+
+
+    if equipment == true then
+
+      stackable = false
+
+      removable = false
+
+    end
+
+
+
+    -- If the token is new to the miniature, it adds it to the list of tokens
+
+    if state.attachments[newState] == nil then
+
+      state.attachments[newState] = { name = newState, url = imageUrl, removable = removable, stackable = stackable, secret = false, equipment = equipment, active = true, stack = 1 }
+
+      saveState()
+
+      createUI()
+
+      refreshUI()
+
+    else
+
+      if state.attachments[newState].url ~= imageUrl then
+
+        state.attachments[newState].url = imageUrl
+
+        saveState()
+
+        createUI()
+
+        refreshUI()
+
+      end
+
+
+
+      if state.attachments[newState].active == false then
+
+        state.attachments[newState].active = true
+
+        state.attachments[newState].stack = 1
+
+      else
+
+        state.attachments[newState].stack = state.attachments[newState].stack + 1
+
+      end
+
+    end
+
+    mustRefresh = true
+
+  elseif a.collision_object.hasTag("KTUITokenAdvanced") then
+
+    -- The idea is to have the token script itself giving more advanced information on its behaviour
+
+    local newStateClass = a.collision_object.call('KTUI_GetTokenFace')
+
+    a.collision_object.destruct()
+
+    local newState = newStateClass.name
+
+    local imageUrl = newStateClass.url
+
+    local removable = newStateClass.removable
+
+    local stackable = newStateClass.stackable
+
+    local secret = newStateClass.secret
+
+    local equipment = newStateClass.equipment
+
+
+
+    if secret == true then
+
+      removable = false
+
+      stackable = false
+
+      equipment = false
+
+    end
+
+    if equipment == true then
+
+      stackable = false
+
+    end
+
+
+
+    -- If the token is new to the miniature, it adds it to the list of tokens
+
+    if state.attachments[newState] == nil then
+
+      state.attachments[newState] = { name = newState, url = imageUrl, removable = removable, stackable = stackable, secret = secret, equipment = equipment, active = true, stack = 0 }
+
+      saveState()
+
+      createUI()
+
+      refreshUI()
+
+      mustRefresh = true
+
+    else
+
+      if state.attachments[newState].url ~= imageUrl then
+
+        state.attachments[newState].url = imageUrl
+
+        saveState()
+
+        createUI()
+
+        refreshUI()
+
+        mustRefresh = true
+
+      end
+
+
+
+      if state.attachments[newState].active == false then
+
+        state.attachments[newState].active = true
+
+      end
+
+    end
+
+    mustRefresh = true
+
+  end
+
+
+
+  if mustRefresh then
+
+    saveState()
+
+    refreshUI()
+
+    Wait.frames(function() isColliding = false self.reload() end, 30)
+
+  end
+
+  Wait.frames(function() isColliding = false end, 40)
+
+end
+
+
+
+
+
+function KTUI_ReadyOperative()
+
+  if state.order == "Guard" or state.order == "GuardConceal" then
+
+      state.order = "Engage"
+
+      state.ready = true
+
+      refreshUI()
+
+  else 
+
+      state.ready = true
+
+      refreshUI()
+
+  end
+
+end
+
+
+
+function KTUI_CleanOperative()
+
+  state.attachments = {}
+
+  refreshUI()
+
+end
+
+
+
+
+
+function comCheckOwner(t)
+
+  return t[1] == state.owner
+
+end
+
+
+
+function comBaseSize()
+
+  return state.base
+
+end
+
+
+
+function comSetBase(t)
+
+  setBaseSize(t.x, t.z)
+
+end
+
+
+
+function comAutoSize()
+
+  doAutoSize()
+
+  refreshUI()
+
+end
+
+
+
+function comSavePosition( t )
+
+  savePosition(t.position, t.rotation)
+
+end
+
+
+
+function comLoadPosition()
+
+  loadPosition()
+
+end
+
+
+
+function comAddRole( t )
+
+  addRole(t.role, t.hidden)
+
+end
+
+
+
+function comRemoveRole( t )
+
+  removeRole(t.role)
+
+end
+
+
+
+function comRevealRole( t )
+
+  revealRole(t.role)
+
+end
+
+
+
+function comSetUIAngle( t )
+
+  state.uiAngle = t.uiAngle
+
+  saveState()
+
+  refreshUI()
+
+end
+
+
+
+string.startswith = function(self, str)
+
+    return self:find('^' .. str) ~= nil
+
+end
+
+string.endswith = function(self, str)
+
+    return self:find(str .. "$") ~= nil
+
+end
+
+
+
+function getUIPosition()
+
+    local uiHeight = state.uiHeight or 1
+
+    local zScale = scaleFactorZ or 1
+
+
+
+    if state.uiPositionIndex == 1 then
+
+        return "0 30 -" .. tostring(uiHeight * 100 * zScale)
+
+    elseif state.uiPositionIndex == 2 then
+
+        return "0 30 -" .. tostring(uiHeight * 120 * zScale)
+
+    elseif state.uiPositionIndex == 3 then
+
+        return "0 30 -" .. tostring(uiHeight * 140 * zScale)
+
+    elseif state.uiPositionIndex == 4 then
+
+        local yScale = scaleFactorY or 1
+
+        return "0 -" .. tostring(60 * yScale) .. " -" .. tostring(20 * zScale)
+
+    elseif state.uiPositionIndex == 5 then
+
+        return "0 30 -" .. tostring(uiHeight * 80 * zScale)
+
+    end
+
+end
+-- END KTUI_EXTENDER_BASE --
+
+-- START KT_MODEL_FACING --
+function ktModelFront()
+	return (tonumber(state and state.kt_front) or 0) % 360
+end
+local facingOnLoad = onLoad
+function onLoad(...)
+	local ok, saved = pcall(function() return JSON.decode(self.script_state or "") end)
+	if ok and type(saved) == "table" and saved.kt_front ~= nil and type(saved.base) == "table" then
+		local x, z = tonumber(saved.base.x), tonumber(saved.base.z)
+		if x and z and x > z then
+			saved.base.x, saved.base.z = z, x
+			self.script_state = JSON.encode(saved)
+		end
+	end
+	if facingOnLoad then return facingOnLoad(...) end
+end
+local facingCirclePoints = getCircleVectorPoints
+function getCircleVectorPoints(radius, height, segments)
+	local points = facingCirclePoints(radius, height, segments)
+	local front = ktModelFront()
+	if front == 0 or segments == 1 or not state.base or state.base.x == state.base.z then return points end
+	local scale = self.getScale()
+	local angle = math.rad(front)
+	local cosine, sine = math.cos(angle), math.sin(angle)
+	for _, point in ipairs(points) do
+		local horizontal, depth = point.x * scale.x, point.z * scale.z
+		point.x = (horizontal * cosine + depth * sine) / scale.x
+		point.z = (-horizontal * sine + depth * cosine) / scale.z
+	end
+	return points
+end
+local facingUIPosition = getUIPosition
+function getUIPosition()
+	local position = facingUIPosition()
+	local angle = math.rad(tonumber(state.uiAngle) or 0)
+	if not position or angle == 0 then return position end
+	local horizontal, vertical, depth = position:match("^(%S+)%s+(%S+)%s+(%S+)$")
+	horizontal, vertical = tonumber(horizontal), tonumber(vertical)
+	if not horizontal or not vertical then return position end
+	local scale = self.getScale()
+	local worldHorizontal = horizontal * scale.x
+	local worldVertical = vertical * scale.z
+	return string.format("%.6f %.6f %s",
+		(worldHorizontal * math.cos(angle) - worldVertical * math.sin(angle)) / scale.x,
+		(worldHorizontal * math.sin(angle) + worldVertical * math.cos(angle)) / scale.z,
+		depth)
+end
+-- END KT_MODEL_FACING --
+]==]
+
+KT_NODE_MOVE = [[-- START KT_TOOLS --
+;(function()
+local previousLoad = onLoad
+local previousNumberTyped = onNumberTyped
+local function callNode(tag, name, params, label)
+    local nodes = getObjectsWithTag(tag)
+    if #nodes ~= 1 then
+        if label then
+            broadcastToColor("KT Tools: add exactly one " .. label .. " to the table.", params.color, {1, 0.5, 0})
+        end
+        return nil
+    end
+    params.guid = self.getGUID()
+    return nodes[1].call(name, params)
+end
+local function startMove(pc, action)
+    local ok = callNode("KTMoveNode", "sharedStartMove",
+        {color = pc, action = action}, "KT Move node")
+    if ok == false then
+        broadcastToColor("KT Tools: movement could not start; check for an active move.", pc, {1, 0.5, 0})
+    end
+end
+function onLoad(...)
+    if previousLoad then previousLoad(...) end
+    local mounted = false
+    for _, keyword in ipairs(state and state.info and state.info.categories or {}) do
+        if tostring(keyword):upper() == "MOUNTED" then mounted = true end
+    end
+    if not mounted then
+        self.addContextMenuItem("Move", function(pc) startMove(pc, "move") end)
+        self.addContextMenuItem("Dash", function(pc) startMove(pc, "dash") end)
+        self.addContextMenuItem("Charge", function(pc) startMove(pc, "charge") end)
+    end
+    self.addContextMenuItem("Targeting lines", function(pc)
+        callNode("KTTargetingNode", "sharedStartTargeting",
+            {color = pc}, "KT Targeting node")
+    end)
+end
+function onNumberTyped(pc, number, alt)
+    if callNode("KTMoveNode", "sharedModelEvent",
+        {color = pc, event = "number", number = number, alt = alt}) then
+        return true
+    end
+    if previousNumberTyped then return previousNumberTyped(pc, number, alt) end
+end
+end)()
+-- END KT_TOOLS --]]
+
+KT_NODE_SPRINT = [[-- START KT_TOOLS --
+;(function()
+local previousLoad = onLoad
+local previousNumberTyped = onNumberTyped
+local function callNode(tag, name, params, label)
+    local nodes = getObjectsWithTag(tag)
+    if #nodes ~= 1 then
+        if label then
+            broadcastToColor("KT Tools: add exactly one " .. label .. " to the table.", params.color, {1, 0.5, 0})
+        end
+        return nil
+    end
+    params.guid = self.getGUID()
+    return nodes[1].call(name, params)
+end
+local function startMove(pc, action)
+    local ok = callNode("KTMoveNode", "sharedStartMove",
+        {color = pc, action = action}, "KT Move node")
+    if ok == false then
+        broadcastToColor("KT Tools: movement could not start; check for an active move.", pc, {1, 0.5, 0})
+    end
+end
+function onLoad(...)
+    if previousLoad then previousLoad(...) end
+    local mounted = false
+    for _, keyword in ipairs(state and state.info and state.info.categories or {}) do
+        if tostring(keyword):upper() == "MOUNTED" then mounted = true end
+    end
+    if not mounted then
+        self.addContextMenuItem("Move", function(pc) startMove(pc, "move") end)
+        self.addContextMenuItem("Dash", function(pc) startMove(pc, "dash") end)
+        self.addContextMenuItem("Charge", function(pc) startMove(pc, "charge") end)
+    end
+    self.addContextMenuItem("Targeting lines", function(pc)
+        callNode("KTTargetingNode", "sharedStartTargeting",
+            {color = pc}, "KT Targeting node")
+    end)
+end
+function onNumberTyped(pc, number, alt)
+    if callNode("KTMoveNode", "sharedModelEvent",
+        {color = pc, event = "number", number = number, alt = alt}) then
+        return true
+    end
+    if previousNumberTyped then return previousNumberTyped(pc, number, alt) end
+end
+end)()
+-- END KT_TOOLS --
+
+-- START KT_SPRINT_TOOL --
+local MAX_INCHES     = 9
+local MAX_PIVOT_DEG  = 45
+local MAX_BACK_INCHES = 3
+local UNITS_PER_INCH = 1
+local CATCHER_MARGIN_IN    = 2
+local CATCHER_SIDE_MARGIN_IN = 2.5
+local CATCHER_UNITS_PER_IN = 450
+local MAX_LEAP_INCHES   = 1
+local LEAP_ROT_STEP     = 5
+local LEAP_STEPS        = 32
+local PIVOT_AIM_TOL = 22
+local DEF_BASE_MM_LONG = 75
+local DEF_BASE_MM_WIDE = 42
+local BASE_MM_LONG   = DEF_BASE_MM_LONG
+local BASE_MM_WIDE   = DEF_BASE_MM_WIDE
+local MM_TO_INCH     = 0.0393701
+local KTUI_FACING_OFFSET = 0
+local PREVIEW_HZ     = 60
+local LINE_HEIGHT    = 0.20
+local LINE_THICKNESS = 0.12
+local COL_LEG        = { 0.20, 0.85, 0.30 }
+local COL_LEG_DONE   = { 0.12, 0.45, 0.18 }
+local COL_PIVOT      = { 1.00, 0.75, 0.10 }
+local COL_LIMIT      = { 0.55, 0.55, 0.55 }
+local COL_GHOST      = { 0.30, 0.90, 1.00 }
+local COL_ORIG       = { 0.55, 0.55, 0.55 }
+local PHASE_IDLE  = "idle"
+local PHASE_S1    = "s1"
+local PHASE_PIVOT = "pivot"
+local PHASE_S2    = "s2"
+local PHASE_LEAP  = "leap"
+local phase        = PHASE_IDLE
+local controlColor = nil
+local startY       = 0
+local startPos     = nil
+local startHeading = nil
+local curPos       = nil
+local curHeading   = 0
+local spentInches  = 0
+local backSpent    = 0
+local rawStraight  = 0
+local facingOffset = 0
+local committedLegs = {}
+local legDir       = 0
+local s1Mode       = "straight"
+local pivotOrigin  = "center"
+local turnOnly     = false
+local history      = {}
+local leapOrig        = nil
+local leapOrigHeading = 0
+local leapOrigPts     = nil
+local leapPendingRot  = 0
+local readoutText    = nil
+local readoutPos     = nil
+local prevStraight = 0
+local prevEndPos   = nil
+local prevHeading  = 0
+local loopHandle    = nil
+local lastReport    = nil
+local catcherActive = false
+local catcherTooltip = nil
+local lastCatcherKey = nil
+local syncCatcher
+local applyToModel
+local function toUnits(inches) return inches * UNITS_PER_INCH end
+local function toInches(units) return units / UNITS_PER_INCH end
+local function ceilToShown(inches) return math.ceil((inches - 1e-6) * 10) / 10 end
+local function headingOf(x, z) return math.deg(math.atan2(x, z)) end
+local function dirFromHeading(h)
+	local r = math.rad(h)
+	return { x = math.sin(r), z = math.cos(r) }
+end
+local function wrap180(a) return (a + 180) % 360 - 180 end
+local function clamp(v, lo, hi)
+	if v < lo then return lo end
+	if v > hi then return hi end
+	return v
+end
+local function msg(pc, text, col)
+	if pc and Player[pc] then Player[pc].broadcast(text, col or { 1, 1, 1 }) end
+end
+local function setActiveSprint(pc, on)
+	if not pc then return end
+	local key = "KT_SPRINT_ACTIVE_" .. pc
+	if on then
+		Global.setVar(key, self.getGUID())
+	elseif Global.getVar(key) == self.getGUID() then
+		Global.setVar(key, "")
+	end
+end
+local function parseBaseString(s)
+	local a, b = tostring(s):match("(%d+%.?%d*)%s*[xX]%s*(%d+%.?%d*)")
+	if a and b then return tonumber(a), tonumber(b) end
+	local n = tonumber(s)
+	if n then return n, n end
+	return nil, nil
+end
+local function refreshBaseDims()
+	BASE_MM_LONG, BASE_MM_WIDE = DEF_BASE_MM_LONG, DEF_BASE_MM_WIDE
+	facingOffset = 0
+	local ss = self.script_state
+	if ss and ss ~= "" then
+		local ok, data = pcall(function() return JSON.decode(ss) end)
+		if ok and type(data) == "table" and type(data.base) == "table" then
+			local bx = tonumber(data.base.x)
+			local bz = tonumber(data.base.z)
+			if bx and bx > 0 and bz and bz > 0 then
+				BASE_MM_WIDE, BASE_MM_LONG = math.min(bx, bz), math.max(bx, bz)
+				local ktf = tonumber(data.kt_front) or 0
+				facingOffset = KTUI_FACING_OFFSET + ktf
+				return
+			end
+		end
+	end
+	local gmOk, gm = pcall(function() return self.getGMNotes() end)
+	if gmOk and gm and gm ~= "" then
+		local ok, data = pcall(function() return JSON.decode(gm) end)
+		if ok and type(data) == "table" and data.Base ~= nil then
+			local L, W = parseBaseString(data.Base)
+			if L and W and L > 0 and W > 0 then
+				BASE_MM_LONG, BASE_MM_WIDE = L, W
+				return
+			end
+		end
+	end
+	local bOk, b = pcall(function() return self.getBoundsNormalized() end)
+	if bOk and b and b.size and b.size.x > 0 and b.size.z > 0 then
+		BASE_MM_WIDE = b.size.x / MM_TO_INCH
+		BASE_MM_LONG = b.size.z / MM_TO_INCH
+	end
+end
+local function halfLong() return (BASE_MM_LONG * 0.5) * MM_TO_INCH * UNITS_PER_INCH end
+local function halfWide() return (BASE_MM_WIDE * 0.5) * MM_TO_INCH * UNITS_PER_INCH end
+local function remainingInches() return math.max(0, MAX_INCHES - spentInches) end
+local function fwdAvail()
+	if legDir < 0 then return 0 end
+	return remainingInches()
+end
+local function backAvail()
+	if legDir > 0 then return 0 end
+	return math.max(0, MAX_BACK_INCHES - backSpent)
+end
+local function straightPreview(pointer)
+	local fdir  = dirFromHeading(curHeading)
+	local px, pz = pointer.x - curPos.x, pointer.z - curPos.z
+	local proj  = px * fdir.x + pz * fdir.z
+	local remFwdU  = toUnits(fwdAvail())
+	local remBackU = toUnits(backAvail())
+	local d        = clamp(proj, -remBackU, remFwdU)
+	local endPos = { x = curPos.x + fdir.x * d, y = curPos.y, z = curPos.z + fdir.z * d }
+	return toInches(d), endPos, curHeading
+end
+local function pivotAnchor(origin, pos, heading)
+	local fdir = dirFromHeading(heading)
+	local hl   = halfLong()
+	if origin == "front" then
+		return { x = pos.x + fdir.x * hl, z = pos.z + fdir.z * hl }
+	elseif origin == "back" then
+		return { x = pos.x - fdir.x * hl, z = pos.z - fdir.z * hl }
+	end
+	return { x = pos.x, z = pos.z }
+end
+local function pivotPreview(pointer, origin, pos, heading)
+	local anchor  = pivotAnchor(origin, pos, heading)
+	local desired = headingOf(pointer.x - anchor.x, pointer.z - anchor.z)
+	local raw     = wrap180(desired - heading)
+	local rawBack = wrap180(raw - 180)
+	local base, valid
+	if math.abs(raw) <= MAX_PIVOT_DEG + PIVOT_AIM_TOL then
+		base, valid = raw, true
+	elseif math.abs(rawBack) <= MAX_PIVOT_DEG + PIVOT_AIM_TOL then
+		base, valid = rawBack, true
+	else
+		base, valid = 0, false
+	end
+	local delta   = clamp(base, -MAX_PIVOT_DEG, MAX_PIVOT_DEG)
+	local newH    = heading + delta
+	local nfd     = dirFromHeading(newH)
+	local hl      = halfLong()
+	local newPos
+	if origin == "front" then
+		newPos = { x = anchor.x - nfd.x * hl, y = pos.y, z = anchor.z - nfd.z * hl }
+	elseif origin == "back" then
+		newPos = { x = anchor.x + nfd.x * hl, y = pos.y, z = anchor.z + nfd.z * hl }
+	else
+		newPos = { x = pos.x, y = pos.y, z = pos.z }
+	end
+	return newH, newPos, anchor, delta, valid
+end
+local function ovalPerimeter(cx, cz, heading, steps)
+	local aLong = halfLong()
+	local bWide = halfWide()
+	local fdir  = dirFromHeading(heading)
+	local sdir  = dirFromHeading(heading + 90)
+	local pts = {}
+	for i = 0, steps - 1 do
+		local t  = (i / steps) * 2 * math.pi
+		local fl = aLong * math.cos(t)
+		local sl = bWide * math.sin(t)
+		pts[#pts + 1] = {
+			x = cx + fdir.x * fl + sdir.x * sl,
+			z = cz + fdir.z * fl + sdir.z * sl,
+		}
+	end
+	return pts
+end
+local function minPerimeterGap(ptsA, ptsB)
+	local best = math.huge
+	for _, a in ipairs(ptsA) do
+		for _, b in ipairs(ptsB) do
+			local dx, dz = a.x - b.x, a.z - b.z
+			local d2 = dx * dx + dz * dz
+			if d2 < best then best = d2 end
+		end
+	end
+	return math.sqrt(best)
+end
+local function clampLeapPos(desired, heading)
+	local dx = desired.x - leapOrig.x
+	local dz = desired.z - leapOrig.z
+	local dist = math.sqrt(dx * dx + dz * dz)
+	if dist < 1e-6 then
+		return { x = leapOrig.x, y = startY, z = leapOrig.z }
+	end
+	local ux, uz = dx / dist, dz / dist
+	local maxGapU = toUnits(MAX_LEAP_INCHES)
+	local function gapAt(d)
+		local cx, cz = leapOrig.x + ux * d, leapOrig.z + uz * d
+		return minPerimeterGap(leapOrigPts, ovalPerimeter(cx, cz, heading, LEAP_STEPS))
+	end
+	if gapAt(dist) <= maxGapU then
+		return { x = desired.x, y = startY, z = desired.z }
+	end
+	local lo, hi = 0, dist
+	for _ = 1, 24 do
+		local mid = (lo + hi) * 0.5
+		if gapAt(mid) <= maxGapU then lo = mid else hi = mid end
+	end
+	return { x = leapOrig.x + ux * lo, y = startY, z = leapOrig.z + uz * lo }
+end
+local function line(a, b, color, thick)
+	local ay = (a.y or curPos.y) + LINE_HEIGHT
+	local by = (b.y or curPos.y) + LINE_HEIGHT
+	return {
+		points    = { { a.x, ay, a.z }, { b.x, by, b.z } },
+		color     = color,
+		thickness = thick or LINE_THICKNESS,
+	}
+end
+local function appendCorridor(out, a, b, heading, color)
+	local side = dirFromHeading(heading + 90)
+	local hw   = halfWide()
+	local aL = { x = a.x + side.x * hw, y = a.y, z = a.z + side.z * hw }
+	local bL = { x = b.x + side.x * hw, y = b.y, z = b.z + side.z * hw }
+	local aR = { x = a.x - side.x * hw, y = a.y, z = a.z - side.z * hw }
+	local bR = { x = b.x - side.x * hw, y = b.y, z = b.z - side.z * hw }
+	table.insert(out, line(a, b, color))
+	table.insert(out, line(aL, bL, color, LINE_THICKNESS * 0.7))
+	table.insert(out, line(aR, bR, color, LINE_THICKNESS * 0.7))
+end
+local function appendRangeGuide(out, pos, heading, fwdInches, backInches, color)
+	local fdir = dirFromHeading(heading)
+	local side = dirFromHeading(heading + 90)
+	local hw   = halfWide()
+	local aL   = halfLong()
+	local f    = toUnits(fwdInches)
+	local b    = toUnits(backInches)
+	local cf   = { x = pos.x + fdir.x * f, z = pos.z + fdir.z * f }
+	local cb   = { x = pos.x - fdir.x * b, z = pos.z - fdir.z * b }
+	local thin = LINE_THICKNESS * 0.6
+	local y    = pos.y + LINE_HEIGHT
+	table.insert(out, line({ x = cb.x + side.x * hw, y = pos.y, z = cb.z + side.z * hw },
+	                       { x = cf.x + side.x * hw, y = pos.y, z = cf.z + side.z * hw }, color, thin))
+	table.insert(out, line({ x = cb.x - side.x * hw, y = pos.y, z = cb.z - side.z * hw },
+	                       { x = cf.x - side.x * hw, y = pos.y, z = cf.z - side.z * hw }, color, thin))
+	local steps = 20
+	local function cap(centre, tStart)
+		local pts = {}
+		for i = 0, steps do
+			local t  = tStart + (i / steps) * math.pi
+			local fl = aL * math.cos(t)
+			local sl = hw * math.sin(t)
+			pts[#pts + 1] = { centre.x + fdir.x * fl + side.x * sl, y, centre.z + fdir.z * fl + side.z * sl }
+		end
+		table.insert(out, { points = pts, color = color, thickness = thin })
+	end
+	if f > 1e-3 then cap(cf, -math.pi / 2) end
+	if b > 1e-3 then cap(cb,  math.pi / 2) end
+end
+local function appendReachCone(out, pos, heading, spanDeg, radiusInches, color)
+	local r = toUnits(radiusInches)
+	local y = (pos.y or curPos.y) + LINE_HEIGHT
+	local steps = 28
+	local arc = {}
+	for i = 0, steps do
+		local h = heading - spanDeg + (2 * spanDeg) * (i / steps)
+		local d = dirFromHeading(h)
+		arc[#arc + 1] = { pos.x + d.x * r, y, pos.z + d.z * r }
+	end
+	table.insert(out, { points = arc, color = color, thickness = LINE_THICKNESS * 0.6 })
+	local dL = dirFromHeading(heading - spanDeg)
+	local dR = dirFromHeading(heading + spanDeg)
+	table.insert(out, { points = { { pos.x, y, pos.z }, { pos.x + dL.x * r, y, pos.z + dL.z * r } }, color = color, thickness = LINE_THICKNESS * 0.6 })
+	table.insert(out, { points = { { pos.x, y, pos.z }, { pos.x + dR.x * r, y, pos.z + dR.z * r } }, color = color, thickness = LINE_THICKNESS * 0.6 })
+end
+local function appendPivotGuides(out, anchor, heading, y)
+	local m = 0.35
+	table.insert(out, line({ x = anchor.x - m, y = y, z = anchor.z }, { x = anchor.x + m, y = y, z = anchor.z }, COL_PIVOT))
+	table.insert(out, line({ x = anchor.x, y = y, z = anchor.z - m }, { x = anchor.x, y = y, z = anchor.z + m }, COL_PIVOT))
+end
+local function appendGhost(out, cx, cy, cz, heading, color)
+	local aLong = halfLong()
+	local bWide = halfWide()
+	local fdir  = dirFromHeading(heading)
+	local sdir  = dirFromHeading(heading + 90)
+	local pts, steps = {}, 40
+	for i = 0, steps do
+		local t  = (i / steps) * 2 * math.pi
+		local fl = aLong * math.cos(t)
+		local sl = bWide * math.sin(t)
+		table.insert(pts, {
+			cx + fdir.x * fl + sdir.x * sl,
+			cy + LINE_HEIGHT,
+			cz + fdir.z * fl + sdir.z * sl,
+		})
+	end
+	table.insert(out, { points = pts, color = color or COL_GHOST, thickness = LINE_THICKNESS * 0.8 })
+	local col = color or COL_GHOST
+	local m   = math.max(0.18, math.min(aLong, bWide) * 0.55)
+	local fex = cx + fdir.x * aLong
+	local fez = cz + fdir.z * aLong
+	local y   = cy + LINE_HEIGHT
+	local apex  = { fex + fdir.x * m, y, fez + fdir.z * m }
+	local barbL = { fex + sdir.x * m * 0.8, y, fez + sdir.z * m * 0.8 }
+	local barbR = { fex - sdir.x * m * 0.8, y, fez - sdir.z * m * 0.8 }
+	table.insert(out, { points = { barbL, apex, barbR }, color = col, thickness = LINE_THICKNESS })
+end
+local function redraw(active, endPos, endHeading)
+	local lines = {}
+	for _, leg in ipairs(committedLegs) do
+		appendCorridor(lines, leg.a, leg.b, leg.heading, COL_LEG_DONE)
+	end
+	if (phase == PHASE_PIVOT or phase == PHASE_S2) and not turnOnly then
+		appendGhost(lines, curPos.x, curPos.y, curPos.z, curHeading, COL_LEG_DONE)
+	end
+	for _, l in ipairs(active or {}) do table.insert(lines, l) end
+	if endPos then
+		appendGhost(lines, endPos.x, endPos.y or curPos.y, endPos.z, endHeading)
+	end
+	Global.setVectorLines(lines)
+end
+local function clearPreview() Global.setVectorLines({}) end
+local HUD_COLORS = { "White", "Brown", "Red", "Orange", "Yellow",
+                     "Green", "Teal", "Blue", "Purple", "Pink" }
+local function hudColorHex(c)
+	local col = Color.fromString(c)
+	if not col then return "#FFFFFF" end
+	col = col:lerp(Color.White, 0.25)
+	return "#" .. col:toHex(false)
+end
+local function buildHudXml()
+	local rows = ""
+	for _, c in ipairs(HUD_COLORS) do
+		rows = rows .. string.format(
+			'<Text id="ktmove_txt_%s" active="false" color="%s" fontSize="26" '
+			.. 'fontStyle="Bold" alignment="Center" preferredHeight="32" '
+			.. 'outline="#000000" outlineSize="2 -2" raycastTarget="false"> </Text>', c, hudColorHex(c))
+	end
+	return '<Panel id="ktmove_hud" active="true" rectAlignment="UpperCenter" '
+		.. 'width="600" height="120" offsetXY="0 -80" color="#00000000" raycastTarget="false">'
+		.. '<VerticalLayout childAlignment="UpperCenter" childForceExpandWidth="true" '
+		.. 'childForceExpandHeight="false" spacing="2" raycastTarget="false">'
+		.. rows
+		.. '</VerticalLayout></Panel>'
+end
+local function ensureHud()
+	local cur = ""
+	pcall(function() cur = Global.UI.getXml() or "" end)
+	if type(cur) ~= "string" then cur = "" end
+	if cur:find("ktmove_hud", 1, true) then return end
+	pcall(function() Global.UI.setXml(cur .. buildHudXml()) end)
+end
+local function hudShow(color, text)
+	if not color then return end
+	pcall(function()
+		Global.UI.setAttribute("ktmove_txt_" .. color, "active", "true")
+		Global.UI.setValue("ktmove_txt_" .. color, text or " ")
+	end)
+end
+local function hudHide(color)
+	if not color then return end
+	pcall(function()
+		Global.UI.setAttribute("ktmove_txt_" .. color, "active", "false")
+		Global.UI.setValue("ktmove_txt_" .. color, " ")
+	end)
+end
+local function ensureDistText()
+	ensureHud()
+end
+local function updateDistText()
+	if readoutText then
+		hudShow(controlColor, readoutText)
+	else
+		hudHide(controlColor)
+	end
+end
+local function destroyDistText()
+	hudHide(controlColor)
+end
+local function appendPivotReach(out, anchor)
+	local fdir = dirFromHeading(curHeading)
+	local anchorFwdU = (anchor.x - curPos.x) * fdir.x + (anchor.z - curPos.z) * fdir.z
+	local fwd, back = fwdAvail(), backAvail()
+	if fwd > 0 then
+		appendReachCone(out, anchor, curHeading, MAX_PIVOT_DEG,
+			fwd + toInches(halfLong() - anchorFwdU), COL_LIMIT)
+	end
+	if back > 0 then
+		appendReachCone(out, anchor, curHeading + 180, MAX_PIVOT_DEG,
+			back + toInches(halfLong() + anchorFwdU), COL_LIMIT)
+	end
+end
+local function s1Origin()
+	if s1Mode == "pivotFront" then return "front" end
+	if s1Mode == "pivotBack" then return "back" end
+	return "center"
+end
+local function tick()
+	if phase == PHASE_IDLE or not controlColor then return end
+	local pointer = Player[controlColor].getPointerPosition()
+	if not pointer then return end
+	syncCatcher()
+	local active = {}
+	local endPos, endHeading
+	readoutText, readoutPos = nil, nil
+	if phase == PHASE_S1 and s1Mode == "straight" then
+		appendRangeGuide(active, curPos, curHeading, fwdAvail(), backAvail(), COL_LIMIT)
+		local d, e, h = straightPreview(pointer)
+		prevStraight, prevEndPos, prevHeading = d, e, h
+		appendCorridor(active, curPos, e, h, COL_LEG)
+		endPos, endHeading = e, h
+		readoutText = string.format('%.1f"', (d >= 0) and ceilToShown(d) or math.abs(d)) .. (d < 0 and " back" or "")
+		readoutPos  = { x = (curPos.x + e.x) * 0.5, y = curPos.y, z = (curPos.z + e.z) * 0.5 }
+	elseif phase == PHASE_S1 then
+		local nh, np, anchor, delta, valid = pivotPreview(pointer, s1Origin(), curPos, curHeading)
+		appendPivotReach(active, anchor)
+		appendPivotGuides(active, anchor, curHeading, curPos.y)
+		if valid then
+			prevStraight, prevEndPos, prevHeading = 0, np, nh
+			endPos, endHeading = np, nh
+		else
+			prevEndPos = nil
+		end
+	elseif phase == PHASE_PIVOT then
+		local nh, np, anchor, delta, valid = pivotPreview(pointer, pivotOrigin, curPos, curHeading)
+		appendPivotReach(active, anchor)
+		appendPivotGuides(active, anchor, curHeading, curPos.y)
+		if valid then
+			prevStraight, prevEndPos, prevHeading = 0, np, nh
+			endPos, endHeading = np, nh
+		else
+			prevEndPos = nil
+		end
+	elseif phase == PHASE_S2 then
+		appendRangeGuide(active, curPos, curHeading, fwdAvail(), backAvail(), COL_LIMIT)
+		local d, e, h = straightPreview(pointer)
+		prevStraight, prevEndPos, prevHeading = d, e, h
+		appendCorridor(active, curPos, e, h, COL_LEG)
+		endPos, endHeading = e, h
+		readoutText = string.format('%.1f"', (d >= 0) and ceilToShown(d) or math.abs(d)) .. (d < 0 and " back" or "")
+		readoutPos  = { x = (curPos.x + e.x) * 0.5, y = curPos.y, z = (curPos.z + e.z) * 0.5 }
+	elseif phase == PHASE_LEAP then
+		if leapPendingRot ~= 0 then
+			curHeading = curHeading + leapPendingRot * LEAP_ROT_STEP
+			leapPendingRot = 0
+		end
+		local pos = clampLeapPos(pointer, curHeading)
+		prevStraight, prevEndPos, prevHeading = 0, pos, curHeading
+		appendGhost(active, leapOrig.x, startY, leapOrig.z, leapOrigHeading, COL_ORIG)
+		endPos, endHeading = pos, curHeading
+	end
+	redraw(active, endPos, endHeading)
+	updateDistText()
+end
+local function startLoop()
+	if loopHandle then return end
+	loopHandle = Wait.time(tick, 1 / PREVIEW_HZ, -1)
+end
+local function stopLoop()
+	if loopHandle then
+		Wait.stop(loopHandle)
+		loopHandle = nil
+	end
+end
+local function clearCatcherButtons()
+	local idx = {}
+	for _, b in ipairs(self.getButtons() or {}) do
+		if b.click_function == "sprintCatcherClick" then idx[#idx + 1] = b.index end
+	end
+	table.sort(idx, function(a, b) return a > b end)
+	for _, i in ipairs(idx) do self.removeButton(i) end
+end
+local function catcherReach()
+	local fwd  = fwdAvail() + CATCHER_MARGIN_IN
+	local back = backAvail() + CATCHER_MARGIN_IN
+	if fwd  < 3 then fwd  = 3 end
+	if back < 2 then back = 2 end
+	return fwd, back
+end
+local function catcherIsPivot()
+	if phase == PHASE_PIVOT then return true end
+	if phase == PHASE_S1 and s1Mode ~= "straight" then return true end
+	return false
+end
+local function catcherPivotReach()
+	local r = math.max(fwdAvail(), backAvail()) + CATCHER_MARGIN_IN + toInches(halfLong())
+	return (r < 4) and 4 or r
+end
+local function catcherAnchor()
+	if phase == PHASE_LEAP then return startPos.x, startPos.z, startHeading end
+	return curPos.x, curPos.z, curHeading
+end
+local function toButtonFrame(wx, wz, heading)
+	local sc = self.getScale()
+	local d  = dirFromHeading(heading)
+	local lp = self.positionToLocal(Vector(wx, startY, wz))
+	local lq = self.positionToLocal(Vector(wx + d.x, startY, wz + d.z))
+	local dx = (lq.x - lp.x) * sc.x
+	local dz = (lq.z - lp.z) * sc.z
+	return lp, headingOf(dx, dz)
+end
+local function placeCatcher()
+	clearCatcherButtons()
+	local sc     = self.getScale()
+	local sx     = (sc.x ~= 0 and sc.x or 1)
+	local sy     = (sc.y ~= 0 and sc.y or 1)
+	local sz     = (sc.z ~= 0 and sc.z or 1)
+	local uPerIn = CATCHER_UNITS_PER_IN
+	local ax, az, heading = catcherAnchor()
+	local widthIn, depthIn, offIn
+	if catcherIsPivot() then
+		local r = catcherPivotReach()
+		widthIn, depthIn, offIn = 2 * r, 2 * r, 0
+	else
+		local fwd, back = catcherReach()
+		widthIn = 2 * halfWide() + 2 * CATCHER_SIDE_MARGIN_IN
+		depthIn = fwd + back
+		offIn   = (fwd - back) * 0.5
+	end
+	local fdir = dirFromHeading(heading)
+	local lp, rotY = toButtonFrame(ax + fdir.x * toUnits(offIn), az + fdir.z * toUnits(offIn), heading)
+	self.createButton({
+		click_function = "sprintCatcherClick",
+		function_owner = self,
+		label          = "",
+		position       = { lp.x, 0.6 / sy, lp.z },
+		rotation       = { 0, rotY, 0 },
+		width          = (widthIn * uPerIn) / sx,
+		height         = (depthIn * uPerIn) / sz,
+		font_size      = 100,
+		color          = { 0, 0, 0, 0 },
+		tooltip        = catcherTooltip,
+	})
+end
+local function catcherKey()
+	local fwd, back = catcherReach()
+	local ax, az, heading = catcherAnchor()
+	return string.format("%s|%.3f|%.3f|%.3f|%.3f|%.2f",
+		tostring(catcherIsPivot()), fwd, back, ax, az, heading)
+end
+local function createCatcher(tooltip)
+	if catcherActive then return end
+	catcherTooltip = tooltip or "Left: apply   Right: back   1/2/3/4: mode   9: finish   0: cancel"
+	placeCatcher()
+	catcherActive  = true
+	lastCatcherKey = catcherKey()
+end
+syncCatcher = function()
+	if not catcherActive then return end
+	local key = catcherKey()
+	if key == lastCatcherKey then return end
+	lastCatcherKey = key
+	placeCatcher()
+end
+local function removeCatcher()
+	if not catcherActive then return end
+	clearCatcherButtons()
+	catcherActive = false
+end
+local function pushHistory()
+	table.insert(history, {
+		phase       = phase,
+		pos         = { x = curPos.x, y = curPos.y, z = curPos.z },
+		heading     = curHeading,
+		spent       = spentInches,
+		back        = backSpent,
+		raw         = rawStraight,
+		legs        = #committedLegs,
+		legDir      = legDir,
+		s1Mode      = s1Mode,
+		pivotOrigin = pivotOrigin,
+	})
+end
+local function restoreFrom(s)
+	curPos      = { x = s.pos.x, y = s.pos.y, z = s.pos.z }
+	curHeading  = s.heading
+	spentInches = s.spent
+	backSpent   = s.back
+	rawStraight = s.raw
+	legDir      = s.legDir
+	while #committedLegs > s.legs do table.remove(committedLegs) end
+	phase        = s.phase
+	s1Mode       = s.s1Mode
+	pivotOrigin  = s.pivotOrigin
+end
+applyToModel = function()
+	local r = self.getRotation()
+	self.setPosition({ curPos.x, startY, curPos.z })
+	self.setRotation({ r.x, curHeading - facingOffset, r.z })
+end
+local function finishSprint(pc, text)
+	stopLoop()
+	clearPreview()
+	removeCatcher()
+	destroyDistText()
+	setActiveSprint(pc or controlColor, false)
+	applyToModel()
+	msg(pc, text or "Sprint complete.", COL_LEG)
+	phase        = PHASE_IDLE
+	controlColor = nil
+	history      = {}
+end
+local function cancelSprint(pc)
+	stopLoop()
+	clearPreview()
+	removeCatcher()
+	destroyDistText()
+	setActiveSprint(pc or controlColor, false)
+	if startPos then
+		local r = self.getRotation()
+		self.setPosition({ startPos.x, startY, startPos.z })
+		self.setRotation({ r.x, (startHeading or curHeading) - facingOffset, r.z })
+	end
+	phase        = PHASE_IDLE
+	controlColor = nil
+	history      = {}
+	if pc then msg(pc, "Sprint cancelled.", COL_LIMIT) end
+end
+local function beginSprint(pc)
+	refreshBaseDims()
+	controlColor = pc
+	local p      = self.getPosition()
+	startY       = p.y
+	curPos       = { x = p.x, y = p.y, z = p.z }
+	local fwd    = self.getTransformForward()
+	curHeading   = headingOf(fwd.x, fwd.z) + facingOffset
+	startPos     = { x = p.x, z = p.z }
+	startHeading = curHeading
+	spentInches  = 0
+	backSpent    = 0
+	rawStraight  = 0
+	committedLegs = {}
+	legDir       = 0
+	history      = {}
+	s1Mode       = "straight"
+	pivotOrigin  = "center"
+	turnOnly     = false
+	phase        = PHASE_S1
+	lastReport   = nil
+	startLoop()
+	createCatcher()
+	ensureDistText()
+	setActiveSprint(pc, true)
+	msg(pc, "Sprint: drag to aim. 1=straight, 2/3/4=pivot front/centre/back. "
+		.. "Left=apply, right=back, 9=finish straight, 0=cancel.", COL_PIVOT)
+end
+local function beginTurn(pc)
+	refreshBaseDims()
+	controlColor = pc
+	local p      = self.getPosition()
+	startY       = p.y
+	curPos       = { x = p.x, y = p.y, z = p.z }
+	local fwd    = self.getTransformForward()
+	curHeading   = headingOf(fwd.x, fwd.z) + facingOffset
+	startPos     = { x = p.x, z = p.z }
+	startHeading = curHeading
+	spentInches  = 0
+	backSpent    = 0
+	rawStraight  = 0
+	committedLegs = {}
+	legDir       = 0
+	history      = {}
+	s1Mode       = "straight"
+	pivotOrigin  = "center"
+	turnOnly     = true
+	phase        = PHASE_PIVOT
+	lastReport   = nil
+	startLoop()
+	createCatcher("Left: apply   Right: cancel   2/3/4: pivot point   0: cancel")
+	ensureDistText()
+	setActiveSprint(pc, true)
+	msg(pc, "Turn: 2/3/4 = pivot from front/centre/back, drag to turn (+/-45deg). "
+		.. "Left=apply, right/0=cancel.", COL_PIVOT)
+end
+local function beginLeap(pc)
+	refreshBaseDims()
+	controlColor = pc
+	local p      = self.getPosition()
+	startY       = p.y
+	curPos       = { x = p.x, y = p.y, z = p.z }
+	local fwd    = self.getTransformForward()
+	curHeading   = headingOf(fwd.x, fwd.z) + facingOffset
+	startPos     = { x = p.x, z = p.z }
+	startHeading = curHeading
+	leapOrig        = { x = p.x, z = p.z }
+	leapOrigHeading = curHeading
+	leapOrigPts     = ovalPerimeter(p.x, p.z, curHeading, LEAP_STEPS)
+	leapPendingRot  = 0
+	spentInches  = 0
+	backSpent    = 0
+	rawStraight  = 0
+	committedLegs = {}
+	legDir       = 0
+	history      = {}
+	phase        = PHASE_LEAP
+	lastReport   = nil
+	startLoop()
+	createCatcher("Left: apply   Right: cancel   1/2: rotate   0: cancel")
+	ensureDistText()
+	setActiveSprint(pc, true)
+	msg(pc, 'Leap: aim to move (auto-clamped to 1").  Tap 1/2 = rotate '
+		.. string.format('%d', LEAP_ROT_STEP) .. "deg.  Left=apply, right/0=cancel.", COL_PIVOT)
+end
+local function commitStraight(d, endPos)
+	table.insert(committedLegs, {
+		a = { x = curPos.x, y = curPos.y, z = curPos.z },
+		b = { x = endPos.x, y = curPos.y, z = endPos.z },
+		heading = curHeading,
+	})
+	curPos      = { x = endPos.x, y = curPos.y, z = endPos.z }
+	rawStraight = rawStraight + math.abs(d)
+	if d < 0 then
+		backSpent = backSpent + math.abs(d)
+	else
+		spentInches = spentInches + math.ceil(math.abs(d) - 1e-6)
+	end
+	if legDir == 0 and math.abs(d) > 1e-3 then
+		legDir = (d < 0) and -1 or 1
+	end
+end
+local function commitPivot(newHeading, newPos)
+	curPos     = { x = newPos.x, y = curPos.y, z = newPos.z }
+	curHeading = newHeading
+end
+local function advance(pc)
+	if phase == PHASE_S1 then
+		if s1Mode == "straight" then
+			if not prevEndPos then return end
+			pushHistory()
+			local moved = math.abs(prevStraight)
+			commitStraight(prevStraight, prevEndPos)
+			phase       = PHASE_PIVOT
+			pivotOrigin = "center"
+			lastReport  = nil
+			msg(pc, string.format('Moved: %.1f"%s.', moved, prevStraight < 0 and " back" or ""), COL_LEG)
+		else
+			if not prevEndPos then return end
+			pushHistory()
+			commitPivot(prevHeading, prevEndPos)
+			phase      = PHASE_S2
+			lastReport = nil
+		end
+	elseif phase == PHASE_PIVOT then
+		if not prevEndPos then return end
+		pushHistory()
+		commitPivot(prevHeading, prevEndPos)
+		lastReport = nil
+		if turnOnly then
+			finishSprint(pc, "Turn complete.")
+		elseif fwdAvail() < 1 and backAvail() < 0.1 then
+			finishSprint(pc, string.format('Sprint complete: %.1f" total.', rawStraight))
+		else
+			phase = PHASE_S2
+		end
+	elseif phase == PHASE_S2 then
+		if prevEndPos then commitStraight(prevStraight, prevEndPos) end
+		finishSprint(pc, string.format('Sprint complete: %.1f" total.', rawStraight))
+	elseif phase == PHASE_LEAP then
+		if prevEndPos then
+			curPos     = { x = prevEndPos.x, y = curPos.y, z = prevEndPos.z }
+			curHeading = prevHeading
+		end
+		finishSprint(pc, "Leap complete.")
+	end
+end
+local function stepBack(pc)
+	if #history == 0 then
+		cancelSprint(pc)
+		return
+	end
+	local s = table.remove(history)
+	restoreFrom(s)
+	lastReport = nil
+	msg(pc, "Stepped back.", COL_PIVOT)
+end
+local function finishStraightNoPivot(pc)
+	if phase == PHASE_PIVOT then
+		if prevEndPos then commitPivot(prevHeading, prevEndPos) end
+		finishSprint(pc, string.format('Sprint complete: %.1f" total.', rawStraight))
+		return
+	end
+	if phase == PHASE_S1 or phase == PHASE_S2 then
+		local pointer = Player[pc] and Player[pc].getPointerPosition()
+		if pointer then
+			local d, e = straightPreview(pointer)
+			commitStraight(d, e)
+		end
+		finishSprint(pc, string.format('Sprint complete: %.1f".', rawStraight))
+	end
+end
+local function selectMode(pc, key)
+	if phase == PHASE_S1 then
+		if key == 1 then s1Mode = "straight"
+		elseif key == 2 then s1Mode = "pivotFront"
+		elseif key == 3 then s1Mode = "pivotCenter"
+		elseif key == 4 then s1Mode = "pivotBack"
+		else return end
+		lastReport = nil
+		msg(pc, "Step 1 mode: " .. s1Mode, COL_PIVOT)
+	elseif phase == PHASE_PIVOT then
+		if key == 2 then pivotOrigin = "front"
+		elseif key == 3 then pivotOrigin = "center"
+		elseif key == 4 then pivotOrigin = "back"
+		else return end
+		lastReport = nil
+		msg(pc, "Pivot anchor: " .. pivotOrigin, COL_PIVOT)
+	end
+end
+local function handleDigit(pc, digit)
+	if phase == PHASE_IDLE then return false end
+	if controlColor and pc ~= controlColor then return false end
+	if phase == PHASE_LEAP then
+		if digit == 9 then advance(pc); return true
+		elseif digit == 0 then cancelSprint(pc); return true end
+		local matched = false
+		for d in tostring(digit):gmatch("%d") do
+			if d == "1" then leapPendingRot = leapPendingRot - 1; matched = true
+			elseif d == "2" then leapPendingRot = leapPendingRot + 1; matched = true end
+		end
+		return matched
+	end
+	if digit >= 1 and digit <= 4 then
+		selectMode(pc, digit)
+	elseif digit == 9 then
+		finishStraightNoPivot(pc)
+	elseif digit == 0 then
+		cancelSprint(pc)
+	else
+		return false
+	end
+	return true
+end
+function sprintCatcherClick(_, playerColor, altClick)
+	if phase == PHASE_IDLE then return end
+	if controlColor and playerColor ~= controlColor then return end
+	if altClick then stepBack(playerColor) else advance(playerColor) end
+end
+function sprintScriptingButton(index, playerColor)
+	local digit = index == 10 and 0 or index
+	handleDigit(playerColor, digit)
+end
+function sprintScriptingButtonUp(index, playerColor)
+end
+function sprintHotkeyTrigger(params)
+	if phase == PHASE_IDLE then beginSprint((params or {}).color) end
+end
+function turnHotkeyTrigger(params)
+	if phase == PHASE_IDLE then beginTurn((params or {}).color) end
+end
+function leapHotkeyTrigger(params)
+	if phase == PHASE_IDLE then beginLeap((params or {}).color) end
+end
+function sprintKeyMode(params)
+	local p = params or {}
+	if phase == PHASE_IDLE or phase == PHASE_LEAP then return end
+	if controlColor and p.color and p.color ~= controlColor then return end
+	selectMode(p.color, p.key)
+end
+function sprintKeyRotate(params)
+	local p = params or {}
+	if phase ~= PHASE_LEAP then return end
+	if controlColor and p.color and p.color ~= controlColor then return end
+	leapPendingRot = leapPendingRot + (p.dir or 0)
+end
+function sprintKeyFinish(params)
+	handleDigit((params or {}).color, 9)
+end
+function sprintKeyCancel(params)
+	handleDigit((params or {}).color, 0)
+end
+local function sprintKeyDispatch(color, hovered, fn, extra)
+	local obj = nil
+	local guid = Global.getVar("KT_SPRINT_ACTIVE_" .. color)
+	if type(guid) == "string" and guid ~= "" then obj = getObjectFromGUID(guid) end
+	if obj == nil and hovered ~= nil and hovered.call ~= nil then obj = hovered end
+	if obj == nil or obj.call == nil then return end
+	local params = { color = color }
+	if extra then for k, v in pairs(extra) do params[k] = v end end
+	obj.call(fn, params)
+end
+function setupSprintTool()
+	self.addContextMenuItem("Sprint", function(pc)
+		if phase == PHASE_IDLE then beginSprint(pc) end
+	end, false)
+	self.addContextMenuItem("Turn", function(pc)
+		if phase == PHASE_IDLE then beginTurn(pc) end
+	end, false)
+	self.addContextMenuItem("Leap", function(pc)
+		if phase == PHASE_IDLE then beginLeap(pc) end
+	end, false)
+	if Global.getVar("KT_SPRINT_HOTKEY") ~= true then
+		Global.setVar("KT_SPRINT_HOTKEY", true)
+		addHotkey("KT: Sprint (hovered model)", function(color, hovered)
+			if hovered ~= nil and hovered.call ~= nil then
+				hovered.call("sprintHotkeyTrigger", { color = color })
+			end
+		end, false)
+	end
+	if Global.getVar("KT_TURN_HOTKEY") ~= true then
+		Global.setVar("KT_TURN_HOTKEY", true)
+		addHotkey("KT: Turn (hovered model)", function(color, hovered)
+			if hovered ~= nil and hovered.call ~= nil then
+				hovered.call("turnHotkeyTrigger", { color = color })
+			end
+		end, false)
+	end
+	if Global.getVar("KT_LEAP_HOTKEY") ~= true then
+		Global.setVar("KT_LEAP_HOTKEY", true)
+		addHotkey("KT: Leap (hovered model)", function(color, hovered)
+			if hovered ~= nil and hovered.call ~= nil then
+				hovered.call("leapHotkeyTrigger", { color = color })
+			end
+		end, false)
+	end
+	if Global.getVar("KT_SPRINT_MODE1_HOTKEY") ~= true then
+		Global.setVar("KT_SPRINT_MODE1_HOTKEY", true)
+		addHotkey("KT: Sprint/Turn straight (mode 1)", function(color, hovered)
+			sprintKeyDispatch(color, hovered, "sprintKeyMode", { key = 1 })
+		end, false)
+	end
+	if Global.getVar("KT_SPRINT_MODE2_HOTKEY") ~= true then
+		Global.setVar("KT_SPRINT_MODE2_HOTKEY", true)
+		addHotkey("KT: Sprint/Turn pivot from front (mode 2)", function(color, hovered)
+			sprintKeyDispatch(color, hovered, "sprintKeyMode", { key = 2 })
+		end, false)
+	end
+	if Global.getVar("KT_SPRINT_MODE3_HOTKEY") ~= true then
+		Global.setVar("KT_SPRINT_MODE3_HOTKEY", true)
+		addHotkey("KT: Sprint/Turn pivot from centre (mode 3)", function(color, hovered)
+			sprintKeyDispatch(color, hovered, "sprintKeyMode", { key = 3 })
+		end, false)
+	end
+	if Global.getVar("KT_SPRINT_MODE4_HOTKEY") ~= true then
+		Global.setVar("KT_SPRINT_MODE4_HOTKEY", true)
+		addHotkey("KT: Sprint/Turn pivot from back (mode 4)", function(color, hovered)
+			sprintKeyDispatch(color, hovered, "sprintKeyMode", { key = 4 })
+		end, false)
+	end
+	if Global.getVar("KT_LEAP_ROTL_HOTKEY") ~= true then
+		Global.setVar("KT_LEAP_ROTL_HOTKEY", true)
+		addHotkey("KT: Leap rotate left", function(color, hovered)
+			sprintKeyDispatch(color, hovered, "sprintKeyRotate", { dir = -1 })
+		end, false)
+	end
+	if Global.getVar("KT_LEAP_ROTR_HOTKEY") ~= true then
+		Global.setVar("KT_LEAP_ROTR_HOTKEY", true)
+		addHotkey("KT: Leap rotate right", function(color, hovered)
+			sprintKeyDispatch(color, hovered, "sprintKeyRotate", { dir = 1 })
+		end, false)
+	end
+	if Global.getVar("KT_SPRINT_FINISH_HOTKEY") ~= true then
+		Global.setVar("KT_SPRINT_FINISH_HOTKEY", true)
+		addHotkey("KT: Sprint finish", function(color, hovered)
+			sprintKeyDispatch(color, hovered, "sprintKeyFinish")
+		end, false)
+	end
+	if Global.getVar("KT_SPRINT_CANCEL_HOTKEY") ~= true then
+		Global.setVar("KT_SPRINT_CANCEL_HOTKEY", true)
+		addHotkey("KT: Sprint cancel", function(color, hovered)
+			sprintKeyDispatch(color, hovered, "sprintKeyCancel")
+		end, false)
+	end
+end
+local function abortSprint()
+	stopLoop()
+	clearPreview()
+	removeCatcher()
+	destroyDistText()
+	setActiveSprint(controlColor, false)
+	phase        = PHASE_IDLE
+	controlColor = nil
+	history      = {}
+end
+function sprintOnPickUp(playerColor)
+	if phase ~= PHASE_IDLE then abortSprint() end
+end
+local _sprint_prev_onLoad = onLoad
+function onLoad(...)
+	if _sprint_prev_onLoad then pcall(_sprint_prev_onLoad, ...) end
+	setupSprintTool()
+end
+local _sprint_prev_onPickUp = onPickUp
+function onPickUp(...)
+	if _sprint_prev_onPickUp then _sprint_prev_onPickUp(...) end
+	sprintOnPickUp(...)
+end
+local _sprint_prev_onScriptingButtonDown = onScriptingButtonDown
+function onScriptingButtonDown(...)
+	if _sprint_prev_onScriptingButtonDown then _sprint_prev_onScriptingButtonDown(...) end
+	sprintScriptingButton(...)
+end
+local _sprint_prev_onScriptingButtonUp = onScriptingButtonUp
+function onScriptingButtonUp(...)
+	if _sprint_prev_onScriptingButtonUp then _sprint_prev_onScriptingButtonUp(...) end
+	sprintScriptingButtonUp(...)
+end
+local _sprint_prev_onNumberTyped = onNumberTyped
+function onNumberTyped(playerColor, number, alt)
+	if phase ~= PHASE_IDLE and (not controlColor or playerColor == controlColor) then
+		handleDigit(playerColor, number)
+		return true
+	end
+	if _sprint_prev_onNumberTyped then return _sprint_prev_onNumberTyped(playerColor, number, alt) end
+end
+-- END KT_SPRINT_TOOL --]]
+
 local pendingData = nil
 local pendingModel = nil
 local pendingPlayerColor = nil
@@ -7207,7 +10824,7 @@ function withMovementBlock(script)
     return script .. "\n\n" .. movement
 end
 local REPLACED_BLOCKS = {
-    KT_MOVE_TOOL = true, KT_SPRINT_TOOL = true,
+    KT_MOVE_TOOL = true, KT_SPRINT_TOOL = true, KT_TOOLS = true, KT_TARGETING_LINES = true,
     KT_MODELSCRIPT = true, KT_TARGETING = true, KT_EXTENSION = true, KT_NODE_OVAL = true,
 }
 local function findBlockMarker(s, marker, from)

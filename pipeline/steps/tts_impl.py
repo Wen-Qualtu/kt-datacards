@@ -1720,65 +1720,7 @@ def rebuild_kill_team_card_boxes_example(output_dir: Path) -> tuple[int, Optiona
     except Exception as e:
         logger.warning(f"Could not write wrapped manager bag: {e}")
 
-    # Generate the per-team Kill Team Spawner (save-file wrapper) from the
-    # current team-spawner-clean-script.lua. Small object users drop into TTS
-    # to pick & spawn an individual team box without loading the full manager.
-    try:
-        spawner_path = write_team_spawner(manager_output_dir)
-        if spawner_path:
-            logger.info(f"Wrote team spawner: {spawner_path}")
-    except Exception as e:
-        logger.warning(f"Could not write team spawner: {e}")
-
     return len(team_box_objects), manager_output_path
-
-
-def write_team_spawner(output_dir: Path, branch: str = "main") -> Optional[Path]:
-    spawner_lua_path = PROJECT_ROOT / "config" / "defaults" / "tts-script" / "team-spawner-clean-script.lua"
-    if not spawner_lua_path.exists():
-        return None
-    spawner_lua = spawner_lua_path.read_text(encoding="utf-8")
-    spawner_tile = {
-        "Name": "Custom_Tile",
-        "Transform": {
-            "posX": 0.0, "posY": 1.0, "posZ": 0.0,
-            "rotX": 0.0, "rotY": 0.0, "rotZ": 0.0,
-            "scaleX": 1.0, "scaleY": 1.0, "scaleZ": 1.0,
-        },
-        "Nickname": "Kill Team Spawner",
-        "Description": "Click Spawn Team to pick or search a Kill Team card box.",
-        "GMNotes": "",
-        "ColorDiffuse": {"r": 0.2, "g": 0.2, "b": 0.2},
-        "Locked": False, "Grid": True, "Snap": True, "IgnoreFoW": False,
-        "MeasureMovement": False, "DragSelectable": True, "Autoraise": True,
-        "Sticky": True, "Tooltip": True, "GridProjection": False,
-        "HideWhenFaceDown": False, "Hands": False,
-        "CustomImage": {
-            "ImageURL": f"https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/{branch}/output/_generic-tts-objects/team-spawner-icon.png",
-            "ImageSecondaryURL": "",
-            "ImageScalar": 1.0,
-            "WidthScale": 0.0,
-            "CustomTile": {"Type": 1, "Thickness": 0.2, "Stackable": False, "Stretch": True},
-        },
-        "LuaScript": spawner_lua,
-        "LuaScriptState": "", "XmlUI": "", "States": {},
-        "GUID": "spawnc",
-    }
-    spawner_save = {
-        "SaveName": "Kill Team Spawner",
-        "Date": "", "VersionNumber": "", "GameMode": "", "GameType": "",
-        "GameComplexity": "", "Tags": [], "Gravity": 0.5, "PlayArea": 0.5,
-        "Table": "", "Sky": "", "Note": "", "Rules": "", "XmlUI": "",
-        "CustomUIAssets": [], "LuaScript": "", "LuaScriptState": "",
-        "ObjectStates": [spawner_tile],
-        "TabStates": {}, "Lighting": {}, "Hands": {}, "ComponentTags": {},
-        "Turns": {}, "Grid": {}, "CameraStates": [], "DecalPallet": [],
-        "VectorLines": [],
-    }
-    spawner_path = output_dir / "Kill Team Spawner.json"
-    with open(spawner_path, "w", encoding="utf-8") as f:
-        json.dump(spawner_save, f, indent=2, ensure_ascii=False)
-    return spawner_path
 
 
 def embed_datacard_stats(bag_obj: dict, team_name: str, output_dir: Path, config_dir: Path, single_object_updater_script: str = "") -> bool:
@@ -1994,12 +1936,14 @@ def write_ktui_model_scripts(config_dir: Path, output_dir: Path) -> Path:
 
 def write_ktui_extender_static(config_dir: Path, output_dir: Path) -> Path:
     """Publish the self-updating extender board's manifest, logic and model scripts,
-    the self-updating command node's manifest + logic, and the KT Move / KT
-    Targeting nodes' manifests + logic."""
+    the self-updating command node's and team spawner's manifest + logic, and the
+    KT Move / KT Targeting nodes' manifests + logic."""
     files = {output_dir / EXTENDER_STATIC_DIR / name: text
              for name, text in compose_extender_static(config_dir).items()}
     files.update({output_dir / tts_saved_objects.NODE_STATIC_DIR / name: text
                   for name, text in tts_saved_objects.compose_command_node_static(config_dir).items()})
+    files.update({output_dir / tts_saved_objects.SPAWNER_STATIC_DIR / name: text
+                  for name, text in tts_saved_objects.compose_spawner_static(config_dir).items()})
     for role in shared_tools.NODE_ROLES:
         files.update({output_dir / shared_tools.node_static_dir(role) / name: text
                       for name, text in shared_tools.compose_node_static(config_dir, role).items()})
@@ -2013,13 +1957,13 @@ def write_ktui_extender_static(config_dir: Path, output_dir: Path) -> Path:
 
 def write_generic_saved_objects(config_dir: Path, output_dir: Path, branch: str = URL_BRANCH) -> list[Path]:
     """Saved objects for the shared tools: our KT UI Extender board, the
-    Command Node and the KT Move / KT Targeting nodes (the Kill Team Spawner is
-    written with the manager bag)."""
+    Command Node, the Kill Team Spawner and the KT Move / KT Targeting nodes."""
     target_dir = output_dir / "_generic-tts-objects"
     target_dir.mkdir(parents=True, exist_ok=True)
     written = []
     saves = [(tts_saved_objects.EXTENDER_FILE, tts_saved_objects.build_extender_save(config_dir, branch)),
-             (tts_saved_objects.COMMAND_NODE_FILE, tts_saved_objects.build_command_node_save(config_dir, branch))]
+             (tts_saved_objects.COMMAND_NODE_FILE, tts_saved_objects.build_command_node_save(config_dir, branch)),
+             (tts_saved_objects.SPAWNER_FILE, tts_saved_objects.build_spawner_save(config_dir, branch))]
     saves += [(tts_saved_objects.SHARED_NODE_FILES[role],
                tts_saved_objects.build_shared_node_save(config_dir, branch, role))
               for role in shared_tools.NODE_ROLES]

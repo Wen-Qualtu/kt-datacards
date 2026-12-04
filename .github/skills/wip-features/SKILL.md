@@ -366,17 +366,56 @@ Includes the Vantage targeting work (`3bd39c2fa`). Full rule-by-rule behaviour i
 - Still parked: dynamic reach on `wip/dynamic-reach-levels`; hazardous areas.
 ---
 
+## Feature E — Spaghetty (base table owner) collab requests (2026-12-04)
+
+**Tracked as GitHub issues (label `base-table`):** #102 Start button (A), #103 Move button (B1-2),
+#104 Attack button (B3), #105 terrain tags (C), #106 card data WR list + attack flag, #107 attack
+info panel (D), #108 older minis (E), #109 TacOps icons (F). The issues are the source of truth;
+this section is only the summary.
+
+His files (not in repo, kept by the user): `KTUI_with_new_buttons.lua` (his extender model
+script with Move + Attack UI buttons) and `KT_Terrain_autotagger.lua`. Work one branch at a
+time on top of the shared-tools work (`origin/feat/self-updating-shared-tools`).
+
+- **A. DONE, in the shared-nodes release (`feat/self-updating-shared-tools`, #102/#110)**: Command
+  Node + Kill Team Spawner do nothing on load. Node: first **Start** click checks the manifest
+  (self-update + reload resumes the setup for that player via a 60 s `onSave` resume state), then
+  the button reads New team. Spawner: now self-updating too (`scripts/team-spawner/`, same
+  pattern); the first Spawn Team click checks the manifest, then downloads the team list.
+- **B. Move/Attack UI buttons** (his `MoveActionClick` / `AttackActionClick` in `refreshUI`):
+  1. Mode text (Reposition/Dash/Charge, right-click cycles) -> our shared top-centre HUD
+     (`hudSet`, player colour), never chat. His `beginMove(pc, 3)` hardcodes Dash because
+     `DASH_INCHES` is local inside the tool closure: expose ONE global entry point from the
+     move tool/node (`ktMoveAction(color, mode)`) instead.
+  2. MOUNTED/Exodite: each movement tool publishes its own mode list (normal: Reposition/
+     Dash/Charge; MOUNTED: Sprint/Turn/Leap/Charge); the button cycles that list, so new tools
+     need no UI change.
+  3. Attack: click -> HUD "Select a target" (no cone yet); the shooter itself can't be picked;
+     the cone spawns only once a target is picked, lines already drawn. No `broadcastToAll`.
+- **C. Terrain tags**: his autotagger tags the mat `KT_GameBoard` and terrain `KT_Terrain`
+  (script zone on the base table). Prefer those tags in movement/targeting when present; keep
+  the name lists as fallback.
+- **D. Weapon selection via datacard** (right-click Attack opens the datacard; his manager
+  `efa3fe` `onOperativeRandomize`) + list the selected weapon's WR (and hit stat) near the dice
+  roller / active ploys. Only Accurate vs Retained + Piercing are worth automating; no full
+  weapon-rule scripting (agreed with him: rules talk is part of the game).
+- **E. Older saved minis** sometimes don't take his script (UI + context items missing). Need a
+  saved team from him to reproduce.
+- **F. TacOps icons**: he offered transparent PNGs; swap them into the TacOps cards when sent.
+
+---
+
 ## Cross-cutting reminders
-- **RESUME (2026-12-02): `feat/self-updating-shared-tools`** = the squashed self-update release
-  (`origin/feat/self-updating-objects`) + the Command Node's searchable team picker + the shared
-  KT Move / KT Targeting nodes (ready, NOT switched on: `SHARED_TOOLS_PUBLISHED = False`, see
-  `docs/ktui-extender.md`). Saved objects for the base table (all pointing at `main`):
-  `output/_generic-tts-objects/{KT UI Extender, Kill Team Command Node, KT Move Node,
-  KT Targeting Node}.json`. The extender embeds the shared parts as its offline fallback.
-  Next: user replaces the base table's objects and tests, then PR to `main` (explicit OK).
-  Not yet shared: Sprint (MOUNTED keep their block), card Load stats + Command Node still stamp
-  the operatives' own tools; Exodite counters written untagged by old boxes are dropped on a
-  re-stamp (the shared-tools prototype migrated them; not ported).
+- **RESUME (2026-12-04): `feat/self-updating-shared-tools`** = the squashed self-update release
+  + the Command Node's searchable team picker + Start button + self-updating spawner + the shared
+  KT Move / KT Targeting nodes, SWITCHED ON for the extender board and the Command Node
+  (`SHARED_TOOLS_PUBLISHED = True`, see `docs/ktui-extender.md`). Saved objects for the base table
+  (all pointing at `main`): `output/_generic-tts-objects/{KT UI Extender, Kill Team Command Node,
+  Kill Team Spawner, KT Move Node, KT Targeting Node}.json`. Tracked in #110.
+  Next: user tests the full shared setup in TTS, then PR to `main` (explicit OK); after that the
+  card boxes (Load stats) switch over too (needs generate_tts for all teams). Not yet shared:
+  Sprint (MOUNTED keep their block); Exodite counters written untagged by old boxes are dropped
+  on a re-stamp.
 - **RESUME (2026-11-30): `feat/ktui-extender-self-update` verified in TTS by the user** (self-updating
   extender + command node, no load freeze, models don't stick, Measure Movement on, counters as
   `KT_COUNTER_*` blocks survive re-stamps, KT_MODEL_FACING, tags without `_V1`). Next: more testing,

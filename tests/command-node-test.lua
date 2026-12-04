@@ -408,7 +408,7 @@ assert(selectedLoadoutWeapons({weapons = {"one"}, selection = {
 onLoad()
 assert(nodeLines[1].points[2][3] > nodeLines[1].points[1][3])
 assert(nodeLines[1].points[3][1] < 0 and nodeLines[1].points[5][1] > 0)
-assert(startButton.label == "New team")
+assert(startButton.label == "Start")
 assert(startButton.position[3] < -1)
 assert(math.abs(startButton.position[2] - nodeLines[1].points[1][2]) < 0.001)
 commandNodeStart(nil, "White")

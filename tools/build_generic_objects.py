@@ -1,6 +1,7 @@
-"""Write the shared saved objects (KT UI Extender board, Command Node) to
-output/_generic-tts-objects. They are thin objects that download their logic,
-so this is only needed when the objects themselves change (buttons, image, URLs)."""
+"""Write the shared saved objects (KT UI Extender board, Command Node, Kill Team
+Spawner, KT Move / KT Targeting nodes) to output/_generic-tts-objects. They are thin
+objects that download their logic, so this is only needed when the objects themselves
+change (buttons, image, URLs)."""
 
 from __future__ import annotations
 

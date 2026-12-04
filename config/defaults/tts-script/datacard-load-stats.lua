@@ -788,7 +788,7 @@ end
 -- Blocks every loader writes itself (and their older names): replaced, never
 -- kept. Movement is listed so a model switching Move <-> Sprint drops the other.
 local REPLACED_BLOCKS = {
-    KT_MOVE_TOOL = true, KT_SPRINT_TOOL = true,
+    KT_MOVE_TOOL = true, KT_SPRINT_TOOL = true, KT_TOOLS = true, KT_TARGETING_LINES = true,
     KT_MODELSCRIPT = true, KT_TARGETING = true, KT_EXTENSION = true, KT_NODE_OVAL = true,
 }
 

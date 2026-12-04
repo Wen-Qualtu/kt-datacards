@@ -10,6 +10,7 @@ import pytest
 
 from pipeline.steps import extract_stats, generate_tts, tts_impl
 from pipeline.utils.ktui_model_script import compose_command_node_loader, compose_ktui_model_script
+from pipeline.utils import shared_tools
 from pipeline.utils.lua_minify import read_lua
 from tools.build_command_node import ROOT, SCRIPT, build_save
 from tools.check_gmnotes_parity import BASELINE, gmnotes_manifest
@@ -2220,9 +2221,11 @@ def test_extender_board_updates_itself_from_the_manifest(tmp_path):
     assert manifest["schema"] == 1
     assert manifest["scripts"] == {"file": "model-scripts.json", "version": manifest["scripts"]["version"]}
     bundle = json.loads((static / "model-scripts.json").read_text(encoding="utf-8"))
+    assert "-- START KT_MOVE_TOOL --" in bundle["move"], "boards from before the split keep the own tools"
+    shared = shared_tools.compose_shared_model_parts(CONFIG)
     for key in ("model", "move", "sprint"):
         assert manifest[key]["file"] == f"{key}.lua"
-        assert (static / f"{key}.lua").read_text(encoding="utf-8") == bundle[key], "plain copies of the bundle"
+        assert (static / f"{key}.lua").read_text(encoding="utf-8") == shared[key], "the shared parts"
     published = (static / "board.lua").read_text(encoding="utf-8")
     board = build_board("main")
     assert f'KT_EXTENDER_BOARD_VERSION = "{manifest["board"]["version"]}"' in board["LuaScript"]
@@ -2282,52 +2285,67 @@ def test_command_node_updates_itself_from_the_manifest(tmp_path):
     assert (static / "node.lua").read_text(encoding="utf-8") == compose_command_node_static(CONFIG)["node.lua"]
     node = build_command_node_save(CONFIG, "main")["ObjectStates"][0]["LuaScript"]
     assert f'KT_NODE_VERSION = "{manifest["node"]["version"]}"' in node
-    script = node + r'''
-local nodeV, nodeText, set, reloads = KT_NODE_VERSION, nil, nil, 0
+    harness = r'''
+local nodeV, nodeText, set, reloads, requests, saved = KT_NODE_VERSION, nil, nil, 0, {}, nil
 WebRequest = {get = function(url, cb)
+    requests[#requests + 1] = url
     if url:find("manifest.json?t=", 1, true) then return cb({text = "manifest"}) end
     if url:find("/node.lua?v=" .. nodeV, 1, true) then return cb(nodeText) end
     if url:find("team-urls.json", 1, true) then return end -- setup stays in progress
     error("unexpected " .. url)
 end}
-JSON = {decode = function() return {schema = 1, node = {file = "node.lua", version = nodeV}} end}
+local function teamListRequested() return requests[#requests]:find("team-urls.json", 1, true) ~= nil end
+JSON = {decode = function(text)
+    if text == "resume" then return saved end
+    return {schema = 1, node = {file = "node.lua", version = nodeV}}
+end, encode = function(value) saved = value; return "resume" end}
+Wait = {frames = function(fn) fn() end}
+function broadcastToColor() end
 self = {setName = function() end, getScale = function() return {x = 1, y = 1, z = 1} end,
     getBoundsNormalized = function() return {size = {x = 1, y = 0.2, z = 1}} end, setVectorLines = function() end,
     createButton = function() end, editButton = function() end, getGUID = function() return "node" end,
     UI = {setXml = function() end},
     setLuaScript = function(s) set = s end, reload = function() reloads = reloads + 1 end}
 function getObjectsWithTag() return {} end
+'''
+    same_version = node + harness + r'''
 onLoad()
+assert(#requests == 0, "nothing is downloaded on load")
+commandNodeStart(nil, "White")
+assert(requests[1]:find("manifest.json?t=", 1, true) and teamListRequested(), "Start checks, then opens the list")
 assert(set == nil and reloads == 0, "same version: no update")
+assert(onSave() == "", "no resume state without an update")
+print("node update passed")
+'''
+    failed_download = node + harness + r'''
 nodeV = "new1"
 nodeText = {text = "404: Not Found", response_code = 404}
 onLoad()
-assert(set == nil, "failed download: keeps the current logic")
-nodeText = {text = "-- KT_NODE_LOGIC\nlogic", response_code = 200}
 commandNodeStart(nil, "White")
-onLoad()
-assert(set == nil, "a setup in progress is never replaced")
+assert(set == nil and teamListRequested(), "failed download: keeps the current logic and carries on")
 print("node update passed")
 '''
-    script_update = node + r'''
-local set, reloads = nil, 0
-WebRequest = {get = function(url, cb)
-    if url:find("manifest.json?t=", 1, true) then return cb({text = "manifest"}) end
-    return cb({text = "-- KT_NODE_LOGIC\nlogic", response_code = 200})
-end}
-JSON = {decode = function() return {schema = 1, node = {file = "node.lua", version = "new1"}} end}
-self = {setName = function() end, getScale = function() return {x = 1, y = 1, z = 1} end,
-    getBoundsNormalized = function() return {size = {y = 0.2}} end, setVectorLines = function() end,
-    createButton = function() end, getGUID = function() return "node" end,
-    setLuaScript = function(s) set = s end, reload = function() reloads = reloads + 1 end}
-function getObjectsWithTag() return {} end
+    update = node + harness + r'''
+nodeV = "new1"
+nodeText = {text = "-- KT_NODE_LOGIC\nlogic", response_code = 200}
 onLoad()
+commandNodeStart(nil, "White")
 assert(set == 'NODE_REPO_BASE_URL = "' .. NODE_REPO_BASE_URL .. '"\nKT_NODE_MANIFEST_URL = "'
     .. KT_NODE_MANIFEST_URL .. '"\nKT_NODE_VERSION = "new1"\n\n-- KT_NODE_LOGIC\nlogic', set)
-assert(reloads == 1)
+assert(reloads == 1 and not teamListRequested())
+assert(onSave() == "resume" and saved.resume == "White")
 print("node update passed")
 '''
-    for lua in (script, script_update):
+    resumed = node + harness + r'''
+saved = {resume = "White", at = os.time() - 600}
+onLoad("resume")
+assert(#requests == 0, "an old resume state does not start a setup")
+saved = {resume = "White", at = os.time()}
+onLoad("resume")
+assert(#requests == 1 and teamListRequested(), "after a self-update the list opens without a second check")
+print("node update passed")
+'''
+    for lua in (same_version, failed_download, update, resumed):
         result = subprocess.run(
             [shutil.which("npx"), "--yes", "--package=fengari-node-cli", "fengari", "-"],
             input=lua, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=True,
@@ -2336,10 +2354,98 @@ print("node update passed")
         assert not result.stderr
 
 
+@pytest.mark.skipif(not shutil.which("npx"), reason="npx is required for Lua integration")
+def test_spawner_updates_itself_when_first_clicked(tmp_path):
+    from pipeline.utils.tts_saved_objects import build_spawner_save, compose_spawner_static
+    tts_impl.write_ktui_extender_static(CONFIG, tmp_path)
+    static = tmp_path / "_generic-tts-objects" / "scripts" / "team-spawner"
+    manifest = json.loads((static / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest == {"schema": 1, "spawner": {"file": "spawner.lua", "version": manifest["spawner"]["version"]}}
+    assert (static / "spawner.lua").read_text(encoding="utf-8") == compose_spawner_static(CONFIG)["spawner.lua"]
+    saved = build_spawner_save(CONFIG, "main")["ObjectStates"][0]
+    spawner = saved["LuaScript"]
+    assert spawner.startswith('SPAWNER_REPO_BASE_URL = "https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/refs/heads/main"')
+    assert f'KT_SPAWNER_VERSION = "{manifest["spawner"]["version"]}"' in spawner
+    assert saved["CustomImage"]["ImageURL"].endswith("/main/output/_generic-tts-objects/team-spawner-icon.png")
+    harness = r"""
+local spawnerV, logicText, set, reloads, requests, saved, menus = KT_SPAWNER_VERSION, nil, nil, 0, {}, nil, 0
+WebRequest = {get = function(url, cb)
+    requests[#requests + 1] = url
+    if url:find("manifest.json?t=", 1, true) then return cb({text = "manifest"}) end
+    if url:find("/spawner.lua?v=" .. spawnerV, 1, true) then return cb(logicText) end
+    if url:find("/refs/heads/main/output/team-urls.json", 1, true) then
+        return cb({text = "teams", response_code = 200})
+    end
+    error("unexpected " .. url)
+end}
+local function listRequested() return requests[#requests]:find("team-urls.json", 1, true) ~= nil end
+JSON = {decode = function(text)
+    if text == "resume" then return saved end
+    if text == "teams" then return {kasrkin = {box = {url = "https://example.test/kasrkin.json"}}} end
+    return {schema = 1, spawner = {file = "spawner.lua", version = spawnerV}}
+end, encode = function(value) saved = value; return "resume" end}
+Wait = {frames = function(fn) fn() end}
+Player = {White = {broadcast = function() end}}
+function broadcastToAll() end
+self = {setName = function() end, setDescription = function() end,
+    getScale = function() return {x = 1, y = 1, z = 1} end,
+    getBoundsNormalized = function() return {size = {x = 1, y = 0.2, z = 1}} end,
+    createButton = function() end,
+    UI = {setXml = function(xml) if xml ~= "" then menus = menus + 1 end end},
+    setLuaScript = function(s) set = s end, reload = function() reloads = reloads + 1 end}
+"""
+    same_version = spawner + harness + r"""
+onLoad()
+assert(#requests == 0, "nothing is downloaded on load")
+onSpawnClick(nil, "White")
+assert(requests[1]:find("manifest.json?t=", 1, true) and listRequested() and menus == 1)
+assert(set == nil and reloads == 0 and onSave() == "")
+onSpawnClick(nil, "White") -- closes the menu
+onSpawnClick(nil, "White")
+assert(#requests == 2 and menus == 2, "checked once per load, list kept")
+print("spawner update passed")
+"""
+    failed_download = spawner + harness + r"""
+spawnerV = "new1"
+logicText = {text = "404: Not Found", response_code = 404}
+onLoad()
+onSpawnClick(nil, "White")
+assert(set == nil and listRequested() and menus == 1, "failed download: carries on")
+print("spawner update passed")
+"""
+    update = spawner + harness + r"""
+spawnerV = "new1"
+logicText = {text = "-- KT_SPAWNER_LOGIC\nlogic", response_code = 200}
+onLoad()
+onSpawnClick(nil, "White")
+assert(set == 'SPAWNER_REPO_BASE_URL = "' .. SPAWNER_REPO_BASE_URL .. '"\nKT_SPAWNER_MANIFEST_URL = "'
+    .. KT_SPAWNER_MANIFEST_URL .. '"\nKT_SPAWNER_VERSION = "new1"\n\n-- KT_SPAWNER_LOGIC\nlogic', set)
+assert(reloads == 1 and menus == 0 and onSave() == "resume" and saved.resume == "White")
+print("spawner update passed")
+"""
+    resumed = spawner + harness + r"""
+saved = {resume = "White", at = os.time() - 600}
+onLoad("resume")
+assert(#requests == 0, "an old resume state does nothing")
+saved = {resume = "White", at = os.time()}
+onLoad("resume")
+assert(#requests == 1 and listRequested() and menus == 1, "after a self-update the menu opens without a second check")
+print("spawner update passed")
+"""
+    for lua in (same_version, failed_download, update, resumed):
+        result = subprocess.run(
+            [shutil.which("npx"), "--yes", "--package=fengari-node-cli", "fengari", "-"],
+            input=lua, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=True,
+        )
+        assert result.stdout.strip() == "spawner update passed", result.stderr
+        assert not result.stderr
+
+
 def test_generic_saved_objects_point_at_the_branch(tmp_path):
     written = tts_impl.write_generic_saved_objects(CONFIG, tmp_path, "main")
     assert [p.relative_to(tmp_path).as_posix() for p in written] == [
         "_generic-tts-objects/KT UI Extender.json", "_generic-tts-objects/Kill Team Command Node.json",
+        "_generic-tts-objects/Kill Team Spawner.json",
         "_generic-tts-objects/KT Move Node.json", "_generic-tts-objects/KT Targeting Node.json"]
     extender, node = (json.loads(p.read_text(encoding="utf-8"))["ObjectStates"][0] for p in written[:2])
     base = "https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/refs/heads/main"

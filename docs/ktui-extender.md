@@ -82,10 +82,10 @@ does (buttons, image, URLs). Rewrite them by hand with
 | File | Object |
 |---|---|
 | `KT UI Extender.json` | This board |
-| `Kill Team Command Node.json` | The Command Node: updates itself the same way from `scripts/command-node/` (`docs/command-node.md`), downloads team data + its loader when used |
+| `Kill Team Command Node.json` | The Command Node: updates itself the same way from `scripts/command-node/` (`docs/command-node.md`) when Start is first clicked (nothing on load), downloads team data + its loader when used |
 | `KT Move Node.json` | Shared Move / Dash / Charge (orange tile, tag `KTMoveNode`), from `scripts/move-node/` |
 | `KT Targeting Node.json` | Shared targeting lines (orange tile, tag `KTTargetingNode`), from `scripts/targeting-node/` |
-| `Kill Team Spawner.json` | The team spawner (written with the manager bag) |
+| `Kill Team Spawner.json` | The team spawner: nothing on load; the first Spawn Team click updates it from `scripts/team-spawner/` (manifest `{schema, spawner: {file, version}}` + `spawner.lua`, header lines `SPAWNER_REPO_BASE_URL` / `KT_SPAWNER_MANIFEST_URL` / `KT_SPAWNER_VERSION`, marker `KT_SPAWNER_LOGIC`), then it downloads the team list. Spawners saved before this have no header and don't update; replace them once |
 
 Scripts that objects download at runtime go in `scripts/`. The node icons are drawn by
 `python -m tools.generate_node_icons`.
@@ -101,15 +101,17 @@ the model. Sources: `shared-move-node.lua` (the Move tool's rules, one session p
 player), `shared-targeting-node.lua` (spawns the cone with `ktui-target-cone.lua`),
 `shared-node-updater.lua`; composed by `pipeline/utils/shared_tools.py`.
 
-**Status: not switched on.** `main` still publishes the operatives' own tools as the
-board's `model` / `move` / `sprint` parts (`SHARED_TOOLS_PUBLISHED = False`). The saved
-board embeds the shared parts as `KT_EXTENDER_FALLBACK`, between its header and its
-logic, and stamps them only when the manifest can't be read. Turning the flag on
-publishes the shared parts (model = base + facing, move = `KT_TOOLS`, sprint =
-`KT_TOOLS` + the Sprint block): every board then stamps them on its next Extend, with
-no new objects. The table needs one KT Move node and one KT Targeting node by then.
-Re-stamping replaces either layout (`KT_TOOLS` and `KT_TARGETING_LINES` are in the
-board's replaced blocks), and Extend skips models in the middle of a move or sprint.
+**Status: switched on (`SHARED_TOOLS_PUBLISHED = True`).** The board's published
+`model` / `move` / `sprint` parts are the shared ones (model = base + facing, move =
+`KT_TOOLS`, sprint = `KT_TOOLS` + the Sprint block), and the Command Node's loader
+carries the same parts as `KT_NODE_MODEL` / `KT_NODE_MOVE` / `KT_NODE_SPRINT`, which its
+apply step prefers. The saved board also embeds them as `KT_EXTENDER_FALLBACK` (used when
+the manifest can't be read). The table needs one KT Move node and one KT Targeting node;
+Extend warns when one is missing. Re-stamping replaces either layout (`KT_TOOLS` and
+`KT_TARGETING_LINES` are in the board's and the card loader's replaced blocks), and
+Extend skips models in the middle of a move or sprint. Not switched yet: card boxes
+(Load stats) and boards from before the part split (`model-scripts.json`) still stamp
+the operatives' own tools.
 
 ### Node contract (never break; nodes on tables depend on it)
 

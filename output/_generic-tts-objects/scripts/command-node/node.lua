@@ -202,13 +202,19 @@ function ktCommandNodeApply(params)
     for _, keyword in ipairs(params.data.keywords or {}) do
         if tostring(keyword):upper() == "MOUNTED" then mounted = true end
     end
-    local movement = mounted and SPRINT_TOOL_CODE or MOVE_TOOL_CODE
-    if type(movement) ~= "string" or movement == "" then
-        error("Movement tool missing from the command-node loader.")
+    local modelScript
+    if type(KT_NODE_MODEL) == "string" and type(KT_NODE_MOVE) == "string" and type(KT_NODE_SPRINT) == "string" then
+        -- Shared tools: the extender base + the KT_TOOLS connector (already tagged).
+        modelScript = KT_NODE_MODEL .. "\n\n" .. (mounted and KT_NODE_SPRINT or KT_NODE_MOVE)
+    else
+        local movement = mounted and SPRINT_TOOL_CODE or MOVE_TOOL_CODE
+        if type(movement) ~= "string" or movement == "" then
+            error("Movement tool missing from the command-node loader.")
+        end
+        local tag = mounted and "KT_SPRINT_TOOL" or "KT_MOVE_TOOL"
+        modelScript = KTUI_MODELSCRIPT .. "\n\n-- START " .. tag .. " --\n"
+            .. movement .. "\n-- END " .. tag .. " --\n"
     end
-    local tag = mounted and "KT_SPRINT_TOOL" or "KT_MOVE_TOOL"
-    local modelScript = KTUI_MODELSCRIPT .. "\n\n-- START " .. tag .. " --\n"
-        .. movement .. "\n-- END " .. tag .. " --\n"
     params.data.description = rebuildDescription(params.data)
     local state = {}
     local raw = params.model.script_state
@@ -562,8 +568,14 @@ function commandNodeSubmit(player, value)
     end
 end
 
+-- The node does nothing on load: the first click on Start checks for an update
+-- and opens the team list; after that the button reads New team.
+local started = false
+local checkingUpdate = false
+local resumeColor = nil -- set just before a self-update reload, read back in onLoad
+
 local function setStartVisible(visible)
-    self.editButton({index = 0, label = visible and "New team" or "",
+    self.editButton({index = 0, label = visible and (started and "New team" or "Start") or "",
         width = visible and 900 or 0, height = visible and 320 or 0})
 end
 
@@ -571,28 +583,28 @@ end
 --   NODE_REPO_BASE_URL   = where team data and the model loader are read
 --   KT_NODE_MANIFEST_URL = output/_generic-tts-objects/scripts/command-node/manifest.json
 --   KT_NODE_VERSION      = the version of the logic below
--- On load it reads the manifest; when that lists another version it downloads
--- the logic, keeps the three lines (new version) and reloads. The node keeps no
--- saved state, so nothing is lost. A failed download keeps the current logic.
+-- On Start it reads the manifest; when that lists another version it downloads
+-- the logic, keeps the three lines (new version) and reloads, then opens the team
+-- list for the same player. A failed download keeps the current logic.
 -- KT_NODE_LOGIC (marker: a downloaded node must contain it)
-local function updateNode()
-    if type(KT_NODE_MANIFEST_URL) ~= "string" then return end
+local function updateNode(playerColor, continue)
+    if type(KT_NODE_MANIFEST_URL) ~= "string" then return continue() end
     WebRequest.get(KT_NODE_MANIFEST_URL .. "?t=" .. tostring(os.time()), function(req)
-        if req.is_error then return end
+        if req.is_error then return continue() end
         local ok, data = pcall(function() return JSON.decode(req.text or "") end)
         local entry = ok and type(data) == "table" and data.node
         if type(entry) ~= "table" or type(entry.file) ~= "string" or not entry.file:match("^[%w%._%-]+$")
             or type(entry.version) ~= "string" or not entry.version:match("^[%w%._%-]+$")
             or entry.version == KT_NODE_VERSION then
-            return
+            return continue()
         end
         WebRequest.get(KT_NODE_MANIFEST_URL:match("^(.*/)") .. entry.file .. "?v=" .. entry.version, function(logic)
             local code = tonumber(logic.response_code)
             if logic.is_error or (code and (code < 200 or code >= 300)) or type(logic.text) ~= "string"
                 or not logic.text:find("KT_NODE_LOGIC", 1, true) then
-                return
+                return continue()
             end
-            if sessionColor then return end -- a setup started meanwhile: update on the next load
+            resumeColor = playerColor
             self.setLuaScript('NODE_REPO_BASE_URL = "' .. REPO_BASE_URL .. '"\n'
                 .. 'KT_NODE_MANIFEST_URL = "' .. KT_NODE_MANIFEST_URL .. '"\n'
                 .. 'KT_NODE_VERSION = "' .. entry.version .. '"\n\n' .. logic.text)
@@ -601,7 +613,12 @@ local function updateNode()
     end)
 end
 
-function onLoad()
+function onSave()
+    if not resumeColor then return "" end
+    return JSON.encode({resume = resumeColor, at = os.time()})
+end
+
+function onLoad(savedState)
     self.setName("Kill Team Command Node")
     local scale = self.getScale()
     local arrowHeight = (self.getBoundsNormalized().size.y * 0.5 + 0.05) / scale.y
@@ -618,15 +635,36 @@ function onLoad()
     for _, object in ipairs(getObjectsWithTag("KTCommandNodeSlot-" .. self.getGUID())) do
         object.destruct()
     end
-    self.createButton({label = "New team", click_function = "commandNodeStart", function_owner = self,
+    self.createButton({label = "Start", click_function = "commandNodeStart", function_owner = self,
         position = {0, arrowHeight, -1.2}, width = 900, height = 320, font_size = 180,
         color = {0.15, 0.45, 0.36}, font_color = {1, 1, 1}})
-    updateNode()
+    -- Just reloaded after a self-update: carry on with the setup that triggered it.
+    local ok, saved = false, nil
+    if type(savedState) == "string" and savedState ~= "" then
+        ok, saved = pcall(function() return JSON.decode(savedState) end)
+    end
+    if ok and type(saved) == "table" and type(saved.resume) == "string"
+        and tonumber(saved.at) and math.abs(os.time() - tonumber(saved.at)) < 60 then
+        started = true
+        setStartVisible(false)
+        Wait.frames(function() commandNodeStart(nil, saved.resume) end, 5)
+    end
 end
 
 function commandNodeStart(_, playerColor)
-    if sessionColor then
+    if sessionColor or checkingUpdate then
         notify(playerColor, "A setup is already in progress.")
+        return
+    end
+    if not started then
+        started = true
+        checkingUpdate = true
+        setStartVisible(false)
+        panel("Checking for updates...", {}, "")
+        updateNode(playerColor, function()
+            checkingUpdate = false
+            commandNodeStart(nil, playerColor)
+        end)
         return
     end
     sessionColor = playerColor

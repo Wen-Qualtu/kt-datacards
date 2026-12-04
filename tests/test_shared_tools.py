@@ -55,14 +55,45 @@ def test_nodes_and_their_published_scripts(tmp_path):
     assert '"KTMoveNode"' in connector and '"KTTargetingNode"' in connector
 
 
-def test_main_still_publishes_the_operatives_own_tools():
+def test_main_publishes_the_shared_tools_to_the_extender_and_the_node():
+    from pipeline.utils.ktui_model_script import compose_command_node_loader
     static = compose_extender_static(CONFIG)
-    assert shared_tools.SHARED_TOOLS_PUBLISHED is False
-    assert "-- START KT_MOVE_TOOL --" in static["move.lua"] and "KT_TOOLS" not in static["model.lua"]
+    parts = shared_tools.compose_shared_model_parts(CONFIG)
+    assert shared_tools.SHARED_TOOLS_PUBLISHED is True
+    assert {key: static[f"{key}.lua"] for key in ("model", "move", "sprint")} == parts
+    loader = compose_command_node_loader(CONFIG)
+    for name, key in (("KT_NODE_MODEL", "model"), ("KT_NODE_MOVE", "move"), ("KT_NODE_SPRINT", "sprint")):
+        assert f"{name} = [" in loader and parts[key] in loader
     board = tts_saved_objects.build_extender_board(CONFIG, "main")["LuaScript"]
     version = json.loads(static["manifest.json"])["board"]["version"]
     assert f'KT_EXTENDER_BOARD_VERSION = "{version}"' in board, "same logic as main: no reload once published"
     assert board.endswith(static["board.lua"]) and "KT_EXTENDER_FALLBACK = {" in board
+
+
+def test_command_node_stamps_the_shared_parts():
+    node = (CONFIG / "defaults" / "tts-script" / "command-node.lua").read_text(encoding="utf-8")
+    adapter = node.split("local APPLY_ADAPTER = [[", 1)[1].split("\n]]\n", 1)[0]
+    script = r"""
+KT_NODE_MODEL, KT_NODE_MOVE, KT_NODE_SPRINT = "model", "-- START KT_TOOLS --", "tools+sprint"
+MOVE_TOOL_CODE, SPRINT_TOOL_CODE, KTUI_MODELSCRIPT = "full move", "full sprint", "full model"
+JSON = {decode = function() return {} end, encode = function() return "" end}
+function rebuildDescription() return "" end
+local stamped = {}
+function diffAndApply(model, data, color, replace, modelScript) stamped[#stamped + 1] = modelScript; return {} end
+local function model()
+    return {script_state = "", getRotation = function() return {y = 0} end, clearButtons = function() end,
+        clearInputs = function() end, UI = {setXml = function() end}}
+end
+""" + adapter + r"""
+ktCommandNodeApply({model = model(), data = {keywords = {"Kasrkin"}}, heading = 0})
+ktCommandNodeApply({model = model(), data = {keywords = {"MOUNTED"}}, heading = 0})
+assert(stamped[1] == "model\n\n-- START KT_TOOLS --" and stamped[2] == "model\n\ntools+sprint", stamped[1])
+KT_NODE_MODEL = nil
+ktCommandNodeApply({model = model(), data = {keywords = {}}, heading = 0})
+assert(stamped[3]:find("full model", 1, true) and stamped[3]:find("full move", 1, true), "old loader: own tools")
+print("node parts ok")
+"""
+    run_lua(script, "node parts ok")
 
 
 def test_shared_model_parts():
@@ -171,20 +202,26 @@ JSON.decode = (function(decode) return function(text)
 end end)(JSON.decode)
 self = {getPosition = function() return {0, 1, 0} end, getBounds = function() return {center = {y = 1}, size = {y = 0.4}} end}
 Physics = {cast = function() return {{hit_object = trooper}, {hit_object = rider}} end}
-local said
-local player = {steam_id = "1", broadcast = function(m) said = m end}
+local said, nodes = {}, {}
+function getObjectsWithTag(tag) return nodes[tag] or {} end
+local player = {steam_id = "1", broadcast = function(m) said[#said + 1] = m end}
 ExtendUI(player)
-assert(said == "Extended KT UI on 2 model(s)", tostring(said) .. " / " .. tostring(warnings[1]))
+assert(said[1] == "Extended KT UI on 2 model(s)", tostring(said[1]) .. " / " .. tostring(warnings[1]))
+assert(said[2] and said[2]:find("KT Move Node", 1, true), "warns when the nodes are missing")
 assert(trooper.script:sub(1, #KT_EXTENDER_FALLBACK.model) == KT_EXTENDER_FALLBACK.model, "offline: shared fallback")
 assert(trooper.script:find("-- START KT_TOOLS --", 1, true) and trooper.script:find("keepCounter", 1, true))
 for _, gone in ipairs({"old cone", "old move", "\nold\n"}) do assert(not trooper.script:find(gone, 1, true), gone) end
 assert(rider.script:find("-- START KT_TOOLS --", 1, true) and rider.script:find("-- START KT_SPRINT_TOOL --", 1, true))
--- Once the manifest is reachable the board uses main's parts and drops KT_TOOLS.
+-- Once the manifest is reachable the board uses main's parts (the shared ones).
 online = true
+nodes = {KTMoveNode = {{}}, KTTargetingNode = {{}}}
+said = {}
 os.time = (function(t) return function() return t() + 1000 end end)(os.time)
+trooper.script = old
 ExtendUI(player)
-assert(trooper.script:sub(1, #MAIN_MODEL) == MAIN_MODEL and trooper.script:find("-- START KT_MOVE_TOOL --", 1, true))
-assert(not trooper.script:find("KT_TOOLS", 1, true) and trooper.script:find("keepCounter", 1, true))
+assert(#said == 1, "no warning with both nodes on the table")
+assert(trooper.script:sub(1, #MAIN_MODEL) == MAIN_MODEL and trooper.script:find("-- START KT_TOOLS --", 1, true))
+assert(not trooper.script:find("KT_MOVE_TOOL", 1, true) and trooper.script:find("keepCounter", 1, true))
 print("fallback ok")
 '''
     run_lua(script, "fallback ok")

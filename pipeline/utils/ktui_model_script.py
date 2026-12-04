@@ -255,6 +255,13 @@ def compose_command_node_loader(config_dir: Path) -> str:
         "MOVE_TOOL_CODE": read_lua(script_dir / "move-tool.lua"),
         "SPRINT_TOOL_CODE": read_lua(script_dir / "sprint-movement-tool.lua"),
     }
+    # Shared tools: the node stamps the same parts as the extender board (the
+    # extender base + the KT_TOOLS connector), so its models use the nodes too.
+    from .shared_tools import SHARED_TOOLS_PUBLISHED, compose_shared_model_parts
+    if SHARED_TOOLS_PUBLISHED:
+        shared = compose_shared_model_parts(config_dir)
+        scripts.update({"KT_NODE_MODEL": shared["model"], "KT_NODE_MOVE": shared["move"],
+                        "KT_NODE_SPRINT": shared["sprint"]})
     parts = [f'KTUI_MODELSCRIPT_VERSION = "{version}"\n\n']
     for name, script in scripts.items():
         equals = ""

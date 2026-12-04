@@ -1,5 +1,5 @@
 """Saved TTS objects for the shared tools (KT UI Extender board, Command Node,
-KT Move node, KT Targeting node).
+Kill Team Spawner, KT Move node, KT Targeting node).
 
 `generate_tts` writes them to output/_generic-tts-objects; the tools/ builders
 write branch builds to dev/. The objects are thin: their logic is downloaded
@@ -17,7 +17,9 @@ from . import shared_tools
 EXTENDER_NAME = "UI Extender + Tools (KT Datacards)"
 EXTENDER_FILE = "KT UI Extender.json"
 COMMAND_NODE_FILE = "Kill Team Command Node.json"
+SPAWNER_FILE = "Kill Team Spawner.json"
 NODE_STATIC_DIR = Path("_generic-tts-objects") / "scripts" / "command-node"
+SPAWNER_STATIC_DIR = Path("_generic-tts-objects") / "scripts" / "team-spawner"
 SHARED_NODE_FILES = {role: f"{shared_tools.NODE_NAMES[role]}.json" for role in shared_tools.NODE_ROLES}
 
 
@@ -109,6 +111,43 @@ def build_command_node_save(config_dir: Path, branch: str) -> dict:
     static = compose_command_node_static(config_dir)
     version = json.loads(static["manifest.json"])["node"]["version"]
     return build_save(command_node_header(branch, version) + static["node.lua"])
+
+
+def compose_spawner_static(config_dir: Path) -> dict[str, str]:
+    """Files published in output/_generic-tts-objects/scripts/team-spawner:
+    manifest.json and spawner.lua (the spawner's logic)."""
+    logic = (config_dir / "defaults" / "tts-script" / "team-spawner-clean-script.lua").read_text(encoding="utf-8")
+    logic = logic.replace("\r\n", "\n")
+    version = hashlib.sha1(logic.encode("utf-8")).hexdigest()[:12]
+    manifest = {"schema": 1, "spawner": {"file": "spawner.lua", "version": version}}
+    return {"manifest.json": json.dumps(manifest, indent=1) + "\n", "spawner.lua": logic}
+
+
+def spawner_header(branch: str, version: str) -> str:
+    """The three lines a saved spawner keeps in front of its logic; the spawner's
+    Lua writes the same lines when it updates itself."""
+    base = repo_base_url(branch)
+    manifest = f"{base}/output/{SPAWNER_STATIC_DIR.as_posix()}/manifest.json"
+    return (f'SPAWNER_REPO_BASE_URL = "{base}"\nKT_SPAWNER_MANIFEST_URL = "{manifest}"\n'
+            f'KT_SPAWNER_VERSION = "{version}"\n\n')
+
+
+def build_spawner_save(config_dir: Path, branch: str) -> dict:
+    """The Kill Team Spawner tile: picks and spawns one team's card box, and
+    updates its logic from scripts/team-spawner when first clicked."""
+    static = compose_spawner_static(config_dir)
+    version = json.loads(static["manifest.json"])["spawner"]["version"]
+    save = build_save(spawner_header(branch, version) + static["spawner.lua"])
+    obj = save["ObjectStates"][0]
+    obj.update({
+        "GUID": "spawnc",
+        "Nickname": "Kill Team Spawner" if branch == "main" else f"Kill Team Spawner [{branch}]",
+        "Description": "Click Spawn Team to pick or search a Kill Team card box.",
+        "Tags": [],
+    })
+    obj["CustomImage"]["ImageURL"] = f"{repo_base_url(branch)}/output/_generic-tts-objects/team-spawner-icon.png"
+    save["SaveName"] = obj["Nickname"]
+    return save
 
 
 def build_extender_board(config_dir: Path, branch: str) -> dict:

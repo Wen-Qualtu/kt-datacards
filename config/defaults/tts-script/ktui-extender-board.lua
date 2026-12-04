@@ -330,6 +330,10 @@ function ExtendUI(player)
     if current > 0 then text = text .. ", " .. current .. " already up to date" end
     if busy > 0 then text = text .. ", " .. busy .. " skipped (finish their move first)" end
     player.broadcast(text)
+    if scripts.move:find("-- START KT_TOOLS --", 1, true)
+      and (#getObjectsWithTag("KTMoveNode") == 0 or #getObjectsWithTag("KTTargetingNode") == 0) then
+      player.broadcast("Movement and targeting need a KT Move Node and a KT Targeting Node on the table.", {1, 0.5, 0})
+    end
   end)
 end
 
