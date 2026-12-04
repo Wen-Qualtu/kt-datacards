@@ -9,19 +9,16 @@ local host = self
 local byColor, byGuid, lineSets, pendingHelpers = {}, {}, {}, {}
 local serial = 0
 
+-- Like the per-model tool, the preview goes to Global vector lines in world
+-- coordinates (all sessions combined). Converting every point to this object's
+-- local space cost one positionToLocal call per point per redraw (hundreds), which
+-- made the preview stutter.
 local function publishLines()
  local all = {}
  for _, lines in pairs(lineSets) do
-  for _, line in ipairs(lines) do
-   local points = {}
-   for i, p in ipairs(line.points) do
-    local q = host.positionToLocal({p[1], p[2], p[3]})
-    points[i] = {q.x, q.y, q.z}
-   end
-   all[#all + 1] = {points=points, color=line.color, thickness=line.thickness}
-  end
+  for _, line in ipairs(lines) do all[#all + 1] = line end
  end
- host.setVectorLines(all)
+ Global.setVectorLines(all)
 end
 
 local function newSession(self, bridge)

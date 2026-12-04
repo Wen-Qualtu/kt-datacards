@@ -230,8 +230,9 @@ print("fallback ok")
 def test_move_node_runs_sessions_per_player():
     script = r'''
 math.atan2 = math.atan2 or function(y, x) return math.atan(y, x) end
-vars, waits, errors, hud, pendingHelpers = {}, {}, {}, {}, {}
+vars, waits, errors, hud, pendingHelpers, globalLines = {}, {}, {}, {}, {}, {}
 Global = {getVar = function(k) return vars[k] end, setVar = function(k, v) vars[k] = v end,
+    setVectorLines = function(lines) globalLines = lines end,
     UI = {getXml = function() return "ktmove_hud_v3" end, setXml = function() end,
         setAttribute = function() end, setValue = function(k, v) hud[k] = v end}}
 Player = {Red = {getPointerPosition = function() return {x = 0, y = 0, z = 0} end, broadcast = function() end},
@@ -278,6 +279,9 @@ assert(vars.KT_SHARED_MOVE_ACTIVE_Red == "host:m1")
 assert(sharedStartMove({guid = "m2", color = "Blue", action = "dash"}))
 waits[1](); waits[2]()
 assert(#errors == 0, table.concat(errors, "; "))
+local worldPoints = 0
+for _, line in ipairs(globalLines) do worldPoints = worldPoints + #line.points end
+assert(worldPoints > 0, "both previews drawn as Global lines in world coordinates")
 assert(hud.ktmove_txt_Red:find(' / 5"', 1, true), "injured Move 7 - 2: " .. tostring(hud.ktmove_txt_Red))
 assert(not sharedStartMove({guid = "m1", color = "Blue"}), "one session per model")
 assert(not sharedModelEvent({guid = "m1", color = "Blue", event = "number", number = 0}), "only the driver")
