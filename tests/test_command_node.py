@@ -485,6 +485,7 @@ def test_tts_saves_repaired_state_even_when_team_is_skipped(tmp_path, monkeypatc
     monkeypatch.setattr(generate_tts, "_inputs_for", lambda team: [])
     monkeypatch.setattr(generate_tts, "_prune_missing_legacy_box", lambda state, team: True)
     monkeypatch.setattr(generate_tts, "_write_object_urls", lambda branch: None)
+    monkeypatch.setattr(generate_tts.paths, "OUTPUT", tmp_path)
     monkeypatch.setattr(tts_impl, "write_command_node_loader", lambda config_dir, output_dir: None)
     monkeypatch.setattr(tts_impl, "rebuild_kill_team_card_boxes_example", lambda output_dir: (0, None))
 

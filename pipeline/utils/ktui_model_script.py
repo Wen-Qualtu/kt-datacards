@@ -132,6 +132,11 @@ def compose_ktui_model_script(config_dir: Path) -> str:
         f"KT_TARGET_CONE_CODE = [{equals}[\n{cone}]{equals}]\n\n"
         "function ktLocalScript(code, callback)\n"
         "    Wait.frames(function() callback({text = code}) end, 1)\n"
+        "end\n\n"
+        "-- The Attack button (KT_ACTION_BUTTONS) starts the model's own cone.\n"
+        "KT_ATTACK_START = function(color)\n"
+        "    agregaCono()\n"
+        '    if ktHudNotice then ktHudNotice(color, "Hover the cone and press 1, then pick up the target", 6) end\n'
         "end"
     )
 

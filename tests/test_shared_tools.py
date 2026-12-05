@@ -8,7 +8,7 @@ import pytest
 
 from pipeline.steps import tts_impl
 from pipeline.utils import shared_tools, tts_saved_objects
-from pipeline.utils.ktui_model_script import compose_extender_static
+from pipeline.utils.ktui_model_script import compose_extender_static, compose_ktui_model_script
 from tools.build_command_node import ROOT
 
 CONFIG = ROOT / "config"
@@ -111,6 +111,9 @@ def test_shared_model_parts():
     parts = shared_tools.compose_shared_model_parts(CONFIG)
     assert "-- START KTUI_EXTENDER_BASE --" in parts["model"] and "KT_MODEL_FACING" not in parts["model"], \
         "facing comes from the Command Node / cards, the board keeps it"
+    assert "agregaCono" not in parts["model"], "Attack goes through KT_ATTACK_START (the connector)"
+    own = compose_ktui_model_script(CONFIG)
+    assert "KT_ATTACK_START = function(color)\n    agregaCono()" in own, "own tools: Attack spawns the model's cone"
     assert "KT_TARGETING_LINES" not in parts["model"] and '"Targeting lines"' not in parts["model"]
     assert parts["move"].startswith("-- START KT_TOOLS --") and "KT_MOVE_TOOL" not in parts["move"]
     assert parts["sprint"].startswith(parts["move"]) and "-- START KT_TOOLS_MOUNTED --" in parts["sprint"]

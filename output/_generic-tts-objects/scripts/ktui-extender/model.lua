@@ -1,4 +1,4 @@
-KT_MODELSCRIPT_VERSION = "1fab3b855033"
+KT_MODELSCRIPT_VERSION = "0f24dab67c71"
 
 -- START KTUI_EXTENDER_BASE --
 self.clearContextMenu()
@@ -734,9 +734,6 @@ function AttackActionClick(player, value)
 	end
 	if type(KT_ATTACK_START) == "function" then
 		KT_ATTACK_START(color)
-	elseif type(agregaCono) == "function" then
-		agregaCono()
-		ktHudNotice(color, "Hover the cone and press 1, then pick up the target", 6)
 	end
 end
 local actionButtonsLoad = onLoad

@@ -9,9 +9,10 @@
 --   KT_MOVE_START = function(color, name) ... end
 -- (move tool / Move node connector: Reposition, Dash, Charge; MOUNTED operatives'
 -- Sprint tool: Sprint, Turn, Leap). The last block to set them wins.
--- Attack: left-click starts targeting (KT_ATTACK_START when a block sets it,
--- else the model's own targeting lines), right-click opens the datacard to pick
--- a weapon (table manager efa3fe, onOperativeRandomize).
+-- Attack: left-click starts targeting through KT_ATTACK_START (the KT_TOOLS
+-- connector: the Targeting node; the own targeting lines block: the model's own
+-- cone), right-click opens the datacard to pick a weapon (table manager efa3fe,
+-- onOperativeRandomize).
 
 -- START KT_ACTION_BUTTONS --
 ;(function()
@@ -106,9 +107,6 @@ function AttackActionClick(player, value)
 	end
 	if type(KT_ATTACK_START) == "function" then
 		KT_ATTACK_START(color)
-	elseif type(agregaCono) == "function" then
-		agregaCono()
-		ktHudNotice(color, "Hover the cone and press 1, then pick up the target", 6)
 	end
 end
 
