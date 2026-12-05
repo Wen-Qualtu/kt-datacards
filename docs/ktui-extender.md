@@ -158,7 +158,8 @@ tools (`COMMAND_NODE_SHARED_TOOLS = False`): every Command Node, in any mod, dow
 loader from `main`, so switching it would break tables without the nodes.
 
 **What the switch does.**
-The board's published parts become the shared ones (model = `kt-model-base.lua` + facing + action buttons,
+The board's published parts become the shared ones (model = `kt-model-base.lua` + action buttons;
+no `KT_MODEL_FACING`: the Command Node / cards add it with the front they set, the board keeps it;
 move = `KT_TOOLS`, sprint = `KT_TOOLS` + `KT_TOOLS_MOUNTED`); the board stamps model + move on
 every model and leaves the MOUNTED extras to the cards / Command Node. With `COMMAND_NODE_SHARED_TOOLS`
 on, the Command Node's loader carries the same parts as `KT_NODE_MODEL` / `KT_NODE_MOVE` /

@@ -21,7 +21,7 @@ import json
 import re
 from pathlib import Path
 
-from .ktui_model_script import (EXTENDER_BASE_TAG, MODEL_FACING_TAG, compose_action_buttons,
+from .ktui_model_script import (EXTENDER_BASE_TAG, compose_action_buttons,
                                 compose_model_scripts_bundle, tagged_block)
 from .lua_minify import read_lua, strip_lua_comments
 
@@ -98,13 +98,14 @@ def _long_string(text: str) -> str:
 
 def compose_shared_model_parts(config_dir: Path) -> dict[str, str]:
     """{model, move, sprint} in the board's manifest format: our clean model base
-    (kt-model-base.lua) + model facing + action buttons; move = the KT_TOOLS
-    connector; sprint = the connector + the small KT_TOOLS_MOUNTED block (the Move
-    actions become Sprint / Turn / Leap, also run on the Move node). The cards and
-    the Command Node keep the vendored extender script until they use the nodes."""
+    (kt-model-base.lua) + action buttons; move = the KT_TOOLS connector; sprint =
+    the connector + the small KT_TOOLS_MOUNTED block (the Move actions become
+    Sprint / Turn / Leap, also run on the Move node). Model facing is not stamped:
+    the Command Node / cards add KT_MODEL_FACING with the front they set, and the
+    board keeps it. The cards and the Command Node keep the vendored extender
+    script until they use the nodes."""
     tdir = config_dir / "defaults" / "tts-script"
     model = "\n\n".join([tagged_block(EXTENDER_BASE_TAG, read_lua(tdir / "kt-model-base.lua")),
-                         tagged_block(MODEL_FACING_TAG, read_lua(tdir / "model-facing.lua")),
                          compose_action_buttons(config_dir)]) + "\n"
     model = f'KT_MODELSCRIPT_VERSION = "{_version(model)}"\n\n' + model
     tools = tagged_block(TOOLS_TAG, read_lua(tdir / "kt-tools-connector.lua"))

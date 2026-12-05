@@ -1,4 +1,4 @@
-KT_MODELSCRIPT_VERSION = "6546699df918"
+KT_MODELSCRIPT_VERSION = "1fab3b855033"
 
 -- START KTUI_EXTENDER_BASE --
 self.clearContextMenu()
@@ -591,55 +591,6 @@ function getUIPosition()
   return "0 30 -" .. tostring((state.uiHeight or 1) * height)
 end
 -- END KTUI_EXTENDER_BASE --
-
--- START KT_MODEL_FACING --
-function ktModelFront()
-	return (tonumber(state and state.kt_front) or 0) % 360
-end
-local facingOnLoad = onLoad
-function onLoad(...)
-	local ok, saved = pcall(function() return JSON.decode(self.script_state or "") end)
-	if ok and type(saved) == "table" and saved.kt_front ~= nil and type(saved.base) == "table" then
-		local x, z = tonumber(saved.base.x), tonumber(saved.base.z)
-		if x and z and x > z then
-			saved.base.x, saved.base.z = z, x
-			self.script_state = JSON.encode(saved)
-		end
-	end
-	if facingOnLoad then return facingOnLoad(...) end
-end
-local facingCirclePoints = getCircleVectorPoints
-function getCircleVectorPoints(radius, height, segments)
-	local points = facingCirclePoints(radius, height, segments)
-	local front = ktModelFront()
-	if front == 0 or segments == 1 or not state.base or state.base.x == state.base.z then return points end
-	local scale = self.getScale()
-	local angle = math.rad(front)
-	local cosine, sine = math.cos(angle), math.sin(angle)
-	for _, point in ipairs(points) do
-		local horizontal, depth = point.x * scale.x, point.z * scale.z
-		point.x = (horizontal * cosine + depth * sine) / scale.x
-		point.z = (-horizontal * sine + depth * cosine) / scale.z
-	end
-	return points
-end
-local facingUIPosition = getUIPosition
-function getUIPosition()
-	local position = facingUIPosition()
-	local angle = math.rad(tonumber(state.uiAngle) or 0)
-	if not position or angle == 0 then return position end
-	local horizontal, vertical, depth = position:match("^(%S+)%s+(%S+)%s+(%S+)$")
-	horizontal, vertical = tonumber(horizontal), tonumber(vertical)
-	if not horizontal or not vertical then return position end
-	local scale = self.getScale()
-	local worldHorizontal = horizontal * scale.x
-	local worldVertical = vertical * scale.z
-	return string.format("%.6f %.6f %s",
-		(worldHorizontal * math.cos(angle) - worldVertical * math.sin(angle)) / scale.x,
-		(worldHorizontal * math.sin(angle) + worldVertical * math.cos(angle)) / scale.z,
-		depth)
-end
--- END KT_MODEL_FACING --
 
 -- START KT_ACTION_BUTTONS --
 do

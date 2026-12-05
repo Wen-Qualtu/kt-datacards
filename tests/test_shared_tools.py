@@ -109,7 +109,8 @@ print("node parts ok")
 
 def test_shared_model_parts():
     parts = shared_tools.compose_shared_model_parts(CONFIG)
-    assert "-- START KTUI_EXTENDER_BASE --" in parts["model"] and "-- START KT_MODEL_FACING --" in parts["model"]
+    assert "-- START KTUI_EXTENDER_BASE --" in parts["model"] and "KT_MODEL_FACING" not in parts["model"], \
+        "facing comes from the Command Node / cards, the board keeps it"
     assert "KT_TARGETING_LINES" not in parts["model"] and '"Targeting lines"' not in parts["model"]
     assert parts["move"].startswith("-- START KT_TOOLS --") and "KT_MOVE_TOOL" not in parts["move"]
     assert parts["sprint"].startswith(parts["move"]) and "-- START KT_TOOLS_MOUNTED --" in parts["sprint"]
@@ -490,7 +491,8 @@ local function figurine(guid, state, script)
     return m
 end
 local counter = "-- START KT_COUNTER_GORE_TANK --\nkeepCounter = true\n-- END KT_COUNTER_GORE_TANK --"
-local old = "-- START KTUI_EXTENDER_BASE --\nold\n-- END KTUI_EXTENDER_BASE --\n\n"
+local facing = "-- START KT_MODEL_FACING --\nkeepFacing = true\n-- END KT_MODEL_FACING --"
+local old = "-- START KTUI_EXTENDER_BASE --\nold\n-- END KTUI_EXTENDER_BASE --\n\n" .. facing .. "\n\n"
     .. "-- START KT_TARGETING_LINES --\nold cone\n-- END KT_TARGETING_LINES --\n\n"
     .. "-- START KT_MOVE_TOOL --\nold move\n-- END KT_MOVE_TOOL --\n\n" .. counter
 local trooper = figurine("t", '{"info":{"categories":["Goremongers"]}}', old)
@@ -516,6 +518,9 @@ assert(said[1] == "Extended KT UI on 3 model(s)", tostring(said[1]) .. " / " .. 
 assert(said[2] and said[2]:find("KT Move Node", 1, true), "warns when the nodes are missing")
 assert(trooper.script:sub(1, #KT_EXTENDER_FALLBACK.model) == KT_EXTENDER_FALLBACK.model, "offline: shared fallback")
 assert(trooper.script:find("-- START KT_TOOLS --", 1, true) and trooper.script:find("keepCounter", 1, true))
+local kept = trooper.script:find("keepFacing = true", 1, true)
+assert(kept and kept > trooper.script:find("-- START KTUI_EXTENDER_BASE --", 1, true),
+    "the facing block the Command Node / card added stays, after the base it wraps")
 assert(not trooper.script:find("KT_TOOLS_MOUNTED", 1, true), "the board never adds the MOUNTED extra")
 for _, gone in ipairs({"old cone", "old move", "\nold\n"}) do assert(not trooper.script:find(gone, 1, true), gone) end
 local tools = rider.script:find("-- START KT_TOOLS --", 1, true)
