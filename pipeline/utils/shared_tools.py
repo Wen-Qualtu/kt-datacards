@@ -6,11 +6,12 @@ each operative carries only the small KT_TOOLS connector, which calls the one
 KT Move node / KT Targeting node on the table. MOUNTED operatives still carry
 their own Sprint/Turn/Leap block (there is no shared Sprint yet).
 
-With SHARED_TOOLS_PUBLISHED on (main, once the base table has both nodes), the board's
-published parts (scripts/ktui-extender) and the Command Node's loader carry these shared
-parts; card boxes still stamp the operatives' own tools. Off, they stamp the operatives'
-own tools and the nodes are only published. The saved board always embeds the shared
-parts as its fallback, used only when the manifest can't be read.
+With SHARED_TOOLS_PUBLISHED on, the board's published parts (scripts/ktui-extender)
+carry these shared parts: our UI Extender board only goes on tables together with
+both nodes. COMMAND_NODE_SHARED_TOOLS does the same for the Command Node's loader;
+it stays off, because every Command Node (in any mod) downloads that loader from
+main. Card boxes stamp the operatives' own tools. The saved board always embeds the
+shared parts as its fallback, used only when the manifest can't be read.
 """
 from __future__ import annotations
 
@@ -19,12 +20,13 @@ import json
 import re
 from pathlib import Path
 
-from .ktui_model_script import (EXTENDER_BASE_TAG, MODEL_FACING_TAG, compose_ktui_model_script,
-                                compose_model_scripts_bundle, tagged_block)
+from .ktui_model_script import (ACTION_BUTTONS_TAG, EXTENDER_BASE_TAG, MODEL_FACING_TAG,
+                                compose_ktui_model_script, compose_model_scripts_bundle, tagged_block)
 from .lua_minify import read_lua
 
 TOOLS_TAG = "KT_TOOLS"
 SHARED_TOOLS_PUBLISHED = True
+COMMAND_NODE_SHARED_TOOLS = False
 NODE_ROLES = ("move", "targeting")
 NODE_TAGS = {"move": "KTMoveNode", "targeting": "KTTargetingNode"}
 NODE_NAMES = {"move": "KT Move Node", "targeting": "KT Targeting Node"}
@@ -66,7 +68,8 @@ def compose_shared_model_parts(config_dir: Path) -> dict[str, str]:
         raise RuntimeError("KTUI base targeting item changed; update the shared model parts")
     base = base.replace(item, "")
     model = "\n\n".join([tagged_block(EXTENDER_BASE_TAG, base),
-                         tagged_block(MODEL_FACING_TAG, _block(composed, MODEL_FACING_TAG))]) + "\n"
+                         tagged_block(MODEL_FACING_TAG, _block(composed, MODEL_FACING_TAG)),
+                         tagged_block(ACTION_BUTTONS_TAG, _block(composed, ACTION_BUTTONS_TAG))]) + "\n"
     model = f'KT_MODELSCRIPT_VERSION = "{_version(model)}"\n\n' + model
     tools = tagged_block(TOOLS_TAG, read_lua(tdir / "kt-tools-connector.lua"))
     sprint = compose_model_scripts_bundle(config_dir)["sprint"]
@@ -80,7 +83,7 @@ def compose_node_logic(config_dir: Path, role: str) -> str:
         body = read_lua(tdir / "shared-move-node.lua")
     elif role == "targeting":
         body = ("SHARED_TARGET_CONE_CODE = " + _long_string(read_lua(tdir / "ktui-target-cone.lua"))
-                + "\n" + read_lua(tdir / "shared-targeting-node.lua"))
+                + "\n" + read_lua(tdir / "kt-hud.lua") + "\n" + read_lua(tdir / "shared-targeting-node.lua"))
     else:
         raise ValueError(f"unknown node role: {role}")
     updater = (tdir / "shared-node-updater.lua").read_text(encoding="utf-8").replace("\r\n", "\n")

@@ -781,14 +781,10 @@ end
 function onNumberTyped( pc, n )
 	if n == 1 then
 		estado_cono = 1
-		broadcastToColor("Select Target", pc, {r=1, g=1, b=1})
+		hudSet(pc, "Select a target: pick up the operative to shoot")
 	elseif n == 2 then
 		lockEnabled = not lockEnabled
-		if lockEnabled then
-			broadcastToColor("Targeting Tool locked to base", pc, {1,1,1})
-		else
-			broadcastToColor("Targeting Tool unlocked", pc, {1,1,1})
-		end
+		hudSet(pc, lockEnabled and "Targeting tool locked to base" or "Targeting tool unlocked")
 	elseif n == 3 then
 		hudSet(nil)
 		self.destruct()
@@ -814,7 +810,15 @@ function onLoad(ls)
 	self.createButton(rango)
 	self.setVectorLines(nil)
 	self.setTags({"KTUI_ToolActive"})
-	posicionLock()
+	if type(KT_TARGET_GUID) == "string" then
+		local target = getObjectFromGUID(KT_TARGET_GUID)
+		if target then
+			ObjMiniTarget = target
+			activeColor = KT_TARGET_COLOR
+			estado_cono = 2
+		end
+	end
+	posicionLock(estado_cono == 2)
 end
 function refrescaTextoRango()
 	local target = baseEllipse(ObjMiniTarget)
@@ -834,6 +838,11 @@ function refrescaTextoRango()
 end
 function onObjectPickUp(selfpc, targetObj)
 	if estado_cono == 1 then
+		if targetObj == self then return end
+		if targetObj.getGUID() == GUIDModel then
+			hudSet(selfpc, "Can't target yourself: pick up another operative")
+			return
+		end
 		ObjMiniTarget = targetObj
 		activeColor = selfpc
 		estado_cono = 2
@@ -844,20 +853,78 @@ function onObjectPickUp(selfpc, targetObj)
 end
 
 ]]
-function sharedStartTargeting(params)
-    if type(sharedCheckOnFirstUse) == "function" then pcall(sharedCheckOnFirstUse) end
-    local model = params and getObjectFromGUID(params.guid or "")
-    if not model then
-        if params and params.color then
-            broadcastToColor("KT Targeting: model not found.", params.color, {1, 0.5, 0})
-        end
-        return
-    end
+do
+local KT_HUD_VERSION = "ktmove_hud_v3"
+local KT_HUD_COLORS = { "White", "Brown", "Red", "Orange", "Yellow",
+                        "Green", "Teal", "Blue", "Purple", "Pink" }
+local function ktHudXml()
+	local rows = ""
+	for _, c in ipairs(KT_HUD_COLORS) do
+		local col = Color.fromString(c)
+		local hex = col and ("#" .. col:lerp(Color.White, 0.25):toHex(false)) or "#FFFFFF"
+		rows = rows .. string.format(
+			'<Text id="ktmove_txt_%s" active="false" color="%s" fontSize="26" '
+			.. 'horizontalOverflow="Wrap" verticalOverflow="Overflow" '
+			.. 'fontStyle="Bold" alignment="UpperCenter" preferredHeight="130" '
+			.. 'outline="#000000" outlineSize="2 -2" raycastTarget="false"> </Text>', c, hex)
+	end
+	return '<Panel id="ktmove_hud" class="' .. KT_HUD_VERSION .. '" active="true" rectAlignment="UpperCenter" '
+		.. 'width="1000" height="260" offsetXY="0 -80" color="#00000000" raycastTarget="false">'
+		.. '<VerticalLayout childAlignment="UpperCenter" childForceExpandWidth="true" '
+		.. 'childForceExpandHeight="false" spacing="2" raycastTarget="false">'
+		.. rows .. '</VerticalLayout></Panel>'
+end
+local function ktHudEnsure()
+	local cur = ""
+	pcall(function() cur = Global.UI.getXml() or "" end)
+	if type(cur) ~= "string" then cur = "" end
+	if cur:find(KT_HUD_VERSION, 1, true) then return false end
+	local s = cur:find('<Panel id="ktmove_hud"', 1, true)
+	if s then
+		local e = cur:find("</VerticalLayout></Panel>", s, true)
+		cur = cur:sub(1, s - 1) .. (e and cur:sub(e + #"</VerticalLayout></Panel>") or "")
+	end
+	pcall(function() Global.UI.setXml(cur .. ktHudXml()) end)
+	return true
+end
+local function ktHudSet(color, text)
+	pcall(function()
+		Global.UI.setAttribute("ktmove_txt_" .. color, "active", "true")
+		Global.UI.setValue("ktmove_txt_" .. color, text)
+	end)
+end
+function ktHudNotice(color, text, seconds)
+	if type(color) ~= "string" or not Player[color] or type(text) ~= "string" then return end
+	local created = ktHudEnsure()
+	ktHudSet(color, text)
+	if created then
+		Wait.frames(function() ktHudSet(color, text) end, 5)
+	end
+	Wait.time(function()
+		local ok, shown = pcall(function() return Global.UI.getValue("ktmove_txt_" .. color) end)
+		if ok and shown == text then
+			pcall(function()
+				Global.UI.setAttribute("ktmove_txt_" .. color, "active", "false")
+				Global.UI.setValue("ktmove_txt_" .. color, " ")
+			end)
+		end
+	end, seconds or 4)
+end
+end
+
+local pending = {}
+local cones = {}
+local SELECT_TEXT = "Select a target: click the operative to shoot  (Attack again to cancel)"
+local function spawnCone(model, target, color)
+    local old = cones[color]
+    cones[color] = nil
+    if old ~= nil then old.destruct() end
+    local p = target.getPosition()
     local cone = spawnObject({
         type = "Custom_Model",
         scale = {1, 1, 1},
         rotation = {0, 0, 0},
-        position = {0, 2, 0},
+        position = {p.x, p.y + 2, p.z},
     })
     cone.setCustomObject({
         mesh = "https://raw.githubusercontent.com/Ixidior/KTMT/refs/heads/main/CONE.obj",
@@ -873,7 +940,58 @@ function sharedStartTargeting(params)
     cone.mass = 10
     cone.static_friction = 1
     cone.use_gravity = false
-    cone.setLuaScript('GUIDModel = "' .. model.getGUID() .. '"\n' .. SHARED_TARGET_CONE_CODE)
+    cone.setLuaScript(string.format("GUIDModel = %q\nKT_TARGET_GUID = %q\nKT_TARGET_COLOR = %q\n",
+        model.getGUID(), target.getGUID(), color) .. SHARED_TARGET_CONE_CODE)
+    cones[color] = cone
+end
+local function pickTarget(color, obj)
+    local shooter = pending[color]
+    if not shooter or not obj then return false end
+    if obj.getGUID() == shooter then
+        ktHudNotice(color, "Can't target yourself: select another operative.", 30)
+        return true
+    end
+    if not obj.hasTag("KTUIMini") then return false end
+    pending[color] = nil
+    local model = getObjectFromGUID(shooter)
+    if not model then
+        ktHudNotice(color, "The shooting operative is gone.")
+        return true
+    end
+    ktHudNotice(color, "Target: " .. tostring(obj.getName() or "operative"), 2)
+    spawnCone(model, obj, color)
+    return true
+end
+function sharedStartTargeting(params)
+    if type(sharedCheckOnFirstUse) == "function" then pcall(sharedCheckOnFirstUse) end
+    local color = params and params.color
+    local model = params and getObjectFromGUID(params.guid or "")
+    if not model then
+        ktHudNotice(color, "Targeting: operative not found.")
+        return
+    end
+    if pending[color] == model.getGUID() then
+        pending[color] = nil
+        ktHudNotice(color, "Targeting cancelled.", 3)
+        return
+    end
+    pending[color] = model.getGUID()
+    ktHudNotice(color, SELECT_TEXT, 30)
+end
+local function putBack(obj)
+    local p, r = obj.getPosition(), obj.getRotation()
+    pcall(function() obj.drop() end)
+    Wait.frames(function()
+        if obj ~= nil then
+            obj.setPosition(p)
+            obj.setRotation(r)
+            obj.setVelocity({0, 0, 0})
+            obj.setAngularVelocity({0, 0, 0})
+        end
+    end, 1)
+end
+function onObjectPickUp(color, obj)
+    if pickTarget(color, obj) then putBack(obj) end
 end
 
 

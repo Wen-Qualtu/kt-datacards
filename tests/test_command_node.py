@@ -697,19 +697,21 @@ def test_targeting_lines_draw_on_selection_before_the_cone_is_moved():
     from tools.build_test_node import targeting_code
 
     script = "Color = function() return {} end\nmath.atan2 = math.atan2 or math.atan\n" + targeting_code() + r'''
-local function model(x, z, bottom)
+local function model(x, z, bottom, guid)
     bottom = bottom or 1
     return {
+        getGUID = function() return guid or "other" end,
         getPosition = function() return {x = x, y = bottom, z = z} end,
         getRotation = function() return {y = 0} end,
         getTable = function() return {base = {x = 32, z = 32}} end,
         getBounds = function() return {offset = {y = 0}, center = {y = bottom + 0.25}, size = {y = 0.5}} end,
     }
 end
-local shooter, target = model(10, 10), model(10, 18)
+local shooter, target = model(10, 10, nil, "shooter"), model(10, 18)
 local pos, lines, label = {x = 0, y = 2, z = 0}, nil, nil
 local coroutineStarts = 0
 getObjectFromGUID = function(guid)
+    if guid == "picked" then return target end
     assert(guid == "shooter", "origin must be embedded before the cone script loads")
     return shooter
 end
@@ -740,6 +742,7 @@ env.self = cone
 cone.setCustomObject = function() end
 cone.setVar = function(name, value) env[name] = value end
 cone.setLuaScript = function(source)
+    coneSource = source
     assert(load(source, "target cone", "t", env))()
     env.onLoad("")
 end
@@ -772,6 +775,11 @@ assert(math.abs((pos.x - 10)^2 + (pos.z - 10)^2 - radius^2) < 1e-6,
     "spawning places the cone on the shooter base before target selection")
 assert(pos.y == 1.5, "spawning sets origin height")
 assert(lines == nil, "no target lines before selection")
+env.onNumberTyped("Red", 1)
+env.onObjectPickUp("Red", cone)
+env.onObjectPickUp("Red", shooter)
+assert(env.estado_cono == 1 and env.ObjMiniTarget == nil and lines == nil, "neither the cone nor the shooter is a target")
+assert(hudText and hudText:find("target yourself", 1, true), tostring(hudText))
 selectTarget(target)
 assert(env.objModel == shooter and env.ObjMiniTarget == target, "selection resolves both models")
 assert(lines and #lines[1].points == 3, "selection draws lines without moving the cone")
@@ -793,6 +801,13 @@ env.onPickUp("Red")
 assert(env.pickedUp and coroutineStarts == 1, "dragging still starts normally")
 env.onDropped("Red")
 assert(not env.pickedUp and lines, "dropping retains the lines")
+-- Spawned by the KT Targeting node with the target already picked: lines at once.
+lines, label = nil, nil
+local preset = setmetatable({self = cone}, {__index = _G})
+assert(load('KT_TARGET_GUID = "picked"\nKT_TARGET_COLOR = "Red"\n' .. coneSource, "preset cone", "t", preset))()
+preset.onLoad("")
+assert(preset.estado_cono == 2 and preset.ObjMiniTarget == target and preset.activeColor == "Red")
+assert(lines and #lines[1].points == 3 and label == "7''", "a preset target draws its lines on load")
 print("target selection lifecycle passed")
 '''
     result = subprocess.run(
@@ -1626,6 +1641,7 @@ def test_targeting_lines_show_cover_and_obscured_from_terrain():
 local function model(x, z, bottom)
     bottom = bottom or 1
     return {
+        getGUID = function() return "model" end,
         getPosition = function() return {x = x, y = bottom, z = z} end,
         getRotation = function() return {x = 0, y = 0, z = 0} end,
         getTable = function() return {base = {x = 32, z = 32}} end,

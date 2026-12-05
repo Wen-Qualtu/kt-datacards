@@ -56,12 +56,17 @@ def test_nodes_and_their_published_scripts(tmp_path):
     assert '"KTMoveNode"' in connector and '"KTTargetingNode"' in connector
 
 
-def test_main_publishes_the_shared_tools_to_the_extender_and_the_node():
+def test_main_publishes_the_shared_tools_to_the_extender_only(monkeypatch):
     from pipeline.utils.ktui_model_script import compose_command_node_loader
-    assert shared_tools.SHARED_TOOLS_PUBLISHED is True, "only once the base table has both nodes"
+    assert shared_tools.SHARED_TOOLS_PUBLISHED is True
     static = compose_extender_static(CONFIG)
     parts = shared_tools.compose_shared_model_parts(CONFIG)
     assert {key: static[f"{key}.lua"] for key in ("model", "move", "sprint")} == parts
+    # Every Command Node downloads its loader from main: it keeps the own tools.
+    assert shared_tools.COMMAND_NODE_SHARED_TOOLS is False
+    loader = compose_command_node_loader(CONFIG)
+    assert "KT_NODE_MODEL" not in loader and "MOVE_TOOL_CODE = [" in loader
+    monkeypatch.setattr(shared_tools, "COMMAND_NODE_SHARED_TOOLS", True)
     loader = compose_command_node_loader(CONFIG)
     for name, key in (("KT_NODE_MODEL", "model"), ("KT_NODE_MOVE", "move"), ("KT_NODE_SPRINT", "sprint")):
         assert f"{name} = [" in loader and parts[key] in loader
@@ -148,6 +153,177 @@ end
 print("mounted ok")
 '''
     run_lua(script, "mounted ok")
+
+
+# A model with the action buttons block (and the HUD helper) but without the KTUI
+# base: KT_UI_PARTS, state and self.UI stand in for it. Chat output fails the test.
+BUTTONS_ENV = r'''
+math.atan2 = math.atan2 or function(y, x) return math.atan(y, x) end
+local function noChat() error("feedback must go to the HUD, not the chat") end
+broadcastToColor, broadcastToAll, printToColor, printToAll = noChat, noChat, noChat, noChat
+rows, attrs, vars, calls, items, waits = {}, {}, {}, {}, {}, {}
+KT_UI_PARTS = {}
+self = {
+    clearContextMenu = function() end, addContextMenuItem = function(n, f) items[n] = f end,
+    getGUID = function() return "shooter" end, getPosition = function() return {x = 0, y = 1, z = 0} end,
+    getTransformForward = function() return {x = 0, y = 0, z = 1} end,
+    getRotation = function() return {x = 0, y = 0, z = 0} end, setPosition = function() end,
+    setRotation = function() end, getScale = function() return {x = 1, y = 1, z = 1} end,
+    positionToLocal = function(p) return p end, getButtons = function() return {} end,
+    createButton = function() end,
+    UI = {setAttribute = function(id, k, v) attrs[id .. "." .. k] = v end},
+}
+Global = {getVar = function(k) return vars[k] end, setVar = function(k, v) vars[k] = v end,
+    setVectorLines = function() end,
+    UI = {getXml = function() return "ktmove_hud_v3" end, setAttribute = function() end,
+        setValue = function(id, v) rows[id] = v end, getValue = function(id) return rows[id] end}}
+Color = setmetatable({fromString = function() return nil end}, {__call = function() return {} end})
+Wait = {time = function(fn) waits[#waits + 1] = fn; return #waits end, stop = function() end, frames = function() end}
+Player = {Red = {broadcast = noChat}}
+function Vector(x, y, z) return {x = x, y = y, z = z} end
+function addHotkey() end
+'''
+
+
+def buttons_script(part):
+    from pipeline.utils.ktui_model_script import compose_action_buttons
+    code = (compose_action_buttons(CONFIG) + "\n\n" + shared_tools.compose_shared_model_parts(CONFIG)[part])
+    return BUTTONS_ENV + f"assert(load({lua_long(code.replace('!=', '~='))}))()\n"
+
+
+def test_move_and_attack_buttons_use_the_nodes_and_the_hud():
+    script = buttons_script("move") + r'''
+state = {info = {categories = {"Kasrkin"}}}
+local result = true
+local moveNode = {call = function(name, params) calls[#calls + 1] = {name, params}; return result end}
+local targetNode = {call = function(name, params) calls[#calls + 1] = {name, params} end}
+local manager = {call = function(name, args) calls[#calls + 1] = {name, args} end}
+local nodes = {KTMoveNode = {moveNode}, KTTargetingNode = {targetNode}}
+function getObjectsWithTag(tag) return nodes[tag] or {} end
+function getObjectFromGUID(guid) return guid == "efa3fe" and manager or nil end
+local red = {color = "Red"}
+-- The buttons replace the injured marker; its id stays for the base's show/hide.
+local xml = KT_UI_PARTS[1].xml('<Panel><Image id="ktcnid-status-injured" image="Wound_red" active="true" /><Text /></Panel>')
+assert(xml:find('onClick="MoveActionClick"', 1, true) and xml:find('onClick="AttackActionClick"', 1, true))
+assert(xml:find('id="ktcnid-status-injured" width="0"', 1, true) and xml:find('image="Reposition_Icon"', 1, true))
+assert(#KT_UI_PARTS[1].assets == 4)
+-- Right-click cycles Reposition -> Dash -> Charge -> Reposition, shown in the HUD.
+MoveActionClick(red, "-2")
+assert(state.move_action == "Dash" and attrs["ktcnid-move_action.image"] == "Dash_Icon")
+assert(rows.ktmove_txt_Red:find("Dash", 1, true), rows.ktmove_txt_Red)
+MoveActionClick(red, "-1")
+assert(calls[1][1] == "sharedStartMove" and calls[1][2].action == "dash" and calls[1][2].guid == "shooter")
+assert(state.move_action == "Reposition", "back to the first action after starting one")
+MoveActionClick(red, "-2"); MoveActionClick(red, "-2")
+MoveActionClick(red, "-1")
+assert(calls[2][2].action == "charge")
+result = false
+MoveActionClick(red, "-1")
+assert(calls[3][2].action == "move" and rows.ktmove_txt_Red:find("could not start", 1, true))
+nodes.KTMoveNode = {}
+MoveActionClick(red, "-1")
+assert(#calls == 3 and rows.ktmove_txt_Red:find("KT Move Node", 1, true))
+-- Attack: left-click starts targeting on the node, right-click opens the datacard.
+AttackActionClick(red, "-1")
+assert(calls[4][1] == "sharedStartTargeting" and calls[4][2].color == "Red")
+AttackActionClick(red, "-2")
+assert(calls[5][1] == "onOperativeRandomize" and calls[5][2][1] == self and calls[5][2][2] == "Red")
+assert(rows.ktmove_txt_Red:find("Select a weapon", 1, true))
+-- A notice clears itself only while it is still shown.
+local shown = rows.ktmove_txt_Red
+for _, fn in ipairs(waits) do fn() end
+assert(rows.ktmove_txt_Red == " ", "the notice is cleared")
+print("buttons ok")
+'''
+    run_lua(script, "buttons ok")
+
+
+def test_mounted_move_button_cycles_the_sprint_actions():
+    script = buttons_script("sprint") + r'''
+state = {info = {categories = {"Exodite", "Mounted"}}}
+self.getGUID = function() return "rider" end
+function getObjectsWithTag() return {} end
+local red = {color = "Red"}
+local names = {}
+for _, mode in ipairs(KT_MOVE_MODES) do names[#names + 1] = mode.name end
+assert(table.concat(names, ",") == "Sprint,Turn,Leap", table.concat(names, ","))
+MoveActionClick(red, "-2")
+assert(state.move_action == "Turn" and rows.ktmove_txt_Red:find("Turn", 1, true))
+MoveActionClick(red, "-1")
+assert(vars.KT_SPRINT_ACTIVE_Red == "rider", "Turn started")
+assert(KT_SPRINT_NOTICE and KT_SPRINT_NOTICE.line:find("Turn:", 1, true), "instructions under the readout")
+MoveActionClick(red, "-1")
+assert(rows.ktmove_txt_Red:find("current sprint", 1, true), "busy: told in the HUD")
+sprintKeyCancel({color = "Red"})
+assert(vars.KT_SPRINT_ACTIVE_Red == "" and rows.ktmove_txt_Red:find("Sprint cancelled", 1, true))
+print("mounted buttons ok")
+'''
+    run_lua(script, "mounted buttons ok")
+
+
+def test_targeting_node_picks_the_target_before_spawning_the_cone():
+    script = r'''
+local function noChat() error("feedback must go to the HUD, not the chat") end
+broadcastToColor, broadcastToAll, printToColor, printToAll = noChat, noChat, noChat, noChat
+local rows, spawned = {}, {}
+Global = {UI = {getXml = function() return "ktmove_hud_v3" end, setAttribute = function() end,
+    setValue = function(id, v) rows[id] = v end, getValue = function(id) return rows[id] end}}
+Color = {fromString = function() return nil end}
+Wait = {time = function() end, frames = function(fn) fn() end}
+WebRequest = {get = function() end}
+Player = {Red = {color = "Red"}, Action = {PickUp = "PickUp", Delete = "Delete"}}
+local function obj(guid, tagged)
+    local o = {getGUID = function() return guid end, getName = function() return guid end,
+        hasTag = function(t) return tagged and t == "KTUIMini" end,
+        getPosition = function() return {x = 3, y = 1, z = 4} end,
+        getRotation = function() return {x = 0, y = 90, z = 0} end,
+        setPosition = function() end, setRotation = function() end,
+        setVelocity = function() end, setAngularVelocity = function() end}
+    o.drop = function() o.dropped = (o.dropped or 0) + 1 end
+    return o
+end
+local shooter, target, other, crate = obj("shooter", true), obj("target", true), obj("other", true), obj("crate")
+local byGuid = {shooter = shooter, target = target, other = other}
+function getObjectFromGUID(guid) return byGuid[guid] end
+function spawnObject(params)
+    local cone = {position = params.position}
+    cone.setCustomObject = function() end
+    cone.setLuaScript = function(s) cone.script = s end
+    cone.destruct = function() cone.destroyed = true end
+    spawned[#spawned + 1] = cone
+    return cone
+end
+self = {getGUID = function() return "node" end, addContextMenuItem = function() end}
+''' + node_script("targeting") + r'''
+local red = Player.Red
+local function pick(o) onObjectPickUp("Red", o) end
+sharedStartTargeting({guid = "shooter", color = "Red"})
+assert(rows.ktmove_txt_Red:find("Select a target", 1, true) and #spawned == 0, "no cone before a target")
+pick(shooter)
+assert(#spawned == 0, "the shooter is refused")
+assert(rows.ktmove_txt_Red:find("Can't target yourself", 1, true))
+pick(crate)
+assert(#spawned == 0, "other objects are not targets")
+pick(target)
+assert(#spawned == 1, "the target is selected")
+assert(spawned[1].script:find('GUIDModel = "shooter"\nKT_TARGET_GUID = "target"\nKT_TARGET_COLOR = "Red"\n', 1, true) == 1)
+assert(spawned[1].position[1] == 3 and spawned[1].position[3] == 4, "spawned at the target, toward which it locks")
+pick(other)
+assert(#spawned == 1, "no longer selecting")
+-- A new targeting replaces that player's cone; Attack twice cancels.
+sharedStartTargeting({guid = "shooter", color = "Red"})
+onObjectPickUp("Red", other)
+assert(#spawned == 2 and spawned[1].destroyed and not spawned[2].destroyed, "one cone per player")
+sharedStartTargeting({guid = "shooter", color = "Red"})
+sharedStartTargeting({guid = "shooter", color = "Red"})
+assert(rows.ktmove_txt_Red:find("cancelled", 1, true))
+pick(target)
+assert(#spawned == 2)
+assert(target.dropped == 1 and other.dropped == 1 and shooter.dropped == 1 and not crate.dropped,
+    "a targeting pick is put straight back")
+print("targeting node ok")
+'''
+    run_lua(script, "targeting node ok")
 
 
 def test_board_stamps_the_shared_fallback_offline_and_main_parts_online():

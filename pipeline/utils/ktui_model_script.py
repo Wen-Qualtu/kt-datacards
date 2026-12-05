@@ -31,6 +31,8 @@ from .lua_minify import read_lua
 _EXTENDER = "ktui-extender-modelscript.lua"
 _MODEL_FACING = "model-facing.lua"
 _TARGET_CONE = "ktui-target-cone.lua"
+_ACTION_BUTTONS = "ktui-action-buttons.lua"
+_HUD = "kt-hud.lua"
 
 # Block tags in a stamped model script, in order (KTUI_ = the KT Command Node UI
 # Extender's script, KT_ = ours). The loaders append one movement block,
@@ -38,6 +40,7 @@ _TARGET_CONE = "ktui-target-cone.lua"
 EXTENDER_BASE_TAG = "KTUI_EXTENDER_BASE"
 TARGETING_TAG = "KT_TARGETING_LINES"
 MODEL_FACING_TAG = "KT_MODEL_FACING"
+ACTION_BUTTONS_TAG = "KT_ACTION_BUTTONS"
 MOVE_TOOL_TAG = "KT_MOVE_TOOL"
 SPRINT_TOOL_TAG = "KT_SPRINT_TOOL"
 
@@ -152,8 +155,15 @@ def compose_ktui_model_script(config_dir: Path) -> str:
         raise RuntimeError(f"{_MODEL_FACING} must wrap its code in the {MODEL_FACING_TAG} tags")
     # Comment-stripped like the other embedded scripts (that drops the tags too).
     parts = [tagged_block(EXTENDER_BASE_TAG, base), tagged_block(TARGETING_TAG, targeting),
-             tagged_block(MODEL_FACING_TAG, read_lua(tdir / _MODEL_FACING))]
+             tagged_block(MODEL_FACING_TAG, read_lua(tdir / _MODEL_FACING)),
+             compose_action_buttons(config_dir)]
     return "\n\n".join(parts) + "\n"
+
+
+def compose_action_buttons(config_dir: Path) -> str:
+    """The operative UI's Move / Attack buttons (with the HUD helper they use)."""
+    tdir = config_dir / "defaults" / "tts-script"
+    return tagged_block(ACTION_BUTTONS_TAG, read_lua(tdir / _HUD) + "\n" + read_lua(tdir / _ACTION_BUTTONS))
 
 
 def tagged_block(tag: str, body: str, version: str | None = None) -> str:
@@ -255,10 +265,11 @@ def compose_command_node_loader(config_dir: Path) -> str:
         "MOVE_TOOL_CODE": read_lua(script_dir / "move-tool.lua"),
         "SPRINT_TOOL_CODE": read_lua(script_dir / "sprint-movement-tool.lua"),
     }
-    # Shared tools: the node stamps the same parts as the extender board (the
-    # extender base + the KT_TOOLS connector), so its models use the nodes too.
-    from .shared_tools import SHARED_TOOLS_PUBLISHED, compose_shared_model_parts
-    if SHARED_TOOLS_PUBLISHED:
+    # Shared tools: the node can stamp the same parts as the extender board (the
+    # extender base + the KT_TOOLS connector). Off for now: every Command Node
+    # downloads this loader from main, so tables without the nodes would break.
+    from .shared_tools import COMMAND_NODE_SHARED_TOOLS, compose_shared_model_parts
+    if COMMAND_NODE_SHARED_TOOLS:
         shared = compose_shared_model_parts(config_dir)
         scripts.update({"KT_NODE_MODEL": shared["model"], "KT_NODE_MOVE": shared["move"],
                         "KT_NODE_SPRINT": shared["sprint"]})

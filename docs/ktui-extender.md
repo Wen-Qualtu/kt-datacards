@@ -102,13 +102,36 @@ the model. Sources: `shared-move-node.lua` (the Move tool's rules, one session p
 player), `shared-targeting-node.lua` (spawns the cone with `ktui-target-cone.lua`),
 `shared-node-updater.lua`; composed by `pipeline/utils/shared_tools.py`.
 
-**Status: switched on (`SHARED_TOOLS_PUBLISHED = True`).** The base table has both nodes.
+**Operative UI buttons.** Every stamped model carries `KT_ACTION_BUTTONS`: xSpaghettyx's Move
+and Attack buttons. Move (left = start, right = cycle) runs the actions the model's movement
+block publishes (`KT_MOVE_MODES` / `KT_MOVE_START`: Reposition / Dash / Charge through the
+Move node, or Sprint / Turn / Leap for MOUNTED). Attack (left) starts targeting; right-click
+opens the datacard to pick a weapon (table manager `efa3fe`).
+
+**Targeting is select-first.** Attack (or the "Targeting lines" item) puts the player in
+"select a target" mode, shown in the HUD; Attack again cancels. The player clicks the
+operative to shoot (`onObjectPickUp`; the pick is put straight back where it was). TTS
+errors on `onPlayerAction` in an object script, so a pick can't be stopped beforehand. It refuses the shooter itself ("Can't target yourself"), and only
+then spawns the cone, with the target set (`KT_TARGET_GUID` / `KT_TARGET_COLOR`) so the lines
+are drawn at once. Each player has one cone; a new one replaces it.
+
+**Feedback goes to the HUD, not the chat.** The buttons, the connector, the Targeting node, the
+cone and the Move node / Sprint tool use the shared top-centre HUD (`ktHudNotice` in
+`kt-hud.lua`, same `ktmove_hud_v3` panel as the movement readout). During a move or sprint a
+message shows as a timed line under the readout. Key 4 (explain terrain) still writes its
+multi-line report to the chat, as it is asked for.
+
+**Status: switched on for our UI Extender (`SHARED_TOOLS_PUBLISHED = True`).** Our board is
+only meant for tables that also have both nodes. The Command Node stays on the operatives' own
+tools (`COMMAND_NODE_SHARED_TOOLS = False`): every Command Node, in any mod, downloads its
+loader from `main`, so switching it would break tables without the nodes.
 
 **What the switch does.**
-The board's published parts become the shared ones (model = base + facing, move =
-`KT_TOOLS`, sprint = `KT_TOOLS` + the Sprint block), and the Command Node's loader
-carries the same parts as `KT_NODE_MODEL` / `KT_NODE_MOVE` / `KT_NODE_SPRINT`, which its
-apply step prefers. Every board and node picks that up from `main`, with no new objects.
+The board's published parts become the shared ones (model = base + facing + action buttons,
+move = `KT_TOOLS`, sprint = `KT_TOOLS` + the Sprint block). With `COMMAND_NODE_SHARED_TOOLS`
+on, the Command Node's loader carries the same parts as `KT_NODE_MODEL` / `KT_NODE_MOVE` /
+`KT_NODE_SPRINT`, which its apply step prefers. Every board and node picks that up from
+`main`, with no new objects.
 Extend warns when a node is missing. Re-stamping replaces either layout (`KT_TOOLS` and
 `KT_TARGETING_LINES` are in the board's and the card loader's replaced blocks), and
 Extend skips models in the middle of a move or sprint. Card boxes (Load stats) and

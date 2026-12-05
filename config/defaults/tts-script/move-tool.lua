@@ -3113,6 +3113,26 @@ function moveOnPickUp(playerColor)
 	if phase ~= PHASE_IDLE then abortMove() end
 end
 
+-- The actions the operative UI's Move button cycles (ktui-action-buttons.lua).
+KT_MOVE_MODES = {
+	{ name = "Reposition", label = "Reposition / Fall Back", icon = "Reposition_Icon" },
+	{ name = "Dash", label = "Dash", icon = "Dash_Icon" },
+	{ name = "Charge", label = "Charge", icon = "Charge_Icon" },
+}
+function KT_MOVE_START(color, name)
+	if phase ~= PHASE_IDLE then
+		if ktHudNotice then ktHudNotice(color, "Finish or cancel the current move first.") end
+		return
+	end
+	if name == "Dash" then
+		beginMove(color, DASH_INCHES)
+	elseif name == "Charge" then
+		beginMove(color, nil, "charge")
+	else
+		beginMove(color)
+	end
+end
+
 local _move_prev_onLoad = onLoad
 function onLoad(...)
 	-- pcall-guard the host's onLoad: a broken host extender (e.g. a third-party

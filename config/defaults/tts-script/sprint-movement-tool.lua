@@ -246,8 +246,22 @@ local function clamp(v, lo, hi)
 	return v
 end
 
+-- Feedback goes to the top-centre HUD, never the chat: while the sprint runs it
+-- is shown under the readout for a few seconds (KT_SPRINT_NOTICE, a global so it
+-- adds no local to the model script); otherwise as a short HUD notice.
 local function msg(pc, text, col)
-	if pc and Player[pc] then Player[pc].broadcast(text, col or { 1, 1, 1 }) end
+	if not (pc and Player[pc]) then return end
+	local c = col or { 1, 1, 1 }
+	local line = string.format("<color=#%02X%02X%02X>%s</color>",
+		math.floor((c.r or c[1] or 1) * 255), math.floor((c.g or c[2] or 1) * 255),
+		math.floor((c.b or c[3] or 1) * 255), text)
+	if loopHandle and pc == controlColor then
+		KT_SPRINT_NOTICE = { line = line, t = os.clock() + 6 }
+	elseif ktHudNotice then
+		ktHudNotice(pc, line)
+	else
+		Player[pc].broadcast(text, c)
+	end
 end
 
 -- Active-sprint registry: one Global var per player colour holding the GUID of
@@ -688,14 +702,20 @@ local function ensureDistText()
 end
 
 local function updateDistText()
-	if readoutText then
-		hudShow(controlColor, readoutText)
+	local note = KT_SPRINT_NOTICE
+	if note and os.clock() >= note.t then
+		KT_SPRINT_NOTICE = nil
+		note = nil
+	end
+	if readoutText or note then
+		hudShow(controlColor, readoutText and (note and readoutText .. "\n" .. note.line or readoutText) or note.line)
 	else
 		hudHide(controlColor)
 	end
 end
 
 local function destroyDistText()
+	KT_SPRINT_NOTICE = nil
 	hudHide(controlColor)
 end
 
@@ -1491,6 +1511,27 @@ end
 -- leave the model where the player drops it (no snap-back, no callout).
 function sprintOnPickUp(playerColor)
 	if phase ~= PHASE_IDLE then abortSprint() end
+end
+
+-- The actions the operative UI's Move button cycles (ktui-action-buttons.lua).
+-- Set after the KT_TOOLS connector's, so MOUNTED operatives get these.
+KT_MOVE_MODES = {
+	{ name = "Sprint", label = "Sprint", icon = "Reposition_Icon" },
+	{ name = "Turn", label = "Turn", icon = "Reposition_Icon" },
+	{ name = "Leap", label = "Leap", icon = "Reposition_Icon" },
+}
+function KT_MOVE_START(color, name)
+	if phase ~= PHASE_IDLE then
+		if ktHudNotice then ktHudNotice(color, "Finish or cancel the current sprint first.") end
+		return
+	end
+	if name == "Turn" then
+		beginTurn(color)
+	elseif name == "Leap" then
+		beginLeap(color)
+	else
+		beginSprint(color)
+	end
 end
 
 -- onLoad / onPickUp / onScriptingButtonDown are CHAINED: any pre-existing

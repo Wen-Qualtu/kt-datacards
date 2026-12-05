@@ -179,8 +179,16 @@ Order prefix (`[FF5500]E[-]`) + wounds (`{8/8}`) + operative name
   rampart is only a wall of the SAME object as the Vantage floor under it -- separate terrain on
   a platform keeps its own type; Bheta-Decima restricted targeting: Vantage <-> killzone floor
   with a line crossing a "gantry"-named piece's top-down footprint, not one either operative is
-  on/in, appends orange "(Not a valid target)" to the HUD) and
-  `KT_MODEL_FACING`; loaders append one `KT_MOVE_TOOL`/`KT_SPRINT_TOOL` block. Tags are
+  on/in, appends orange "(Not a valid target)" to the HUD),
+  `KT_MODEL_FACING` and `KT_ACTION_BUTTONS` (`kt-hud.lua` + `ktui-action-buttons.lua`: xSpaghettyx's
+  Move / Attack buttons on the operative UI, added through `KT_UI_PARTS` in place of the injured
+  marker. Move: left = start, right = cycle the actions the movement block publishes as
+  `KT_MOVE_MODES` / `KT_MOVE_START` (move tool or connector: Reposition/Dash/Charge; Sprint tool:
+  Sprint/Turn/Leap). Attack: left = `KT_ATTACK_START` (connector: Targeting node) else the cone,
+  right = datacard via table manager `efa3fe` `onOperativeRandomize`). Feedback never goes to the
+  chat: `ktHudNotice(color, text, seconds)` writes the shared top-centre HUD (`ktmove_hud_v3`);
+  the Move node / Sprint tool show their messages as a timed line under the readout. Loaders
+  append one `KT_MOVE_TOOL`/`KT_SPRINT_TOOL` block. Tags are
   `-- START <NAME> --` / `-- END <NAME> --` with an optional `-- VERSION x --` line right after
   START (`tagged_block()`; card `injectBlock` skips an identical version), `KTUI_` = the
   extender's script, `KT_` = ours. Readers match `-- START <NAME>` to end of line, so older
@@ -204,15 +212,19 @@ Order prefix (`[FF5500]E[-]`) + wounds (`{8/8}`) + operative name
   The Command Node (`scripts/command-node/`, `docs/command-node.md`) and Kill Team Spawner
   (`scripts/team-spawner/`) self-update the same way, but only on their first click (Start /
   Spawn Team), never on load. Saved objects: `python -m tools.build_generic_objects [--branch X]`.
-- **Shared Move / Targeting nodes (switched on for the extender + Command Node)** — `KT Move Node` / `KT Targeting
+- **Shared Move / Targeting nodes (switched on for our UI Extender only)** — `KT Move Node` / `KT Targeting
   Node` (orange tiles, tags `KTMoveNode` / `KTTargetingNode`, self-updating from
   `scripts/move-node/` / `scripts/targeting-node/`; `pipeline/utils/shared_tools.py`). In shared
   mode operatives carry only the `KT_TOOLS` connector (`kt-tools-connector.lua`) instead of the
-  move tool + targeting lines; MOUNTED keep their own Sprint block. `SHARED_TOOLS_PUBLISHED = True`
-  (the base table has both nodes): the extender's published parts and the Command Node
-  loader (`KT_NODE_MODEL/MOVE/SPRINT`) stamp the connector (the board warns on Extend when a node
-  is missing). Card boxes (Load stats) still stamp the own tools, and so do boards from
-  before the part split (`model-scripts.json`).
+  move tool + targeting lines; MOUNTED keep their own Sprint block. `SHARED_TOOLS_PUBLISHED = True`:
+  the extender's published parts stamp the connector (the board warns on Extend when a node
+  is missing). `COMMAND_NODE_SHARED_TOOLS = False`: every Command Node downloads its loader
+  (`KT_NODE_MODEL/MOVE/SPRINT` when on) from main, so it keeps the own tools until tables have
+  the nodes. Card boxes (Load stats) still stamp the own tools, and so do boards from
+  before the part split (`model-scripts.json`). Targeting is select-first: Attack / "Targeting
+  lines" puts the player in "select a target" (HUD); the player clicks the target (`onObjectPickUp`; the pick is put
+  straight back; TTS errors on `onPlayerAction` in object scripts), refuses the shooter ("Can't target yourself"),
+  then spawns ONE cone per player with `KT_TARGET_GUID` / `KT_TARGET_COLOR` so it draws at once.
 
 ## Key Conventions
 

@@ -2,12 +2,13 @@
 ;(function()
 local previousLoad = onLoad
 local previousNumberTyped = onNumberTyped
+local function notice(color, text)
+    if ktHudNotice then ktHudNotice(color, text) end
+end
 local function callNode(tag, name, params, label)
     local nodes = getObjectsWithTag(tag)
     if #nodes ~= 1 then
-        if label then
-            broadcastToColor("KT Tools: add exactly one " .. label .. " to the table.", params.color, {1, 0.5, 0})
-        end
+        if label then notice(params.color, "Add exactly one " .. label .. " to the table.") end
         return nil
     end
     params.guid = self.getGUID()
@@ -15,11 +16,24 @@ local function callNode(tag, name, params, label)
 end
 local function startMove(pc, action)
     local ok = callNode("KTMoveNode", "sharedStartMove",
-        {color = pc, action = action}, "KT Move node")
+        {color = pc, action = action}, "KT Move Node")
     if ok == false then
-        broadcastToColor("KT Tools: movement could not start; check for an active move.", pc, {1, 0.5, 0})
+        notice(pc, "Movement could not start: finish or cancel the current move first.")
     end
 end
+local function startTargeting(pc)
+    callNode("KTTargetingNode", "sharedStartTargeting", {color = pc}, "KT Targeting Node")
+end
+local ACTIONS = {Reposition = "move", Dash = "dash", Charge = "charge"}
+KT_MOVE_MODES = {
+    {name = "Reposition", label = "Reposition / Fall Back", icon = "Reposition_Icon"},
+    {name = "Dash", label = "Dash", icon = "Dash_Icon"},
+    {name = "Charge", label = "Charge", icon = "Charge_Icon"},
+}
+function KT_MOVE_START(color, name)
+    startMove(color, ACTIONS[name] or "move")
+end
+KT_ATTACK_START = startTargeting
 function onLoad(...)
     if previousLoad then previousLoad(...) end
     local mounted = false
@@ -31,10 +45,7 @@ function onLoad(...)
         self.addContextMenuItem("Dash", function(pc) startMove(pc, "dash") end)
         self.addContextMenuItem("Charge", function(pc) startMove(pc, "charge") end)
     end
-    self.addContextMenuItem("Targeting lines", function(pc)
-        callNode("KTTargetingNode", "sharedStartTargeting",
-            {color = pc}, "KT Targeting node")
-    end)
+    self.addContextMenuItem("Targeting lines", startTargeting)
 end
 function onNumberTyped(pc, number, alt)
     if callNode("KTMoveNode", "sharedModelEvent",
@@ -126,7 +137,18 @@ local function clamp(v, lo, hi)
 	return v
 end
 local function msg(pc, text, col)
-	if pc and Player[pc] then Player[pc].broadcast(text, col or { 1, 1, 1 }) end
+	if not (pc and Player[pc]) then return end
+	local c = col or { 1, 1, 1 }
+	local line = string.format("<color=#%02X%02X%02X>%s</color>",
+		math.floor((c.r or c[1] or 1) * 255), math.floor((c.g or c[2] or 1) * 255),
+		math.floor((c.b or c[3] or 1) * 255), text)
+	if loopHandle and pc == controlColor then
+		KT_SPRINT_NOTICE = { line = line, t = os.clock() + 6 }
+	elseif ktHudNotice then
+		ktHudNotice(pc, line)
+	else
+		Player[pc].broadcast(text, c)
+	end
 end
 local function setActiveSprint(pc, on)
 	if not pc then return end
@@ -447,13 +469,19 @@ local function ensureDistText()
 	ensureHud()
 end
 local function updateDistText()
-	if readoutText then
-		hudShow(controlColor, readoutText)
+	local note = KT_SPRINT_NOTICE
+	if note and os.clock() >= note.t then
+		KT_SPRINT_NOTICE = nil
+		note = nil
+	end
+	if readoutText or note then
+		hudShow(controlColor, readoutText and (note and readoutText .. "\n" .. note.line or readoutText) or note.line)
 	else
 		hudHide(controlColor)
 	end
 end
 local function destroyDistText()
+	KT_SPRINT_NOTICE = nil
 	hudHide(controlColor)
 end
 local function appendPivotReach(out, anchor)
@@ -1052,6 +1080,24 @@ local function abortSprint()
 end
 function sprintOnPickUp(playerColor)
 	if phase ~= PHASE_IDLE then abortSprint() end
+end
+KT_MOVE_MODES = {
+	{ name = "Sprint", label = "Sprint", icon = "Reposition_Icon" },
+	{ name = "Turn", label = "Turn", icon = "Reposition_Icon" },
+	{ name = "Leap", label = "Leap", icon = "Reposition_Icon" },
+}
+function KT_MOVE_START(color, name)
+	if phase ~= PHASE_IDLE then
+		if ktHudNotice then ktHudNotice(color, "Finish or cancel the current sprint first.") end
+		return
+	end
+	if name == "Turn" then
+		beginTurn(color)
+	elseif name == "Leap" then
+		beginLeap(color)
+	else
+		beginSprint(color)
+	end
 end
 local _sprint_prev_onLoad = onLoad
 function onLoad(...)

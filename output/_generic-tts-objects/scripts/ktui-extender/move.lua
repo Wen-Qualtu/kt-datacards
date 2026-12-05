@@ -2,12 +2,13 @@
 ;(function()
 local previousLoad = onLoad
 local previousNumberTyped = onNumberTyped
+local function notice(color, text)
+    if ktHudNotice then ktHudNotice(color, text) end
+end
 local function callNode(tag, name, params, label)
     local nodes = getObjectsWithTag(tag)
     if #nodes ~= 1 then
-        if label then
-            broadcastToColor("KT Tools: add exactly one " .. label .. " to the table.", params.color, {1, 0.5, 0})
-        end
+        if label then notice(params.color, "Add exactly one " .. label .. " to the table.") end
         return nil
     end
     params.guid = self.getGUID()
@@ -15,11 +16,24 @@ local function callNode(tag, name, params, label)
 end
 local function startMove(pc, action)
     local ok = callNode("KTMoveNode", "sharedStartMove",
-        {color = pc, action = action}, "KT Move node")
+        {color = pc, action = action}, "KT Move Node")
     if ok == false then
-        broadcastToColor("KT Tools: movement could not start; check for an active move.", pc, {1, 0.5, 0})
+        notice(pc, "Movement could not start: finish or cancel the current move first.")
     end
 end
+local function startTargeting(pc)
+    callNode("KTTargetingNode", "sharedStartTargeting", {color = pc}, "KT Targeting Node")
+end
+local ACTIONS = {Reposition = "move", Dash = "dash", Charge = "charge"}
+KT_MOVE_MODES = {
+    {name = "Reposition", label = "Reposition / Fall Back", icon = "Reposition_Icon"},
+    {name = "Dash", label = "Dash", icon = "Dash_Icon"},
+    {name = "Charge", label = "Charge", icon = "Charge_Icon"},
+}
+function KT_MOVE_START(color, name)
+    startMove(color, ACTIONS[name] or "move")
+end
+KT_ATTACK_START = startTargeting
 function onLoad(...)
     if previousLoad then previousLoad(...) end
     local mounted = false
@@ -31,10 +45,7 @@ function onLoad(...)
         self.addContextMenuItem("Dash", function(pc) startMove(pc, "dash") end)
         self.addContextMenuItem("Charge", function(pc) startMove(pc, "charge") end)
     end
-    self.addContextMenuItem("Targeting lines", function(pc)
-        callNode("KTTargetingNode", "sharedStartTargeting",
-            {color = pc}, "KT Targeting node")
-    end)
+    self.addContextMenuItem("Targeting lines", startTargeting)
 end
 function onNumberTyped(pc, number, alt)
     if callNode("KTMoveNode", "sharedModelEvent",
