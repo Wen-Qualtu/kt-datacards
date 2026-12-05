@@ -246,10 +246,6 @@ def compose_extender_static(config_dir: Path) -> dict[str, str]:
     for key in ("model", "move", "sprint"):
         files[f"{key}.lua"] = parts[key]
         manifest[key] = {"file": f"{key}.lua", "version": _short_version(parts[key])}
-    # One complete model script (model + move) at a fixed URL, for boards that
-    # stamp a single downloaded script (the base table's own UI Extender and its
-    # NPO autoextender). Not in the manifest: our board stamps the parts.
-    files["model-script.lua"] = parts["model"] + "\n\n" + parts["move"] + "\n"
     return {"manifest.json": json.dumps(manifest, indent=1) + "\n", **files}
 
 

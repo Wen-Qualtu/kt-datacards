@@ -118,12 +118,6 @@ mesh, collider and texture are ours, `config/defaults/meshes/` drawn by
 `python -m tools.generate_target_cone`, linked by the node as `KT_TARGET_CONE_ASSETS`),
 `shared-node-updater.lua`; composed by `pipeline/utils/shared_tools.py`.
 
-**One-file model script.** `scripts/ktui-extender/model-script.lua` is the complete shared
-model script (model + move part) at a fixed URL, for boards that stamp a single downloaded
-script: the base table's own "UI Extender + Tools" board and its "NPO KTUI autoextender" can
-point their script URL at it. Those boards replace a model's whole script, so blocks other
-loaders added (counters, `KT_TOOLS_MOUNTED`) are lost on Extend; our board keeps them.
-
 **Model base.** The shared parts' `KTUI_EXTENDER_BASE` block is our own clean script,
 `kt-model-base.lua` (based on the KT Command Node UI Extender script by Nyirsh, Feuerfritas,
 Ixidior and Mal20k, as updated by xSpaghettyx): the operative UI, orders, wounds, tokens, range

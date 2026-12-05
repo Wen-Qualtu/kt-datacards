@@ -117,10 +117,6 @@ def test_shared_model_parts():
     assert len(parts["sprint"]) < len(parts["move"]) + 2000, "MOUNTED carry only a small extra block"
     for key, text in parts.items():
         run_lua(f"assert(load({lua_long(text.replace('!=', '~='))}))\nprint('{key} ok')", f"{key} ok")
-    static = compose_extender_static(CONFIG)
-    assert static["model-script.lua"] == parts["model"] + "\n\n" + parts["move"] + "\n", \
-        "one complete script for boards that stamp a single file"
-    assert "model-script.lua" not in static["manifest.json"]
 
 
 def test_clean_model_base_builds_the_operative_ui():
