@@ -21,6 +21,7 @@ local function startMove(pc, action)
         notice(pc, "Movement could not start: finish or cancel the current move first.")
     end
 end
+ktToolsStartMove = startMove
 local function startTargeting(pc)
     callNode("KTTargetingNode", "sharedStartTargeting", {color = pc}, "KT Targeting Node")
 end

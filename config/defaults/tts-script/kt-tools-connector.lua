@@ -2,9 +2,9 @@
 -- the shared nodes are used. It adds the context items and forwards them (and
 -- the number row while a move runs) to the one KT Move node / KT Targeting node
 -- on the table, found by tag. It also backs the operative UI's Move / Attack
--- buttons (KT_MOVE_MODES / KT_MOVE_START / KT_ATTACK_START). Sprint/Turn/Leap for
--- MOUNTED operatives is still the model's own KT_SPRINT_TOOL block, appended
--- after this one, which sets the Move button's actions for them.
+-- buttons (KT_MOVE_MODES / KT_MOVE_START / KT_ATTACK_START). MOUNTED operatives
+-- also carry the small KT_TOOLS_MOUNTED block, appended after this one, which
+-- swaps the Move actions for Sprint / Turn / Leap (also on the Move node).
 -- Feedback goes to the top-centre HUD (ktHudNotice, KT_ACTION_BUTTONS block).
 -- START KT_TOOLS --
 ;(function()
@@ -32,6 +32,8 @@ local function startMove(pc, action)
         notice(pc, "Movement could not start: finish or cancel the current move first.")
     end
 end
+-- Used by the KT_TOOLS_MOUNTED block (Sprint / Turn / Leap on the Move node).
+ktToolsStartMove = startMove
 
 local function startTargeting(pc)
     callNode("KTTargetingNode", "sharedStartTargeting", {color = pc}, "KT Targeting Node")

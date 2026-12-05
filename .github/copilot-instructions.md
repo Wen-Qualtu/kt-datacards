@@ -211,13 +211,20 @@ Order prefix (`[FF5500]E[-]`) + wounds (`{8/8}`) + operative name
   (`docs/ktui-extender.md`); `_generic-tts-objects/ktui-model-scripts.json` stays for old boards.
   The Command Node (`scripts/command-node/`, `docs/command-node.md`) and Kill Team Spawner
   (`scripts/team-spawner/`) self-update the same way, but only on their first click (Start /
-  Spawn Team), never on load. Saved objects: `python -m tools.build_generic_objects [--branch X]`.
+  Spawn Team), never on load. Saved objects + their downloaded scripts/icons:
+  `python -m tools.build_generic_objects [--branch X]` -- use it (not `generate_tts`, which re-runs
+  all teams) for shared-tool-only changes.
 - **Shared Move / Targeting nodes (switched on for our UI Extender only)** — `KT Move Node` / `KT Targeting
   Node` (orange tiles, tags `KTMoveNode` / `KTTargetingNode`, self-updating from
   `scripts/move-node/` / `scripts/targeting-node/`; `pipeline/utils/shared_tools.py`). In shared
   mode operatives carry only the `KT_TOOLS` connector (`kt-tools-connector.lua`) instead of the
-  move tool + targeting lines; MOUNTED keep their own Sprint block. `SHARED_TOOLS_PUBLISHED = True`:
-  the extender's published parts stamp the connector (the board warns on Extend when a node
+  move tool + targeting lines; MOUNTED also carry `KT_TOOLS_MOUNTED` (`kt-tools-mounted.lua`:
+  swaps `KT_MOVE_MODES` / `KT_MOVE_START` and the context items for Sprint / Turn / Leap, which run
+  on the Move node as `ktNewSprintSession`, composed from `sprint-movement-tool.lua` by
+  `compose_sprint_session`; anchored edits fail loudly on drift; their icons come from the node's
+  `KT_MODE_ICONS` / `sharedModeIcons`, files in `config/defaults/action-icons/`). `SHARED_TOOLS_PUBLISHED = True`:
+  the extender's published parts stamp the connector on every model, keeping MOUNTED extras
+  (`KT_TOOLS_MOUNTED` / own `KT_SPRINT_TOOL`) that cards / the Command Node added (the board warns on Extend when a node
   is missing). `COMMAND_NODE_SHARED_TOOLS = False`: every Command Node downloads its loader
   (`KT_NODE_MODEL/MOVE/SPRINT` when on) from main, so it keeps the own tools until tables have
   the nodes. Card boxes (Load stats) still stamp the own tools, and so do boards from
@@ -225,6 +232,12 @@ Order prefix (`[FF5500]E[-]`) + wounds (`{8/8}`) + operative name
   lines" puts the player in "select a target" (HUD); the player clicks the target (`onObjectPickUp`; the pick is put
   straight back; TTS errors on `onPlayerAction` in object scripts), refuses the shooter ("Can't target yourself"),
   then spawns ONE cone per player with `KT_TARGET_GUID` / `KT_TARGET_COLOR` so it draws at once.
+  The cone mesh is ours (`config/defaults/meshes/`, `tools.generate_target_cone`, published under
+  `_generic-tts-objects/meshes/`). The shared model part's base block is our clean
+  `kt-model-base.lua` (no Ixidior spawners, no last-edition range shapes / roles; "Change UI
+  position" adds auto height `state.uiAutoHeight` = first `uiHeight`×20 step 0.25" above the visual
+  mesh, index left at 1 so old scripts don't crash); cards and the
+  Command Node keep the vendored, patched `ktui-extender-modelscript.lua` until they use the nodes.
 
 ## Key Conventions
 

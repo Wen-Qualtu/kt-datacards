@@ -27,9 +27,9 @@ local function spawnCone(model, target, color)
         position = {p.x, p.y + 2, p.z},
     })
     cone.setCustomObject({
-        mesh = "https://raw.githubusercontent.com/Ixidior/KTMT/refs/heads/main/CONE.obj",
-        diffuse = "https://raw.githubusercontent.com/xSpaghettyx/KT24-Table-The-Killzone-Mod/refs/heads/main/KTMT%20Diffuse.png",
-        collider = "https://raw.githubusercontent.com/Ixidior/KTMT/refs/heads/main/CONE_COLLIDER.obj",
+        mesh = KT_TARGET_CONE_ASSETS.mesh,
+        diffuse = KT_TARGET_CONE_ASSETS.diffuse,
+        collider = KT_TARGET_CONE_ASSETS.collider,
         type = 0, material = 0, specular_intensity = 0, specular_sharpness = 7,
         freshnel_strength = 0.4,
     })

@@ -76,8 +76,10 @@ boards saved before this one. Those boards do not update themselves.
 ## Shared saved objects (`output/_generic-tts-objects/`)
 
 Thin objects: they download their logic, so they only change when the object itself
-does (buttons, image, URLs). Rewrite them by hand with
-`python -m tools.build_generic_objects [--branch X]` (default `main`):
+does (buttons, image, URLs). `python -m tools.build_generic_objects [--branch X]`
+(default `main`) rewrites them and the scripts / icons they download. Use it, not
+`generate_tts`, for shared-tool changes: `generate_tts` hashes every `tts-script` file and
+would re-run all teams, while the card boxes stay on the own tools until tables have the nodes:
 
 | File | Object |
 |---|---|
@@ -96,11 +98,40 @@ operative UI icons (Reposition, Attack), and the nodes use the same tile shape a
 Instead of every operative carrying the movement and targeting tools (~150 KB each), the
 tools can live once on the table: operatives then carry only the `KT_TOOLS` connector
 (`kt-tools-connector.lua`), whose Move / Dash / Charge / Targeting lines items call the
-one object tagged `KTMoveNode` / `KTTargetingNode`. MOUNTED operatives keep their own
-Sprint/Turn/Leap block (no shared Sprint yet). Counters and other tagged blocks stay on
+one object tagged `KTMoveNode` / `KTTargetingNode`. MOUNTED operatives also carry the small
+`KT_TOOLS_MOUNTED` block (`kt-tools-mounted.lua`), added by our cards / Command Node (not by
+the UI Extender: it stamps the same default, base UI + `KT_TOOLS`, on every model and leaves
+other tagged blocks as they are, e.g. a `KT_TOOLS_MOUNTED` or own `KT_SPRINT_TOOL`, after
+`KT_TOOLS`; they are updated by whoever adds them). It swaps the Move actions and context
+items for Sprint / Turn / Leap; those run on the Move node too, as a session built from
+`sprint-movement-tool.lua` at build time (`compose_sprint_session`, one set of rules for both).
+Their button icons come from the Move node too: it returns `KT_MODE_ICONS` (`sharedModeIcons`),
+links to `output/_generic-tts-objects/icons/{sprint,turn,leap}.png?v=<hash>` (sources in
+`config/defaults/action-icons/`, drawn by `python -m tools.generate_action_icons`). The block
+asks for them after load (retrying while the node loads), adds them through `KT_UI_PARTS` and
+rebuilds the UI; until then the base Reposition / Dash / Charge icons stand in. New icons
+therefore ship with a node update, never a model update.
+Counters and other tagged blocks stay on
 the model. Sources: `shared-move-node.lua` (the Move tool's rules, one session per
-player), `shared-targeting-node.lua` (spawns the cone with `ktui-target-cone.lua`),
+player), `shared-targeting-node.lua` (spawns the cone with `ktui-target-cone.lua`; the cone's
+mesh, collider and texture are ours, `config/defaults/meshes/` drawn by
+`python -m tools.generate_target_cone`, linked by the node as `KT_TARGET_CONE_ASSETS`),
 `shared-node-updater.lua`; composed by `pipeline/utils/shared_tools.py`.
+
+**Model base.** The shared parts' `KTUI_EXTENDER_BASE` block is our own clean script,
+`kt-model-base.lua` (based on the KT Command Node UI Extender script by Nyirsh, Feuerfritas,
+Ixidior and Mal20k, as updated by xSpaghettyx): the operative UI, orders, wounds, tokens, range
+measuring and the functions other scripts call (listed in its header). Dropped from the
+original: the movement / targeting spawners and Ixidior's meshes (the nodes do that), the
+previous edition's range shapes (triangle / circle / square / pentagon), roles and the "Update
+stats" description parser. "Change UI position" goes from low to high, shown as 1 = below the
+model ... 5 = highest (stored `uiPositionIndex` keeps the original numbering, 1 = the default
+middle height, shown as 3), then 6 = auto (`state.uiAutoHeight`,
+index kept at 1 for older scripts): the first step of the fixed heights' ladder (`uiHeight` ×
+80, 100, 120, … UI units, 100 per local unit) at least 0.25" above the model's visual mesh, so
+a team of similar models shares one height. The cards and the Command Node still stamp the vendored
+`ktui-extender-modelscript.lua` with its build-time patches (`ktui_model_script.py`) until they
+switch to the nodes; then that copy and its patches can go.
 
 **Operative UI buttons.** Every stamped model carries `KT_ACTION_BUTTONS`: xSpaghettyx's Move
 and Attack buttons. Move (left = start, right = cycle) runs the actions the model's movement
@@ -127,8 +158,9 @@ tools (`COMMAND_NODE_SHARED_TOOLS = False`): every Command Node, in any mod, dow
 loader from `main`, so switching it would break tables without the nodes.
 
 **What the switch does.**
-The board's published parts become the shared ones (model = base + facing + action buttons,
-move = `KT_TOOLS`, sprint = `KT_TOOLS` + the Sprint block). With `COMMAND_NODE_SHARED_TOOLS`
+The board's published parts become the shared ones (model = `kt-model-base.lua` + facing + action buttons,
+move = `KT_TOOLS`, sprint = `KT_TOOLS` + `KT_TOOLS_MOUNTED`); the board stamps model + move on
+every model and leaves the MOUNTED extras to the cards / Command Node. With `COMMAND_NODE_SHARED_TOOLS`
 on, the Command Node's loader carries the same parts as `KT_NODE_MODEL` / `KT_NODE_MOVE` /
 `KT_NODE_SPRINT`, which its apply step prefers. Every board and node picks that up from
 `main`, with no new objects.

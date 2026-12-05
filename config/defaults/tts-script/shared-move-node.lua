@@ -1,7 +1,9 @@
--- KT Move node: shared Move / Dash / Charge for every operative on the table.
--- Operatives carry only the small KT_TOOLS connector (kt-tools-connector.lua),
+-- KT Move node: shared Move / Dash / Charge, and Sprint / Turn / Leap for MOUNTED
+-- operatives, for every operative on the table. Operatives carry only the small
+-- KT_TOOLS connector (kt-tools-connector.lua; + KT_TOOLS_MOUNTED for MOUNTED),
 -- which calls sharedStartMove / sharedModelEvent on the one object tagged
--- KTMoveNode. Rules and behaviour follow move-tool.lua (the per-model tool).
+-- KTMoveNode. Rules and behaviour follow move-tool.lua and, for the Sprint actions,
+-- sprint-movement-tool.lua (composed in as ktNewSprintSession).
 -- Include this entire chunk in ONE object script. This component owns that object's
 -- vector lines and its KTSharedMove* callback names; it does not install callbacks.
 ;(function()
@@ -2918,6 +2920,12 @@ return {
 }
 end
 
+-- Icon URLs of the MOUNTED actions (KT_MODE_ICONS, written by the build), asked for
+-- by the KT_TOOLS_MOUNTED block, so new icons ship with a node update.
+function sharedModeIcons()
+ return KT_MODE_ICONS or {}
+end
+
 -- Start is deliberately explicit: reject collisions, including a production tool's
 -- active registry, instead of taking another move's HUD/catcher or stealing a model.
 function sharedStartMove(params)
@@ -2928,7 +2936,10 @@ function sharedStartMove(params)
  if type(guid) ~= "string" or guid == "" or type(color) ~= "string" or not Player[color] then
   return false, "guid and player color required"
  end
- if action ~= "move" and action ~= "dash" and action ~= "charge" then return false, "unknown action" end
+ if action ~= "move" and action ~= "dash" and action ~= "charge"
+   and action ~= "sprint" and action ~= "turn" and action ~= "leap" then
+  return false, "unknown action"
+ end
  local existing = Global.getVar("KT_MOVE_ACTIVE_" .. color)
  local shared = Global.getVar("KT_SHARED_MOVE_ACTIVE_" .. color)
  if byColor[color] or byGuid[guid] or (type(existing) == "string" and existing ~= "")
@@ -2972,7 +2983,10 @@ function sharedStartMove(params)
   if not ok then bridge.fail(result); return false, nil end
   return true, result
  end
- rec.session = newSession(model, bridge)
+ -- Sprint / Turn / Leap (MOUNTED operatives) run the Sprint tool's rules as a
+ -- session (ktNewSprintSession, composed from sprint-movement-tool.lua).
+ local sprinting = action == "sprint" or action == "turn" or action == "leap"
+ rec.session = (sprinting and ktNewSprintSession or newSession)(model, bridge)
  byColor[color], byGuid[guid] = rec, rec
  local ok, err = pcall(rec.session.start, color, action)
  if not ok then bridge.fail(err); return false, tostring(err) end
@@ -2997,7 +3011,7 @@ function sharedModelEvent(params)
   return ok and handled or false
  end
  if event == "click" then return rec.run(rec.session.click, color, params.alt == true) end
- if event == "cancel" or event == "finish" or event == "plus" or event == "minus" or event == "toggle" then
+ if (event == "cancel" or event == "finish" or event == "plus" or event == "minus" or event == "toggle") and fn then
   return rec.run(fn, color)
  end
  return false

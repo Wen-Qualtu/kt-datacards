@@ -2259,8 +2259,8 @@ local bundle = ktUiAssets({})
 assert(#bundle == 2 and bundle[1].name == "oc_asset_0" and bundle[2].url == "https://x/yes.png")
 print("ui hook passed")
 '''
-    assert "function ktUiXml" in static["model.lua"] and "ktUiXml(xmlTable)" in static["model.lua"]
-    assert "ktUiAssets(baseBundle)" in static["model.lua"]
+    assert "function ktUiXml" in static["model.lua"] and "self.UI.setXml(ktUiXml(" in static["model.lua"]
+    assert "self.UI.setCustomAssets(ktUiAssets(" in static["model.lua"]
     result = subprocess.run(
         [shutil.which("npx"), "--yes", "--package=fengari-node-cli", "fengari", "-"],
         input=script, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=True,
