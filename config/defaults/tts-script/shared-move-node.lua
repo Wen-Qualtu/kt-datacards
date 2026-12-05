@@ -227,8 +227,39 @@ local function dirFromHeading(h)
 	return { x = math.sin(r), z = math.cos(r) }
 end
 
+-- Feedback goes to the top-centre HUD, never the chat: during the move it is
+-- shown under the readout for a few seconds (bridge.notice, re-drawn by
+-- bridge.hudShow); otherwise as a short notice in the player's HUD row. Kept on
+-- the session's bridge table so it adds no locals to this (crowded) closure.
 local function msg(pc, text, col)
-	if pc and Player[pc] then Player[pc].broadcast(text, col or { 1, 1, 1 }) end
+	if not (pc and Player[pc]) then return end
+	local c = col or { 1, 1, 1 }
+	local line = string.format("<color=#%02X%02X%02X>%s</color>",
+		math.floor((c.r or c[1] or 1) * 255), math.floor((c.g or c[2] or 1) * 255),
+		math.floor((c.b or c[3] or 1) * 255), text)
+	if phase ~= PHASE_IDLE and pc == controlColor and bridge.hudBase and bridge.hudShow then
+		bridge.notice = { line = line, t = os.clock() + 4 }
+		bridge.hudShow(pc, bridge.hudBase)
+		Wait.time(function()
+			if phase ~= PHASE_IDLE and controlColor and bridge.hudBase then
+				bridge.hudShow(controlColor, bridge.hudBase)
+			end
+		end, 4.1)
+		return
+	end
+	pcall(function()
+		Global.UI.setAttribute("ktmove_txt_" .. pc, "active", "true")
+		Global.UI.setValue("ktmove_txt_" .. pc, line)
+	end)
+	Wait.time(function()
+		local ok, shown = pcall(function() return Global.UI.getValue("ktmove_txt_" .. pc) end)
+		if ok and shown == line then
+			pcall(function()
+				Global.UI.setAttribute("ktmove_txt_" .. pc, "active", "false")
+				Global.UI.setValue("ktmove_txt_" .. pc, " ")
+			end)
+		end
+	end, 4)
 end
 
 -- Shared registry values are primitive "host GUID:model GUID" strings.
@@ -2147,6 +2178,13 @@ end
 local function hudShow(color, text)
 	if not color then return end
 	text = text or " "
+	bridge.hudBase = text
+	local note = bridge.notice
+	if note and os.clock() >= note.t then
+		bridge.notice = nil
+		note = nil
+	end
+	if note then text = text .. "\n" .. note.line end
 	if text == hudText then return end
 	hudText = text
 	pcall(function()
@@ -2154,9 +2192,11 @@ local function hudShow(color, text)
 		Global.UI.setValue("ktmove_txt_" .. color, text)
 	end)
 end
+bridge.hudShow = hudShow
 
 local function hudHide(color)
 	hudText = nil
+	bridge.hudBase, bridge.notice = nil, nil
 	if not color then return end
 	pcall(function()
 		Global.UI.setAttribute("ktmove_txt_" .. color, "active", "false")

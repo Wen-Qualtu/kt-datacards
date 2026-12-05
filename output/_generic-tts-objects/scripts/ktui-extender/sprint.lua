@@ -1,3 +1,62 @@
+-- START KT_TOOLS --
+;(function()
+local previousLoad = onLoad
+local previousNumberTyped = onNumberTyped
+local function notice(color, text)
+    if ktHudNotice then ktHudNotice(color, text) end
+end
+local function callNode(tag, name, params, label)
+    local nodes = getObjectsWithTag(tag)
+    if #nodes ~= 1 then
+        if label then notice(params.color, "Add exactly one " .. label .. " to the table.") end
+        return nil
+    end
+    params.guid = self.getGUID()
+    return nodes[1].call(name, params)
+end
+local function startMove(pc, action)
+    local ok = callNode("KTMoveNode", "sharedStartMove",
+        {color = pc, action = action}, "KT Move Node")
+    if ok == false then
+        notice(pc, "Movement could not start: finish or cancel the current move first.")
+    end
+end
+local function startTargeting(pc)
+    callNode("KTTargetingNode", "sharedStartTargeting", {color = pc}, "KT Targeting Node")
+end
+local ACTIONS = {Reposition = "move", Dash = "dash", Charge = "charge"}
+KT_MOVE_MODES = {
+    {name = "Reposition", label = "Reposition / Fall Back", icon = "Reposition_Icon"},
+    {name = "Dash", label = "Dash", icon = "Dash_Icon"},
+    {name = "Charge", label = "Charge", icon = "Charge_Icon"},
+}
+function KT_MOVE_START(color, name)
+    startMove(color, ACTIONS[name] or "move")
+end
+KT_ATTACK_START = startTargeting
+function onLoad(...)
+    if previousLoad then previousLoad(...) end
+    local mounted = false
+    for _, keyword in ipairs(state and state.info and state.info.categories or {}) do
+        if tostring(keyword):upper() == "MOUNTED" then mounted = true end
+    end
+    if not mounted then
+        self.addContextMenuItem("Move", function(pc) startMove(pc, "move") end)
+        self.addContextMenuItem("Dash", function(pc) startMove(pc, "dash") end)
+        self.addContextMenuItem("Charge", function(pc) startMove(pc, "charge") end)
+    end
+    self.addContextMenuItem("Targeting lines", startTargeting)
+end
+function onNumberTyped(pc, number, alt)
+    if callNode("KTMoveNode", "sharedModelEvent",
+        {color = pc, event = "number", number = number, alt = alt}) then
+        return true
+    end
+    if previousNumberTyped then return previousNumberTyped(pc, number, alt) end
+end
+end)()
+-- END KT_TOOLS --
+
 -- START KT_SPRINT_TOOL --
 local MAX_INCHES     = 9
 local MAX_PIVOT_DEG  = 45
@@ -78,7 +137,18 @@ local function clamp(v, lo, hi)
 	return v
 end
 local function msg(pc, text, col)
-	if pc and Player[pc] then Player[pc].broadcast(text, col or { 1, 1, 1 }) end
+	if not (pc and Player[pc]) then return end
+	local c = col or { 1, 1, 1 }
+	local line = string.format("<color=#%02X%02X%02X>%s</color>",
+		math.floor((c.r or c[1] or 1) * 255), math.floor((c.g or c[2] or 1) * 255),
+		math.floor((c.b or c[3] or 1) * 255), text)
+	if loopHandle and pc == controlColor then
+		KT_SPRINT_NOTICE = { line = line, t = os.clock() + 6 }
+	elseif ktHudNotice then
+		ktHudNotice(pc, line)
+	else
+		Player[pc].broadcast(text, c)
+	end
 end
 local function setActiveSprint(pc, on)
 	if not pc then return end
@@ -399,13 +469,19 @@ local function ensureDistText()
 	ensureHud()
 end
 local function updateDistText()
-	if readoutText then
-		hudShow(controlColor, readoutText)
+	local note = KT_SPRINT_NOTICE
+	if note and os.clock() >= note.t then
+		KT_SPRINT_NOTICE = nil
+		note = nil
+	end
+	if readoutText or note then
+		hudShow(controlColor, readoutText and (note and readoutText .. "\n" .. note.line or readoutText) or note.line)
 	else
 		hudHide(controlColor)
 	end
 end
 local function destroyDistText()
+	KT_SPRINT_NOTICE = nil
 	hudHide(controlColor)
 end
 local function appendPivotReach(out, anchor)
@@ -672,8 +748,6 @@ local function beginSprint(pc)
 	createCatcher()
 	ensureDistText()
 	setActiveSprint(pc, true)
-	msg(pc, "Sprint: drag to aim. 1=straight, 2/3/4=pivot front/centre/back. "
-		.. "Left=apply, right=back, 9=finish straight, 0=cancel.", COL_PIVOT)
 end
 local function beginTurn(pc)
 	refreshBaseDims()
@@ -700,8 +774,6 @@ local function beginTurn(pc)
 	createCatcher("Left: apply   Right: cancel   2/3/4: pivot point   0: cancel")
 	ensureDistText()
 	setActiveSprint(pc, true)
-	msg(pc, "Turn: 2/3/4 = pivot from front/centre/back, drag to turn (+/-45deg). "
-		.. "Left=apply, right/0=cancel.", COL_PIVOT)
 end
 local function beginLeap(pc)
 	refreshBaseDims()
@@ -729,8 +801,6 @@ local function beginLeap(pc)
 	createCatcher("Left: apply   Right: cancel   1/2: rotate   0: cancel")
 	ensureDistText()
 	setActiveSprint(pc, true)
-	msg(pc, 'Leap: aim to move (auto-clamped to 1").  Tap 1/2 = rotate '
-		.. string.format('%d', LEAP_ROT_STEP) .. "deg.  Left=apply, right/0=cancel.", COL_PIVOT)
 end
 local function commitStraight(d, endPos)
 	table.insert(committedLegs, {
@@ -1004,6 +1074,24 @@ local function abortSprint()
 end
 function sprintOnPickUp(playerColor)
 	if phase ~= PHASE_IDLE then abortSprint() end
+end
+KT_MOVE_MODES = {
+	{ name = "Sprint", label = "Sprint", icon = "Reposition_Icon" },
+	{ name = "Turn", label = "Turn", icon = "Reposition_Icon" },
+	{ name = "Leap", label = "Leap", icon = "Reposition_Icon" },
+}
+function KT_MOVE_START(color, name)
+	if phase ~= PHASE_IDLE then
+		if ktHudNotice then ktHudNotice(color, "Finish or cancel the current sprint first.") end
+		return
+	end
+	if name == "Turn" then
+		beginTurn(color)
+	elseif name == "Leap" then
+		beginLeap(color)
+	else
+		beginSprint(color)
+	end
 end
 local _sprint_prev_onLoad = onLoad
 function onLoad(...)

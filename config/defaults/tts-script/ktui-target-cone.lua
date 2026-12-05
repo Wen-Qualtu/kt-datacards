@@ -984,14 +984,10 @@ end
 function onNumberTyped( pc, n )
 	if n == 1 then
 		estado_cono = 1
-		broadcastToColor("Select Target", pc, {r=1, g=1, b=1})
+		hudSet(pc, "Select a target: pick up the operative to shoot")
 	elseif n == 2 then
 		lockEnabled = not lockEnabled
-		if lockEnabled then
-			broadcastToColor("Targeting Tool locked to base", pc, {1,1,1})
-		else
-			broadcastToColor("Targeting Tool unlocked", pc, {1,1,1})
-		end
+		hudSet(pc, lockEnabled and "Targeting tool locked to base" or "Targeting tool unlocked")
 	elseif n == 3 then
 		hudSet(nil)
 		self.destruct()
@@ -1019,7 +1015,17 @@ function onLoad(ls)
 	self.createButton(rango)
 	self.setVectorLines(nil)
 	self.setTags({"KTUI_ToolActive"})
-	posicionLock()
+	-- Spawned by the KT Targeting node after the player picked the target: start
+	-- with it selected, so the lines are drawn right away.
+	if type(KT_TARGET_GUID) == "string" then
+		local target = getObjectFromGUID(KT_TARGET_GUID)
+		if target then
+			ObjMiniTarget = target
+			activeColor = KT_TARGET_COLOR
+			estado_cono = 2
+		end
+	end
+	posicionLock(estado_cono == 2)
 end
 
 function refrescaTextoRango()
@@ -1041,6 +1047,12 @@ end
 
 function onObjectPickUp(selfpc, targetObj)
 	if estado_cono == 1 then
+		-- Dragging the cone itself isn't a pick; the shooter can't be its own target.
+		if targetObj == self then return end
+		if targetObj.getGUID() == GUIDModel then
+			hudSet(selfpc, "Can't target yourself: pick up another operative")
+			return
+		end
 		ObjMiniTarget = targetObj
 		activeColor = selfpc
 		estado_cono = 2
