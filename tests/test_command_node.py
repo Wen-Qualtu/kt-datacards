@@ -2262,10 +2262,11 @@ def test_extender_board_updates_itself_from_the_manifest(tmp_path):
     assert manifest["scripts"] == {"file": "model-scripts.json", "version": manifest["scripts"]["version"]}
     bundle = json.loads((static / "model-scripts.json").read_text(encoding="utf-8"))
     assert "-- START KT_MOVE_TOOL --" in bundle["move"], "boards from before the split keep the own tools"
-    shared = shared_tools.compose_shared_model_parts(CONFIG)
+    published = (shared_tools.compose_shared_model_parts(CONFIG) if shared_tools.SHARED_TOOLS_PUBLISHED
+                 else bundle)
     for key in ("model", "move", "sprint"):
         assert manifest[key]["file"] == f"{key}.lua"
-        assert (static / f"{key}.lua").read_text(encoding="utf-8") == shared[key], "the shared parts"
+        assert (static / f"{key}.lua").read_text(encoding="utf-8") == published[key], "the published parts"
     published = (static / "board.lua").read_text(encoding="utf-8")
     board = build_board("main")
     assert f'KT_EXTENDER_BOARD_VERSION = "{manifest["board"]["version"]}"' in board["LuaScript"]

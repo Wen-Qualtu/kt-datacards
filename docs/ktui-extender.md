@@ -102,17 +102,22 @@ the model. Sources: `shared-move-node.lua` (the Move tool's rules, one session p
 player), `shared-targeting-node.lua` (spawns the cone with `ktui-target-cone.lua`),
 `shared-node-updater.lua`; composed by `pipeline/utils/shared_tools.py`.
 
-**Status: switched on (`SHARED_TOOLS_PUBLISHED = True`).** The board's published
-`model` / `move` / `sprint` parts are the shared ones (model = base + facing, move =
+**Status: published, not switched on (`SHARED_TOOLS_PUBLISHED = False`).** Both nodes are
+available as saved objects, but the board's published `model` / `move` / `sprint` parts
+and the Command Node's loader are still the operatives' own tools, so tables without the
+nodes keep working. The saved board embeds the shared parts as `KT_EXTENDER_FALLBACK`,
+used only when its manifest can't be read.
+
+**Switching on (`SHARED_TOOLS_PUBLISHED = True`, after the base table has both nodes).**
+The board's published parts become the shared ones (model = base + facing, move =
 `KT_TOOLS`, sprint = `KT_TOOLS` + the Sprint block), and the Command Node's loader
 carries the same parts as `KT_NODE_MODEL` / `KT_NODE_MOVE` / `KT_NODE_SPRINT`, which its
-apply step prefers. The saved board also embeds them as `KT_EXTENDER_FALLBACK` (used when
-the manifest can't be read). The table needs one KT Move node and one KT Targeting node;
-Extend warns when one is missing. Re-stamping replaces either layout (`KT_TOOLS` and
+apply step prefers. Every board and node picks that up from `main`, with no new objects.
+Extend warns when a node is missing. Re-stamping replaces either layout (`KT_TOOLS` and
 `KT_TARGETING_LINES` are in the board's and the card loader's replaced blocks), and
-Extend skips models in the middle of a move or sprint. Not switched yet: card boxes
-(Load stats) and boards from before the part split (`model-scripts.json`) still stamp
-the operatives' own tools.
+Extend skips models in the middle of a move or sprint. Card boxes (Load stats) and
+boards from before the part split (`model-scripts.json`) keep stamping the operatives'
+own tools.
 
 ### Node contract (never break; nodes on tables depend on it)
 

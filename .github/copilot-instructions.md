@@ -204,14 +204,16 @@ Order prefix (`[FF5500]E[-]`) + wounds (`{8/8}`) + operative name
   The Command Node (`scripts/command-node/`, `docs/command-node.md`) and Kill Team Spawner
   (`scripts/team-spawner/`) self-update the same way, but only on their first click (Start /
   Spawn Team), never on load. Saved objects: `python -m tools.build_generic_objects [--branch X]`.
-- **Shared Move / Targeting nodes (switched on for the extender + Command Node)** — `KT Move Node` / `KT Targeting
+- **Shared Move / Targeting nodes (published, NOT switched on)** — `KT Move Node` / `KT Targeting
   Node` (orange tiles, tags `KTMoveNode` / `KTTargetingNode`, self-updating from
   `scripts/move-node/` / `scripts/targeting-node/`; `pipeline/utils/shared_tools.py`). In shared
   mode operatives carry only the `KT_TOOLS` connector (`kt-tools-connector.lua`) instead of the
-  move tool + targeting lines; MOUNTED keep their own Sprint block. `SHARED_TOOLS_PUBLISHED = True`:
-  the extender's published parts and the Command Node loader (`KT_NODE_MODEL/MOVE/SPRINT`) stamp
-  the connector; the board warns on Extend when a node is missing. Card boxes (Load stats) still
-  stamp the own tools, and so do boards from before the part split (`model-scripts.json`).
+  move tool + targeting lines; MOUNTED keep their own Sprint block. `SHARED_TOOLS_PUBLISHED = False`
+  on `main` until the base table has both nodes: the extender and Command Node stamp the
+  operatives' own tools. Turning it on makes the extender's published parts and the Command Node
+  loader (`KT_NODE_MODEL/MOVE/SPRINT`) stamp the connector (the board warns on Extend when a node
+  is missing). Card boxes (Load stats) stamp the own tools either way, and so do boards from
+  before the part split (`model-scripts.json`).
 
 ## Key Conventions
 

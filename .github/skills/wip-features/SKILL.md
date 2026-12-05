@@ -406,16 +406,18 @@ time on top of the shared-tools work (`origin/feat/self-updating-shared-tools`).
 ---
 
 ## Cross-cutting reminders
-- **RESUME (2026-12-04): `feat/self-updating-shared-tools`** = the squashed self-update release
-  + the Command Node's searchable team picker + Start button + self-updating spawner + the shared
-  KT Move / KT Targeting nodes, SWITCHED ON for the extender board and the Command Node
-  (`SHARED_TOOLS_PUBLISHED = True`, see `docs/ktui-extender.md`). Saved objects for the base table
-  (all pointing at `main`): `output/_generic-tts-objects/{KT UI Extender, Kill Team Command Node,
-  Kill Team Spawner, KT Move Node, KT Targeting Node}.json`. Tracked in #110.
-  Next: user tests the full shared setup in TTS, then PR to `main` (explicit OK); after that the
-  card boxes (Load stats) switch over too (needs generate_tts for all teams). Not yet shared:
-  Sprint (MOUNTED keep their block); Exodite counters written untagged by old boxes are dropped
-  on a re-stamp.
+- **RESUME (2026-12-05): two-step release (#110).**
+  1. `release/self-updating-objects` -> `main`: self-updating extender / Command Node (Start,
+     searchable picker) / spawner (first click), the KT Move / KT Targeting nodes published
+     (self-updating on first use) and the move perf fixes, with `SHARED_TOOLS_PUBLISHED = False`:
+     models keep their own Move/targeting code exactly as before.
+  2. `feat/self-updating-shared-tools` (rebased on main): flips the flag. Deploy only after
+     Spaghetty has added both nodes to the base table. Then card boxes (Load stats) switch too.
+  Saved objects for the base table (all pointing at `main`): `output/_generic-tts-objects/{KT UI
+  Extender, Kill Team Command Node, Kill Team Spawner, KT Move Node, KT Targeting Node}.json`.
+  Next work: Spaghetty's model UI buttons (#103 Move button, #104 Attack: pick the target first,
+  no self-target, no chat spam -> shared top-centre HUD), terrain tags (#105). Not yet shared:
+  Sprint (MOUNTED keep their block).
 - **RESUME (2026-11-30): `feat/ktui-extender-self-update` verified in TTS by the user** (self-updating
   extender + command node, no load freeze, models don't stick, Measure Movement on, counters as
   `KT_COUNTER_*` blocks survive re-stamps, KT_MODEL_FACING, tags without `_V1`). Next: more testing,
