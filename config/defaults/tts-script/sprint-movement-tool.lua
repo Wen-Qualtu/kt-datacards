@@ -1087,8 +1087,6 @@ local function beginSprint(pc)
 	createCatcher()
 	ensureDistText()
 	setActiveSprint(pc, true)
-	msg(pc, "Sprint: drag to aim. 1=straight, 2/3/4=pivot front/centre/back. "
-		.. "Left=apply, right=back, 9=finish straight, 0=cancel.", COL_PIVOT)
 end
 
 -- "Turn": a single pivot only (no movement). Starts straight in the pivot step;
@@ -1118,8 +1116,6 @@ local function beginTurn(pc)
 	createCatcher("Left: apply   Right: cancel   2/3/4: pivot point   0: cancel")
 	ensureDistText()
 	setActiveSprint(pc, true)
-	msg(pc, "Turn: 2/3/4 = pivot from front/centre/back, drag to turn (+/-45deg). "
-		.. "Left=apply, right/0=cancel.", COL_PIVOT)
 end
 
 -- "Leap" (Exodite special move): reposition the base freely by aiming, clamped
@@ -1152,8 +1148,6 @@ local function beginLeap(pc)
 	createCatcher("Left: apply   Right: cancel   1/2: rotate   0: cancel")
 	ensureDistText()
 	setActiveSprint(pc, true)
-	msg(pc, 'Leap: aim to move (auto-clamped to 1").  Tap 1/2 = rotate '
-		.. string.format('%d', LEAP_ROT_STEP) .. "deg.  Left=apply, right/0=cancel.", COL_PIVOT)
 end
 
 local function commitStraight(d, endPos)
