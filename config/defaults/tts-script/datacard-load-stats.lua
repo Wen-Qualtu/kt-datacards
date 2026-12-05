@@ -524,9 +524,8 @@ function diffAndApply(model, data, playerColor, replaceScript, modelScript)
                 if valEq(x, z) then return tostring(x) end
                 return string.format("%sx%s", tostring(x), tostring(z))
             end
-            -- Store the long dimension on Z (front-back). "Rotate base 90" can
-            -- later swap x/z to put the long axis left-right instead. Round bases
-            -- (bx==bz) are orientation-independent.
+            -- Store the long dimension on Z (along the front, state.kt_front;
+            -- see KT_MODEL_FACING). Round bases (bx==bz) have no orientation.
             if not valEq(bx, bz) then
                 bx, bz = math.min(bx, bz), math.max(bx, bz)
             end
@@ -660,8 +659,10 @@ function diffAndApply(model, data, playerColor, replaceScript, modelScript)
         if needsScript then
             -- Install (plain model) or upgrade (our managed mini on an old version)
             -- the composed KTUI script + tags, then reload. State (owner/wounds) is
-            -- preserved via the script_state we just wrote.
-            model.setLuaScript(installedScript)
+            -- preserved via the script_state we just wrote. Tagged blocks from our
+            -- other features (e.g. a KT_COUNTER_* block) are kept.
+            local okOld, oldScript = pcall(function() return model.getLuaScript() end)
+            model.setLuaScript(keepOtherBlocks(okOld and type(oldScript) == "string" and oldScript or "", installedScript))
             if not model.hasTag("KTUIMini") then model.addTag("KTUIMini") end
             model.addTag("KTUIMiniDatacard")
             table.insert(changes, replaceScript and "Installed command-node model script"
@@ -784,16 +785,58 @@ function withMovementBlock(script)
     return script .. "\n\n" .. movement
 end
 
--- Generic in-place injector/updater for a TAGGED block of Lua on a MODEL.
--- Strips any existing block delimited by `startMarker` .. `endMarker` (any
--- version) and appends the current `code`. When the tag is ABSENT (an older
--- model, or a first install) it simply appends -- so it works as both installer
--- and updater, and still overwrites/extends models that predate the tags. The
--- host script and script_state are left intact. Returns true if a block existed
--- (i.e. this was an update rather than a fresh install).
--- Convention going forward: wrap every injectable function block in the model
--- source with `-- START KT_<NAME> --` / `-- END KT_<NAME> --` so it can be
--- find/replaced in place with an improved version.
+-- Blocks every loader writes itself (and their older names): replaced, never
+-- kept. Movement is listed so a model switching Move <-> Sprint drops the other.
+local REPLACED_BLOCKS = {
+    KT_MOVE_TOOL = true, KT_SPRINT_TOOL = true, KT_TOOLS = true, KT_TARGETING_LINES = true,
+    KT_MODELSCRIPT = true, KT_TARGETING = true, KT_EXTENSION = true, KT_NODE_OVAL = true,
+}
+
+-- "-- START NAME" / "-- END NAME" as a whole word (not "-- START NAME_2").
+local function findBlockMarker(s, marker, from)
+    local i = from or 1
+    while true do
+        local a, b = s:find(marker, i, true)
+        if not a then return nil end
+        local c = s:sub(b + 1, b + 1)
+        if c == "" or c == " " or c == "\n" or c == "\r" then return a, b end
+        i = b + 1
+    end
+end
+
+-- Re-stamping a model: everything in `old` that isn't in a tagged block is
+-- dropped; tagged blocks `new` doesn't write itself (our other features, e.g. a
+-- KT_COUNTER_* block, or the table owner's) are kept, appended to `new`. Same
+-- rule as the UI extender board.
+function keepOtherBlocks(old, new)
+    local own = {}
+    for name in new:gmatch("%-%- START ([%w_]+)") do own[(name:gsub("_V%d+$", ""))] = true end
+    local keep, seen = {}, {}
+    for name in old:gmatch("%-%- START ([%w_]+)") do
+        local base = name:gsub("_V%d+$", "")
+        if not own[base] and not REPLACED_BLOCKS[base] and not seen[name] then
+            seen[name] = true
+            local i = findBlockMarker(old, "-- START " .. name)
+            local _, j = findBlockMarker(old, "-- END " .. name, i)
+            if j then keep[#keep + 1] = old:sub(i, (old:find("\n", j, true) or #old + 1) - 1) end
+        end
+    end
+    if #keep == 0 then return new end
+    return new .. "\n\n" .. table.concat(keep, "\n\n")
+end
+
+-- Generic in-place injector/updater for a TAGGED block of Lua on a MODEL:
+--     -- START NAME --
+--     -- VERSION x --      (optional)
+--     ...code...
+--     -- END NAME --
+-- Strips any existing NAME block and appends the current `code`. Markers are
+-- matched as "-- START NAME" / "-- END NAME" up to the end of their line, so
+-- older tags (NAME_V1, with or without the closing "--") are replaced too. When
+-- both the model's block and `code` carry the same VERSION, nothing changes (no
+-- reload). When the block is ABSENT (an older model, or a first install) it
+-- simply appends -- so it works as both installer and updater. The host script
+-- and script_state are left intact. Returns existed, unchanged.
 
 -- Heal a known defect in the third-party "KT Command Node UI Extender" script
 -- that the extender object stamps onto models. Its getWoundPanelWidth() is
@@ -823,8 +866,20 @@ function healExtenderScript(code)
     return healed, (a + b) > 0
 end
 
-function injectBlock(model, startMarker, endMarker, code)
+-- The VERSION of block `name` in `script` (the line right after its START), or nil.
+function blockVersion(script, name)
+    if type(script) ~= "string" then return nil end
+    local s = script:find("-- START " .. name, 1, true)
+    local lineEnd = s and script:find("\n", s, true)
+    if not lineEnd then return nil end
+    return script:match("^%-%- VERSION (%S+) %-%-", lineEnd + 1)
+end
+
+function injectBlock(model, name, code)
     local lua = model.getLuaScript() or ""
+    local current = blockVersion(lua, name)
+    if current ~= nil and current == blockVersion(code, name) then return true, true end
+    local startMarker, endMarker = "-- START " .. name, "-- END " .. name
     local existed = false
     -- 1) Remove EVERY current-format block (startMarker..endMarker). Looping so
     --    that several stacked copies (from older always-append builds) all go.
@@ -842,12 +897,10 @@ function injectBlock(model, startMarker, endMarker, code)
         end
     end
     -- 2) Remove any LEGACY bare-marker block. Older builds appended the tool with
-    --    just "-- KT_<NAME>_V1" and no END marker, always at the END of the
-    --    script, so strip from the first legacy marker to the end (this clears
-    --    however many copies accumulated). Derived from startMarker:
-    --    "-- START KT_SPRINT_TOOL_" -> "-- KT_SPRINT_TOOL_V1".
-    local legacyMarker = startMarker:gsub("START ", "") .. "V1"
-    local ls = lua:find(legacyMarker, 1, true)
+    --    just "-- NAME_V1" and no END marker, always at the END of the script, so
+    --    strip from the first legacy marker to the end (this clears however many
+    --    copies accumulated).
+    local ls = lua:find("-- " .. name .. "_V1", 1, true)
     if ls then
         existed = true
         lua = lua:sub(1, ls - 1)
@@ -875,8 +928,10 @@ function addSprintAction(playerColor)
         return
     end
     -- Re-running installs the CURRENT version (doubles as an updater).
-    local updating = injectBlock(model, "-- START KT_SPRINT_TOOL_", "-- END KT_SPRINT_TOOL_", SPRINT_TOOL_CODE)
-    if updating then
+    local updating, unchanged = injectBlock(model, "KT_SPRINT_TOOL", SPRINT_TOOL_CODE)
+    if unchanged then
+        broadcastToColor("Sprint action is already up to date.", playerColor, {0.2, 0.85, 0.3})
+    elseif updating then
         broadcastToColor("Sprint action updated to the latest version.", playerColor, {0.2, 0.85, 0.3})
     else
         broadcastToColor("Sprint action added. Right-click the model -> Sprint / Turn / Leap.", playerColor, {0.2, 0.85, 0.3})
@@ -897,8 +952,10 @@ function addMoveAction(playerColor)
         return
     end
     -- Re-running installs the CURRENT version (doubles as an updater).
-    local updating = injectBlock(model, "-- START KT_MOVE_TOOL_", "-- END KT_MOVE_TOOL_", MOVE_TOOL_CODE)
-    if updating then
+    local updating, unchanged = injectBlock(model, "KT_MOVE_TOOL", MOVE_TOOL_CODE)
+    if unchanged then
+        broadcastToColor("Move action is already up to date.", playerColor, {0.2, 0.85, 0.3})
+    elseif updating then
         broadcastToColor("Move action updated to the latest version.", playerColor, {0.2, 0.85, 0.3})
     else
         broadcastToColor("Move action added. Right-click the model -> Move.", playerColor, {0.2, 0.85, 0.3})
@@ -914,10 +971,12 @@ function hasOvalBase()
     return bx ~= nil and bz ~= nil and not valEq(bx, bz)
 end
 
--- Rotate the oval base 90 degrees (KT UI compatible). The KT UI extender stores
--- base = { x, z } (axis-aligned, no rotation field), so swapping x<->z is the only
--- orientation it can render. We patch the model's OWN state and reload its OWN
--- script -- never setLuaScript -- so the KT UI extender is preserved.
+-- Turn the operative's front 90 degrees: for oval bases and sculpts whose front
+-- isn't their transform forward. Only state.kt_front changes (and the UI turns
+-- with it); the KT_MODEL_FACING block on the model turns the base ring, and the
+-- targeting lines and movement tools read the same front. We patch the model's
+-- OWN state and reload its OWN script -- never setLuaScript -- so the KT UI
+-- extender is preserved.
 function rotateBase90(playerColor)
     local model = findModelOnCard()
     if not model then
@@ -927,6 +986,13 @@ function rotateBase90(playerColor)
     local okd, ms = pcall(function() return JSON.decode(model.script_state or "") end)
     if not okd or type(ms) ~= "table" then
         broadcastToColor("Load stats to this model first.", playerColor, Color.Orange)
+        return
+    end
+    -- The ring only turns with the front on the current model script.
+    local modelVer
+    pcall(function() modelVer = model.getVar("KT_MODELSCRIPT_VERSION") end)
+    if type(KTUI_MODELSCRIPT_VERSION) == "string" and modelVer ~= KTUI_MODELSCRIPT_VERSION then
+        broadcastToColor("This model runs an older script: use Load stats first, then rotate.", playerColor, Color.Orange)
         return
     end
     local bx = ms.base and tonumber(ms.base.x)
@@ -939,16 +1005,11 @@ function rotateBase90(playerColor)
         broadcastToColor("This operative has a round base -- nothing to rotate.", playerColor, Color.Orange)
         return
     end
-    ms.base = { x = bz, z = bx }   -- swap = rotate the oval RING 90 degrees
-    -- Also rotate the operative FRONT: Sprint/Turn/Leap derive their heading from
-    -- the transform + a per-model kt_front offset (0/90/180/270). Bumping it here
-    -- keeps the movement direction aligned with the (now-rotated) long axis and
-    -- lets players correct sculpts that otherwise run tail-first. KTUI ignores
-    -- this key but preserves it (loadState/saveState round-trip the whole table).
     ms.kt_front = ((tonumber(ms.kt_front) or 0) + 90) % 360
+    ms.uiAngle = (-ms.kt_front) % 360
     model.script_state = JSON.encode(ms)
     model.reload()
-    broadcastToColor(string.format("Base rotated 90 (now %sx%s, front +%d).", tostring(bz), tostring(bx), ms.kt_front), playerColor, Color.Green)
+    broadcastToColor(string.format("Front turned 90 (now %d).", ms.kt_front), playerColor, Color.Green)
 end
 
 function proceedLoad(playerColor, data, model, ignoreWeapons)

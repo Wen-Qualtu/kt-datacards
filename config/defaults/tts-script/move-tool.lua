@@ -361,7 +361,7 @@ local function refreshBaseDims()
 			local bz = tonumber(data.base.z)
 			if bx and bx > 0 and bz and bz > 0 then
 				BASE_MM_WIDE, BASE_MM_LONG = bx, bz
-				facingOffset = KTUI_FACING_OFFSET
+				facingOffset = KTUI_FACING_OFFSET + (tonumber(data.kt_front) or 0)
 				return
 			end
 		end
@@ -933,6 +933,51 @@ local Rules = (function()
 	end
 	R.reach = reach
 
+	-- Terrain bounds near the move, taken once at move start (terrain doesn't
+	-- move during a move). A leg whose corridor (the base's reach either side)
+	-- touches none of them is open ground: the ray checks (path scan, gaps) are
+	-- skipped, which is most legs and most of the per-frame cost.
+	R.near = {}
+	function R.scanNear(c)
+		R.near = {}
+		local lim = toUnits(40)
+		for _, ob in ipairs(getAllObjects() or {}) do
+			if isPathTerrain(ob) then
+				local ok, bb = pcall(function() return ob.getBounds() end)
+				if ok and bb and bb.size and bb.center then
+					local hx, hz = bb.size.x * 0.5, bb.size.z * 0.5
+					if math.abs(bb.center.x - c.x) <= lim + hx and math.abs(bb.center.z - c.z) <= lim + hz then
+						R.near[#R.near + 1] = { x0 = bb.center.x - hx, x1 = bb.center.x + hx,
+							z0 = bb.center.z - hz, z1 = bb.center.z + hz }
+					end
+				else
+					R.near[#R.near + 1] = { anywhere = true }   -- extent unknown: no shortcut
+				end
+			end
+		end
+	end
+	function R.openGround(a, b)
+		local m = math.max(halfLong(), halfWide()) + toUnits(0.3)
+		local dx, dz = b.x - a.x, b.z - a.z
+		for _, r in ipairs(R.near) do
+			if r.anywhere then return false end
+			local t0, t1, hit = 0, 1, true
+			for _, ax in ipairs({ { a.x, dx, r.x0 - m, r.x1 + m }, { a.z, dz, r.z0 - m, r.z1 + m } }) do
+				local p, d, lo, hi = ax[1], ax[2], ax[3], ax[4]
+				if math.abs(d) < 1e-9 then
+					if p < lo or p > hi then hit = false; break end
+				else
+					local u0, u1 = (lo - p) / d, (hi - p) / d
+					if u0 > u1 then u0, u1 = u1, u0 end
+					t0, t1 = math.max(t0, u0), math.min(t1, u1)
+					if t0 > t1 then hit = false; break end
+				end
+			end
+			if hit then return false end
+		end
+		return true
+	end
+
 	-- The gaps the leg a -> b crosses, in path order:
 	-- { t0, t1 (fractions along the leg), lip, land, bottom (heights), jump }.
 	function R.gaps(a, b)
@@ -1068,7 +1113,7 @@ local function scanEnemies(pc)
 					wide, long = tonumber(data.base.x), tonumber(data.base.z)
 				end
 				local p, f = obj.getPosition(), obj.getTransformForward()
-				local h = headingOf(f.x, f.z)
+				local h = headingOf(f.x, f.z) + (data and tonumber(data.kt_front) or 0)
 				enemies[#enemies + 1] = {
 					x = p.x, y = p.y, z = p.z,
 					fdir = dirFromHeading(h), sdir = dirFromHeading(h + 90),
@@ -1156,9 +1201,12 @@ local function legTerrain(a, b)
 			end
 		end
 	end
-	probe("left", sx, sz)
-	probe("centre", 0, 0)
-	probe("right", -sx, -sz)
+	local open = Rules.openGround(a, b)
+	if not open then
+		probe("left", sx, sz)
+		probe("centre", 0, 0)
+		probe("right", -sx, -sz)
+	end
 
 	-- Through a door in a building's mesh: that building is no climb this leg.
 	local doorCount, doorThrough = Doors.cross(a, b)
@@ -1216,7 +1264,7 @@ local function legTerrain(a, b)
 	-- Obstacles and gaps (Rules.gaps) in path order.
 	local events = {}
 	for _, o in ipairs(obstacles) do events[#events + 1] = o end
-	for _, g in ipairs(Rules.gaps(a, b)) do
+	for _, g in ipairs(open and {} or Rules.gaps(a, b)) do
 		g.gap, g.tIn = true, g.t0
 		events[#events + 1] = g
 	end
@@ -1426,9 +1474,11 @@ local Levels = (function()
 
 	local L = { version = 0, lines = nil, busy = false, sig = nil }
 	local job, sliceStart, insigCache = nil, 0, {}
+	-- An unfinished trace (the move ended first) carries on in the next move.
+	local running, pendingJob, pendingSig = false, nil, nil
 
 	local function yield()
-		if os.clock() - sliceStart > SLICE_SEC then coroutine.yield() end
+		if running and os.clock() - sliceStart > SLICE_SEC then coroutine.yield() end
 	end
 
 	-- Surfaces under (x, z): { y, insig } for terrain tops and the table /
@@ -1449,6 +1499,7 @@ local Levels = (function()
 				end
 			end
 		end
+		yield()   -- the budget is checked after every ray, not every column
 		return out
 	end
 
@@ -1907,17 +1958,24 @@ local Levels = (function()
 			return
 		end
 		L.lines, L.busy, L.sig = nil, true, sig
+		if pendingJob and pendingSig == sig and coroutine.status(pendingJob) ~= "dead" then
+			job = pendingJob
+			return
+		end
 		local origin = { x = o.x, y = o.y, z = o.z }
 		job = coroutine.create(function() return compute(origin, rect) end)
+		pendingJob, pendingSig = job, sig
 	end
 
 	-- Advance by one time slice. True when it finished (L.lines set; nil on error:
 	-- then only the circle is drawn).
 	function L.step()
 		if not job then return false end
-		sliceStart = os.clock()
+		sliceStart, running = os.clock(), true
 		local ok, lines = coroutine.resume(job)
+		running = false
 		if ok and coroutine.status(job) ~= "dead" then return false end
+		if pendingJob == job then pendingJob, pendingSig = nil, nil end
 		job, L.busy, L.lines = nil, false, ok and lines or nil
 		if ok then
 			cache = { sig = L.sig, lines = lines }
@@ -2735,6 +2793,7 @@ local function beginMove(pc, forcedBase, mode)
 	scanOpenings()
 	Doors.scan()
 	scanEnemies(pc)
+	Rules.scanNear(startPos)
 	-- Starting in enemy control range, a Move can only be a Fall Back: it may
 	-- move through control range (a Dash can't be done there at all).
 	fallbackMode = (mode == nil) and (forcedBase == nil) and inEnemyRange(p.x, p.y, p.z)

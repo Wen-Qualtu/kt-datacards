@@ -1,0 +1,1065 @@
+-- KT_SHARED_ROLE targeting --
+SHARED_TARGET_CONE_CODE = [[
+pickedUp = false
+newX = 0
+newZ = 0
+posY = 0
+colorLinea = Color(1,1,1)
+mtoi = 0.0393701
+estado_cono = 0
+ObjMiniTarget = nil
+objModel = nil
+lockEnabled = true
+local SAMPLES = 72
+local atan2 = math.atan2 or math.atan
+local function baseEllipse(obj)
+	local pos = obj.getPosition()
+	local st = obj.getTable("state")
+	local bx, bz
+	if type(st) == "table" and type(st.base) == "table" then
+		bx = tonumber(st.base.x)
+		bz = tonumber(st.base.z) or bx
+	end
+	if not bx or not bz or bx <= 0 or bz <= 0 then
+		local size = obj.getBoundsNormalized().size
+		local r = math.max(size.x, size.z) * 0.5
+		return { x = pos.x, z = pos.z, a = r, b = r, h = 0 }
+	end
+	local heading = obj.getRotation().y + (tonumber(st.kt_front) or 0)
+	return { x = pos.x, z = pos.z, a = bx * mtoi * 0.5, b = bz * mtoi * 0.5, h = math.rad(heading) }
+end
+local function shrink(e, by)
+	return { x = e.x, z = e.z, a = math.max(0.01, e.a - by), b = math.max(0.01, e.b - by), h = e.h }
+end
+local function toLocal(e, wx, wz)
+	local dx, dz = wx - e.x, wz - e.z
+	local c, s = math.cos(e.h), math.sin(e.h)
+	return dx * c - dz * s, dx * s + dz * c
+end
+local function toWorld(e, u, v)
+	local c, s = math.cos(e.h), math.sin(e.h)
+	return e.x + u * c + v * s, e.z - u * s + v * c
+end
+local function pointAt(e, t)
+	return toWorld(e, e.a * math.cos(t), e.b * math.sin(t))
+end
+local function edgeToward(e, wx, wz)
+	local u, v = toLocal(e, wx, wz)
+	local k = math.sqrt((u / e.a) ^ 2 + (v / e.b) ^ 2)
+	if k < 1e-9 then return toWorld(e, e.a, 0) end
+	return toWorld(e, u / k, v / k)
+end
+local function tangentPoints(e, px, pz)
+	local u, v = toLocal(e, px, pz)
+	local U, V = u / e.a, v / e.b
+	local d = math.sqrt(U * U + V * V)
+	if d <= 1 + 1e-6 then
+		local nu, nv = -v, u
+		if math.abs(nu) + math.abs(nv) < 1e-9 then nu, nv = 1, 0 end
+		local k = math.sqrt(e.a * e.a * nu * nu + e.b * e.b * nv * nv)
+		local su, sv = e.a * e.a * nu / k, e.b * e.b * nv / k
+		local x1, z1 = toWorld(e, su, sv)
+		local x2, z2 = toWorld(e, -su, -sv)
+		return x1, z1, x2, z2
+	end
+	local phi, alpha = atan2(V, U), math.acos(1 / d)
+	local x1, z1 = pointAt(e, phi + alpha)
+	local x2, z2 = pointAt(e, phi - alpha)
+	return x1, z1, x2, z2
+end
+local function closestT(e, px, pz, t0, span)
+	local function dist2(t)
+		local x, z = pointAt(e, t)
+		return (x - px) ^ 2 + (z - pz) ^ 2
+	end
+	if not t0 then
+		local u, v = toLocal(e, px, pz)
+		t0, span = atan2(v / e.b, u / e.a), 0.25
+	end
+	local best, bestD = t0, dist2(t0)
+	for _ = 1, 24 do
+		local l, r = dist2(best - span), dist2(best + span)
+		if l < bestD then best, bestD = best - span, l
+		elseif r < bestD then best, bestD = best + span, r
+		else span = span * 0.5 end
+	end
+	return best, math.sqrt(bestD)
+end
+local function ovalGap(e1, e2)
+	local u, v = toLocal(e1, e2.x, e2.z)
+	if (u / e1.a) ^ 2 + (v / e1.b) ^ 2 <= 1 then return 0 end
+	u, v = toLocal(e2, e1.x, e1.z)
+	if (u / e2.a) ^ 2 + (v / e2.b) ^ 2 <= 1 then return 0 end
+	for i = 0, SAMPLES - 1 do
+		local x, z = pointAt(e1, i * 2 * math.pi / SAMPLES)
+		local inU, inV = toLocal(e2, x, z)
+		if (inU / e2.a) ^ 2 + (inV / e2.b) ^ 2 <= 1 then return 0 end
+	end
+	local t1 = closestT(e1, e2.x, e2.z)
+	local t2, gap
+	for _ = 1, 6 do
+		local x1, z1 = pointAt(e1, t1)
+		t2 = closestT(e2, x1, z1, t2, 0.2)
+		local x2, z2 = pointAt(e2, t2)
+		t1, gap = closestT(e1, x2, z2, t1, 0.2)
+	end
+	return gap
+end
+local function pointGap(px, pz, e)
+	local u, v = toLocal(e, px, pz)
+	if (u / e.a) ^ 2 + (v / e.b) ^ 2 <= 1 then return 0 end
+	local _, gap = closestT(e, px, pz)
+	return gap
+end
+local FAN_RAYS = 9
+local RAY_LIFT = 0.1
+local SHOOTING_UP = 0.5
+local VANTAGE_HEIGHT = 1
+local RAMPART_PROBE = 0.3
+local RAMPART_MAX = 2.5
+local INSIGNIFICANT_RAMPART = 1
+local BARRICADE_NAMES = { "light barricade", "portable barricade" }
+local CONTROL_RANGE = 1
+local COVER_DENIED_WITHIN = 2
+local ANALYSE_EVERY = 6
+local COL_LIGHT = { 1, 0.55, 0 }
+local COL_HEAVY = { 0.95, 0.1, 0.1 }
+local COL_OBSCURED = { 0.7, 0.3, 1 }
+local IGNORE_TYPES = { Scripting = true, Surface = true, Hand = true, Card = true, Deck = true, Dice = true,
+                       Tile = true }
+local IGNORE_TAGS = { "KTUIMini", "KTUI_ToolActive", "KT24Token", "KT_Objective" }
+local BOARD_MIN_SIDE = 12
+local NO_COVER_NAMES = { "teleport", "fire step", "razor wire", "ladder" }
+local TERRAIN_NAMES = { "g4: objective marker" }
+local MARKER_MIN_HEIGHT = 1
+local MARKER_MAX_RADIUS = 20 * 0.0393701
+local OPENING_NAMES = { "open door", "breached wall", "open hatchway" }
+coverState = nil
+obscuredState = false
+tooCloseState = false
+activeColor = nil
+local dragFrames = 0
+local function facingPoints(e, px, pz)
+	local u, v = toLocal(e, px, pz)
+	local U, V = u / e.a, v / e.b
+	local d = math.sqrt(U * U + V * V)
+	if d <= 1 + 1e-6 then
+		local x1, z1, x2, z2 = tangentPoints(e, px, pz)
+		return { { x1, z1 }, { x2, z2 } }
+	end
+	local phi, alpha = atan2(V, U), math.acos(1 / d)
+	local pts = {}
+	for i = 0, FAN_RAYS - 1 do
+		local x, z = pointAt(e, phi - alpha + 2 * alpha * i / (FAN_RAYS - 1))
+		pts[#pts + 1] = { x, z }
+	end
+	return pts
+end
+local function nameStarts(obj, list)
+	local name = tostring(obj.getName() or ""):lower()
+	local first = name:find("%S") or 1
+	for _, prefix in ipairs(list) do
+		if name:sub(first, first + #prefix - 1) == prefix then return true end
+	end
+	return false
+end
+local function firstLine(obj)
+	local text = tostring(obj.getDescription() or ""):lower()
+	local start = text:find("%S") or 1
+	local stop = text:find("\n", start, true)
+	return text:sub(start, stop and stop - 1 or #text)
+end
+local function isTerrainMarker(obj)
+	return nameStarts(obj, TERRAIN_NAMES)
+end
+local function ignoreReason(obj)
+	if obj == nil or obj == self or obj == objModel or obj == ObjMiniTarget then return "model/cone" end
+	if IGNORE_TYPES[obj.type] then return "type " .. tostring(obj.type) end
+	if isTerrainMarker(obj) then return nil end
+	if nameStarts(obj, NO_COVER_NAMES) then return "no-cover name" end
+	if obj.type == "Board" then
+		local size = obj.getBoundsNormalized().size
+		if math.min(size.x, size.z) >= BOARD_MIN_SIDE then return "board/mat" end
+	end
+	for _, tag in ipairs(IGNORE_TAGS) do
+		if obj.hasTag(tag) then return "tag " .. tag end
+	end
+	for _, tag in ipairs(obj.getTags() or {}) do
+		if tostring(tag):find("KTUIToken", 1, true) == 1 then return "tag " .. tostring(tag) end
+	end
+	return nil
+end
+local function isIgnored(obj)
+	return ignoreReason(obj) ~= nil
+end
+local function terrainKind(obj)
+	local desc = tostring(obj.getDescription() or ""):lower()
+	for _, text in ipairs({ tostring(obj.getName() or ""):lower(), firstLine(obj), desc }) do
+		if text:find("heavy", 1, true) then return "heavy" end
+		if text:find("light", 1, true) or text:find("portable", 1, true) then return "light" end
+	end
+	return "heavy"
+end
+local function openingGeometry(obj)
+	if not nameStarts(obj, OPENING_NAMES) then return nil end
+	local script = obj.script_code or ""
+	if not obj.getVectorLines or not obj.positionToWorld or
+		not script:find('__bundle_register("base-board/hatchway"', 1, true) or
+		not script:find("function refreshVectors()", 1, true) then return nil end
+	local lines = obj.getVectorLines() or {}
+	if not lines[1] and obj.call then
+		obj.call("refreshVectors")
+		lines = obj.getVectorLines() or {}
+	end
+	local points = lines[1] and lines[1].points
+	if not points or #points < 4 then return nil end
+	local size = obj.getBoundsNormalized().size
+	local c = obj.getBounds().center
+	local geometry = { frame = { x = c.x, z = c.z, h = math.rad(obj.getRotation().y) }, alongX = size.x >= size.z }
+	local lo, hi = math.huge, -math.huge
+	for _, point in ipairs(points) do
+		local world = obj.positionToWorld(point)
+		local u, v = toLocal(geometry.frame, world.x, world.z)
+		local along = geometry.alongX and u or v
+		lo, hi = math.min(lo, along), math.max(hi, along)
+	end
+	if hi <= lo then return nil end
+	geometry.lo, geometry.hi = lo, hi
+	return geometry
+end
+local function openingAlong(geometry, x, z)
+	local u, v = toLocal(geometry.frame, x, z)
+	return geometry.alongX and u or v
+end
+local function baseBottom(obj)
+	local b = obj.getBounds()
+	return b.center.y - b.size.y * 0.5
+end
+local function guidOf(obj)
+	return obj.getGUID and obj.getGUID() or tostring(obj)
+end
+local function addStretch(pieces, obj, s)
+	local key = guidOf(obj)
+	local piece = pieces[key]
+	if piece then
+		piece.sIn, piece.sOut = math.min(piece.sIn, s), math.max(piece.sOut, s)
+	else
+		pieces[key] = { obj = obj, sIn = s, sOut = s }
+	end
+end
+local function supportsOf(model, skip)
+	local pos, bottom = model.getPosition(), baseBottom(model)
+	local hits = Physics.cast({ origin = { x = pos.x, y = bottom + 0.5, z = pos.z },
+		direction = { x = 0, y = -1, z = 0 }, type = 1, max_distance = 1.5 }) or {}
+	for _, hit in ipairs(hits) do
+		local obj = hit.hit_object
+		if not isIgnored(obj) and not isTerrainMarker(obj) then skip[guidOf(obj)] = true end
+	end
+end
+local function heightAboveFloor(model, fallbackFloor)
+	local pos, bottom = model.getPosition(), baseBottom(model)
+	local hits = Physics.cast({ origin = { x = pos.x, y = bottom + 0.05, z = pos.z },
+		direction = { x = 0, y = -1, z = 0 }, type = 1, max_distance = 100 }) or {}
+	local floor = nil
+	for _, hit in ipairs(hits) do
+		local obj = hit.hit_object
+		if hit.point and obj ~= nil and obj ~= model then
+			local isFloor = obj.type == "Surface" or obj.type == "Tile"
+			if not isFloor then
+				local size = obj.getBoundsNormalized().size
+				isFloor = math.min(size.x, size.z) >= BOARD_MIN_SIDE
+			end
+			if isFloor and (floor == nil or hit.point.y > floor) then floor = hit.point.y end
+		end
+	end
+	floor = floor or fallbackFloor or bottom
+	return math.max(0, bottom - floor)
+end
+local function rampartKind(obj)
+	local desc = tostring(obj.getDescription() or ""):lower()
+	if desc:find("rampart is light", 1, true) or desc:find("ramparts are light", 1, true) then return "light" end
+	if desc:find("other parts of it are heavy", 1, true) then return "heavy" end
+	return "light"
+end
+local function rampartTop(obj, o, u, sIn, sOut)
+	local top, key = nil, guidOf(obj)
+	local span = math.max(0, sOut - sIn)
+	for _, s in ipairs({ sIn + 0.02, sIn + 0.06, sIn + 0.15, sIn + span * 0.5, sOut - 0.02 }) do
+		local p = { x = o.x + u.x * s, y = o.y + u.y * s + RAMPART_MAX + 1, z = o.z + u.z * s }
+		local hits = Physics.cast({ origin = p, direction = { x = 0, y = -1, z = 0 }, type = 1,
+			max_distance = 2 * (RAMPART_MAX + 1) }) or {}
+		for _, hit in ipairs(hits) do
+			if hit.point and hit.hit_object ~= nil and guidOf(hit.hit_object) == key
+				and (top == nil or hit.point.y > top) then
+				top = hit.point.y
+			end
+		end
+	end
+	return top or math.huge
+end
+local function canBeFloor(obj)
+	local why = ignoreReason(obj)
+	return why == nil or why:sub(1, 5) == "type " or why == "board/mat" or why == "no-cover name"
+end
+local function throughRampart(a, u, sIn, sOut, floorY, obj)
+	for _, s in ipairs({ sIn - RAMPART_PROBE, sOut + RAMPART_PROBE }) do
+		local p = { x = a.x + u.x * s, y = a.y + u.y * s, z = a.z + u.z * s }
+		if p.y > floorY + VANTAGE_HEIGHT then
+			local hits = Physics.cast({ origin = p, direction = { x = 0, y = -1, z = 0 }, type = 1,
+				max_distance = RAMPART_MAX }) or {}
+			for _, hit in ipairs(hits) do
+				if hit.point and hit.point.y > floorY + VANTAGE_HEIGHT and hit.hit_object == obj
+					and canBeFloor(hit.hit_object) then
+					return true
+				end
+			end
+		end
+	end
+	return false
+end
+local function crossesPanel(obj, ax, az, bx, bz)
+	local size = obj.getBoundsNormalized().size
+	local c = obj.getBounds().center
+	local frame = { x = c.x, z = c.z, h = math.rad(obj.getRotation().y) }
+	local u1, v1 = toLocal(frame, ax, az)
+	local u2, v2 = toLocal(frame, bx, bz)
+	local half = size.x * 0.5
+	if size.x < size.z then
+		u1, v1, u2, v2, half = v1, u1, v2, u2, size.z * 0.5
+	end
+	if (v1 > 0) == (v2 > 0) or v1 == v2 then return false end
+	local t = v1 / (v1 - v2)
+	return math.abs(u1 + (u2 - u1) * t) <= half
+end
+local markerCache = nil
+local function namedMarkers()
+	if markerCache == nil then
+		markerCache = {}
+		for _, obj in ipairs(getAllObjects() or {}) do
+			if not IGNORE_TYPES[obj.type] and isTerrainMarker(obj) then markerCache[#markerCache + 1] = obj end
+		end
+	end
+	return markerCache
+end
+local Gantry = { cache = nil }
+function Gantry.list()
+	if Gantry.cache == nil then
+		Gantry.cache = {}
+		for _, obj in ipairs(getAllObjects() or {}) do
+			if not IGNORE_TYPES[obj.type]
+				and (tostring(obj.getName() or ""):lower():find("gantry", 1, true) or firstLine(obj):find("gantry", 1, true)) then
+				Gantry.cache[#Gantry.cache + 1] = obj
+			end
+		end
+	end
+	return Gantry.cache
+end
+function Gantry.footprint(obj)
+	local size, c = obj.getBoundsNormalized().size, obj.getBounds().center
+	return { x = c.x, z = c.z, h = math.rad(obj.getRotation().y), hx = size.x * 0.5, hz = size.z * 0.5 }
+end
+function Gantry.inside(f, x, z)
+	local u, v = toLocal(f, x, z)
+	return math.abs(u) <= f.hx and math.abs(v) <= f.hz
+end
+function Gantry.crosses(f, ax, az, bx, bz)
+	local u1, v1 = toLocal(f, ax, az)
+	local u2, v2 = toLocal(f, bx, bz)
+	local t0, t1 = 0, 1
+	for _, s in ipairs({ { u1, u2 - u1, f.hx }, { v1, v2 - v1, f.hz } }) do
+		local p, d, half = s[1], s[2], s[3]
+		if math.abs(d) < 1e-12 then
+			if math.abs(p) > half then return false end
+		else
+			local ta, tb = (-half - p) / d, (half - p) / d
+			if ta > tb then ta, tb = tb, ta end
+			t0, t1 = math.max(t0, ta), math.min(t1, tb)
+			if t0 > t1 then return false end
+		end
+	end
+	return true
+end
+function Gantry.blocking(target, sp)
+	local s, t = objModel.getPosition(), ObjMiniTarget.getPosition()
+	for _, obj in ipairs(Gantry.list()) do
+		local f = Gantry.footprint(obj)
+		if not Gantry.inside(f, s.x, s.z) and not Gantry.inside(f, t.x, t.z) then
+			for _, p in ipairs(facingPoints(target, sp.x, sp.z)) do
+				if Gantry.crosses(f, sp.x, sp.z, p[1], p[2]) then return obj end
+			end
+		end
+	end
+	return nil
+end
+local function markerStretch(pieces, obj, a, u, len)
+	local b = obj.getBounds()
+	local r = math.min(math.min(b.size.x, b.size.z) * 0.5, MARKER_MAX_RADIUS)
+	local ox, oz = a.x - b.center.x, a.z - b.center.z
+	local qa = u.x * u.x + u.z * u.z
+	if qa < 1e-12 then return false end
+	local qb = 2 * (ox * u.x + oz * u.z)
+	local disc = qb * qb - 4 * qa * (ox * ox + oz * oz - r * r)
+	if disc < 0 then return false end
+	local sq = math.sqrt(disc)
+	local s1, s2 = math.max(0, (-qb - sq) / (2 * qa)), math.min(len, (-qb + sq) / (2 * qa))
+	if s1 > s2 then return false end
+	local y1, y2 = a.y + u.y * s1, a.y + u.y * s2
+	local bottom = b.center.y - b.size.y * 0.5
+	local top = math.max(b.center.y + b.size.y * 0.5, bottom + MARKER_MIN_HEIGHT)
+	if math.max(y1, y2) < bottom or math.min(y1, y2) > top then
+		return false
+	end
+	addStretch(pieces, obj, s1)
+	addStretch(pieces, obj, s2)
+	return true
+end
+local function rayStretches(a, b, skip, exposed)
+	local d = { x = b.x - a.x, y = b.y - a.y, z = b.z - a.z }
+	local len = math.sqrt(d.x * d.x + d.y * d.y + d.z * d.z)
+	local pieces = {}
+	if len < 1e-6 then return pieces, len, d end
+	local u = { x = d.x / len, y = d.y / len, z = d.z / len }
+	local function record(hits)
+		for _, hit in ipairs(hits or {}) do
+			local obj = hit.hit_object
+			local why = ignoreReason(obj)
+			if not why and not skip[guidOf(obj)] and hit.point then
+				local p = hit.point
+				local s = (p.x - a.x) * u.x + (p.y - a.y) * u.y + (p.z - a.z) * u.z
+				addStretch(pieces, obj, math.max(0, math.min(len, s)))
+			elseif why == "no-cover name" and exposed then
+				exposed[guidOf(obj)] = obj
+			end
+		end
+	end
+	record(Physics.cast({ origin = a, direction = d, type = 1, max_distance = len }))
+	record(Physics.cast({ origin = b, direction = { x = -d.x, y = -d.y, z = -d.z }, type = 1, max_distance = len }))
+	for _, obj in ipairs(namedMarkers()) do
+		if obj ~= nil and not skip[guidOf(obj)] then markerStretch(pieces, obj, a, u, len) end
+	end
+	return pieces, len, d
+end
+local function rayThroughZone(e, ax, az, dx, dz, grow)
+	local A, B = e.a + grow, e.b + grow
+	local u0, v0 = toLocal(e, ax, az)
+	local c, s = math.cos(e.h), math.sin(e.h)
+	local du, dv = dx * c - dz * s, dx * s + dz * c
+	local qa = (du / A) ^ 2 + (dv / B) ^ 2
+	local qb = 2 * (u0 * du / (A * A) + v0 * dv / (B * B))
+	local qc = (u0 / A) ^ 2 + (v0 / B) ^ 2 - 1
+	local disc = qb * qb - 4 * qa * qc
+	if qa < 1e-12 or disc < 0 then return nil end
+	local r = math.sqrt(disc)
+	return (-qb - r) / (2 * qa), (-qb + r) / (2 * qa)
+end
+local lastReport = { order = {}, pieces = {}, exposed = {} }
+function analyseTerrain(target, sp)
+	coverState, obscuredState, tooCloseState = nil, false, false
+	lastReport = { order = {}, pieces = {}, exposed = {} }
+	local shooterBottom, targetBottom = baseBottom(objModel), baseBottom(ObjMiniTarget)
+	local low = math.min(shooterBottom, targetBottom)
+	local shooterUp = heightAboveFloor(objModel, low)
+	local targetUp = heightAboveFloor(ObjMiniTarget, low)
+	local floorY = math.min(shooterBottom - shooterUp, targetBottom - targetUp)
+	local targetOnVantage = targetUp > VANTAGE_HEIGHT
+	local fromBelow = targetOnVantage and targetBottom > shooterBottom + SHOOTING_UP
+	local shooter = baseEllipse(objModel)
+	local fullTarget = baseEllipse(ObjMiniTarget)
+	local coverAllowed = ovalGap(shooter, fullTarget) > COVER_DENIED_WITHIN
+	tooCloseState = not coverAllowed
+	local a = { x = sp.x, y = shooterBottom + RAY_LIFT, z = sp.z }
+	local ty = targetBottom + RAY_LIFT
+	local skip, targetSupport = {}, {}
+	supportsOf(objModel, skip)
+	if targetOnVantage then
+		supportsOf(ObjMiniTarget, targetSupport)
+		for key in pairs(skip) do
+			if fromBelow and targetSupport[key] then skip[key] = nil else targetSupport[key] = nil end
+		end
+	elseif targetBottom <= shooterBottom + SHOOTING_UP then
+		supportsOf(ObjMiniTarget, skip)
+	end
+	local light, heavy = false, false
+	local openings = {}
+	local function entryFor(obj)
+		local key = guidOf(obj)
+		local entry = lastReport.pieces[key]
+		if not entry then
+			entry = { obj = obj, kind = terrainKind(obj) }
+			lastReport.pieces[key] = entry
+			lastReport.order[#lastReport.order + 1] = key
+		end
+		return entry
+	end
+	local function giveCover(entry, kind, why)
+		if not coverAllowed then
+			entry.coverDenied = true
+		elseif kind == "heavy" then
+			heavy, entry.cover, entry.why = true, "heavy", why
+		else
+			light = true
+			if entry.cover ~= "heavy" then entry.cover, entry.why = "light", why end
+		end
+	end
+	local function judge(entry, o, u, sIn, sOut, ctx)
+		local obj = entry.obj
+		if targetSupport[guidOf(obj)] then
+			entry.connected = true
+			if sOut >= ctx.nearTarget then
+				if fromBelow and not ctx.level then
+					giveCover(entry, "light", "vantage")
+				elseif rampartTop(obj, o, u, sIn, sOut) - targetBottom < INSIGNIFICANT_RAMPART then
+					entry.lowRampart = true
+				else
+					entry.rampart = rampartKind(obj)
+					giveCover(entry, entry.rampart, "rampart")
+				end
+			end
+			return
+		end
+		entry.solid = true
+		local kind = entry.kind
+		local yIn, yOut = o.y + u.y * sIn, o.y + u.y * sOut
+		if math.max(yIn, yOut) > floorY + VANTAGE_HEIGHT and throughRampart(o, u, sIn, sOut, floorY, obj) then
+			kind = rampartKind(obj)
+			entry.rampart = kind
+		end
+		if sOut >= ctx.nearTarget then
+			if fromBelow and not ctx.level and math.max(yIn, yOut) < targetBottom - 0.05 then
+				entry.hidden = true
+			else
+				giveCover(entry, kind, entry.rampart and "rampart" or nil)
+			end
+		end
+		if not ctx.level and kind == "heavy" and math.max(sIn, ctx.leaveShooter) < math.min(sOut, ctx.nearTarget) then
+			obscuredState, entry.obscures = true, true
+		end
+	end
+	local function walk(o, b, ctx)
+		local pieces, len, d = rayStretches(o, b, skip, lastReport.exposed)
+		if len < 1e-6 then return end
+		local u = { x = d.x / len, y = d.y / len, z = d.z / len }
+		for _, piece in pairs(pieces) do
+			local obj = piece.obj
+			local key = guidOf(obj)
+			if nameStarts(obj, BARRICADE_NAMES) and not crossesPanel(obj, o.x, o.z, b.x, b.z) then
+				lastReport.exposed[key] = obj
+			else
+				local entry = entryFor(obj)
+				if openings[key] == nil then openings[key] = openingGeometry(obj) or false end
+				local opening = openings[key]
+				if opening then
+					local start = openingAlong(opening, o.x, o.z)
+					local slope = openingAlong(opening, o.x + u.x, o.z + u.z) - start
+					if math.abs(slope) < 1e-9 then
+						if start > opening.lo and start < opening.hi then entry.opening = true
+						else judge(entry, o, u, piece.sIn, piece.sOut, ctx) end
+					else
+						local s1 = (opening.lo - start) / slope
+						local s2 = (opening.hi - start) / slope
+						local openIn = math.max(piece.sIn, math.min(s1, s2))
+						local openOut = math.min(piece.sOut, math.max(s1, s2))
+						if openIn < openOut then
+							entry.opening = true
+							if openIn > piece.sIn then judge(entry, o, u, piece.sIn, openIn, ctx) end
+							if openOut < piece.sOut then judge(entry, o, u, openOut, piece.sOut, ctx) end
+						else
+							judge(entry, o, u, piece.sIn, piece.sOut, ctx)
+						end
+					end
+				else
+					judge(entry, o, u, piece.sIn, piece.sOut, ctx)
+				end
+			end
+		end
+	end
+	for _, p in ipairs(facingPoints(target, sp.x, sp.z)) do
+		local b = { x = p[1], y = ty, z = p[2] }
+		local dx, dy, dz = b.x - a.x, b.y - a.y, b.z - a.z
+		local len = math.sqrt(dx * dx + dy * dy + dz * dz)
+		if len > 1e-6 then
+			dx, dz = dx / len, dz / len
+			local tIn = rayThroughZone(fullTarget, a.x, a.z, dx, dz, CONTROL_RANGE)
+			local _, sOut = rayThroughZone(shooter, a.x, a.z, dx, dz, CONTROL_RANGE)
+			local nearTarget = tIn and math.max(0, tIn) or len
+			walk(a, b, { nearTarget = nearTarget, leaveShooter = sOut and math.max(0, sOut) or 0 })
+			if fromBelow and nearTarget < len then
+				local o = { x = a.x + dx * nearTarget, y = ty, z = a.z + dz * nearTarget }
+				walk(o, b, { nearTarget = 0, leaveShooter = math.huge, level = true })
+			end
+		end
+	end
+	coverState = heavy and "heavy" or (light and "light" or nil)
+	restrictedBy = nil
+	if (shooterUp > VANTAGE_HEIGHT) ~= targetOnVantage then restrictedBy = Gantry.blocking(target, sp) end
+end
+local HUD_COLORS = { "White", "Brown", "Red", "Orange", "Yellow",
+                     "Green", "Teal", "Blue", "Purple", "Pink" }
+local hudColor, hudText = nil, nil
+local function ensureHud()
+	local cur = ""
+	pcall(function() cur = Global.UI.getXml() or "" end)
+	if type(cur) ~= "string" then cur = "" end
+	if cur:find("ktmove_hud", 1, true) then return false end
+	local rows = ""
+	for _, c in ipairs(HUD_COLORS) do
+		local col = Color.fromString(c):lerp(Color.White, 0.25)
+		rows = rows .. string.format(
+			'<Text id="ktmove_txt_%s" active="false" color="#%s" fontSize="26" '
+			.. 'fontStyle="Bold" alignment="Center" preferredHeight="32" '
+			.. 'outline="#000000" outlineSize="2 -2" raycastTarget="false"> </Text>', c, col:toHex(false))
+	end
+	pcall(function() Global.UI.setXml(cur
+		.. '<Panel id="ktmove_hud" active="true" rectAlignment="UpperCenter" '
+		.. 'width="600" height="120" offsetXY="0 -80" color="#00000000" raycastTarget="false">'
+		.. '<VerticalLayout childAlignment="UpperCenter" childForceExpandWidth="true" '
+		.. 'childForceExpandHeight="false" spacing="2" raycastTarget="false">'
+		.. rows .. '</VerticalLayout></Panel>') end)
+	return true
+end
+local function hudApply(color, text)
+	pcall(function()
+		Global.UI.setAttribute("ktmove_txt_" .. color, "active", "true")
+		Global.UI.setValue("ktmove_txt_" .. color, text)
+	end)
+end
+local function hudSet(color, text)
+	if hudColor and (color ~= hudColor or not text) then
+		local old = hudColor
+		pcall(function()
+			Global.UI.setAttribute("ktmove_txt_" .. old, "active", "false")
+			Global.UI.setValue("ktmove_txt_" .. old, " ")
+		end)
+		hudColor, hudText = nil, nil
+	end
+	if not color or not text or text == hudText then return end
+	local created = (not hudColor) and ensureHud()
+	hudColor, hudText = color, text
+	hudApply(color, text)
+	if created then
+		Wait.frames(function()
+			if hudColor == color and hudText then hudApply(color, hudText) end
+		end, 5)
+	end
+end
+local function stateText(rich)
+	local text = coverState == "heavy" and "Heavy cover" or (coverState == "light" and "Light cover" or "No cover")
+	if tooCloseState then text = "Target within 2\" - all cover is ignored" end
+	if obscuredState then text = text .. "  +  Obscured" end
+	if restrictedBy and rich then text = text .. "  <color=#FF9F1A>(Not a valid target)</color>" end
+	return text
+end
+local REPORT_COLORS = { heavy = COL_HEAVY, light = COL_LIGHT, obscures = COL_OBSCURED, none = { 0.8, 0.8, 0.8 } }
+local COVER_WHY = { vantage = " (the Vantage the target is on)", rampart = " (rampart)" }
+local function pieceText(entry)
+	local parts = {}
+	if entry.cover then parts[#parts + 1] = entry.cover .. " cover" .. (COVER_WHY[entry.why] or "") end
+	if entry.obscures then parts[#parts + 1] = "obscures the target" end
+	if #parts > 0 then return table.concat(parts, ", "), entry.cover or "obscures" end
+	if entry.coverDenied then return "no cover, the target is within 2\"", "none" end
+	if entry.lowRampart then
+		return string.format("no cover (rampart under %g\" high: Insignificant)", INSIGNIFICANT_RAMPART), "none"
+	end
+	if entry.connected then return "no effect (part of the target's Vantage terrain)", "none" end
+	if entry.hidden then return "no cover (below the target's Vantage, not visible to it)", "none" end
+	if entry.solid then
+		return entry.kind .. " terrain, no effect (not within 1\" of the target"
+			.. (entry.kind == "heavy" and " and within 1\" of the shooter)" or ")"), "none"
+	end
+	return "no cover, the line goes through the open doorway", "none"
+end
+function explainTerrain(pc)
+	if estado_cono ~= 2 or ObjMiniTarget == nil or objModel == nil then
+		printToColor("Targeting: select a target first (key 1).", pc, { 1, 1, 1 })
+		return
+	end
+	analyseTerrain(shrink(baseEllipse(ObjMiniTarget), 0.02), self.getPosition())
+	printToColor("Targeting: " .. stateText(), pc, { 1, 1, 1 })
+	if restrictedBy then
+		printToColor("  Not a valid target: the lines cross the footprint of a gantry (" .. tostring(restrictedBy.getName() or "")
+			.. ") between Vantage and the killzone floor (Bheta-Decima restricted targeting).",
+			pc, REPORT_COLORS.light)
+	end
+	local function name(obj)
+		local n = tostring(obj.getName() or "")
+		return n:find("%S") and n or "Unnamed terrain"
+	end
+	for _, key in ipairs(lastReport.order) do
+		local entry = lastReport.pieces[key]
+		local text, tone = pieceText(entry)
+		printToColor("  " .. name(entry.obj) .. ": " .. text, pc, REPORT_COLORS[tone])
+	end
+	for key, obj in pairs(lastReport.exposed) do
+		if not lastReport.pieces[key] then
+			printToColor("  " .. name(obj) .. ": no cover (exposed terrain)", pc, REPORT_COLORS.none)
+		end
+	end
+	if #lastReport.order == 0 and next(lastReport.exposed) == nil then
+		printToColor("  No terrain on the sight lines.", pc, REPORT_COLORS.none)
+	end
+end
+function onPickUp(cp)
+	activeColor = cp
+	pickedUp = true
+	startLuaCoroutine(self, "movModel")
+end
+function movModel()
+	while (pickedUp == true) do
+		posicionLock()
+		coroutine.yield(0)
+	end
+	return 1
+end
+function posicionLock(forceAnalysis)
+	objModel = getObjectFromGUID(GUIDModel)
+	posY = objModel.getPosition().y + 0.5
+	local mouse = self.getPosition()
+	newX, newZ = mouse.x, mouse.z
+	if lockEnabled then
+		newX, newZ = edgeToward(baseEllipse(objModel), mouse.x, mouse.z)
+		self.setPosition({x=newX, y=posY, z=newZ})
+	else
+		self.setPosition({x=newX, y=mouse.y, z=newZ})
+	end
+	self.setVelocity({0,0,0})
+	self.setAngularVelocity({0,0,0})
+	self.setRotation({0,0,0})
+	refrescaVectores(forceAnalysis)
+end
+function onDropped(cp)
+	if pickedUp == true then
+		pickedUp = false
+		if lockEnabled then
+			self.setPosition({x=newX, y=posY, z=newZ})
+		else
+			local mouseY = self.getPosition().y
+			self.setPosition({x=newX, y=mouseY, z=newZ})
+		end
+		self.setVelocity({0,0,0})
+		self.setAngularVelocity({0,0,0})
+		self.setRotation({0,0,0})
+		refrescaVectores()
+	end
+end
+function refrescaVectores(forceAnalysis)
+	if estado_cono ~= 2 then return end
+	local lambda = 1
+	local ancho_linea = 0.04
+	local sp = self.getPosition()
+	local target = shrink(baseEllipse(ObjMiniTarget), ancho_linea * 0.5)
+	local pY = ObjMiniTarget.getPosition().y - sp.y + 0.05
+	local x1, z1, x2, z2 = tangentPoints(target, sp.x, sp.z)
+	local function extended(wx, wz)
+		local sX, sZ = wx - sp.x, wz - sp.z
+		local Cy = pY + 0.45
+		local mag = math.sqrt(sX * sX + Cy * Cy + sZ * sZ)
+		return { x = sX + lambda * sX / mag, y = pY + lambda * Cy / mag, z = sZ + lambda * sZ / mag }
+	end
+	dragFrames = pickedUp and dragFrames + 1 or 0
+	if forceAnalysis or dragFrames % ANALYSE_EVERY == 0 then
+		analyseTerrain(target, sp)
+		hudSet(activeColor, stateText(true))
+		refrescaTextoRango()
+	end
+	local lineColor = colorLinea
+	if coverState == "heavy" then lineColor = COL_HEAVY elseif coverState == "light" then lineColor = COL_LIGHT end
+	local vectorLines = {{
+		points = { extended(x1, z1), { x = 0, y = -0.45, z = 0 }, extended(x2, z2) },
+		color = lineColor,
+		thickness = ancho_linea,
+		rotation = {0, 0, 0},
+	}}
+	if obscuredState then
+		local arc = {}
+		for _, p in ipairs(facingPoints(target, sp.x, sp.z)) do
+			arc[#arc + 1] = { x = p[1] - sp.x, y = pY + 0.05, z = p[2] - sp.z }
+		end
+		vectorLines[2] = { points = arc, color = COL_OBSCURED, thickness = 0.12, rotation = {0, 0, 0} }
+	end
+	self.setVectorLines(vectorLines)
+end
+function onNumberTyped( pc, n )
+	if n == 1 then
+		estado_cono = 1
+		broadcastToColor("Select Target", pc, {r=1, g=1, b=1})
+	elseif n == 2 then
+		lockEnabled = not lockEnabled
+		if lockEnabled then
+			broadcastToColor("Targeting Tool locked to base", pc, {1,1,1})
+		else
+			broadcastToColor("Targeting Tool unlocked", pc, {1,1,1})
+		end
+	elseif n == 3 then
+		hudSet(nil)
+		self.destruct()
+	elseif n == 4 then
+		explainTerrain(pc)
+	end
+	return true
+end
+function onDestroy()
+	hudSet(nil)
+end
+function onLoad(ls)
+	self.setName(
+	"Hover over and press these buttons:\n" ..
+	"- 1 to select a target\n" ..
+	"- 2 to unlock or lock to base\n" ..
+	"- 3 to finish\n" ..
+	"- 4 to explain terrain"
+	)
+	self.max_typed_number=9
+	self.clearButtons()
+	local rango = {['function_owner'] = self, ['click_function'] = 'gg', ['label'] = "0''", ['position'] = {0, 0.5, 0}, ['rotation'] =  {0,0,0}, ['width'] = 5, ['height'] = 5, ['font_size'] = 150, ['font_color'] = {1,1,1}}
+	self.createButton(rango)
+	self.setVectorLines(nil)
+	self.setTags({"KTUI_ToolActive"})
+	posicionLock()
+end
+function refrescaTextoRango()
+	local target = baseEllipse(ObjMiniTarget)
+	local lhip, cat3
+	if lockEnabled then
+		lhip = ovalGap(baseEllipse(objModel), target)
+		cat3 = objModel.getPosition().y - objModel.getBounds().offset.y
+			- ObjMiniTarget.getPosition().y - ObjMiniTarget.getBounds().offset.y
+	else
+		local sp = self.getPosition()
+		lhip = pointGap(sp.x, sp.z, target)
+		cat3 = ObjMiniTarget.getPosition().y - ObjMiniTarget.getBounds().offset.y
+			- sp.y - self.getBounds().offset.y
+	end
+	local hip = math.ceil(math.sqrt((lhip * lhip) + (cat3 * cat3)))
+	self.editButton({index=0, label=hip.."''"})
+end
+function onObjectPickUp(selfpc, targetObj)
+	if estado_cono == 1 then
+		ObjMiniTarget = targetObj
+		activeColor = selfpc
+		estado_cono = 2
+		markerCache = nil
+		Gantry.cache = nil
+		posicionLock(true)
+	end
+end
+
+]]
+function sharedStartTargeting(params)
+    if type(sharedCheckOnFirstUse) == "function" then pcall(sharedCheckOnFirstUse) end
+    local model = params and getObjectFromGUID(params.guid or "")
+    if not model then
+        if params and params.color then
+            broadcastToColor("KT Targeting: model not found.", params.color, {1, 0.5, 0})
+        end
+        return
+    end
+    local cone = spawnObject({
+        type = "Custom_Model",
+        scale = {1, 1, 1},
+        rotation = {0, 0, 0},
+        position = {0, 2, 0},
+    })
+    cone.setCustomObject({
+        mesh = "https://raw.githubusercontent.com/Ixidior/KTMT/refs/heads/main/CONE.obj",
+        diffuse = "https://raw.githubusercontent.com/xSpaghettyx/KT24-Table-The-Killzone-Mod/refs/heads/main/KTMT%20Diffuse.png",
+        collider = "https://raw.githubusercontent.com/Ixidior/KTMT/refs/heads/main/CONE_COLLIDER.obj",
+        type = 0, material = 0, specular_intensity = 0, specular_sharpness = 7,
+        freshnel_strength = 0.4,
+    })
+    cone.angular_drag = 120
+    cone.bounciness = 0
+    cone.dynamic_friction = 1
+    cone.drag = 120
+    cone.mass = 10
+    cone.static_friction = 1
+    cone.use_gravity = false
+    cone.setLuaScript('GUIDModel = "' .. model.getGUID() .. '"\n' .. SHARED_TARGET_CONE_CODE)
+end
+
+
+-- KT_SHARED_UPDATER --
+-- Self-update for the KT Move and KT Targeting nodes, appended after the node
+-- logic. The saved node keeps three lines in front of it:
+--   KT_SHARED_MANIFEST_URL = output/_generic-tts-objects/scripts/<role>-node/manifest.json
+--   KT_SHARED_ROLE         = "move" or "targeting" (the manifest key)
+--   KT_SHARED_VERSION      = the version of the logic below
+-- A downloaded file must contain "-- KT_SHARED_ROLE <role> --" and this marker
+-- and compile; it is not installed while a move is running (sharedToolsBusy).
+-- The contract is described in docs/ktui-extender.md.
+;(function()
+local sharedUpdaterPreviousLoad = onLoad
+local sharedUpdaterPreviousDestroy = onDestroy
+local sharedUpdaterChecking = false
+local sharedUpdaterDestroyed = false
+local sharedUpdaterTimer = nil
+local sharedUpdaterQuiet = false      -- the automatic first-use check says nothing
+local sharedUpdaterFirstUseDone = false
+
+local function sharedUpdaterMessage(message, player)
+    if sharedUpdaterQuiet then return end
+    local text = "[KT " .. tostring(KT_SHARED_ROLE) .. " node] " .. message
+    if player and player ~= "" then
+        printToColor(text, player, {1, 0.75, 0.3})
+    else
+        printToAll(text, {1, 0.75, 0.3})
+    end
+end
+
+local function sharedUpdaterResponse(response)
+    local status = response and tonumber(response.response_code)
+    return response and not response.is_error and status and status >= 200
+        and status < 300 and type(response.text) == "string"
+end
+
+local function sharedUpdaterBusy()
+    if type(sharedToolsBusy) ~= "function" then return false end
+    local ok, busy = pcall(sharedToolsBusy)
+    -- If the tool cannot say whether it is busy, do not interrupt a session.
+    return not ok or busy ~= false
+end
+
+local function sharedUpdaterValidBody(body, role)
+    if type(body) ~= "string" or body == "" or body:find("%z") then return false end
+    local beginning = body:match("^%s*(.)")
+    if beginning == "<" or beginning == "{" or beginning == "[" then return false end
+    local marker = "-- KT_SHARED_ROLE " .. role .. " --"
+    local found = false
+    for line in (body .. "\n"):gmatch("(.-)\r?\n") do
+        if line == marker then found = true; break end
+    end
+    if not found or not body:find("-- KT_SHARED_UPDATER --", 1, true) then return false end
+    local compiler = type(loadstring) == "function" and loadstring
+        or (type(load) == "function" and load)
+    if compiler then
+        local ok, compiled = pcall(compiler, body)
+        if not ok or not compiled then return false end
+    end
+    return true
+end
+
+local function sharedUpdaterInstall(body, version, player, deferred)
+    if sharedUpdaterDestroyed then return end
+    if sharedUpdaterBusy() then
+        if not deferred then
+            sharedUpdaterMessage("Update ready; waiting for active tools to finish.", player)
+        end
+        sharedUpdaterTimer = Wait.time(function()
+            sharedUpdaterTimer = nil
+            sharedUpdaterInstall(body, version, player, true)
+        end, 5)
+        return
+    end
+    local ok, oldScript = pcall(function() return self.getLuaScript() end)
+    if not ok or type(oldScript) ~= "string" or oldScript == "" then
+        sharedUpdaterChecking = false
+        sharedUpdaterMessage("Cannot preserve installed script; update cancelled.", player)
+        return
+    end
+    local header = "KT_SHARED_MANIFEST_URL = " .. string.format("%q", KT_SHARED_MANIFEST_URL)
+        .. "\nKT_SHARED_ROLE = " .. string.format("%q", KT_SHARED_ROLE)
+        .. "\nKT_SHARED_VERSION = " .. string.format("%q", version) .. "\n"
+    local installed, err = pcall(function()
+        self.setLuaScript(header .. body)
+        self.reload()
+    end)
+    if not installed then
+        pcall(function() self.setLuaScript(oldScript) end)
+        sharedUpdaterChecking = false
+        sharedUpdaterMessage("Update failed; kept installed script: " .. tostring(err), player)
+        return
+    end
+    sharedUpdaterChecking = false
+    sharedUpdaterMessage("Updated to " .. version .. ".", player)
+end
+
+function sharedCheckUpdates(player, quiet)
+    if sharedUpdaterDestroyed then return end
+    if sharedUpdaterChecking then
+        if not quiet then sharedUpdaterQuiet = false end
+        sharedUpdaterMessage("An update check is already in progress.", player)
+        return
+    end
+    if type(KT_SHARED_MANIFEST_URL) ~= "string"
+        or not KT_SHARED_MANIFEST_URL:match("^https?://[^?#]+/[^/?#]+")
+        or (KT_SHARED_ROLE ~= "move" and KT_SHARED_ROLE ~= "targeting")
+        or type(KT_SHARED_VERSION) ~= "string" or KT_SHARED_VERSION == "" then
+        sharedUpdaterMessage("Invalid updater header; keeping installed script.", player)
+        return
+    end
+    sharedUpdaterChecking = true
+    sharedUpdaterQuiet = quiet == true
+    local function fail(reason)
+        sharedUpdaterChecking = false
+        sharedUpdaterMessage(reason .. "; keeping installed script.", player)
+    end
+    local ok, err = pcall(function()
+        local separator = KT_SHARED_MANIFEST_URL:find("?", 1, true) and "&" or "?"
+        WebRequest.get(KT_SHARED_MANIFEST_URL .. separator .. "t=" .. tostring(os.time()), function(response)
+            if sharedUpdaterDestroyed then return end
+            if not sharedUpdaterResponse(response) or #response.text > 65536 then
+                fail("Manifest request failed")
+                return
+            end
+            local decoded, manifest = pcall(JSON.decode, response.text)
+            local entry = decoded and type(manifest) == "table" and manifest[KT_SHARED_ROLE]
+            if not decoded or type(manifest) ~= "table" or manifest.schema ~= 1
+                or type(entry) ~= "table" or type(entry.version) ~= "string"
+                or entry.version == "" or #entry.version > 256
+                or type(entry.file) ~= "string" or #entry.file > 255
+                or not entry.file:match("^[%w_.%-]+$") or entry.file:find("..", 1, true) then
+                fail("Invalid manifest")
+                return
+            end
+            if entry.version == KT_SHARED_VERSION then
+                sharedUpdaterChecking = false
+                sharedUpdaterMessage("Already up to date (version " .. KT_SHARED_VERSION .. ").", player)
+                return
+            end
+            local base = KT_SHARED_MANIFEST_URL:match("^(https?://[^?#]*/)[^/?#]+")
+            local cacheVersion = entry.version:gsub("[^%w%-_%.~]", function(c)
+                return string.format("%%%02X", string.byte(c))
+            end)
+            local requested, requestError = pcall(function()
+                WebRequest.get(base .. entry.file .. "?v=" .. cacheVersion, function(scriptResponse)
+                    if sharedUpdaterDestroyed then return end
+                    if not sharedUpdaterResponse(scriptResponse)
+                        or not sharedUpdaterValidBody(scriptResponse.text, KT_SHARED_ROLE) then
+                        fail("Invalid or unavailable role script")
+                        return
+                    end
+                    sharedUpdaterInstall(scriptResponse.text, entry.version, player)
+                end)
+            end)
+            if not requested then fail("Role request failed: " .. tostring(requestError)) end
+        end)
+    end)
+    if not ok then fail("Manifest request failed: " .. tostring(err)) end
+end
+
+function onLoad(...)
+    sharedUpdaterDestroyed = false
+    if sharedUpdaterPreviousLoad then
+        local ok, err = pcall(sharedUpdaterPreviousLoad, ...)
+        if not ok then sharedUpdaterMessage("Original onLoad failed: " .. tostring(err)) end
+    end
+    self.addContextMenuItem("Refresh", function(player) sharedCheckUpdates(player) end)
+end
+
+-- Called by the node on its first use after the table loads (a move / targeting):
+-- the update check runs then, quietly, never on load. A newer version is
+-- installed once no move is running (sharedToolsBusy).
+function sharedCheckOnFirstUse()
+    if sharedUpdaterFirstUseDone then return end
+    sharedUpdaterFirstUseDone = true
+    sharedCheckUpdates(nil, true)
+end
+
+function onDestroy(...)
+    sharedUpdaterDestroyed = true
+    if sharedUpdaterTimer then
+        Wait.stop(sharedUpdaterTimer)
+        sharedUpdaterTimer = nil
+    end
+    if sharedUpdaterPreviousDestroy then return sharedUpdaterPreviousDestroy(...) end
+end
+end)()

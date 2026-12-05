@@ -1,17 +1,19 @@
 """Compose the KTUI model-load script embedded into datacards.
 
-    composed = patch( vendored real extender ) + our extension
+    composed = patch( vendored real extender ) + targeting lines + model facing
 
 The composed script turns a plain model into the real KTUI mini (dynamic health
 bar, order tokens, table Save/Load + Ready hooks) on "Load stats". Composed at
-build time from two tracked sources so re-vendoring the extender (via
-tools/extract_ktui_extender.py) stays a clean, one-file swap.
+build time from tracked sources so re-vendoring the extender (via
+tools/extract_ktui_extender.py) stays a clean, one-file swap. Datacards, the UI
+extender board and the command node all stamp this same script.
 
 Patch layer (deterministic, anchor-based, each verified -- raises on drift):
   1. heal getWoundPanelWidth (bare `if` -> `elseif`)  -- append-safety, bar-neutral
   2. remove the "Movement" context item                -- we load our own movement
   3. guard the unguarded game-log call                 -- bare-table safety
   4. targeting cone uses our embedded oval-aware script (ktui-target-cone.lua)
+  5. UI parts hook (KT_UI_PARTS) so counters stay separate tagged blocks
 
 Owner assignment is card-side (baked into script_state in datacard-load-stats.lua).
 """
@@ -27,25 +29,39 @@ import yaml
 from .lua_minify import read_lua
 
 _EXTENDER = "ktui-extender-modelscript.lua"
-_EXTENSION = "ktui-extension.lua"
+_MODEL_FACING = "model-facing.lua"
 _TARGET_CONE = "ktui-target-cone.lua"
 
-_COMMAND_NODE_OVAL_RENDERER = r'''
-local nodeGetCircleVectorPoints = getCircleVectorPoints
+# Block tags in a stamped model script, in order (KTUI_ = the KT Command Node UI
+# Extender's script, KT_ = ours). The loaders append one movement block,
+# MOVE_TOOL_TAG or SPRINT_TOOL_TAG, after these. Format: see tagged_block().
+EXTENDER_BASE_TAG = "KTUI_EXTENDER_BASE"
+TARGETING_TAG = "KT_TARGETING_LINES"
+MODEL_FACING_TAG = "KT_MODEL_FACING"
+MOVE_TOOL_TAG = "KT_MOVE_TOOL"
+SPRINT_TOOL_TAG = "KT_SPRINT_TOOL"
 
-function getCircleVectorPoints(...)
-    local points = nodeGetCircleVectorPoints(...)
-    if not state.kt_node_ui or not state.base or state.base.x == state.base.z then return points end
-    local scale = self.getScale()
-    local angle = math.rad(tonumber(state.kt_front) or 0)
-    local cosine, sine = math.cos(angle), math.sin(angle)
-    for _, point in ipairs(points) do
-        local horizontal, depth = point.x * scale.x, point.z * scale.z
-        point.x = (horizontal * cosine + depth * sine) / scale.x
-        point.z = (-horizontal * sine + depth * cosine) / scale.z
+# Registry other blocks (operative counters) use to add to the extender's UI:
+# {xml = function(xml) return xml end, assets = {{name=, url=}, ...}}.
+_UI_PARTS_LUA = '''KT_UI_PARTS = {}
+
+function ktUiXml(xml)
+    for _, part in ipairs(KT_UI_PARTS) do
+        if part.xml then
+            local ok, changed = pcall(part.xml, xml)
+            if ok and type(changed) == "string" then xml = changed end
+        end
     end
-    return points
+    return xml
 end
+
+function ktUiAssets(bundle)
+    for _, part in ipairs(KT_UI_PARTS) do
+        for _, asset in ipairs(part.assets or {}) do table.insert(bundle, asset) end
+    end
+    return bundle
+end
+
 '''
 
 
@@ -116,6 +132,14 @@ def compose_ktui_model_script(config_dir: Path) -> str:
         "end"
     )
 
+    # 5) UI parts: blocks appended after this script (operative counters) add
+    #    their panel XML and image assets through KT_UI_PARTS instead of being
+    #    written into this script, so they stay separate tagged blocks.
+    base = _sub_once(base, "ui-parts-xml", r"self\.UI\.setXml\(xmlTable\)", "self.UI.setXml(ktUiXml(xmlTable))")
+    base = _sub_once(base, "ui-parts-assets", r"self\.UI\.setCustomAssets\(baseBundle\)",
+                     "self.UI.setCustomAssets(ktUiAssets(baseBundle))")
+    base = _UI_PARTS_LUA + base
+
     # Clear the context menu first: TTS keeps runtime-added items across a script
     # swap/reload, so a re-stamp would otherwise leave stale items (e.g. an old
     # proof button) behind. Runs before the extender re-adds its own items.
@@ -123,16 +147,26 @@ def compose_ktui_model_script(config_dir: Path) -> str:
 
     # Every part sits in its own START/END block so each can be found and
     # replaced in place later (movement blocks are appended by the loaders).
-    parts = [_tagged("KT_MODELSCRIPT_V1", base), _tagged("KT_TARGETING_V1", targeting)]
-    ext_path = tdir / _EXTENSION
-    ext = ext_path.read_text(encoding="utf-8").replace("\r\n", "\n") if ext_path.exists() else ""
-    if ext.strip():
-        parts.append(ext.strip("\n"))
+    facing = (tdir / _MODEL_FACING).read_text(encoding="utf-8")
+    if f"-- START {MODEL_FACING_TAG} --" not in facing or f"-- END {MODEL_FACING_TAG} --" not in facing:
+        raise RuntimeError(f"{_MODEL_FACING} must wrap its code in the {MODEL_FACING_TAG} tags")
+    # Comment-stripped like the other embedded scripts (that drops the tags too).
+    parts = [tagged_block(EXTENDER_BASE_TAG, base), tagged_block(TARGETING_TAG, targeting),
+             tagged_block(MODEL_FACING_TAG, read_lua(tdir / _MODEL_FACING))]
     return "\n\n".join(parts) + "\n"
 
 
-def _tagged(tag: str, body: str) -> str:
-    return f"-- START {tag} --\n{body.strip(chr(10))}\n-- END {tag} --"
+def tagged_block(tag: str, body: str, version: str | None = None) -> str:
+    """A block loaders can find and replace in place:
+
+        -- START NAME --
+        -- VERSION x --      (optional; card loaders skip an identical version)
+        ...code...
+        -- END NAME --
+
+    Older builds wrote NAME_V1; the readers still accept it."""
+    head = f"-- START {tag} --\n" + (f"-- VERSION {version} --\n" if version else "")
+    return f"{head}{body.strip(chr(10))}\n-- END {tag} --"
 
 
 def compose_model_scripts_bundle(config_dir: Path) -> dict:
@@ -147,9 +181,62 @@ def compose_model_scripts_bundle(config_dir: Path) -> dict:
     return {
         "version": version,
         "model": f'KT_MODELSCRIPT_VERSION = "{version}"\n\n' + model,
-        "move": _tagged("KT_MOVE_TOOL_V1", read_lua(tdir / "move-tool.lua")),
-        "sprint": _tagged("KT_SPRINT_TOOL_V1", read_lua(tdir / "sprint-movement-tool.lua")),
+        "move": tagged_block(MOVE_TOOL_TAG, read_lua(tdir / "move-tool.lua")),
+        "sprint": tagged_block(SPRINT_TOOL_TAG, read_lua(tdir / "sprint-movement-tool.lua")),
     }
+
+
+EXTENDER_STATIC_DIR = Path("_generic-tts-objects") / "scripts" / "ktui-extender"
+EXTENDER_MANIFEST_SCHEMA = 1
+
+
+def _long_string(name: str, text: str) -> str:
+    equals = ""
+    while "]" + equals + "]" in text:
+        equals += "="
+    return f"{name} = [{equals}[{text}]{equals}]\n\n"
+
+
+def _short_version(text: str) -> str:
+    return hashlib.sha1(text.encode("utf-8")).hexdigest()[:12]
+
+
+def compose_extender_board_logic(config_dir: Path) -> str:
+    """The extender board's logic as published: its button XML + its Lua."""
+    defaults = config_dir / "defaults"
+    xml = json.loads((defaults / "ktui-extender-board.json").read_text(encoding="utf-8"))["XmlUI"]
+    lua = (defaults / "tts-script" / "ktui-extender-board.lua").read_text(encoding="utf-8").replace("\r\n", "\n")
+    return _long_string("KT_EXTENDER_XML", xml) + lua
+
+
+def extender_board_header(manifest_url: str, version: str) -> str:
+    """The two lines a saved board keeps in front of its logic; the board's Lua
+    writes the same header when it updates itself."""
+    return f'KT_EXTENDER_MANIFEST_URL = "{manifest_url}"\nKT_EXTENDER_BOARD_VERSION = "{version}"\n\n'
+
+
+def compose_extender_static(config_dir: Path) -> dict[str, str]:
+    """Files published in output/_generic-tts-objects/scripts/ktui-extender (stable
+    paths the board reads): manifest.json, board.lua and the model script parts
+    model.lua, move.lua, sprint.lua (plain text: TTS decodes large JSON slowly).
+    model-scripts.json is still listed for boards from before the split."""
+    board = compose_extender_board_logic(config_dir)
+    bundle = compose_model_scripts_bundle(config_dir)
+    scripts = json.dumps(bundle, ensure_ascii=False, indent=1) + "\n"
+    files = {"board.lua": board, "model-scripts.json": scripts}
+    manifest = {
+        "schema": EXTENDER_MANIFEST_SCHEMA,
+        "board": {"file": "board.lua", "version": _short_version(board)},
+        "scripts": {"file": "model-scripts.json", "version": _short_version(scripts)},
+    }
+    # The parts the board stamps: the operatives' own tools, or (once switched
+    # on) the KT_TOOLS connector that calls the shared Move / Targeting nodes.
+    from .shared_tools import SHARED_TOOLS_PUBLISHED, compose_shared_model_parts
+    parts = compose_shared_model_parts(config_dir) if SHARED_TOOLS_PUBLISHED else bundle
+    for key in ("model", "move", "sprint"):
+        files[f"{key}.lua"] = parts[key]
+        manifest[key] = {"file": f"{key}.lua", "version": _short_version(parts[key])}
+    return {"manifest.json": json.dumps(manifest, indent=1) + "\n", **files}
 
 
 def compose_command_node_loader(config_dir: Path) -> str:
@@ -160,7 +247,6 @@ def compose_command_node_loader(config_dir: Path) -> str:
     model_script = compose_ktui_model_script(config_dir)
     if not model_script:
         raise ValueError("KTUI model script is not available")
-    model_script += "\n" + _tagged("KT_NODE_OVAL_V1", _COMMAND_NODE_OVAL_RENDERER) + "\n"
     version = hashlib.sha1(model_script.encode("utf-8")).hexdigest()[:12]
     model_script = f'KT_MODELSCRIPT_VERSION = "{version}"\n\n' + model_script
     script_dir = config_dir / "defaults" / "tts-script"
@@ -169,6 +255,13 @@ def compose_command_node_loader(config_dir: Path) -> str:
         "MOVE_TOOL_CODE": read_lua(script_dir / "move-tool.lua"),
         "SPRINT_TOOL_CODE": read_lua(script_dir / "sprint-movement-tool.lua"),
     }
+    # Shared tools: the node stamps the same parts as the extender board (the
+    # extender base + the KT_TOOLS connector), so its models use the nodes too.
+    from .shared_tools import SHARED_TOOLS_PUBLISHED, compose_shared_model_parts
+    if SHARED_TOOLS_PUBLISHED:
+        shared = compose_shared_model_parts(config_dir)
+        scripts.update({"KT_NODE_MODEL": shared["model"], "KT_NODE_MOVE": shared["move"],
+                        "KT_NODE_SPRINT": shared["sprint"]})
     parts = [f'KTUI_MODELSCRIPT_VERSION = "{version}"\n\n']
     for name, script in scripts.items():
         equals = ""

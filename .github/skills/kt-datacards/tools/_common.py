@@ -12,10 +12,10 @@ CLASSIFIED_DIR = PROJECT_ROOT / "layers" / "kt-app" / "classified"
 
 
 def team_dirs() -> list[Path]:
-    """Team subdirectories under output/, excluding shared content."""
+    """Team subdirectories under output/, excluding shared content (`_` folders)."""
     return [
         d for d in sorted(OUTPUT_DIR.iterdir())
-        if d.is_dir() and d.name != "_generic-tts-objects"
+        if d.is_dir() and not d.name.startswith("_")
     ]
 
 

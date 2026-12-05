@@ -3,10 +3,26 @@
 The saved object is built with `python -m tools.build_command_node`. Its default
 destination is `dev/command-node.json`; use `--overwrite` only to replace an
 earlier build. Use `--branch feature/command-node` to target that published
-branch. The editable source is `config/defaults/tts-script/command-node.lua`.
+branch. `python -m tools.build_generic_objects` writes the `main` build to
+`output/_generic-tts-objects/Kill Team Command Node.json`. The editable source is `config/defaults/tts-script/command-node.lua`.
 
-In Tabletop Simulator, start the node, choose a team and quantities, then create
-the placement slots. Select each slot in the panel to adjust its loadout. Place
+The node updates itself like the KT UI Extender board (`docs/ktui-extender.md`),
+but only when it is used: on load it only shows a **Start** button. The saved
+object keeps three lines in front of its logic (`NODE_REPO_BASE_URL`,
+`KT_NODE_MANIFEST_URL`, `KT_NODE_VERSION`). The first click on Start reads
+`output/_generic-tts-objects/scripts/command-node/manifest.json`
+(`{schema, node: {file, version}}`, written by `generate_tts` next to `node.lua`).
+When that lists another version, it swaps in that logic and reloads, then opens
+the team list for the same player (a short-lived resume state in `onSave`).
+After that the button reads **New team**. A failed download keeps the current
+logic and carries on. Keep that path, the manifest fields and the `KT_NODE_LOGIC`
+marker: saved nodes depend on them. The Kill Team Spawner works the same way: it
+updates itself from `scripts/team-spawner/` on the first Spawn Team click, then
+downloads its team list.
+
+In Tabletop Simulator, start the node and choose a team from the searchable
+three-column list. Search by name or slug; submit a unique match to select it.
+Choose quantities, then create the placement slots. Select each slot in the panel to adjust its loadout. Place
 one model on each named outline and confirm. The node validates placements before
 applying stats, and reports a slot if it needs attention. Already-applied slots
 are skipped on retry after an error.

@@ -1,0 +1,141 @@
+# KT UI Extender board (self-updating)
+
+Our copy of the base table's "UI Extender + Tools" board. **Extend KT UI** stamps our
+operative script (floating UI, targeting lines) plus Move/Dash, or Sprint/Turn/Leap for
+MOUNTED operatives, onto the models on the board, and turns on their Measure Movement
+(the Command Node does too; datacards leave it as it is). The other buttons work like the
+original's. Non-player operatives that leave an `_NPO bag` are extended too.
+
+## For table owners
+
+Replace the original board with the saved object
+`output/_generic-tts-objects/KT UI Extender.json` (written by
+`python -m tools.build_generic_objects`, pointing at `main`). Its script is just a link to our scripts folder plus the board logic. The board
+updates itself whenever the table loads, so it does not need to be replaced again.
+
+- When the table loads, the board reads the manifest, swaps in newer logic if there is
+  one, and otherwise downloads the model scripts for the session. **Extend KT UI** then
+  uses those; it re-reads the manifest at most every 5 minutes and downloads the
+  scripts again only when their version changed. One extend handles every model on
+  the board.
+- When GitHub can't be reached, the board keeps the logic and scripts it already has.
+- Operatives that were already extended keep their script until they are extended
+  again (or their card's **Load stats** is used). A model already on the current version
+  is left alone. A re-stamp drops all code outside tagged blocks and keeps every tagged
+  block the board doesn't write itself, such as a card's counter (`KT_COUNTER_*`, e.g.
+  the Goremongers' Goretank) or a block the table owner adds.
+- The original "NPO KTUI autoextender" may stay on the table. Ours re-stamps NPOs
+  after it.
+
+## Scripts folder (`output/_generic-tts-objects/scripts/ktui-extender/`)
+
+Written by `generate_tts` (`tts_impl.write_ktui_extender_static`) and read from `main`:
+
+| File | Contents |
+|---|---|
+| `manifest.json` | `{schema, board, model, move, sprint, scripts}`, each `{file, version}` |
+| `board.lua` | The board logic: `KT_EXTENDER_XML` (its buttons) + `ktui-extender-board.lua` |
+| `model.lua`, `move.lua`, `sprint.lua` | The model script and the two movement blocks, as plain Lua (TTS decodes large JSON slowly, which froze table loading) |
+| `model-scripts.json` | The same three as one JSON file, kept for boards from before the split |
+
+The board waits a few seconds after the table loads before it checks the manifest
+and downloads anything; it downloads the parts one after another, only those whose
+version changed. Extend applies all models on the board at once.
+
+Versions are content hashes. The board appends them to the file URLs (`?v=`), so a new
+version is never served from GitHub's raw cache.
+
+### Contract (never break; boards on tables depend on it)
+
+- The path `output/_generic-tts-objects/scripts/ktui-extender/manifest.json` stays.
+- `manifest.json` keeps `board`, `model`, `move`, `sprint` (and `scripts`, for older boards)
+  as `{file, version}`. New fields may be added; `schema` only goes up. Files sit next to the
+  manifest.
+- `board.lua` contains the marker `KT_EXTENDER_BOARD_LOGIC`. A download without it
+  (an error page) is ignored.
+- A saved board's script starts with two lines, written by both
+  `tools/build_ktui_extender.py` and the board itself when it updates:
+
+  ```lua
+  KT_EXTENDER_MANIFEST_URL = "https://raw.githubusercontent.com/.../output/_generic-tts-objects/scripts/ktui-extender/manifest.json"
+  KT_EXTENDER_BOARD_VERSION = "<board version>"
+  ```
+
+- `board.lua` must keep the update code (`onLoad` -> `updateBoard`). A board that
+  loses it stops updating.
+- `model-scripts.json` keeps `model`, `move` and `sprint` (read by boards from before the split).
+
+Anything merged to `main` reaches every table on its next load, so test board
+changes first with a branch build:
+`python -m tools.build_ktui_extender --branch <branch>` (writes `dev/ktui-extender.json`;
+needs the scripts folder published on that branch).
+
+The older `output/_generic-tts-objects/ktui-model-scripts.json` is still written for
+boards saved before this one. Those boards do not update themselves.
+
+## Shared saved objects (`output/_generic-tts-objects/`)
+
+Thin objects: they download their logic, so they only change when the object itself
+does (buttons, image, URLs). Rewrite them by hand with
+`python -m tools.build_generic_objects [--branch X]` (default `main`):
+
+| File | Object |
+|---|---|
+| `KT UI Extender.json` | This board |
+| `Kill Team Command Node.json` | The Command Node: updates itself the same way from `scripts/command-node/` (`docs/command-node.md`) when Start is first clicked (nothing on load), downloads team data + its loader when used |
+| `KT Move Node.json` | Shared Move / Dash / Charge (tag `KTMoveNode`), from `scripts/move-node/`. Context menu: Refresh (checks for an update) |
+| `KT Targeting Node.json` | Shared targeting lines (tag `KTTargetingNode`), from `scripts/targeting-node/`. Context menu: Refresh (checks for an update) |
+| `Kill Team Spawner.json` | The team spawner: nothing on load; the first Spawn Team click updates it from `scripts/team-spawner/` (manifest `{schema, spawner: {file, version}}` + `spawner.lua`, header lines `SPAWNER_REPO_BASE_URL` / `KT_SPAWNER_MANIFEST_URL` / `KT_SPAWNER_VERSION`, marker `KT_SPAWNER_LOGIC`), then it downloads the team list. Spawners saved before this have no header and don't update; replace them once |
+
+Scripts that objects download at runtime go in `scripts/`. The node icons are drawn by
+`python -m tools.generate_node_icons`: the base table's Datasheet HUD module frame with xSpaghettyx's
+operative UI icons (Reposition, Attack), and the nodes use the same tile shape as that module.
+
+## Shared Move and Targeting nodes
+
+Instead of every operative carrying the movement and targeting tools (~150 KB each), the
+tools can live once on the table: operatives then carry only the `KT_TOOLS` connector
+(`kt-tools-connector.lua`), whose Move / Dash / Charge / Targeting lines items call the
+one object tagged `KTMoveNode` / `KTTargetingNode`. MOUNTED operatives keep their own
+Sprint/Turn/Leap block (no shared Sprint yet). Counters and other tagged blocks stay on
+the model. Sources: `shared-move-node.lua` (the Move tool's rules, one session per
+player), `shared-targeting-node.lua` (spawns the cone with `ktui-target-cone.lua`),
+`shared-node-updater.lua`; composed by `pipeline/utils/shared_tools.py`.
+
+**Status: published, not switched on (`SHARED_TOOLS_PUBLISHED = False`).** Both nodes are
+available as saved objects, but the board's published `model` / `move` / `sprint` parts
+and the Command Node's loader are still the operatives' own tools, so tables without the
+nodes keep working. The saved board embeds the shared parts as `KT_EXTENDER_FALLBACK`,
+used only when its manifest can't be read.
+
+**Switching on (`SHARED_TOOLS_PUBLISHED = True`, after the base table has both nodes).**
+The board's published parts become the shared ones (model = base + facing, move =
+`KT_TOOLS`, sprint = `KT_TOOLS` + the Sprint block), and the Command Node's loader
+carries the same parts as `KT_NODE_MODEL` / `KT_NODE_MOVE` / `KT_NODE_SPRINT`, which its
+apply step prefers. Every board and node picks that up from `main`, with no new objects.
+Extend warns when a node is missing. Re-stamping replaces either layout (`KT_TOOLS` and
+`KT_TARGETING_LINES` are in the board's and the card loader's replaced blocks), and
+Extend skips models in the middle of a move or sprint. Card boxes (Load stats) and
+boards from before the part split (`model-scripts.json`) keep stamping the operatives'
+own tools.
+
+### Node contract (never break; nodes on tables depend on it)
+
+- `scripts/move-node/manifest.json` and `scripts/targeting-node/manifest.json` stay, as
+  `{schema: 1, <role>: {file, version}}` with the file next to the manifest.
+- A saved node's script starts with three lines, written by `build_shared_node_save` and
+  by the node when it updates:
+
+  ```lua
+  KT_SHARED_MANIFEST_URL = "https://raw.githubusercontent.com/.../scripts/move-node/manifest.json"
+  KT_SHARED_ROLE = "move"
+  KT_SHARED_VERSION = "<version>"
+  ```
+
+- The published file starts with `-- KT_SHARED_ROLE <role> --`, contains the
+  `-- KT_SHARED_UPDATER --` updater and must compile; anything else is ignored.
+- A node checks for an update only on its first use after the table loads (first move /
+  targeting), quietly, or when someone clicks Refresh (which reports the result); never on load.
+- The Move node does not update while a move (or a helper spawn) is active.
+- The connector calls `sharedStartMove`, `sharedModelEvent` (Move node) and
+  `sharedStartTargeting` (Targeting node); keep these names and the node tags.

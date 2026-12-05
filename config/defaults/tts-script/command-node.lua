@@ -202,13 +202,19 @@ function ktCommandNodeApply(params)
     for _, keyword in ipairs(params.data.keywords or {}) do
         if tostring(keyword):upper() == "MOUNTED" then mounted = true end
     end
-    local movement = mounted and SPRINT_TOOL_CODE or MOVE_TOOL_CODE
-    if type(movement) ~= "string" or movement == "" then
-        error("Movement tool missing from the command-node loader.")
+    local modelScript
+    if type(KT_NODE_MODEL) == "string" and type(KT_NODE_MOVE) == "string" and type(KT_NODE_SPRINT) == "string" then
+        -- Shared tools: the extender base + the KT_TOOLS connector (already tagged).
+        modelScript = KT_NODE_MODEL .. "\n\n" .. (mounted and KT_NODE_SPRINT or KT_NODE_MOVE)
+    else
+        local movement = mounted and SPRINT_TOOL_CODE or MOVE_TOOL_CODE
+        if type(movement) ~= "string" or movement == "" then
+            error("Movement tool missing from the command-node loader.")
+        end
+        local tag = mounted and "KT_SPRINT_TOOL" or "KT_MOVE_TOOL"
+        modelScript = KTUI_MODELSCRIPT .. "\n\n-- START " .. tag .. " --\n"
+            .. movement .. "\n-- END " .. tag .. " --\n"
     end
-    local tag = mounted and "KT_SPRINT_TOOL_V1" or "KT_MOVE_TOOL_V1"
-    local modelScript = KTUI_MODELSCRIPT .. "\n\n-- START " .. tag .. " --\n"
-        .. movement .. "\n-- END " .. tag .. " --\n"
     params.data.description = rebuildDescription(params.data)
     local state = {}
     local raw = params.model.script_state
@@ -221,8 +227,8 @@ function ktCommandNodeApply(params)
     state.kt_front = front
     state.uiAngle = (-front) % 360
     state.uiPositionIndex = 1
-    state.kt_node_ui = true
     params.model.script_state = JSON.encode(state)
+    params.model.measure_movement = true
     params.model.clearButtons()
     params.model.clearInputs()
     params.model.UI.setXml("")
@@ -392,14 +398,35 @@ end
 
 local function showTeams()
     panelRender = showTeams
-    local rows = {}
-    for index = 1, #teams, 2 do
-        local right = teams[index + 1]
-            and button("team_" .. (index + 1), "commandNodeChooseTeam", teams[index + 1].name) or "<Text></Text>"
-        rows[#rows + 1] = '<HorizontalLayout spacing="6" preferredHeight="34" flexibleHeight="0" childForceExpandHeight="false">'
-            .. button("team_" .. index, "commandNodeChooseTeam", teams[index].name) .. right .. '</HorizontalLayout>'
+    local buttons = {}
+    for index, team in ipairs(teams) do
+        buttons[#buttons + 1] = button("team_" .. index, "commandNodeChooseTeam", team.name)
     end
-    panel("Choose a team", rows, button("cancel", "commandNodeCancel", "Cancel"))
+    local columns, cellWidth, cellHeight, spacing = 3, 290, 36, 6
+    local rowCount = math.ceil(#teams / columns)
+    local gridHeight = rowCount * cellHeight + math.max(0, rowCount - 1) * spacing
+    local panelHeight = 28 + 48 + 8 + 40 + 8 + gridHeight
+    local panelWidth = columns * cellWidth + (columns - 1) * spacing + 28
+    local nodeScale = self.getScale()
+    local scaleX, scaleY = 0.8 / nodeScale.x, 0.8 / nodeScale.z
+    local halfDepth = self.getBoundsNormalized().size.z * 0.5
+    local position = halfDepth / nodeScale.z * 100 + panelHeight * scaleY * 0.5
+    self.UI.setXml(string.format([[
+<Panel id="nodePanel" width="%d" height="%d" position="0 %.3f -80" rotation="0 0 180" scale="%.4f %.4f 1"
+       color="#171D1FF2" padding="14 14 14 14">
+  <VerticalLayout spacing="8" childForceExpandWidth="true" childForceExpandHeight="false">
+    <Text fontSize="25" fontStyle="Bold" color="#FFFFFF" alignment="UpperCenter" preferredHeight="48">Choose a team</Text>
+    <HorizontalLayout spacing="8" preferredHeight="40" flexibleHeight="0" childForceExpandWidth="false" childForceExpandHeight="false">
+      <InputField id="node_team_search" onValueChanged="commandNodeSearch" onSubmit="commandNodeSubmit" placeholder="Search teams..."
+                  flexibleWidth="1" preferredHeight="40" fontSize="18"></InputField>
+      <Button id="cancel" onClick="commandNodeCancel" preferredWidth="120" flexibleWidth="0" preferredHeight="40" fontSize="17"
+              colors="#34454A|#56686D|#293336|#333333" textColor="#FFFFFF">Cancel</Button>
+    </HorizontalLayout>
+    <GridLayout cellSize="%d %d" spacing="%d %d" constraint="FixedColumnCount" constraintCount="%d"
+                preferredHeight="%d" flexibleHeight="0">%s</GridLayout>
+  </VerticalLayout>
+</Panel>]], panelWidth, panelHeight, position, scaleX, scaleY,
+        cellWidth, cellHeight, spacing, spacing, columns, gridHeight, table.concat(buttons)))
 end
 
 local function showRoster()
@@ -513,12 +540,85 @@ function commandNodePage(player, _, id)
     panelRender()
 end
 
+local function teamMatches(team, needle)
+    return needle == "" or team.name:lower():find(needle, 1, true) ~= nil
+        or team.slug:find(needle, 1, true) ~= nil
+end
+
+function commandNodeSearch(player, value)
+    if not isSessionPlayer(player) or panelRender ~= showTeams then return end
+    local needle = (value or ""):lower()
+    for index, team in ipairs(teams) do
+        self.UI.setAttribute("team_" .. index, "active", tostring(teamMatches(team, needle)))
+    end
+end
+
+function commandNodeSubmit(player, value)
+    if not isSessionPlayer(player) or panelRender ~= showTeams then return end
+    local needle = (value or ""):lower()
+    local found, count = nil, 0
+    for index, team in ipairs(teams) do
+        if teamMatches(team, needle) then found, count = index, count + 1 end
+    end
+    if count == 1 then
+        commandNodeChooseTeam(player, nil, "team_" .. found)
+    else
+        notify(player.color, count == 0 and "No team matches '" .. (value or "") .. "'."
+            or count .. " teams match; type more or click one.")
+    end
+end
+
+-- The node does nothing on load: the first click on Start checks for an update
+-- and opens the team list; after that the button reads New team.
+local started = false
+local checkingUpdate = false
+local resumeColor = nil -- set just before a self-update reload, read back in onLoad
+
 local function setStartVisible(visible)
-    self.editButton({index = 0, label = visible and "New team" or "",
+    self.editButton({index = 0, label = visible and (started and "New team" or "Start") or "",
         width = visible and 900 or 0, height = visible and 320 or 0})
 end
 
-function onLoad()
+-- Self-updating: the saved node keeps three lines in front of this logic,
+--   NODE_REPO_BASE_URL   = where team data and the model loader are read
+--   KT_NODE_MANIFEST_URL = output/_generic-tts-objects/scripts/command-node/manifest.json
+--   KT_NODE_VERSION      = the version of the logic below
+-- On Start it reads the manifest; when that lists another version it downloads
+-- the logic, keeps the three lines (new version) and reloads, then opens the team
+-- list for the same player. A failed download keeps the current logic.
+-- KT_NODE_LOGIC (marker: a downloaded node must contain it)
+local function updateNode(playerColor, continue)
+    if type(KT_NODE_MANIFEST_URL) ~= "string" then return continue() end
+    WebRequest.get(KT_NODE_MANIFEST_URL .. "?t=" .. tostring(os.time()), function(req)
+        if req.is_error then return continue() end
+        local ok, data = pcall(function() return JSON.decode(req.text or "") end)
+        local entry = ok and type(data) == "table" and data.node
+        if type(entry) ~= "table" or type(entry.file) ~= "string" or not entry.file:match("^[%w%._%-]+$")
+            or type(entry.version) ~= "string" or not entry.version:match("^[%w%._%-]+$")
+            or entry.version == KT_NODE_VERSION then
+            return continue()
+        end
+        WebRequest.get(KT_NODE_MANIFEST_URL:match("^(.*/)") .. entry.file .. "?v=" .. entry.version, function(logic)
+            local code = tonumber(logic.response_code)
+            if logic.is_error or (code and (code < 200 or code >= 300)) or type(logic.text) ~= "string"
+                or not logic.text:find("KT_NODE_LOGIC", 1, true) then
+                return continue()
+            end
+            resumeColor = playerColor
+            self.setLuaScript('NODE_REPO_BASE_URL = "' .. REPO_BASE_URL .. '"\n'
+                .. 'KT_NODE_MANIFEST_URL = "' .. KT_NODE_MANIFEST_URL .. '"\n'
+                .. 'KT_NODE_VERSION = "' .. entry.version .. '"\n\n' .. logic.text)
+            self.reload()
+        end)
+    end)
+end
+
+function onSave()
+    if not resumeColor then return "" end
+    return JSON.encode({resume = resumeColor, at = os.time()})
+end
+
+function onLoad(savedState)
     self.setName("Kill Team Command Node")
     local scale = self.getScale()
     local arrowHeight = (self.getBoundsNormalized().size.y * 0.5 + 0.05) / scale.y
@@ -535,14 +635,36 @@ function onLoad()
     for _, object in ipairs(getObjectsWithTag("KTCommandNodeSlot-" .. self.getGUID())) do
         object.destruct()
     end
-    self.createButton({label = "New team", click_function = "commandNodeStart", function_owner = self,
+    self.createButton({label = "Start", click_function = "commandNodeStart", function_owner = self,
         position = {0, arrowHeight, -1.2}, width = 900, height = 320, font_size = 180,
         color = {0.15, 0.45, 0.36}, font_color = {1, 1, 1}})
+    -- Just reloaded after a self-update: carry on with the setup that triggered it.
+    local ok, saved = false, nil
+    if type(savedState) == "string" and savedState ~= "" then
+        ok, saved = pcall(function() return JSON.decode(savedState) end)
+    end
+    if ok and type(saved) == "table" and type(saved.resume) == "string"
+        and tonumber(saved.at) and math.abs(os.time() - tonumber(saved.at)) < 60 then
+        started = true
+        setStartVisible(false)
+        Wait.frames(function() commandNodeStart(nil, saved.resume) end, 5)
+    end
 end
 
 function commandNodeStart(_, playerColor)
-    if sessionColor then
+    if sessionColor or checkingUpdate then
         notify(playerColor, "A setup is already in progress.")
+        return
+    end
+    if not started then
+        started = true
+        checkingUpdate = true
+        setStartVisible(false)
+        panel("Checking for updates...", {}, "")
+        updateNode(playerColor, function()
+            checkingUpdate = false
+            commandNodeStart(nil, playerColor)
+        end)
         return
     end
     sessionColor = playerColor
@@ -581,10 +703,11 @@ function commandNodeStart(_, playerColor)
 end
 
 function commandNodeChooseTeam(player, _, id)
-    if not isSessionPlayer(player) then return end
+    if not isSessionPlayer(player) or panelRender ~= showTeams then return end
     local index = tonumber(id:match("^team_(%d+)$"))
     local team = index and teams[index]
     if not team then return end
+    panelRender = nil
     sessionVersion = sessionVersion + 1
     local version = sessionVersion
     panel("Loading " .. team.name .. "...", {}, button("cancel", "commandNodeCancel", "Cancel"))

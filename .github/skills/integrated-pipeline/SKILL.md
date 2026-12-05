@@ -155,7 +155,8 @@ integration layer, source-agnostic (no `--source` needed).
   `output_v2/{faction}/{team}/statlines/roster.json`, which the integrated pipeline lacks, so the
   `selection` key is skipped (stats/weapons/abilities still embed). (c) KTUI enhanced
   stat-loading (composed by `pipeline/utils/ktui_model_script.py` from
-  `config/defaults/tts-script/ktui-extender-modelscript.lua` + `ktui-extension.lua`).
+  `config/defaults/tts-script/ktui-extender-modelscript.lua` + `ktui-target-cone.lua` +
+  `model-facing.lua`).
 - **Generated counter tokens** (`pipeline/utils/counter_tokens.py`, driven by a team's
   `operative_counters: … generate:` block in `team-config.yaml`): `extract_tokens` renders
   numbered per-value PNGs into `output/{team}/tokens/counters/`. That subfolder is skipped by

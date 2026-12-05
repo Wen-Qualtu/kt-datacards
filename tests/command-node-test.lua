@@ -318,8 +318,15 @@ end
 local nodeScale = {x = 2, y = 0.2, z = 2}
 local nodeYaw = 0
 local nodeLines
+local teamVisibility = {}
 self = {
-    UI = {setXml = function(xml) lastXml = xml end},
+    UI = {
+        setXml = function(xml) lastXml = xml; teamVisibility = {} end,
+        setAttribute = function(id, key, value)
+            assert(key == "active")
+            teamVisibility[id] = value
+        end,
+    },
     getGUID = function() return "node" end,
     setName = function() end,
     createButton = function(parameters) startButton = parameters end,
@@ -338,14 +345,14 @@ self = {
     end,
 }
 
-local function assertPanelAboveNode()
+local function assertPanelAboveNode(maxHeight)
     local center = assert(tonumber(lastXml:match('position="0 ([%d.]+) %-80"')))
     local height = assert(tonumber(lastXml:match('height="(%d+)"')))
     local scale = assert(tonumber(lastXml:match('scale="([%d.]+)')))
     local nearEdge = (center - height * scale * 0.5) / 100 * nodeScale.z
     assert(math.abs(nearEdge - self.getBoundsNormalized().size.z * 0.5) < 0.001)
     assert(scale < 1)
-    assert(height >= 124 and height <= 560)
+    assert(height >= 124 and height <= (maxHeight or 560))
     return height
 end
 
@@ -401,30 +408,41 @@ assert(selectedLoadoutWeapons({weapons = {"one"}, selection = {
 onLoad()
 assert(nodeLines[1].points[2][3] > nodeLines[1].points[1][3])
 assert(nodeLines[1].points[3][1] < 0 and nodeLines[1].points[5][1] > 0)
-assert(startButton.label == "New team")
+assert(startButton.label == "Start")
 assert(startButton.position[3] < -1)
 assert(math.abs(startButton.position[2] - nodeLines[1].points[1][2]) < 0.001)
 commandNodeStart(nil, "White")
 assert(startButton.label == "" and startButton.width == 0 and startButton.height == 0)
 assert(not lastXml:find("<VerticalScrollView", 1, true))
 assert(not lastXml:find('allowDragging="true"', 1, true))
-local teamPanelHeight = assertPanelAboveNode()
-assert(teamPanelHeight == 558)
+local teamPanelHeight = assertPanelAboveNode(1000)
+assert(teamPanelHeight == 840)
 assert(lastXml:find('alignment="UpperCenter" preferredHeight="48">Choose a team</Text>', 1, true))
-assert(lastXml:find('minHeight="28" preferredHeight="28" flexibleHeight="0" childForceExpandHeight="false"', 1, true))
-assert(lastXml:find('preferredWidth="36" flexibleWidth="0" minHeight="28" preferredHeight="28" flexibleHeight="0"', 1, true))
-assert(lastXml:find('interactable="false">&lt;</Button>', 1, true))
-assert(not lastXml:find('tooltip=', 1, true))
+assert(lastXml:find('id="node_team_search" onValueChanged="commandNodeSearch" onSubmit="commandNodeSubmit"', 1, true))
+assert(lastXml:find('constraint="FixedColumnCount" constraintCount="3"', 1, true))
+assert(not lastXml:find('id="page_next"', 1, true))
 assert(lastXml:find('id="team_1"', 1, true))
-assert(lastXml:find('id="team_20"', 1, true))
-assert(not lastXml:find('id="team_21"', 1, true))
-local _, teamRows = lastXml:gsub('<HorizontalLayout spacing="6" preferredHeight="34"', "")
-assert(teamRows == 10)
-for _ = 1, 2 do commandNodePage({color = "White"}, nil, "page_next") end
 assert(lastXml:find('id="team_50"', 1, true))
 assert(not lastXml:find('id="team_51"', 1, true))
-for _ = 1, 2 do commandNodePage({color = "White"}, nil, "page_prev") end
-commandNodeChooseTeam({color = "White"}, nil, "team_1")
+commandNodeSearch({color = "Red"}, "test")
+assert(next(teamVisibility) == nil)
+commandNodeSearch({color = "White"}, "TEST")
+assert(teamVisibility.team_1 == "true" and teamVisibility.team_2 == "false")
+commandNodeSearch({color = "White"}, "zzz-team-49")
+local visibleTeams = 0
+for _, visible in pairs(teamVisibility) do
+    if visible == "true" then visibleTeams = visibleTeams + 1 end
+end
+assert(teamVisibility.team_1 == "false" and visibleTeams == 1)
+commandNodeSearch({color = "White"}, "")
+assert(teamVisibility.team_1 == "true" and teamVisibility.team_50 == "true")
+commandNodeSubmit({color = "White"}, "absent")
+assert(messages[#messages]:find("No team matches", 1, true))
+commandNodeSubmit({color = "White"}, "zzz")
+assert(messages[#messages]:find("49 teams match", 1, true))
+commandNodeSubmit({color = "Red"}, "test")
+assert(#requests == 1)
+commandNodeSubmit({color = "White"}, "test")
 assert(requests[2]:find(NODE_REPO_BASE_URL .. "/output/test/test-object-urls.json", 1, true) == 1)
 assert(requests[3] == NODE_REPO_BASE_URL .. "/output/test/data/test-team-data.json?v=abc123")
 assert(#requests == 4)
@@ -569,9 +587,10 @@ assert(not modelOne.rotationCalls and not modelTwo.rotationCalls)
 assert(modelOne.script_state.kt_front == 63 and modelOne.loadedFront == 63)
 assert(modelTwo.script_state.kt_front == 43 and modelTwo.loadedFront == 43)
 assert(modelOne.script_state.uiAngle == 297 and modelTwo.script_state.uiAngle == 317)
-assert(modelOne.script_state.kt_node_ui and modelTwo.script_state.kt_node_ui)
+assert(modelOne.script_state.kt_node_ui == nil and modelTwo.script_state.kt_node_ui == nil)
+assert(modelOne.measure_movement == true and modelTwo.measure_movement == true)
 assert(modelOne.scriptReplacements == 1 and modelTwo.scriptReplacements == 1)
-assert(modelOne.installedScript:find("-- START KT_MOVE_TOOL_V1 --", 1, true))
+assert(modelOne.installedScript:find("-- START KT_MOVE_TOOL --", 1, true))
 assert(modelOne.installedScript:find("move-dash-regression", 1, true))
 assert(not modelOne.installedScript:find("sprint-leap-regression", 1, true))
 assert(modelTwo.script_state.base.x == 32 and modelTwo.script_state.base.z == 32)
@@ -599,22 +618,22 @@ assert(applyAdapter(frontOnlyParams).applied)
 assert(frontOnlyModel.frontReloads == 2 and frontOnlyModel.scriptReplacements == 2)
 frontOnlyParams.data.keywords = {"mOuNtEd"}
 assert(applyAdapter(frontOnlyParams).applied)
-assert(frontOnlyModel.installedScript:find("-- START KT_SPRINT_TOOL_V1 --", 1, true))
+assert(frontOnlyModel.installedScript:find("-- START KT_SPRINT_TOOL --", 1, true))
 assert(frontOnlyModel.installedScript:find("sprint-leap-regression", 1, true))
 assert(not frontOnlyModel.installedScript:find("move-dash-regression", 1, true))
 frontOnlyParams.data.keywords = {}
 assert(applyAdapter(frontOnlyParams).applied)
 assert(frontOnlyModel.installedScript:find("move-dash-regression", 1, true))
 assert(not frontOnlyModel.installedScript:find("sprint-leap-regression", 1, true))
-local _, movementBlocks = frontOnlyModel.installedScript:gsub("%-%- START KT_MOVE_TOOL_V1 %-%-", "")
+local _, movementBlocks = frontOnlyModel.installedScript:gsub("%-%- START KT_MOVE_TOOL %-%-", "")
 assert(movementBlocks == 1 and frontOnlyModel.frontReloads == 4)
 
 local uiEnvironment = setmetatable({
-    state = {kt_node_ui = true, uiAngle = 270},
+    state = {uiAngle = 270},
     self = {getScale = function() return {x = 2, y = 1, z = 3} end},
     getUIPosition = function() return "0 30 -200" end,
 }, {__index = _G})
-assert(loadfile("config/defaults/tts-script/ktui-extension.lua", "t", uiEnvironment))()
+assert(loadfile("config/defaults/tts-script/model-facing.lua", "t", uiEnvironment))()
 local horizontal, vertical, depth = uiEnvironment.getUIPosition():match("(%S+) (%S+) (%S+)")
 assert(math.abs(tonumber(horizontal) - 45) < 0.001 and math.abs(tonumber(vertical)) < 0.001)
 assert(depth == "-200")
@@ -628,7 +647,7 @@ for _, front in ipairs({0, 43, 63, 90, 180, 270}) do
     assert(math.abs(worldX - 90) < 0.001 and math.abs(worldZ) < 0.001)
     assert((modelHeading - uiEnvironment.state.uiAngle) % 360 == 90)
 end
-uiEnvironment.state.kt_node_ui = nil
+uiEnvironment.state.uiAngle = 0
 assert(uiEnvironment.getUIPosition() == "0 30 -200")
 
 local loaderEnvironment = setmetatable({
@@ -666,7 +685,7 @@ for _, kind in ipairs({"plain", "managed", "extender"}) do
     loaderEnvironment.diffAndApply(model, {stats = {}}, "White", true, "composed extender with movement")
     assert(model.reloads == reloads + 2 and model.script == "composed extender with movement")
 end
-loaderEnvironment.MOVE_TOOL_CODE = "-- START KT_MOVE_TOOL_V1\nmove\n-- END KT_MOVE_TOOL_V1"
+loaderEnvironment.MOVE_TOOL_CODE = "-- START KT_MOVE_TOOL\nmove\n-- END KT_MOVE_TOOL"
 local plainModel = {script_state = {owner = "existing-owner"}, tags = {}}
 plainModel.hasTag = function(tag) return plainModel.tags[tag] end
 plainModel.addTag = function(tag) plainModel.tags[tag] = true end
@@ -675,6 +694,39 @@ plainModel.reload = function() end
 loaderEnvironment.diffAndApply(plainModel, {stats = {}}, "White")
 assert(plainModel.script == "latest composed extender\n\n" .. loaderEnvironment.MOVE_TOOL_CODE)
 loaderEnvironment.MOVE_TOOL_CODE = nil
+
+-- injectBlock replaces a tagged block in place: the current tag, older _V1 tags
+-- (with or without the closing "--") and the bare legacy marker.
+local function scripted(script)
+    local m = {script = script, sets = 0}
+    m.getLuaScript = function() return m.script end
+    m.setLuaScript = function(s) m.script = s; m.sets = m.sets + 1 end
+    m.reload = function() end
+    return m
+end
+local newMove = "-- START KT_MOVE_TOOL --\nnew move\n-- END KT_MOVE_TOOL --"
+for _, old in ipairs({
+    "-- START KT_MOVE_TOOL --\nold\n-- END KT_MOVE_TOOL --",
+    "-- START KT_MOVE_TOOL_V1 --\nold\n-- END KT_MOVE_TOOL_V1 --",
+    "-- START KT_MOVE_TOOL_V1\nold\n-- END KT_MOVE_TOOL_V1",
+    "-- KT_MOVE_TOOL_V1\nold",
+}) do
+    local m = scripted("base\n\n" .. old .. "\n")
+    local existed, unchanged = loaderEnvironment.injectBlock(m, "KT_MOVE_TOOL", newMove)
+    assert(existed and not unchanged and m.script == "base\n\n" .. newMove, m.script)
+end
+local fresh = scripted("base")
+assert(not loaderEnvironment.injectBlock(fresh, "KT_MOVE_TOOL", newMove) and fresh.script == "base\n\n" .. newMove)
+-- Same VERSION on the model and in the code: left alone, no reload.
+local versioned = "-- START KT_MOVE_TOOL --\n-- VERSION 3 --\nmove\n-- END KT_MOVE_TOOL --"
+local same = scripted("base\n\n" .. versioned)
+local existed, unchanged = loaderEnvironment.injectBlock(same, "KT_MOVE_TOOL", versioned)
+assert(existed and unchanged and same.sets == 0)
+assert(loaderEnvironment.blockVersion(versioned, "KT_MOVE_TOOL") == "3")
+assert(loaderEnvironment.blockVersion(newMove, "KT_MOVE_TOOL") == nil)
+local newer = versioned:gsub("VERSION 3", "VERSION 4")
+local _, skipped = loaderEnvironment.injectBlock(same, "KT_MOVE_TOOL", newer)
+assert(not skipped and same.script == "base\n\n" .. newer)
 
 spawnedSlots = {}
 nodeScale = {x = 3, y = 0.2, z = 1.5}
