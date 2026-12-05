@@ -56,20 +56,9 @@ def test_nodes_and_their_published_scripts(tmp_path):
     assert '"KTMoveNode"' in connector and '"KTTargetingNode"' in connector
 
 
-def test_main_still_publishes_the_operatives_own_tools():
-    from pipeline.utils.ktui_model_script import compose_command_node_loader, compose_model_scripts_bundle
-    assert shared_tools.SHARED_TOOLS_PUBLISHED is False, "switch on only once the base table has both nodes"
-    static = compose_extender_static(CONFIG)
-    bundle = compose_model_scripts_bundle(CONFIG)
-    assert {key: static[f"{key}.lua"] for key in ("model", "move", "sprint")} == {
-        key: bundle[key] for key in ("model", "move", "sprint")}
-    assert "KT_TOOLS" not in static["move.lua"] and "-- START KT_MOVE_TOOL --" in static["move.lua"]
-    assert "KT_NODE_MODEL" not in compose_command_node_loader(CONFIG)
-
-
-def test_switch_publishes_the_shared_tools_to_the_extender_and_the_node(monkeypatch):
+def test_main_publishes_the_shared_tools_to_the_extender_and_the_node():
     from pipeline.utils.ktui_model_script import compose_command_node_loader
-    monkeypatch.setattr(shared_tools, "SHARED_TOOLS_PUBLISHED", True)
+    assert shared_tools.SHARED_TOOLS_PUBLISHED is True, "only once the base table has both nodes"
     static = compose_extender_static(CONFIG)
     parts = shared_tools.compose_shared_model_parts(CONFIG)
     assert {key: static[f"{key}.lua"] for key in ("model", "move", "sprint")} == parts
@@ -224,17 +213,20 @@ assert(trooper.script:sub(1, #KT_EXTENDER_FALLBACK.model) == KT_EXTENDER_FALLBAC
 assert(trooper.script:find("-- START KT_TOOLS --", 1, true) and trooper.script:find("keepCounter", 1, true))
 for _, gone in ipairs({"old cone", "old move", "\nold\n"}) do assert(not trooper.script:find(gone, 1, true), gone) end
 assert(rider.script:find("-- START KT_TOOLS --", 1, true) and rider.script:find("-- START KT_SPRINT_TOOL --", 1, true))
--- Once the manifest is reachable the board uses main's parts: the operatives' own
--- tools while the switch is off, with no node warning (the table needs no nodes).
+-- Once the manifest is reachable the board uses main's parts: the shared ones
+-- (KT_TOOLS), with a warning while a node is missing from the table.
 online = true
 said = {}
 os.time = (function(t) return function() return t() + 1000 end end)(os.time)
 trooper.script = old
 ExtendUI(player)
-assert(#said == 1, "no node warning with the operatives' own tools: " .. tostring(said[2]))
-assert(trooper.script:sub(1, #MAIN_MODEL) == MAIN_MODEL and trooper.script:find("-- START KT_MOVE_TOOL --", 1, true))
-assert(trooper.script:find("KT_TARGETING_LINES", 1, true), "own targeting lines")
-assert(not trooper.script:find("KT_TOOLS", 1, true) and trooper.script:find("keepCounter", 1, true))
+assert(said[2] and said[2]:find("KT Move Node", 1, true), "warns when the nodes are missing")
+nodes = {KTMoveNode = {{}}, KTTargetingNode = {{}}}
+said = {}
+ExtendUI(player)
+assert(#said == 1, "no warning with both nodes on the table")
+assert(trooper.script:sub(1, #MAIN_MODEL) == MAIN_MODEL and trooper.script:find("-- START KT_TOOLS --", 1, true))
+assert(not trooper.script:find("KT_MOVE_TOOL", 1, true) and trooper.script:find("keepCounter", 1, true))
 print("fallback ok")
 '''
     run_lua(script, "fallback ok")

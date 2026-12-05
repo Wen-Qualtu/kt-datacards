@@ -6,12 +6,11 @@ each operative carries only the small KT_TOOLS connector, which calls the one
 KT Move node / KT Targeting node on the table. MOUNTED operatives still carry
 their own Sprint/Turn/Leap block (there is no shared Sprint yet).
 
-With SHARED_TOOLS_PUBLISHED on, the board's published parts (scripts/ktui-extender)
-and the Command Node's loader carry these shared parts; card boxes still stamp the
-operatives' own tools. Off (as on main until the base table has both nodes), they
-stamp the operatives' own tools as before, and the nodes are only published. The
-saved board always embeds the shared parts as its fallback, used only when the
-manifest can't be read.
+With SHARED_TOOLS_PUBLISHED on (main, once the base table has both nodes), the board's
+published parts (scripts/ktui-extender) and the Command Node's loader carry these shared
+parts; card boxes still stamp the operatives' own tools. Off, they stamp the operatives'
+own tools and the nodes are only published. The saved board always embeds the shared
+parts as its fallback, used only when the manifest can't be read.
 """
 from __future__ import annotations
 
@@ -25,7 +24,7 @@ from .ktui_model_script import (EXTENDER_BASE_TAG, MODEL_FACING_TAG, compose_ktu
 from .lua_minify import read_lua
 
 TOOLS_TAG = "KT_TOOLS"
-SHARED_TOOLS_PUBLISHED = False
+SHARED_TOOLS_PUBLISHED = True
 NODE_ROLES = ("move", "targeting")
 NODE_TAGS = {"move": "KTMoveNode", "targeting": "KTTargetingNode"}
 NODE_NAMES = {"move": "KT Move Node", "targeting": "KT Targeting Node"}

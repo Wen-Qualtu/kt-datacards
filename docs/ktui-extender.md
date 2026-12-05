@@ -102,13 +102,9 @@ the model. Sources: `shared-move-node.lua` (the Move tool's rules, one session p
 player), `shared-targeting-node.lua` (spawns the cone with `ktui-target-cone.lua`),
 `shared-node-updater.lua`; composed by `pipeline/utils/shared_tools.py`.
 
-**Status: published, not switched on (`SHARED_TOOLS_PUBLISHED = False`).** Both nodes are
-available as saved objects, but the board's published `model` / `move` / `sprint` parts
-and the Command Node's loader are still the operatives' own tools, so tables without the
-nodes keep working. The saved board embeds the shared parts as `KT_EXTENDER_FALLBACK`,
-used only when its manifest can't be read.
+**Status: switched on (`SHARED_TOOLS_PUBLISHED = True`).** The base table has both nodes.
 
-**Switching on (`SHARED_TOOLS_PUBLISHED = True`, after the base table has both nodes).**
+**What the switch does.**
 The board's published parts become the shared ones (model = base + facing, move =
 `KT_TOOLS`, sprint = `KT_TOOLS` + the Sprint block), and the Command Node's loader
 carries the same parts as `KT_NODE_MODEL` / `KT_NODE_MOVE` / `KT_NODE_SPRINT`, which its
