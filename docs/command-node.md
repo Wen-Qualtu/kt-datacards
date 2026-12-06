@@ -27,6 +27,18 @@ one model on each named outline and confirm. The node validates placements befor
 applying stats, and reports a slot if it needs attention. Already-applied slots
 are skipped on retry after an error.
 
+Each tile shows the operative's base (circle or oval, long side along the front)
+with a chevron at its front: Confirm sets every model's front (`state.kt_front`)
+to the node's heading, the way the node's own arrow points. Line the model's
+sculpt up with the chevron. **Change stats** (on the tile and in the slot list)
+opens fields for Base (`32` or `60x35`, mm), Wounds, Move, APL and Save, filled
+with the card's values, for stand-in models on another base. Apply stores only
+the changed values on that slot (`slot.overrides`); the outline turns orange and
+redraws at the new size, and Confirm writes them over the team data, so the
+card loader resizes the base ring (`state.base`) and resets wounds to the new
+value. **Card values** puts the card's values back. Models, cards and the
+Extender are unchanged.
+
 This is a prototype, not yet fully validated in Tabletop Simulator. The node
 fetches the team index, selected team's object URL metadata and team data live,
 then fetches the shared model loader when confirming. Team data is not embedded
