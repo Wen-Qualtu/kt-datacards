@@ -24,8 +24,9 @@ updates itself whenever the table loads, so it does not need to be replaced agai
   is left alone. A re-stamp drops all code outside tagged blocks and keeps every tagged
   block the board doesn't write itself, such as a card's counter (`KT_COUNTER_*`, e.g.
   the Goremongers' Goretank) or a block the table owner adds.
-- The original "NPO KTUI autoextender" may stay on the table. Ours re-stamps NPOs
-  after it.
+- NPOs are extended by this board 0.3 s after they leave an `_NPO bag`, so the original
+  "NPO KTUI autoextender" should be removed from the table. If it stays, both stamp NPOs
+  at about the same time and the last one wins.
 
 ## Scripts folder (`output/_generic-tts-objects/scripts/ktui-extender/`)
 

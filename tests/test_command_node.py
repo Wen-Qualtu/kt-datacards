@@ -2077,7 +2077,8 @@ end}
 local conditions = {}
 local activeVars = {}
 Global = {getVar = function(k) return activeVars[k] end}
-Wait = {frames = function(fn) fn() end, time = function(fn) table.insert(waits, fn) end,
+local waitDelays = {}
+Wait = {frames = function(fn) fn() end, time = function(fn, delay) table.insert(waits, fn); table.insert(waitDelays, delay) end,
     condition = function(run, check) conditions[#conditions + 1] = {run, check} end}
 local function loaded(m)
     m.loading_custom = false
@@ -2134,7 +2135,7 @@ local objects = {n = npo}
 function getObjectFromGUID(g) return objects[g] end
 local bag = {hasTag = function(t) return t == "_NPO bag" end}
 onObjectLeaveContainer(bag, npo)
-assert(npo.script == nil and #waits == 1, "NPO waits for the original autoextender")
+assert(npo.script == nil and #waits == 1 and waitDelays[1] == 0.3, "NPO waits until it is out of the bag")
 waits[1]()
 assert(npo.script == "MODELs1\n\nMOVE" and npo.owner == nil, "NPO extended without owner")
 onObjectLeaveContainer({hasTag = function() return false end}, npo)

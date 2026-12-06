@@ -32,10 +32,10 @@ KT_EXTENDER_XML = [[<Button position="520 670 -60"   rotation="0 0 -90"  width="
 -- contract is described in docs/ktui-extender.md.
 -- KT_EXTENDER_BOARD_LOGIC (marker: a downloaded board must contain it)
 
--- Non-player operatives leaving an "_NPO bag" are extended too. The original
--- NPO autoextender may also be on the table and re-stamps them ~0.3 s + a
--- download later, so ours runs after it.
-local NPO_DELAY = 2.5
+-- Non-player operatives leaving an "_NPO bag" are extended too (this board
+-- replaces the base table's separate NPO autoextender), after the same short
+-- wait so the operative is out of the bag first.
+local NPO_DELAY = 0.3
 local MANIFEST_SCHEMA = 1
 -- The manifest is read when the table loads and then at most this often (s);
 -- in between, Extend uses the scripts downloaded for this session.
