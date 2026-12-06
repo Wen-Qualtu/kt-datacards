@@ -249,20 +249,7 @@ local function msg(pc, text, col)
 		end, 4.1)
 		return
 	end
-	if ktHudFormat then line = ktHudFormat(pc, bridge.kind and bridge.kind() or "Move", nil, { line }) end
-	pcall(function()
-		Global.UI.setAttribute("ktmove_txt_" .. pc, "active", "true")
-		Global.UI.setValue("ktmove_txt_" .. pc, line)
-	end)
-	Wait.time(function()
-		local ok, shown = pcall(function() return Global.UI.getValue("ktmove_txt_" .. pc) end)
-		if ok and shown == line then
-			pcall(function()
-				Global.UI.setAttribute("ktmove_txt_" .. pc, "active", "false")
-				Global.UI.setValue("ktmove_txt_" .. pc, " ")
-			end)
-		end
-	end, 4)
+	ktHud(pc, { type = bridge.kind and bridge.kind() or "Move", notes = { line }, shared = true, seconds = 4 })
 end
 
 -- Shared registry values are primitive "host GUID:model GUID" strings.
@@ -2194,28 +2181,15 @@ local function hudShow(color, text)
 		bridge.notice = nil
 		note = nil
 	end
-	if ktHudFormat then
-		text = ktHudFormat(color, bridge.kind(), text, note and { note.line })
-	elseif note then
-		text = text .. "\n" .. note.line
-	end
-	if text == hudText then return end
-	hudText = text
-	pcall(function()
-		Global.UI.setAttribute("ktmove_txt_" .. color, "active", "true")
-		Global.UI.setValue("ktmove_txt_" .. color, text)
-	end)
+	-- The readout everyone sees, kept until the move ends (kt-hud.lua ktHud).
+	ktHud(color, { type = bridge.kind(), text = text, notes = note and { note.line }, shared = true })
 end
 bridge.hudShow = hudShow
 
 local function hudHide(color)
 	hudText = nil
 	bridge.hudBase, bridge.notice = nil, nil
-	if not color then return end
-	pcall(function()
-		Global.UI.setAttribute("ktmove_txt_" .. color, "active", "false")
-		Global.UI.setValue("ktmove_txt_" .. color, " ")
-	end)
+	if color then ktHudHide(color, true) end
 end
 
 -- ------------------------------------------------------------- update loop ---
@@ -3075,7 +3049,7 @@ function sharedMoveInit()
     for _, index in ipairs(indices) do model.removeButton(index) end
    end
    Global.setVar(key, "")
-   pcall(function() Global.UI.setAttribute("ktmove_txt_" .. color, "active", "false") end)
+   ktHudHide(color, true)
   end
  end
  local ok, helpers = pcall(getObjectsWithTag, "KTSharedMoveCatcher")

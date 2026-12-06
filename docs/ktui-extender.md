@@ -148,21 +148,29 @@ errors on `onPlayerAction` in an object script, so a pick can't be stopped befor
 then spawns the cone, with the target set (`KT_TARGET_GUID` / `KT_TARGET_COLOR`) so the lines
 are drawn at once. Each player has one cone; a new one replaces it.
 
-**Feedback goes to the HUD, not the chat.** Every callout has the same layout
-(`ktHudFormat(color, type, text, notes)` in `kt-hud.lua`): the **type** (what the action is:
-Reposition, Dash, Charge, Fall Back, Sprint, Turn, Leap, Shoot, Move, Attack, UI position) in
-the player colour, then the **text** (the distance, cover, or the instruction) in white, then
-**notes** (warnings such as "- Not a valid target", "- too far"), white unless the caller gives a
-colour (warnings are orange). `ktHudNotice(color, {type =, text =, notes =}, seconds, shared)`
-decides per message who sees it. By default it is a **private tip**: its own panel
-(`kttip_hud_v1`, one row per colour with `visibility` = that colour, just under the readout), e.g.
-button / menu hints, "Select a target", "Cancelled", "Add a KT Move Node". With
-`shared = true` it goes to the shared row everyone sees (`ktmove_hud_v3`, the movement
-readout's panel), e.g. the chosen target. `ktHudClear(color)` clears a tip early. The movement
-readout, the cone's readout and messages during a move or sprint (a note under the readout)
-stay shared. The Targeting node hands `kt-hud.lua` to the cone with its script. The cards'
-per-model tools keep the old one-colour readout until the full switch. Key 4 (explain
-terrain) still writes its multi-line report to the chat, as it is asked for.
+**Feedback goes to the HUD, not the chat.** Everything goes through one function in
+`kt-hud.lua`, `ktHud(color, {type, text, notes, shared, seconds})`, which decides both the layout
+and who sees it:
+
+- **Layout:** the **type** (what the action is: Reposition, Dash, Charge, Fall Back, Sprint,
+  Turn, Leap, Shoot, Move, Attack, UI position) in the player colour, then the **text** (the
+  distance, cover, or the instruction) in white, then **notes** (warnings such as "- Not a
+  valid target", "- too far"), white unless a note gives its colour (warnings are orange).
+- **Who sees it:** by default only that player (a private tip: own panel `kttip_hud_v1`, one row
+  per colour with `visibility` = that colour, just under the readout), e.g. button / menu hints,
+  "Select a target", "Cancelled". With `shared = true` everyone sees it (the shared row,
+  `ktmove_hud_v3`), e.g. the movement and cone readouts, the chosen target, messages during a
+  move.
+- **How long:** `seconds` clears it after that time (only while the row still shows it);
+  without `seconds` it stays until `ktHudHide(color, shared)` (readouts), and an unchanged
+  readout isn't sent again.
+
+The Move node, the Sprint / Turn / Leap session, the cone (the Targeting node hands it
+`kt-hud.lua` with its script), the Targeting node, the buttons, the connector and the model
+base all use it. `ktHudFormat` builds just the text; `ktHudNotice` / `ktHudClear` are the older
+names, kept for the cards' per-model tools, which keep their old one-colour readout until the
+full switch. Key 4 (explain terrain) still writes its multi-line report to the chat, as it is
+asked for.
 
 **Status: switched on for our UI Extender (`SHARED_TOOLS_PUBLISHED = True`).** Our board is
 only meant for tables that also have both nodes. The Command Node stays on the operatives' own

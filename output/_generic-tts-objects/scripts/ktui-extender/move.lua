@@ -3,7 +3,7 @@
 local previousLoad = onLoad
 local previousNumberTyped = onNumberTyped
 local function notice(color, kind, text)
-    if ktHudNotice then ktHudNotice(color, {type = kind, text = text}) end
+    if ktHud then ktHud(color, {type = kind, text = text, seconds = 4}) end
 end
 local function callNode(tag, name, params, label, kind)
     local nodes = getObjectsWithTag(tag)

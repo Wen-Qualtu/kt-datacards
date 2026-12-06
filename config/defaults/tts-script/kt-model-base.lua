@@ -389,9 +389,9 @@ function onLoad()
   self.addContextMenuItem("Change UI position", function(pc)
     cycleUIPosition()
     refreshUI()
-    if ktHudNotice then
+    if ktHud then
       local number = uiPositionNumber()
-      ktHudNotice(pc, {type = "UI position", text = number .. "/6" .. (number == 6 and ": auto" or "")}, 3)
+      ktHud(pc, {type = "UI position", text = number .. "/6" .. (number == 6 and ": auto" or ""), seconds = 3})
     end
   end, true)
 

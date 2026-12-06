@@ -808,7 +808,13 @@ end
 -- With the KT HUD helper (kt-hud.lua, handed over by the Targeting node) every
 -- callout reads Shoot (player colour) / the text (white) / notes.
 local function hudSet(color, text, notes)
-	if text and color and ktHudFormat then text = ktHudFormat(color, "Shoot", text, notes) end
+	if ktHud then
+		-- The cone's readout everyone sees (kt-hud.lua ktHud), kept until replaced.
+		if hudColor and (color ~= hudColor or not text) then ktHudHide(hudColor, true) end
+		hudColor = text and color or nil
+		if color and text then ktHud(color, { type = "Shoot", text = text, notes = notes, shared = true }) end
+		return
+	end
 	if hudColor and (color ~= hudColor or not text) then
 		local old = hudColor
 		pcall(function()
@@ -963,7 +969,7 @@ function refrescaVectores(forceAnalysis)
 	dragFrames = pickedUp and dragFrames + 1 or 0
 	if forceAnalysis or dragFrames % ANALYSE_EVERY == 0 then
 		analyseTerrain(target, sp)
-		if ktHudFormat then
+		if ktHud then
 			hudSet(activeColor, stateText(false), restrictedBy and { { text = "- Not a valid target", color = "FF9F1A" } })
 		else
 			hudSet(activeColor, stateText(true))

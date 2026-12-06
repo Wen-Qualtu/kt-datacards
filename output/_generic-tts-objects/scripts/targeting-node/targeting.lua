@@ -63,6 +63,11 @@ local function ktHudSet(id, text)
 		Global.UI.setValue(id, text)
 	end)
 end
+local function ktHudRow(color, shared)
+	return (shared and "ktmove_txt_" or "kttip_txt_") .. color
+end
+local ktHudReady = {}
+local ktHudSent = {}
 function ktHudFormat(color, kind, text, notes)
 	local lines = {}
 	if type(kind) == "string" and kind ~= "" then
@@ -82,38 +87,49 @@ function ktHudFormat(color, kind, text, notes)
 	end
 	return table.concat(lines, "\n")
 end
-function ktHudNotice(color, text, seconds, shared)
+function ktHudHide(color, shared)
+	if type(color) ~= "string" then return end
+	local id = ktHudRow(color, shared)
+	ktHudSent[id] = nil
+	pcall(function()
+		Global.UI.setAttribute(id, "active", "false")
+		Global.UI.setValue(id, " ")
+	end)
+end
+function ktHud(color, callout)
 	if type(color) ~= "string" or not Player[color] then return end
-	if type(text) == "table" then
-		text = ktHudFormat(color, text.type, text.text, text.notes)
-	elseif type(text) == "string" then
-		text = ktHudFormat(color, nil, text)
-	else
-		return
+	if type(callout) == "string" then callout = {text = callout} end
+	if type(callout) ~= "table" then return end
+	local shared = callout.shared == true
+	local id = ktHudRow(color, shared)
+	local text = ktHudFormat(color, callout.type, callout.text, callout.notes)
+	local created = false
+	if not ktHudReady[shared] then
+		if shared then created = ktHudEnsure() else created = ktTipEnsure() end
+		ktHudReady[shared] = true
 	end
-	local id = (shared and "ktmove_txt_" or "kttip_txt_") .. color
-	local created
-	if shared then created = ktHudEnsure() else created = ktTipEnsure() end
-	ktHudSet(id, text)
-	if created then
-		Wait.frames(function() ktHudSet(id, text) end, 5)
-	end
-	Wait.time(function()
-		local ok, shown = pcall(function() return Global.UI.getValue(id) end)
-		if ok and shown == text then
-			pcall(function()
-				Global.UI.setAttribute(id, "active", "false")
-				Global.UI.setValue(id, " ")
-			end)
+	if callout.seconds or ktHudSent[id] ~= text then
+		ktHudSent[id] = text
+		ktHudSet(id, text)
+		if created then
+			Wait.frames(function() if ktHudSent[id] == text then ktHudSet(id, text) end end, 5)
 		end
-	end, seconds or 4)
+	end
+	if callout.seconds then
+		Wait.time(function()
+			local ok, shown = pcall(function() return Global.UI.getValue(id) end)
+			if ok and shown == text then ktHudHide(color, shared) end
+		end, callout.seconds)
+	end
+end
+function ktHudNotice(color, text, seconds, shared)
+	local callout = type(text) == "table" and text or {text = text}
+	callout.seconds = seconds or callout.seconds or 4
+	if shared ~= nil then callout.shared = shared end
+	ktHud(color, callout)
 end
 function ktHudClear(color)
-	if type(color) ~= "string" then return end
-	pcall(function()
-		Global.UI.setAttribute("kttip_txt_" .. color, "active", "false")
-		Global.UI.setValue("kttip_txt_" .. color, " ")
-	end)
+	ktHudHide(color, false)
 end
 end
 
@@ -741,7 +757,12 @@ local function hudApply(color, text)
 	end)
 end
 local function hudSet(color, text, notes)
-	if text and color and ktHudFormat then text = ktHudFormat(color, "Shoot", text, notes) end
+	if ktHud then
+		if hudColor and (color ~= hudColor or not text) then ktHudHide(hudColor, true) end
+		hudColor = text and color or nil
+		if color and text then ktHud(color, { type = "Shoot", text = text, notes = notes, shared = true }) end
+		return
+	end
 	if hudColor and (color ~= hudColor or not text) then
 		local old = hudColor
 		pcall(function()
@@ -876,7 +897,7 @@ function refrescaVectores(forceAnalysis)
 	dragFrames = pickedUp and dragFrames + 1 or 0
 	if forceAnalysis or dragFrames % ANALYSE_EVERY == 0 then
 		analyseTerrain(target, sp)
-		if ktHudFormat then
+		if ktHud then
 			hudSet(activeColor, stateText(false), restrictedBy and { { text = "- Not a valid target", color = "FF9F1A" } })
 		else
 			hudSet(activeColor, stateText(true))
@@ -1043,6 +1064,11 @@ local function ktHudSet(id, text)
 		Global.UI.setValue(id, text)
 	end)
 end
+local function ktHudRow(color, shared)
+	return (shared and "ktmove_txt_" or "kttip_txt_") .. color
+end
+local ktHudReady = {}
+local ktHudSent = {}
 function ktHudFormat(color, kind, text, notes)
 	local lines = {}
 	if type(kind) == "string" and kind ~= "" then
@@ -1062,45 +1088,56 @@ function ktHudFormat(color, kind, text, notes)
 	end
 	return table.concat(lines, "\n")
 end
-function ktHudNotice(color, text, seconds, shared)
+function ktHudHide(color, shared)
+	if type(color) ~= "string" then return end
+	local id = ktHudRow(color, shared)
+	ktHudSent[id] = nil
+	pcall(function()
+		Global.UI.setAttribute(id, "active", "false")
+		Global.UI.setValue(id, " ")
+	end)
+end
+function ktHud(color, callout)
 	if type(color) ~= "string" or not Player[color] then return end
-	if type(text) == "table" then
-		text = ktHudFormat(color, text.type, text.text, text.notes)
-	elseif type(text) == "string" then
-		text = ktHudFormat(color, nil, text)
-	else
-		return
+	if type(callout) == "string" then callout = {text = callout} end
+	if type(callout) ~= "table" then return end
+	local shared = callout.shared == true
+	local id = ktHudRow(color, shared)
+	local text = ktHudFormat(color, callout.type, callout.text, callout.notes)
+	local created = false
+	if not ktHudReady[shared] then
+		if shared then created = ktHudEnsure() else created = ktTipEnsure() end
+		ktHudReady[shared] = true
 	end
-	local id = (shared and "ktmove_txt_" or "kttip_txt_") .. color
-	local created
-	if shared then created = ktHudEnsure() else created = ktTipEnsure() end
-	ktHudSet(id, text)
-	if created then
-		Wait.frames(function() ktHudSet(id, text) end, 5)
-	end
-	Wait.time(function()
-		local ok, shown = pcall(function() return Global.UI.getValue(id) end)
-		if ok and shown == text then
-			pcall(function()
-				Global.UI.setAttribute(id, "active", "false")
-				Global.UI.setValue(id, " ")
-			end)
+	if callout.seconds or ktHudSent[id] ~= text then
+		ktHudSent[id] = text
+		ktHudSet(id, text)
+		if created then
+			Wait.frames(function() if ktHudSent[id] == text then ktHudSet(id, text) end end, 5)
 		end
-	end, seconds or 4)
+	end
+	if callout.seconds then
+		Wait.time(function()
+			local ok, shown = pcall(function() return Global.UI.getValue(id) end)
+			if ok and shown == text then ktHudHide(color, shared) end
+		end, callout.seconds)
+	end
+end
+function ktHudNotice(color, text, seconds, shared)
+	local callout = type(text) == "table" and text or {text = text}
+	callout.seconds = seconds or callout.seconds or 4
+	if shared ~= nil then callout.shared = shared end
+	ktHud(color, callout)
 end
 function ktHudClear(color)
-	if type(color) ~= "string" then return end
-	pcall(function()
-		Global.UI.setAttribute("kttip_txt_" .. color, "active", "false")
-		Global.UI.setValue("kttip_txt_" .. color, " ")
-	end)
+	ktHudHide(color, false)
 end
 end
 
 local pending = {}
 local cones = {}
 local SELECT_TEXT = "Select a target: click the operative to shoot. Press again to cancel."
-local function shoot(text) return {type = "Shoot", text = text} end
+local function shoot(text, seconds, shared) return {type = "Shoot", text = text, seconds = seconds or 4, shared = shared} end
 local function spawnCone(model, target, color)
     local old = cones[color]
     cones[color] = nil
@@ -1134,18 +1171,18 @@ local function pickTarget(color, obj)
     local shooter = pending[color]
     if not shooter or not obj then return false end
     if obj.getGUID() == shooter then
-        ktHudNotice(color, shoot("Can't target yourself: select another operative."), 30)
+        ktHud(color, shoot("Can't target yourself: select another operative.", 30))
         return true
     end
     if not obj.hasTag("KTUIMini") then return false end
     pending[color] = nil
     local model = getObjectFromGUID(shooter)
     if not model then
-        ktHudNotice(color, shoot("The shooting operative is gone."))
+        ktHud(color, shoot("The shooting operative is gone."))
         return true
     end
-    ktHudClear(color)
-    ktHudNotice(color, shoot("Target: " .. tostring(obj.getName() or "operative")), 2, true)
+    ktHudHide(color)
+    ktHud(color, shoot("Target: " .. tostring(obj.getName() or "operative"), 2, true))
     spawnCone(model, obj, color)
     return true
 end
@@ -1154,16 +1191,16 @@ function sharedStartTargeting(params)
     local color = params and params.color
     local model = params and getObjectFromGUID(params.guid or "")
     if not model then
-        ktHudNotice(color, shoot("Operative not found."))
+        ktHud(color, shoot("Operative not found."))
         return
     end
     if pending[color] == model.getGUID() then
         pending[color] = nil
-        ktHudNotice(color, shoot("Cancelled."), 3)
+        ktHud(color, shoot("Cancelled.", 3))
         return
     end
     pending[color] = model.getGUID()
-    ktHudNotice(color, shoot(SELECT_TEXT), 30)
+    ktHud(color, shoot(SELECT_TEXT, 30))
 end
 local function putBack(obj)
     local p, r = obj.getPosition(), obj.getRotation()

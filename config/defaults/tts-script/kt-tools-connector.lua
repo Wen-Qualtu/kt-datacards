@@ -5,14 +5,14 @@
 -- buttons (KT_MOVE_MODES / KT_MOVE_START / KT_ATTACK_START). MOUNTED operatives
 -- also carry the small KT_TOOLS_MOUNTED block, appended after this one, which
 -- swaps the Move actions for Sprint / Turn / Leap (also on the Move node).
--- Feedback goes to the top-centre HUD (ktHudNotice, KT_ACTION_BUTTONS block).
+-- Feedback goes to the top-centre HUD (ktHud, KT_ACTION_BUTTONS block).
 -- START KT_TOOLS --
 ;(function()
 local previousLoad = onLoad
 local previousNumberTyped = onNumberTyped
 
 local function notice(color, kind, text)
-    if ktHudNotice then ktHudNotice(color, {type = kind, text = text}) end
+    if ktHud then ktHud(color, {type = kind, text = text, seconds = 4}) end
 end
 
 local function callNode(tag, name, params, label, kind)
