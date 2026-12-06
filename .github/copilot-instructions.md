@@ -160,7 +160,8 @@ Order prefix (`[FF5500]E[-]`) + wounds (`{8/8}`) + operative name
   horizontal + vertical (`profilePoints`); a drop's vertical column must be clear (no dropping
   through a roof). Move/Dash within 1" of an enemy is WARNED (orange "blocked by control range", not refused: visibility can't be automated). Enemy = another TEAM (first
   `state.info.categories` keyword after "Operative", unique per team), or the same team with
-  another KTUI `script_state.owner` (mirror match); a Move that starts in control range is a **Fall Back** (`fallbackMode`: may pass
+  another KTUI `script_state.owner` (mirror match); NPOs (tag `NPO`, set by the UI Extender's NPO
+  handling) are one team (shared Move node); a Move that starts in control range is a **Fall Back** (`fallbackMode`: may pass
   through, readout/finish say "Fall Back", warns if it ends in range); **Charge** (Move + 2") may
   enter enemy control range and should end in it (warned "not in control range of an enemy", not
   enforced); context item + rebindable hotkey "KT: Charge (hovered model)".
@@ -188,7 +189,7 @@ Order prefix (`[FF5500]E[-]`) + wounds (`{8/8}`) + operative name
   right = datacard via table manager `efa3fe` `onOperativeRandomize`). Feedback never goes to the
   chat: one function, `ktHud(color, {type, text, notes, shared, seconds})` (`kt-hud.lua`), does layout
   AND visibility: type (action name) in the player colour / text in white / notes (white or a given
-  colour, warnings orange); private to that player by default (own panel `kttip_hud_v1`, row
+  colour, warnings orange); private to that player by default (own panel `kttip_hud_v2`, same place/look as the readout, row
   `visibility` = that player), everyone with `shared = true` (`ktmove_hud_v3`); `seconds` = timed,
   none = stays until `ktHudHide(color, shared)` (readouts, only changes sent);
   the Move node / Sprint tool show their messages as a timed line under the readout. Loaders

@@ -2137,7 +2137,7 @@ local bag = {hasTag = function(t) return t == "_NPO bag" end}
 onObjectLeaveContainer(bag, npo)
 assert(npo.script == nil and #waits == 1 and waitDelays[1] == 0.3, "NPO waits until it is out of the bag")
 waits[1]()
-assert(npo.script == "MODELs1\n\nMOVE" and npo.owner == nil, "NPO extended without owner")
+assert(npo.script == "MODELs1\n\nMOVE" and npo.owner == nil and npo.tags.NPO, "NPO extended without owner, tagged NPO")
 onObjectLeaveContainer({hasTag = function() return false end}, npo)
 assert(#waits == 1, "other bags ignored")
 assert(#requests == 4, "within the session cache: no new requests")

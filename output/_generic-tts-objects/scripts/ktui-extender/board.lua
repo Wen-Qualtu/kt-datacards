@@ -368,7 +368,11 @@ function onObjectLeaveContainer(container, object)
     Wait.time(function()
       withScripts(function()
         local npo = getObjectFromGUID(guid)
-        if npo then extendModel(npo, nil) end
+        -- NPOs are one team of their own for the movement tools (control range).
+        if npo then
+          npo.addTag("NPO")
+          extendModel(npo, nil)
+        end
       end)
     end, NPO_DELAY)
   end
