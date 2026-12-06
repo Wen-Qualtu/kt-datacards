@@ -2,7 +2,7 @@
 SHARED_TARGET_CONE_CODE = [[
 do
 local KT_HUD_VERSION = "ktmove_hud_v3"
-local KT_TIP_VERSION = "kttip_hud_v1"
+local KT_TIP_VERSION = "kttip_hud_v2"
 local KT_HUD_COLORS = { "White", "Brown", "Red", "Orange", "Yellow",
                         "Green", "Teal", "Blue", "Purple", "Pink" }
 local function ktHudXml()
@@ -41,19 +41,27 @@ local function ktTipXml()
 		local col = Color.fromString(c)
 		local hex = col and ("#" .. col:lerp(Color.White, 0.25):toHex(false)) or "#FFFFFF"
 		rows = rows .. string.format(
-			'<Text id="kttip_txt_%s" visibility="%s" active="false" color="%s" fontSize="22" '
-			.. 'horizontalOverflow="Wrap" verticalOverflow="Overflow" alignment="UpperCenter" '
+			'<Text id="kttip_txt_%s" visibility="%s" active="false" color="%s" fontSize="26" '
+			.. 'horizontalOverflow="Wrap" verticalOverflow="Overflow" '
+			.. 'fontStyle="Bold" alignment="UpperCenter" preferredHeight="130" '
 			.. 'outline="#000000" outlineSize="2 -2" raycastTarget="false"> </Text>', c, c, hex)
 	end
 	return '<Panel id="kttip_hud" class="' .. KT_TIP_VERSION .. '" active="true" rectAlignment="UpperCenter" '
-		.. 'width="1000" height="80" offsetXY="0 -215" color="#00000000" raycastTarget="false">'
-		.. rows .. '</Panel>'
+		.. 'width="1000" height="260" offsetXY="0 -80" color="#00000000" raycastTarget="false">'
+		.. '<VerticalLayout childAlignment="UpperCenter" childForceExpandWidth="true" '
+		.. 'childForceExpandHeight="false" spacing="2" raycastTarget="false">'
+		.. rows .. '</VerticalLayout></Panel>'
 end
 local function ktTipEnsure()
 	local cur = ""
 	pcall(function() cur = Global.UI.getXml() or "" end)
 	if type(cur) ~= "string" then cur = "" end
 	if cur:find(KT_TIP_VERSION, 1, true) then return false end
+	local s = cur:find('<Panel id="kttip_hud"', 1, true)
+	if s then
+		local _, e = cur:find("</Panel>", s, true)
+		cur = cur:sub(1, s - 1) .. (e and cur:sub(e + 1) or "")
+	end
 	pcall(function() Global.UI.setXml(cur .. ktTipXml()) end)
 	return true
 end
@@ -1003,7 +1011,7 @@ KT_TARGET_CONE_ASSETS = {
 }
 do
 local KT_HUD_VERSION = "ktmove_hud_v3"
-local KT_TIP_VERSION = "kttip_hud_v1"
+local KT_TIP_VERSION = "kttip_hud_v2"
 local KT_HUD_COLORS = { "White", "Brown", "Red", "Orange", "Yellow",
                         "Green", "Teal", "Blue", "Purple", "Pink" }
 local function ktHudXml()
@@ -1042,19 +1050,27 @@ local function ktTipXml()
 		local col = Color.fromString(c)
 		local hex = col and ("#" .. col:lerp(Color.White, 0.25):toHex(false)) or "#FFFFFF"
 		rows = rows .. string.format(
-			'<Text id="kttip_txt_%s" visibility="%s" active="false" color="%s" fontSize="22" '
-			.. 'horizontalOverflow="Wrap" verticalOverflow="Overflow" alignment="UpperCenter" '
+			'<Text id="kttip_txt_%s" visibility="%s" active="false" color="%s" fontSize="26" '
+			.. 'horizontalOverflow="Wrap" verticalOverflow="Overflow" '
+			.. 'fontStyle="Bold" alignment="UpperCenter" preferredHeight="130" '
 			.. 'outline="#000000" outlineSize="2 -2" raycastTarget="false"> </Text>', c, c, hex)
 	end
 	return '<Panel id="kttip_hud" class="' .. KT_TIP_VERSION .. '" active="true" rectAlignment="UpperCenter" '
-		.. 'width="1000" height="80" offsetXY="0 -215" color="#00000000" raycastTarget="false">'
-		.. rows .. '</Panel>'
+		.. 'width="1000" height="260" offsetXY="0 -80" color="#00000000" raycastTarget="false">'
+		.. '<VerticalLayout childAlignment="UpperCenter" childForceExpandWidth="true" '
+		.. 'childForceExpandHeight="false" spacing="2" raycastTarget="false">'
+		.. rows .. '</VerticalLayout></Panel>'
 end
 local function ktTipEnsure()
 	local cur = ""
 	pcall(function() cur = Global.UI.getXml() or "" end)
 	if type(cur) ~= "string" then cur = "" end
 	if cur:find(KT_TIP_VERSION, 1, true) then return false end
+	local s = cur:find('<Panel id="kttip_hud"', 1, true)
+	if s then
+		local _, e = cur:find("</Panel>", s, true)
+		cur = cur:sub(1, s - 1) .. (e and cur:sub(e + 1) or "")
+	end
 	pcall(function() Global.UI.setXml(cur .. ktTipXml()) end)
 	return true
 end

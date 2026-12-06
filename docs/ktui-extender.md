@@ -24,7 +24,9 @@ updates itself whenever the table loads, so it does not need to be replaced agai
   is left alone. A re-stamp drops all code outside tagged blocks and keeps every tagged
   block the board doesn't write itself, such as a card's counter (`KT_COUNTER_*`, e.g.
   the Goremongers' Goretank) or a block the table owner adds.
-- NPOs are extended by this board 0.3 s after they leave an `_NPO bag`, so the original
+- NPOs are extended by this board 0.3 s after they leave an `_NPO bag` and tagged `NPO`:
+  the Move node treats all NPOs as one team (an enemy of every other operative for control
+  range, not of each other), so the original
   "NPO KTUI autoextender" should be removed from the table. If it stays, both stamp NPOs
   at about the same time and the last one wins.
 
@@ -156,8 +158,8 @@ and who sees it:
   Turn, Leap, Shoot, Move, Attack, UI position) in the player colour, then the **text** (the
   distance, cover, or the instruction) in white, then **notes** (warnings such as "- Not a
   valid target", "- too far"), white unless a note gives its colour (warnings are orange).
-- **Who sees it:** by default only that player (a private tip: own panel `kttip_hud_v1`, one row
-  per colour with `visibility` = that colour, just under the readout), e.g. button / menu hints,
+- **Who sees it:** by default only that player (a private tip: own panel `kttip_hud_v2`, one row
+  per colour with `visibility` = that colour, in the same place and look as the readout), e.g. button / menu hints,
   "Select a target", "Cancelled". With `shared = true` everyone sees it (the shared row,
   `ktmove_hud_v3`), e.g. the movement and cone readouts, the chosen target, messages during a
   move.

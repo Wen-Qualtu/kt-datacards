@@ -82,7 +82,7 @@ function MoveActionClick(player, value)
 			if m == mode then nextMode = list[i % #list + 1] end
 		end
 		setMode(nextMode)
-		ktHud(color, {type = nextMode.label or nextMode.name, text = "Left-click to start", seconds = 3})
+		ktHud(color, {type = nextMode.label or nextMode.name, seconds = 3})
 		return
 	end
 	if type(KT_MOVE_START) ~= "function" then

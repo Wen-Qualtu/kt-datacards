@@ -328,11 +328,9 @@ assert(#KT_UI_PARTS[1].assets == 4)
 -- Right-click cycles Reposition -> Dash -> Charge -> Reposition, shown in the HUD.
 MoveActionClick(red, "-2")
 assert(state.move_action == "Dash" and attrs["ktcnid-move_action.image"] == "Dash_Icon")
-assert(rows.kttip_txt_Red:find("Dash", 1, true), rows.kttip_txt_Red)
--- Every callout: {TYPE} (player colour) / {TEXT} (white) / {NOTES}.
-local tip = rows.kttip_txt_Red
-local typeLine, textLine = tip:match("^(<color=#%x+>Dash</color>)\n(<color=#FFFFFF>Left%-click to start</color>)$")
-assert(typeLine and textLine, tip)
+-- Every callout: {TYPE} (player colour) / {TEXT} (white) / {NOTES}; switching
+-- the action shows just its name.
+assert(rows.kttip_txt_Red:match("^<color=#%x+>Dash</color>$"), rows.kttip_txt_Red)
 assert(ktHudFormat("Red", "Shoot", "Heavy cover", {"plain", {text = "- Not a valid target", color = "FF9F1A"}})
     == "<color=#FFFFFF>Shoot</color>\n<color=#FFFFFF>Heavy cover</color>\n<color=#FFFFFF>plain</color>\n<color=#FF9F1A>- Not a valid target</color>",
     "type / text / notes (no player colour in this mock: white)")
@@ -671,6 +669,29 @@ end
 assert(sharedStartMove({guid = "m3", color = "Red", action = "sprint"}))
 assert(sharedModelEvent({guid = "m3", color = "Red", event = "number", number = 9}), "9 finishes")
 assert(vars.KT_SPRINT_ACTIVE_Red == "" and not sharedToolsBusy(), "finishing frees the session")
+assert(#errors == 0, table.concat(errors, "; "))
+-- NPOs (tag NPO) are one team: an enemy of every other operative, not of each other.
+-- The neighbour stands on the mover's spot, so a Move there starts as a Fall Back.
+local function tagged(g, tags)
+    local m = model(g)
+    m.hasTag = function(t) return tags[t] == true end
+    m.getName = function() return g end
+    m.getDescription = function() return "" end
+    return m
+end
+local npoNeighbour = tagged("n1", {KTUIMini = true, NPO = true})
+function getAllObjects() return {npoNeighbour} end
+local function startsAsFallBack(g, tags)
+    models[g] = tagged(g, tags)
+    local started, why = sharedStartMove({guid = g, color = "Red", action = "move"})
+    assert(started, g .. ": " .. tostring(why) .. " " .. table.concat(errors, "; "))
+    waits[#waits]()
+    local fallBack = hud.ktmove_txt_Red:find("Fall Back", 1, true) ~= nil
+    assert(sharedModelEvent({guid = g, color = "Red", event = "number", number = 0}))
+    return fallBack
+end
+assert(startsAsFallBack("p1", {KTUIMini = true}), "an operative next to an NPO is in enemy control range")
+assert(not startsAsFallBack("p2", {KTUIMini = true, NPO = true}), "NPOs are not enemies of each other")
 assert(#errors == 0, table.concat(errors, "; "))
 realPrint("move node ok")
 '''

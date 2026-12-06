@@ -997,8 +997,9 @@ end
 -- A Move/Dash may not go within control range (1") of an ENEMY operative; a
 -- Charge may (and should end there). Enemies are KTUI minis of ANOTHER TEAM
 -- (first keyword after "Operative"), or of the same team owned by another player
--- (script_state.owner, the Steam id -- mirror matches). Taken once at move start
--- (they don't move then).
+-- (script_state.owner, the Steam id -- mirror matches). NPOs (tag NPO, set by the
+-- UI Extender) are one team: an enemy of every other operative, not of each
+-- other. Taken once at move start (they don't move then).
 local CONTROL_RANGE_IN = 1
 local ENEMY_SAMPLE_IN  = 0.25    -- path sampling step for the control-range check
 local ENEMY_VERTICAL_IN = 1      -- enemies further apart vertically than this don't count
@@ -1025,16 +1026,19 @@ local function scanEnemies(pc)
 		end
 		return nil
 	end
+	local myNpo = self.hasTag and self.hasTag("NPO") or false
 	local mine, myData = ownerOf(self)
-	if mine == nil and pc and Player[pc] and Player[pc].steam_id then mine = tostring(Player[pc].steam_id) end
+	if mine == nil and not myNpo and pc and Player[pc] and Player[pc].steam_id then mine = tostring(Player[pc].steam_id) end
 	local myTeam = teamOf(myData)
-	if mine == nil and myTeam == nil then return end
 	for _, obj in ipairs(getAllObjects() or {}) do
 		if obj ~= self and obj ~= bridge.host and obj.hasTag and obj.hasTag("KTUIMini") then
 			local owner, data = ownerOf(obj)
 			local team = teamOf(data)
 			local enemy
-			if myTeam and team and team ~= myTeam then
+			local npo = obj.hasTag("NPO")
+			if myNpo or npo then
+				enemy = myNpo ~= npo
+			elseif myTeam and team and team ~= myTeam then
 				enemy = true
 			else
 				enemy = owner ~= nil and mine ~= nil and owner ~= mine
