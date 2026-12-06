@@ -383,14 +383,19 @@ function createUI() built = built + 1 end
 function refreshUI() built = built + 10 end
 -- The node may load after the model: the connector asks again until it answers.
 onLoad()
-assert(KT_MOVE_MODES[1].name == "Reposition" and not items.Sprint and built == 0, "defaults until the node answers")
+assert(KT_MOVE_MODES[1].name == "Sprint" and KT_MOVE_MODES[1].icon == "Reposition_Icon" and items.Sprint
+    and items.Leap and not items.Move and built == 0, "MOUNTED defaults (base icons) until the node answers")
+local sprintItem = items.Sprint
 modes = {
     {name = "Sprint", item = "Sprint", icon = "KT_Sprint_Icon", action = "sprint", url = "https://x/sprint.png?v=1"},
     {name = "Turn", item = "Turn", icon = "KT_Turn_Icon", action = "turn", url = "https://x/turn.png?v=1"},
     {name = "Leap", item = "Leap", icon = "KT_Leap_Icon", action = "leap", url = "https://x/leap.png?v=1"},
 }
 waits[#waits]()
-assert(items.Sprint and items.Turn and items.Leap and not items.Move, "the node's actions as context items")
+assert(items.Sprint == sprintItem and items.Turn and items.Leap and not items.Move, "the items are added once")
+local refreshed = built
+ktToolsNodeReady()
+assert(built == refreshed, "once the node answered, a later node load changes nothing")
 local assets = KT_UI_PARTS[2].assets
 assert(#assets == 3 and assets[3].name == "KT_Leap_Icon" and assets[3].url == modes[3].url, "their icons")
 assert(built == 11, "the UI is rebuilt with the icons: " .. built)

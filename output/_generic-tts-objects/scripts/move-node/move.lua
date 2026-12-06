@@ -3451,6 +3451,11 @@ end
 end)()
 function onLoad()
     sharedMoveInit()
+    Wait.time(function()
+        for _, obj in ipairs(getObjectsWithTag("KTUIMini")) do
+            pcall(function() obj.call("ktToolsNodeReady") end)
+        end
+    end, 1)
 end
 function onObjectPickUp(color, obj)
     sharedObjectPickup(color, obj)

@@ -3130,6 +3130,13 @@ end)()
 
 function onLoad()
     sharedMoveInit()
+    -- Models that loaded before this node (or before an update of it) ask again
+    -- for their actions and icons.
+    Wait.time(function()
+        for _, obj in ipairs(getObjectsWithTag("KTUIMini")) do
+            pcall(function() obj.call("ktToolsNodeReady") end)
+        end
+    end, 1)
 end
 
 function onObjectPickUp(color, obj)
