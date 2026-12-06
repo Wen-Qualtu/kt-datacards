@@ -1,27 +1,35 @@
 -- KT Targeting node: targeting lines for every operative on the table. The
--- operative's KT_TOOLS connector calls sharedStartTargeting on the one object
--- tagged KTTargetingNode; the cone it spawns carries the targeting script
+-- operative's KT_TOOLS connector (context item or the Attack button) calls
+-- sharedStartTargeting on the one object tagged KTTargetingNode. The player then
+-- clicks the operative to shoot (the pick is put straight back). Only then a cone
+-- is spawned, with that target
+-- already selected and the lines drawn. The shooter can't target itself, and
+-- each player has at most one cone. The cone carries the targeting script
 -- (ktui-target-cone.lua, SHARED_TARGET_CONE_CODE) only while it exists.
-function sharedStartTargeting(params)
-    -- First use after the table loads: check for an update (quietly, never on load).
-    if type(sharedCheckOnFirstUse) == "function" then pcall(sharedCheckOnFirstUse) end
-    local model = params and getObjectFromGUID(params.guid or "")
-    if not model then
-        if params and params.color then
-            broadcastToColor("KT Targeting: model not found.", params.color, {1, 0.5, 0})
-        end
-        return
-    end
+-- Feedback goes to the top-centre HUD (ktHudNotice), not the chat. (TTS errors
+-- on onPlayerAction in an object script, so a pick can't be stopped beforehand.)
+local pending = {}   -- player colour -> GUID of the shooter waiting for a target
+local cones = {}     -- player colour -> that player's cone
+
+local SELECT_TEXT = "Select a target: click the operative to shoot  (Attack again to cancel)"
+
+local function spawnCone(model, target, color)
+    -- A cone finished with key 3 is already gone; a destroyed object equals nil
+    -- in TTS, and touching it throws an error pcall can't catch.
+    local old = cones[color]
+    cones[color] = nil
+    if old ~= nil then old.destruct() end
+    local p = target.getPosition()
     local cone = spawnObject({
         type = "Custom_Model",
         scale = {1, 1, 1},
         rotation = {0, 0, 0},
-        position = {0, 2, 0},
+        position = {p.x, p.y + 2, p.z},
     })
     cone.setCustomObject({
-        mesh = "https://raw.githubusercontent.com/Ixidior/KTMT/refs/heads/main/CONE.obj",
-        diffuse = "https://raw.githubusercontent.com/xSpaghettyx/KT24-Table-The-Killzone-Mod/refs/heads/main/KTMT%20Diffuse.png",
-        collider = "https://raw.githubusercontent.com/Ixidior/KTMT/refs/heads/main/CONE_COLLIDER.obj",
+        mesh = KT_TARGET_CONE_ASSETS.mesh,
+        diffuse = KT_TARGET_CONE_ASSETS.diffuse,
+        collider = KT_TARGET_CONE_ASSETS.collider,
         type = 0, material = 0, specular_intensity = 0, specular_sharpness = 7,
         freshnel_strength = 0.4,
     })
@@ -32,5 +40,65 @@ function sharedStartTargeting(params)
     cone.mass = 10
     cone.static_friction = 1
     cone.use_gravity = false
-    cone.setLuaScript('GUIDModel = "' .. model.getGUID() .. '"\n' .. SHARED_TARGET_CONE_CODE)
+    cone.setLuaScript(string.format("GUIDModel = %q\nKT_TARGET_GUID = %q\nKT_TARGET_COLOR = %q\n",
+        model.getGUID(), target.getGUID(), color) .. SHARED_TARGET_CONE_CODE)
+    cones[color] = cone
+end
+
+-- A player waiting for a target picked up `obj`. Returns true when the pick was
+-- for targeting.
+local function pickTarget(color, obj)
+    local shooter = pending[color]
+    if not shooter or not obj then return false end
+    if obj.getGUID() == shooter then
+        ktHudNotice(color, "Can't target yourself: select another operative.", 30)
+        return true
+    end
+    if not obj.hasTag("KTUIMini") then return false end
+    pending[color] = nil
+    local model = getObjectFromGUID(shooter)
+    if not model then
+        ktHudNotice(color, "The shooting operative is gone.")
+        return true
+    end
+    ktHudNotice(color, "Target: " .. tostring(obj.getName() or "operative"), 2)
+    spawnCone(model, obj, color)
+    return true
+end
+
+function sharedStartTargeting(params)
+    -- First use after the table loads: check for an update (quietly, never on load).
+    if type(sharedCheckOnFirstUse) == "function" then pcall(sharedCheckOnFirstUse) end
+    local color = params and params.color
+    local model = params and getObjectFromGUID(params.guid or "")
+    if not model then
+        ktHudNotice(color, "Targeting: operative not found.")
+        return
+    end
+    if pending[color] == model.getGUID() then
+        pending[color] = nil
+        ktHudNotice(color, "Targeting cancelled.", 3)
+        return
+    end
+    pending[color] = model.getGUID()
+    ktHudNotice(color, SELECT_TEXT, 30)
+end
+
+-- Clicking the target selects it: the pick is put straight back where it was,
+-- so the target (or the refused shooter) doesn't move.
+local function putBack(obj)
+    local p, r = obj.getPosition(), obj.getRotation()
+    pcall(function() obj.drop() end)
+    Wait.frames(function()
+        if obj ~= nil then
+            obj.setPosition(p)
+            obj.setRotation(r)
+            obj.setVelocity({0, 0, 0})
+            obj.setAngularVelocity({0, 0, 0})
+        end
+    end, 1)
+end
+
+function onObjectPickUp(color, obj)
+    if pickTarget(color, obj) then putBack(obj) end
 end

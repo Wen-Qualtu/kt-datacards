@@ -1,17 +1,18 @@
 """Shared movement / targeting tools: the KT Move node and KT Targeting node,
 and the model script parts our extender board stamps when operatives use them.
 
-Shared mode moves Move/Dash/Charge and the targeting lines off the operatives:
-each operative carries only the small KT_TOOLS connector, which calls the one
-KT Move node / KT Targeting node on the table. MOUNTED operatives still carry
-their own Sprint/Turn/Leap block (there is no shared Sprint yet).
+Shared mode moves Move/Dash/Charge, Sprint/Turn/Leap and the targeting lines off the
+operatives: each operative carries only the small KT_TOOLS connector (MOUNTED also
+KT_TOOLS_MOUNTED, which swaps the Move actions for Sprint/Turn/Leap), which calls the
+one KT Move node / KT Targeting node on the table. The Move node's Sprint session is
+built from the per-model sprint-movement-tool.lua (compose_sprint_session).
 
 With SHARED_TOOLS_PUBLISHED on, the board's published parts (scripts/ktui-extender)
-and the Command Node's loader carry these shared parts; card boxes still stamp the
-operatives' own tools. Off (as on main until the base table has both nodes), they
-stamp the operatives' own tools as before, and the nodes are only published. The
-saved board always embeds the shared parts as its fallback, used only when the
-manifest can't be read.
+carry these shared parts: our UI Extender board only goes on tables together with
+both nodes. COMMAND_NODE_SHARED_TOOLS does the same for the Command Node's loader;
+it stays off, because every Command Node (in any mod) downloads that loader from
+main. Card boxes stamp the operatives' own tools. The saved board always embeds the
+shared parts as its fallback, used only when the manifest can't be read.
 """
 from __future__ import annotations
 
@@ -20,12 +21,14 @@ import json
 import re
 from pathlib import Path
 
-from .ktui_model_script import (EXTENDER_BASE_TAG, MODEL_FACING_TAG, compose_ktui_model_script,
+from .ktui_model_script import (EXTENDER_BASE_TAG, compose_action_buttons,
                                 compose_model_scripts_bundle, tagged_block)
-from .lua_minify import read_lua
+from .lua_minify import read_lua, strip_lua_comments
 
 TOOLS_TAG = "KT_TOOLS"
-SHARED_TOOLS_PUBLISHED = False
+MOUNTED_TAG = "KT_TOOLS_MOUNTED"
+SHARED_TOOLS_PUBLISHED = True
+COMMAND_NODE_SHARED_TOOLS = False
 NODE_ROLES = ("move", "targeting")
 NODE_TAGS = {"move": "KTMoveNode", "targeting": "KTTargetingNode"}
 NODE_NAMES = {"move": "KT Move Node", "targeting": "KT Targeting Node"}
@@ -35,6 +38,50 @@ NODE_SCHEMA = 1
 
 def node_static_dir(role: str) -> Path:
     return Path("_generic-tts-objects") / "scripts" / f"{role}-node"
+
+
+# Icons of the MOUNTED movement actions: published next to the node scripts and
+# handed to the operatives by the Move node (sharedModeIcons), so a new icon only
+# needs the node to update, never the models. ?v= is the file's hash: TTS caches
+# images by URL.
+MODE_ICONS = {"Sprint": "sprint.png", "Turn": "turn.png", "Leap": "leap.png"}
+MODE_ICONS_STATIC_DIR = Path("_generic-tts-objects") / "icons"
+GENERIC_URL = "https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/refs/heads/main/output/_generic-tts-objects/"
+MODE_ICONS_URL = GENERIC_URL + "icons/"
+# The Targeting node's cone (tools/generate_target_cone.py), published the same way.
+TARGET_CONE_FILES = {"mesh": "target-cone.obj", "collider": "target-cone-collider.obj", "diffuse": "target-cone.png"}
+MESHES_STATIC_DIR = Path("_generic-tts-objects") / "meshes"
+
+
+def _hash(path: Path) -> str:
+    return hashlib.sha1(path.read_bytes()).hexdigest()[:8]
+
+
+def mode_icon_files(config_dir: Path) -> dict[str, Path]:
+    return {name: config_dir / "defaults" / "action-icons" / file for name, file in MODE_ICONS.items()}
+
+
+def mode_icons_lua(config_dir: Path) -> str:
+    entries = "".join(f'  {name} = "{MODE_ICONS_URL}{path.name}?v={_hash(path)}",\n'
+                      for name, path in mode_icon_files(config_dir).items())
+    return "KT_MODE_ICONS = {\n" + entries + "}\n"
+
+
+def target_cone_files(config_dir: Path) -> dict[str, Path]:
+    return {key: config_dir / "defaults" / "meshes" / file for key, file in TARGET_CONE_FILES.items()}
+
+
+def target_cone_lua(config_dir: Path) -> str:
+    entries = "".join(f'  {key} = "{GENERIC_URL}meshes/{path.name}?v={_hash(path)}",\n'
+                      for key, path in target_cone_files(config_dir).items())
+    return "KT_TARGET_CONE_ASSETS = {\n" + entries + "}\n"
+
+
+def published_assets(config_dir: Path) -> dict[Path, Path]:
+    """Binary files the nodes link to: {path under output/: source}."""
+    files = {MODE_ICONS_STATIC_DIR / p.name: p for p in mode_icon_files(config_dir).values()}
+    files.update({MESHES_STATIC_DIR / p.name: p for p in target_cone_files(config_dir).values()})
+    return files
 
 
 def _version(text: str) -> str:
@@ -48,40 +95,104 @@ def _long_string(text: str) -> str:
     return f"[{equals}[\n{text}\n]{equals}]"
 
 
-def _block(composed: str, tag: str) -> str:
-    match = re.search(rf"^-- START {tag} --\n(.*?)\n-- END {tag} --$", composed, re.M | re.S)
-    if not match:
-        raise RuntimeError(f"{tag} block missing from the composed model script")
-    return match.group(1)
-
 
 def compose_shared_model_parts(config_dir: Path) -> dict[str, str]:
-    """{model, move, sprint} in the board's manifest format: the extender base
-    without its targeting item + model facing; move = the KT_TOOLS connector;
-    sprint = the connector + the model's own Sprint/Turn/Leap block."""
+    """{model, move, sprint} in the board's manifest format: our clean model base
+    (kt-model-base.lua) + action buttons; move = the KT_TOOLS connector; sprint =
+    the connector + the small KT_TOOLS_MOUNTED block (the Move actions become
+    Sprint / Turn / Leap, also run on the Move node). Model facing is not stamped:
+    the Command Node / cards add KT_MODEL_FACING with the front they set, and the
+    board keeps it. The cards and the Command Node keep the vendored extender
+    script until they use the nodes."""
     tdir = config_dir / "defaults" / "tts-script"
-    composed = compose_ktui_model_script(config_dir)
-    base = _block(composed, EXTENDER_BASE_TAG)
-    item = 'self.addContextMenuItem("Targeting lines", function(pc)  agregaCono() end)\n'
-    if base.count(item) != 1:
-        raise RuntimeError("KTUI base targeting item changed; update the shared model parts")
-    base = base.replace(item, "")
-    model = "\n\n".join([tagged_block(EXTENDER_BASE_TAG, base),
-                         tagged_block(MODEL_FACING_TAG, _block(composed, MODEL_FACING_TAG))]) + "\n"
+    model = "\n\n".join([tagged_block(EXTENDER_BASE_TAG, read_lua(tdir / "kt-model-base.lua")),
+                         compose_action_buttons(config_dir)]) + "\n"
     model = f'KT_MODELSCRIPT_VERSION = "{_version(model)}"\n\n' + model
     tools = tagged_block(TOOLS_TAG, read_lua(tdir / "kt-tools-connector.lua"))
-    sprint = compose_model_scripts_bundle(config_dir)["sprint"]
-    return {"model": model, "move": tools, "sprint": tools + "\n\n" + sprint}
+    mounted = tagged_block(MOUNTED_TAG, read_lua(tdir / "kt-tools-mounted.lua"))
+    return {"model": model, "move": tools, "sprint": tools + "\n\n" + mounted}
+
+
+def _replace(text: str, old: str, new: str, count: int = 1) -> str:
+    if text.count(old) != count:
+        raise RuntimeError(f"Sprint session anchor changed ({text.count(old)}x, expected {count}): {old!r}")
+    return text.replace(old, new)
+
+
+def compose_sprint_session(config_dir: Path) -> str:
+    """The Move node's Sprint / Turn / Leap session, built from the per-model tool
+    (sprint-movement-tool.lua) so both share one set of rules: its core (everything
+    before the wiring section) inside ktNewSprintSession(self = model, bridge).
+    Lines and catcher clicks go through the node, and ending the action releases
+    the session. Fails loudly when an anchor drifts."""
+    src = (config_dir / "defaults" / "tts-script" / "sprint-movement-tool.lua").read_text(encoding="utf-8")
+    src = src.replace("\r\n", "\n")
+    wiring = "-- ----------------------------------------------------------------- wiring ----"
+    if src.count(wiring) != 1:
+        raise RuntimeError("Sprint tool wiring section marker changed")
+    core = src[:src.index(wiring)]
+    core = _replace(core, "Global.setVectorLines(lines)", "bridge.lines(lines)")
+    core = _replace(core, "Global.setVectorLines({})", "bridge.lines({})")
+    core = _replace(core, 'click_function = "sprintCatcherClick",', 'click_function = "KTSharedMoveCatcherClick",')
+    core = _replace(core, "function_owner = self,", "function_owner = bridge.host,")
+    core = _replace(core, 'b.click_function == "sprintCatcherClick"', 'b.click_function == "KTSharedMoveCatcherClick"')
+    core = _replace(core, "KT_SPRINT_NOTICE", "bridge.notice", count=core.count("KT_SPRINT_NOTICE") or 1)
+    # Ending the sprint (finish, cancel, abort) frees the session on the node.
+    core = _replace(core, "local function setActiveSprint(pc, on)\n\tif not pc then return end\n",
+                    "local function setActiveSprint(pc, on)\n\tif not on then bridge.release() end\n"
+                    "\tif not pc then return end\n")
+    session = r'''
+local function abortSession()
+	if phase ~= PHASE_IDLE then
+		stopLoop()
+		clearPreview()
+		removeCatcher()
+		destroyDistText()
+		phase = PHASE_IDLE
+		setActiveSprint(controlColor, false)
+		controlColor = nil
+		history = {}
+	end
+	bridge.release()
+end
+
+local function driving(pc)
+	return phase ~= PHASE_IDLE and (not controlColor or pc == controlColor)
+end
+
+return {
+	start = function(color, action)
+		if action == "turn" then beginTurn(color)
+		elseif action == "leap" then beginLeap(color)
+		else beginSprint(color) end
+	end,
+	click = function(pc, alt)
+		if not driving(pc) then return end
+		if alt then stepBack(pc) else advance(pc) end
+	end,
+	digit = function(pc, number)
+		if not driving(pc) then return false end
+		return handleDigit(pc, number) ~= false
+	end,
+	abort = abortSession,
+	cancel = function(pc) if driving(pc) then cancelSprint(pc) end end,
+	finish = function(pc) if driving(pc) then handleDigit(pc, 9) end end,
+}
+'''
+    return ("function ktNewSprintSession(self, bridge)\n" + strip_lua_comments(core).strip("\n")
+            + "\n" + session + "end\n")
 
 
 def compose_node_logic(config_dir: Path, role: str) -> str:
     """A node's published logic: role marker + node Lua + the self-updater."""
     tdir = config_dir / "defaults" / "tts-script"
     if role == "move":
-        body = read_lua(tdir / "shared-move-node.lua")
+        body = (mode_icons_lua(config_dir) + read_lua(tdir / "kt-hud.lua") + "\n"
+                + compose_sprint_session(config_dir) + "\n" + read_lua(tdir / "shared-move-node.lua"))
     elif role == "targeting":
         body = ("SHARED_TARGET_CONE_CODE = " + _long_string(read_lua(tdir / "ktui-target-cone.lua"))
-                + "\n" + read_lua(tdir / "shared-targeting-node.lua"))
+                + "\n" + target_cone_lua(config_dir) + read_lua(tdir / "kt-hud.lua") + "\n"
+                + read_lua(tdir / "shared-targeting-node.lua"))
     else:
         raise ValueError(f"unknown node role: {role}")
     updater = (tdir / "shared-node-updater.lua").read_text(encoding="utf-8").replace("\r\n", "\n")

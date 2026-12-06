@@ -407,6 +407,10 @@ time on top of the shared-tools work (`origin/feat/self-updating-shared-tools`).
 
 ## Cross-cutting reminders
 - **RESUME (2026-12-05): two-step release (#110).**
+  Step 2 now also carries xSpaghettyx's Move/Attack buttons (`KT_ACTION_BUTTONS`), select-first
+  targeting and HUD-only feedback, and keeps the Command Node on the own tools
+  (`COMMAND_NODE_SHARED_TOOLS = False`). Model scripts to share with Spaghetty are built into
+  `dev/share-spaghetty/` (not committed).
   1. `release/self-updating-objects` -> `main`: self-updating extender / Command Node (Start,
      searchable picker) / spawner (first click), the KT Move / KT Targeting nodes published
      (self-updating on first use) and the move perf fixes, with `SHARED_TOOLS_PUBLISHED = False`:

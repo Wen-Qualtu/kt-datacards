@@ -1947,6 +1947,11 @@ def write_ktui_extender_static(config_dir: Path, output_dir: Path) -> Path:
     for role in shared_tools.NODE_ROLES:
         files.update({output_dir / shared_tools.node_static_dir(role) / name: text
                       for name, text in shared_tools.compose_node_static(config_dir, role).items()})
+    for relative, source in shared_tools.published_assets(config_dir).items():
+        target = output_dir / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if not target.exists() or target.read_bytes() != source.read_bytes():
+            target.write_bytes(source.read_bytes())
     for target, text in files.items():
         target.parent.mkdir(parents=True, exist_ok=True)
         contents = text.encode("utf-8")

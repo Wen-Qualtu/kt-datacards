@@ -1,7 +1,9 @@
--- KT Move node: shared Move / Dash / Charge for every operative on the table.
--- Operatives carry only the small KT_TOOLS connector (kt-tools-connector.lua),
+-- KT Move node: shared Move / Dash / Charge, and Sprint / Turn / Leap for MOUNTED
+-- operatives, for every operative on the table. Operatives carry only the small
+-- KT_TOOLS connector (kt-tools-connector.lua; + KT_TOOLS_MOUNTED for MOUNTED),
 -- which calls sharedStartMove / sharedModelEvent on the one object tagged
--- KTMoveNode. Rules and behaviour follow move-tool.lua (the per-model tool).
+-- KTMoveNode. Rules and behaviour follow move-tool.lua and, for the Sprint actions,
+-- sprint-movement-tool.lua (composed in as ktNewSprintSession).
 -- Include this entire chunk in ONE object script. This component owns that object's
 -- vector lines and its KTSharedMove* callback names; it does not install callbacks.
 ;(function()
@@ -227,8 +229,39 @@ local function dirFromHeading(h)
 	return { x = math.sin(r), z = math.cos(r) }
 end
 
+-- Feedback goes to the top-centre HUD, never the chat: during the move it is
+-- shown under the readout for a few seconds (bridge.notice, re-drawn by
+-- bridge.hudShow); otherwise as a short notice in the player's HUD row. Kept on
+-- the session's bridge table so it adds no locals to this (crowded) closure.
 local function msg(pc, text, col)
-	if pc and Player[pc] then Player[pc].broadcast(text, col or { 1, 1, 1 }) end
+	if not (pc and Player[pc]) then return end
+	local c = col or { 1, 1, 1 }
+	local line = string.format("<color=#%02X%02X%02X>%s</color>",
+		math.floor((c.r or c[1] or 1) * 255), math.floor((c.g or c[2] or 1) * 255),
+		math.floor((c.b or c[3] or 1) * 255), text)
+	if phase ~= PHASE_IDLE and pc == controlColor and bridge.hudBase and bridge.hudShow then
+		bridge.notice = { line = line, t = os.clock() + 4 }
+		bridge.hudShow(pc, bridge.hudBase)
+		Wait.time(function()
+			if phase ~= PHASE_IDLE and controlColor and bridge.hudBase then
+				bridge.hudShow(controlColor, bridge.hudBase)
+			end
+		end, 4.1)
+		return
+	end
+	pcall(function()
+		Global.UI.setAttribute("ktmove_txt_" .. pc, "active", "true")
+		Global.UI.setValue("ktmove_txt_" .. pc, line)
+	end)
+	Wait.time(function()
+		local ok, shown = pcall(function() return Global.UI.getValue("ktmove_txt_" .. pc) end)
+		if ok and shown == line then
+			pcall(function()
+				Global.UI.setAttribute("ktmove_txt_" .. pc, "active", "false")
+				Global.UI.setValue("ktmove_txt_" .. pc, " ")
+			end)
+		end
+	end, 4)
 end
 
 -- Shared registry values are primitive "host GUID:model GUID" strings.
@@ -2147,6 +2180,13 @@ end
 local function hudShow(color, text)
 	if not color then return end
 	text = text or " "
+	bridge.hudBase = text
+	local note = bridge.notice
+	if note and os.clock() >= note.t then
+		bridge.notice = nil
+		note = nil
+	end
+	if note then text = text .. "\n" .. note.line end
 	if text == hudText then return end
 	hudText = text
 	pcall(function()
@@ -2154,9 +2194,11 @@ local function hudShow(color, text)
 		Global.UI.setValue("ktmove_txt_" .. color, text)
 	end)
 end
+bridge.hudShow = hudShow
 
 local function hudHide(color)
 	hudText = nil
+	bridge.hudBase, bridge.notice = nil, nil
 	if not color then return end
 	pcall(function()
 		Global.UI.setAttribute("ktmove_txt_" .. color, "active", "false")
@@ -2878,6 +2920,12 @@ return {
 }
 end
 
+-- Icon URLs of the MOUNTED actions (KT_MODE_ICONS, written by the build), asked for
+-- by the KT_TOOLS_MOUNTED block, so new icons ship with a node update.
+function sharedModeIcons()
+ return KT_MODE_ICONS or {}
+end
+
 -- Start is deliberately explicit: reject collisions, including a production tool's
 -- active registry, instead of taking another move's HUD/catcher or stealing a model.
 function sharedStartMove(params)
@@ -2888,7 +2936,10 @@ function sharedStartMove(params)
  if type(guid) ~= "string" or guid == "" or type(color) ~= "string" or not Player[color] then
   return false, "guid and player color required"
  end
- if action ~= "move" and action ~= "dash" and action ~= "charge" then return false, "unknown action" end
+ if action ~= "move" and action ~= "dash" and action ~= "charge"
+   and action ~= "sprint" and action ~= "turn" and action ~= "leap" then
+  return false, "unknown action"
+ end
  local existing = Global.getVar("KT_MOVE_ACTIVE_" .. color)
  local shared = Global.getVar("KT_SHARED_MOVE_ACTIVE_" .. color)
  if byColor[color] or byGuid[guid] or (type(existing) == "string" and existing ~= "")
@@ -2932,7 +2983,10 @@ function sharedStartMove(params)
   if not ok then bridge.fail(result); return false, nil end
   return true, result
  end
- rec.session = newSession(model, bridge)
+ -- Sprint / Turn / Leap (MOUNTED operatives) run the Sprint tool's rules as a
+ -- session (ktNewSprintSession, composed from sprint-movement-tool.lua).
+ local sprinting = action == "sprint" or action == "turn" or action == "leap"
+ rec.session = (sprinting and ktNewSprintSession or newSession)(model, bridge)
  byColor[color], byGuid[guid] = rec, rec
  local ok, err = pcall(rec.session.start, color, action)
  if not ok then bridge.fail(err); return false, tostring(err) end
@@ -2957,7 +3011,7 @@ function sharedModelEvent(params)
   return ok and handled or false
  end
  if event == "click" then return rec.run(rec.session.click, color, params.alt == true) end
- if event == "cancel" or event == "finish" or event == "plus" or event == "minus" or event == "toggle" then
+ if (event == "cancel" or event == "finish" or event == "plus" or event == "minus" or event == "toggle") and fn then
   return rec.run(fn, color)
  end
  return false

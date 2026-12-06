@@ -4,7 +4,8 @@
 -- composed KTUI model script -- tagged START/END blocks, oval-aware targeting
 -- with cover/obscured, and our Move/Dash (or Sprint/Turn/Leap for MOUNTED
 -- operatives) instead of the KTMT Movement tool -- downloaded from the
--- kt-datacards repo.
+-- kt-datacards repo. With the shared nodes every model gets the same default
+-- (KT_TOOLS connector); MOUNTED extras from our cards / Command Node are kept.
 --
 -- Self-updating: the saved object only keeps two lines in front of this logic,
 --   KT_EXTENDER_MANIFEST_URL  = the manifest (output/_generic-tts-objects/scripts/ktui-extender)
@@ -196,9 +197,18 @@ end
 -- kept. Movement and targeting are listed so a model switching Move <-> Sprint,
 -- or between its own tools and the shared nodes' KT_TOOLS, drops the other.
 local REPLACED_BLOCKS = {
-  KT_MOVE_TOOL = true, KT_SPRINT_TOOL = true, KT_TOOLS = true, KT_TARGETING_LINES = true,
+  KT_MOVE_TOOL = true, KT_SPRINT_TOOL = true, KT_TOOLS = true, KT_TOOLS_MOUNTED = true, KT_TARGETING_LINES = true,
   KT_MODELSCRIPT = true, KT_TARGETING = true, KT_EXTENSION = true, KT_NODE_OVAL = true,
 }
+-- With the shared nodes the board stamps only the default (base UI + KT_TOOLS)
+-- on every model; the MOUNTED extras are added by our cards / Command Node and
+-- left on the model as they are (appended after KT_TOOLS, so they override its
+-- actions). Only while the board can still stamp the own tools (shared parts off).
+local MOUNTED_EXTRAS = { KT_SPRINT_TOOL = true, KT_TOOLS_MOUNTED = true }
+
+local function sharedTools()
+  return scripts ~= nil and scripts.move:find("-- START KT_TOOLS --", 1, true) ~= nil
+end
 
 -- "-- START NAME" / "-- END NAME" as a whole word (not "-- START NAME_2").
 local function findMarker(s, marker, from)
@@ -218,10 +228,11 @@ end
 function keepOtherBlocks(old, new)
   local own = {}
   for name in new:gmatch("%-%- START ([%w_]+)") do own[(name:gsub("_V%d+$", ""))] = true end
+  local extras = sharedTools() and MOUNTED_EXTRAS or {}
   local keep, seen = {}, {}
   for name in old:gmatch("%-%- START ([%w_]+)") do
     local base = name:gsub("_V%d+$", "")
-    if not own[base] and not REPLACED_BLOCKS[base] and not seen[name] then
+    if not own[base] and (extras[base] or not REPLACED_BLOCKS[base]) and not seen[name] then
       seen[name] = true
       local i = findMarker(old, "-- START " .. name)
       local _, j = findMarker(old, "-- END " .. name, i)
@@ -244,7 +255,7 @@ local function upToDate(model, movement)
 end
 
 function extendModel(model, steamId)
-  local movement = isMounted(model) and scripts.sprint or scripts.move
+  local movement = (not sharedTools() and isMounted(model)) and scripts.sprint or scripts.move
   local old = model.getLuaScript() or ""
   local script = keepOtherBlocks(old, scripts.model .. "\n\n" .. movement)
   local reloaded = not upToDate(model, movement) and old ~= script
