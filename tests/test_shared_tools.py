@@ -328,7 +328,7 @@ assert(#KT_UI_PARTS[1].assets == 4)
 -- Right-click cycles Reposition -> Dash -> Charge -> Reposition, shown in the HUD.
 MoveActionClick(red, "-2")
 assert(state.move_action == "Dash" and attrs["ktcnid-move_action.image"] == "Dash_Icon")
-assert(rows.ktmove_txt_Red:find("Dash", 1, true), rows.ktmove_txt_Red)
+assert(rows.kttip_txt_Red:find("Dash", 1, true), rows.kttip_txt_Red)
 MoveActionClick(red, "-1")
 assert(calls[1][1] == "sharedStartMove" and calls[1][2].action == "dash" and calls[1][2].guid == "shooter")
 assert(state.move_action == "Reposition", "back to the first action after starting one")
@@ -337,20 +337,20 @@ MoveActionClick(red, "-1")
 assert(calls[2][2].action == "charge")
 result = false
 MoveActionClick(red, "-1")
-assert(calls[3][2].action == "move" and rows.ktmove_txt_Red:find("could not start", 1, true))
+assert(calls[3][2].action == "move" and rows.kttip_txt_Red:find("could not start", 1, true))
 nodes.KTMoveNode = {}
 MoveActionClick(red, "-1")
-assert(#calls == 3 and rows.ktmove_txt_Red:find("KT Move Node", 1, true))
+assert(#calls == 3 and rows.kttip_txt_Red:find("KT Move Node", 1, true))
 -- Attack: left-click starts targeting on the node, right-click opens the datacard.
 AttackActionClick(red, "-1")
 assert(calls[4][1] == "sharedStartTargeting" and calls[4][2].color == "Red")
 AttackActionClick(red, "-2")
 assert(calls[5][1] == "onOperativeRandomize" and calls[5][2][1] == self and calls[5][2][2] == "Red")
-assert(rows.ktmove_txt_Red:find("Select a weapon", 1, true))
+assert(rows.kttip_txt_Red:find("Select a weapon", 1, true))
 -- A notice clears itself only while it is still shown.
-local shown = rows.ktmove_txt_Red
+local shown = rows.kttip_txt_Red
 for _, fn in ipairs(waits) do fn() end
-assert(rows.ktmove_txt_Red == " ", "the notice is cleared")
+assert(rows.kttip_txt_Red == " ", "the notice is cleared")
 print("buttons ok")
 '''
     run_lua(script, "buttons ok")
@@ -368,14 +368,14 @@ local names = {}
 for _, mode in ipairs(KT_MOVE_MODES) do names[#names + 1] = mode.name end
 assert(table.concat(names, ",") == "Sprint,Turn,Leap", table.concat(names, ","))
 MoveActionClick(red, "-2")
-assert(state.move_action == "Turn" and rows.ktmove_txt_Red:find("Turn", 1, true))
+assert(state.move_action == "Turn" and rows.kttip_txt_Red:find("Turn", 1, true))
 MoveActionClick(red, "-1")
 assert(calls[1][1] == "sharedStartMove" and calls[1][2].action == "turn" and calls[1][2].guid == "rider",
     "Turn runs on the Move node")
 assert(state.move_action == "Sprint", "back to the first action")
 result = false
 MoveActionClick(red, "-1")
-assert(calls[2][2].action == "sprint" and rows.ktmove_txt_Red:find("could not start", 1, true), "busy: told in the HUD")
+assert(calls[2][2].action == "sprint" and rows.kttip_txt_Red:find("could not start", 1, true), "busy: told in the HUD")
 -- The icons come from the node (retried until it answers), then the UI is rebuilt.
 local icons = nil
 moveNode.call = function(name) if name == "sharedModeIcons" then return icons end end
@@ -403,7 +403,9 @@ def test_targeting_node_picks_the_target_before_spawning_the_cone():
 local function noChat() error("feedback must go to the HUD, not the chat") end
 broadcastToColor, broadcastToAll, printToColor, printToAll = noChat, noChat, noChat, noChat
 local rows, spawned = {}, {}
-Global = {UI = {getXml = function() return "ktmove_hud_v3" end, setAttribute = function() end,
+local globalXml = "ktmove_hud_v3"
+Global = {UI = {getXml = function() return globalXml end, setXml = function(x) globalXml = x end,
+    setAttribute = function(id, k, v) if k == "active" and v == "false" then rows[id] = " " end end,
     setValue = function(id, v) rows[id] = v end, getValue = function(id) return rows[id] end}}
 Color = {fromString = function() return nil end}
 Wait = {time = function() end, frames = function(fn) fn() end}
@@ -435,14 +437,17 @@ self = {getGUID = function() return "node" end, addContextMenuItem = function() 
 local red = Player.Red
 local function pick(o) onObjectPickUp("Red", o) end
 sharedStartTargeting({guid = "shooter", color = "Red"})
-assert(rows.ktmove_txt_Red:find("Select a target", 1, true) and #spawned == 0, "no cone before a target")
+assert(rows.kttip_txt_Red:find("Select a target", 1, true) and #spawned == 0, "no cone before a target")
 pick(shooter)
 assert(#spawned == 0, "the shooter is refused")
-assert(rows.ktmove_txt_Red:find("Can't target yourself", 1, true))
+assert(rows.kttip_txt_Red:find("Can't target yourself", 1, true))
 pick(crate)
 assert(#spawned == 0, "other objects are not targets")
+assert(globalXml:find('id="kttip_txt_Red" visibility="Red"', 1, true), "the tip row is only visible to its player")
 pick(target)
 assert(#spawned == 1, "the target is selected")
+assert(rows.kttip_txt_Red == " " and rows.ktmove_txt_Red:find("Target: target", 1, true),
+    "the hint is cleared; the chosen target is shown to everyone")
 assert(spawned[1].script:find('GUIDModel = "shooter"\nKT_TARGET_GUID = "target"\nKT_TARGET_COLOR = "Red"\n', 1, true) == 1)
 assert(spawned[1].position[1] == 3 and spawned[1].position[3] == 4, "spawned at the target, toward which it locks")
 pick(other)
@@ -453,7 +458,7 @@ onObjectPickUp("Red", other)
 assert(#spawned == 2 and spawned[1].destroyed and not spawned[2].destroyed, "one cone per player")
 sharedStartTargeting({guid = "shooter", color = "Red"})
 sharedStartTargeting({guid = "shooter", color = "Red"})
-assert(rows.ktmove_txt_Red:find("cancelled", 1, true))
+assert(rows.kttip_txt_Red:find("cancelled", 1, true))
 pick(target)
 assert(#spawned == 2)
 assert(target.dropped == 1 and other.dropped == 1 and shooter.dropped == 1 and not crate.dropped,

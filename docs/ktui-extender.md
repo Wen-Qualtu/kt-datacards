@@ -148,11 +148,15 @@ errors on `onPlayerAction` in an object script, so a pick can't be stopped befor
 then spawns the cone, with the target set (`KT_TARGET_GUID` / `KT_TARGET_COLOR`) so the lines
 are drawn at once. Each player has one cone; a new one replaces it.
 
-**Feedback goes to the HUD, not the chat.** The buttons, the connector, the Targeting node, the
-cone and the Move node / Sprint tool use the shared top-centre HUD (`ktHudNotice` in
-`kt-hud.lua`, same `ktmove_hud_v3` panel as the movement readout). During a move or sprint a
-message shows as a timed line under the readout. Key 4 (explain terrain) still writes its
-multi-line report to the chat, as it is asked for.
+**Feedback goes to the HUD, not the chat.** `ktHudNotice(color, text, seconds, shared)` in
+`kt-hud.lua` decides per message who sees it. By default it is a **private tip**: its own panel
+(`kttip_hud_v1`, one row per colour with `visibility` = that colour, just under the readout), e.g.
+button / menu hints, "Select a target", "Targeting cancelled", "Add a KT Move Node". With
+`shared = true` it goes to the shared row everyone sees (`ktmove_hud_v3`, the movement
+readout's panel), e.g. the chosen target. `ktHudClear(color)` clears a tip early. The movement
+readout, the cone's readout and messages during a move or sprint (a timed line under the
+readout) stay shared. Key 4 (explain terrain) still writes its multi-line report to the chat,
+as it is asked for.
 
 **Status: switched on for our UI Extender (`SHARED_TOOLS_PUBLISHED = True`).** Our board is
 only meant for tables that also have both nodes. The Command Node stays on the operatives' own

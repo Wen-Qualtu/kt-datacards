@@ -1,4 +1,4 @@
-KT_MODELSCRIPT_VERSION = "66bd43710bcc"
+KT_MODELSCRIPT_VERSION = "023bac0938dd"
 
 -- START KTUI_EXTENDER_BASE --
 self.clearContextMenu()
@@ -596,6 +596,7 @@ end
 -- START KT_ACTION_BUTTONS --
 do
 local KT_HUD_VERSION = "ktmove_hud_v3"
+local KT_TIP_VERSION = "kttip_hud_v1"
 local KT_HUD_COLORS = { "White", "Brown", "Red", "Orange", "Yellow",
                         "Green", "Teal", "Blue", "Purple", "Pink" }
 local function ktHudXml()
@@ -628,28 +629,59 @@ local function ktHudEnsure()
 	pcall(function() Global.UI.setXml(cur .. ktHudXml()) end)
 	return true
 end
-local function ktHudSet(color, text)
+local function ktTipXml()
+	local rows = ""
+	for _, c in ipairs(KT_HUD_COLORS) do
+		local col = Color.fromString(c)
+		local hex = col and ("#" .. col:lerp(Color.White, 0.25):toHex(false)) or "#FFFFFF"
+		rows = rows .. string.format(
+			'<Text id="kttip_txt_%s" visibility="%s" active="false" color="%s" fontSize="22" '
+			.. 'horizontalOverflow="Wrap" verticalOverflow="Overflow" alignment="UpperCenter" '
+			.. 'outline="#000000" outlineSize="2 -2" raycastTarget="false"> </Text>', c, c, hex)
+	end
+	return '<Panel id="kttip_hud" class="' .. KT_TIP_VERSION .. '" active="true" rectAlignment="UpperCenter" '
+		.. 'width="1000" height="80" offsetXY="0 -215" color="#00000000" raycastTarget="false">'
+		.. rows .. '</Panel>'
+end
+local function ktTipEnsure()
+	local cur = ""
+	pcall(function() cur = Global.UI.getXml() or "" end)
+	if type(cur) ~= "string" then cur = "" end
+	if cur:find(KT_TIP_VERSION, 1, true) then return false end
+	pcall(function() Global.UI.setXml(cur .. ktTipXml()) end)
+	return true
+end
+local function ktHudSet(id, text)
 	pcall(function()
-		Global.UI.setAttribute("ktmove_txt_" .. color, "active", "true")
-		Global.UI.setValue("ktmove_txt_" .. color, text)
+		Global.UI.setAttribute(id, "active", "true")
+		Global.UI.setValue(id, text)
 	end)
 end
-function ktHudNotice(color, text, seconds)
+function ktHudNotice(color, text, seconds, shared)
 	if type(color) ~= "string" or not Player[color] or type(text) ~= "string" then return end
-	local created = ktHudEnsure()
-	ktHudSet(color, text)
+	local id = (shared and "ktmove_txt_" or "kttip_txt_") .. color
+	local created
+	if shared then created = ktHudEnsure() else created = ktTipEnsure() end
+	ktHudSet(id, text)
 	if created then
-		Wait.frames(function() ktHudSet(color, text) end, 5)
+		Wait.frames(function() ktHudSet(id, text) end, 5)
 	end
 	Wait.time(function()
-		local ok, shown = pcall(function() return Global.UI.getValue("ktmove_txt_" .. color) end)
+		local ok, shown = pcall(function() return Global.UI.getValue(id) end)
 		if ok and shown == text then
 			pcall(function()
-				Global.UI.setAttribute("ktmove_txt_" .. color, "active", "false")
-				Global.UI.setValue("ktmove_txt_" .. color, " ")
+				Global.UI.setAttribute(id, "active", "false")
+				Global.UI.setValue(id, " ")
 			end)
 		end
 	end, seconds or 4)
+end
+function ktHudClear(color)
+	if type(color) ~= "string" then return end
+	pcall(function()
+		Global.UI.setAttribute("kttip_txt_" .. color, "active", "false")
+		Global.UI.setValue("kttip_txt_" .. color, " ")
+	end)
 end
 end
 
