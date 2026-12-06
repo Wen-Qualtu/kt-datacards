@@ -382,6 +382,9 @@ function onLoad()
   end
   if state.attachments == nil then state.attachments = {} end
   if state.uiPositionIndex == nil then state.uiPositionIndex = 1 end
+  -- Auto height is the default: only a position the player chose (uiAutoHeight
+  -- = false) keeps the fixed heights.
+  if state.uiAutoHeight == nil then state.uiAutoHeight = true end
 
   self.addContextMenuItem("Change UI position", function(pc)
     cycleUIPosition()
@@ -642,7 +645,8 @@ end
 -- Five UI heights by stored index (kept as the original extender numbered them,
 -- which other scripts read): 4 = below the model, 5 low, 1 middle (default),
 -- 2, 3 higher. "Change UI position" goes from low to high, numbered 1-5 in that
--- order, then 6 = auto (state.uiAutoHeight): the UI floats just above the model.
+-- order, then 6 = auto (state.uiAutoHeight), the default: the UI floats just
+-- above the model. uiAutoHeight = false means the player picked a fixed height.
 -- Auto keeps uiPositionIndex at 1, so scripts that don't know it still find a
 -- valid height.
 local UI_HEIGHTS = {100, 120, 140, nil, 80}
@@ -661,7 +665,7 @@ end
 function cycleUIPosition()
   local number = uiPositionNumber()
   if number == 6 then
-    state.uiAutoHeight = nil
+    state.uiAutoHeight = false
     state.uiPositionIndex = UI_ORDER[1]
   elseif number == 5 then
     state.uiAutoHeight = true

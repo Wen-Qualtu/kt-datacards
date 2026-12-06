@@ -1,4 +1,4 @@
-KT_MODELSCRIPT_VERSION = "0f24dab67c71"
+KT_MODELSCRIPT_VERSION = "66bd43710bcc"
 
 -- START KTUI_EXTENDER_BASE --
 self.clearContextMenu()
@@ -320,6 +320,7 @@ function onLoad()
   end
   if state.attachments == nil then state.attachments = {} end
   if state.uiPositionIndex == nil then state.uiPositionIndex = 1 end
+  if state.uiAutoHeight == nil then state.uiAutoHeight = true end
   self.addContextMenuItem("Change UI position", function(pc)
     cycleUIPosition()
     refreshUI()
@@ -558,7 +559,7 @@ end
 function cycleUIPosition()
   local number = uiPositionNumber()
   if number == 6 then
-    state.uiAutoHeight = nil
+    state.uiAutoHeight = false
     state.uiPositionIndex = UI_ORDER[1]
   elseif number == 5 then
     state.uiAutoHeight = true

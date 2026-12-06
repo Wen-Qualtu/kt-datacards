@@ -146,7 +146,7 @@ self = {script_state = "s1", max_typed_number = 0,
           setValue = function() end, show = function(id) shown[id] = true end, hide = function(id) shown[id] = false end}}
 Player = setmetatable({getPlayers = function() return {{steam_id = "1", color = "Blue"}} end}, {__index = function() return {} end})
 Color = setmetatable({fromString = function() return {} end}, {__call = function() return {} end})
-Wait = {frames = function(fn) fn() end}
+Wait = {frames = function(fn) fn() end, condition = function(run) run() end}
 Timer = {create = function() end, destroy = function() end}
 function getObjectFromGUID() return nil end
 function broadcastToAll(m) said[#said + 1] = m end
@@ -154,6 +154,7 @@ math.random = function() return 1 end
 ''' + base + r'''
 KT_UI_PARTS[1] = {xml = function(x) return x .. "<!--part-->" end, assets = {{name = "extra", url = "u"}}}
 onLoad()
+assert(state.uiAutoHeight == true and uiPositionNumber() == 6, "auto height is the default")
 assert(xml:find("<!--part-->", 1, true) and assets[#assets].name == "extra", "UI parts hook")
 assert(xml:find('position="0 30 -100"', 1, true) and xml:find('image="Engage_ready"', 1, true))
 assert(xml:find('image="Wound_blue"', 1, true) and xml:find('text="8/8"', 1, true))
@@ -196,7 +197,7 @@ assert(getUIPosition() == "0 -60 -20" and getCurrentOrder() == "Engage_ready")
 state.uiHeight = 2
 self.getPosition = function() return {x = 0, y = 1, z = 0} end
 self.getVisualBoundsNormalized = function() return {center = {y = 1.75}, size = {y = 1.5}} end
-state.uiPositionIndex = 3
+state.uiAutoHeight, state.uiPositionIndex = false, 3
 cycleUIPosition()
 assert(state.uiAutoHeight and state.uiPositionIndex == 1, "after the highest comes auto; older scripts see 1")
 assert(getUIPosition() == "0 30 -200", getUIPosition())
@@ -210,8 +211,17 @@ for _ = 1, 6 do
 end
 assert(table.concat(seen, ",") == "1=0 -60 -20,2=0 30 -160,3=0 30 -200,4=0 30 -240,5=0 30 -280,6=auto",
     table.concat(seen, ","))
-state.uiAutoHeight, state.uiPositionIndex = nil, 1
-assert(uiPositionNumber() == 3, "the default is the middle position")
+cycleUIPosition()
+assert(state.uiAutoHeight == false and uiPositionNumber() == 1, "leaving auto stores the choice")
+state.uiAutoHeight, state.uiPositionIndex = false, 1
+assert(uiPositionNumber() == 3, "stored index 1 is the middle fixed position")
+-- A chosen fixed height survives a reload; a model that never chose gets auto.
+stored[1].uiAutoHeight = false
+onLoad()
+assert(state.uiAutoHeight == false, "the player's fixed height is kept")
+stored[1].uiAutoHeight = nil
+onLoad()
+assert(state.uiAutoHeight == true, "no choice yet: auto")
 print("base ok")
 '''
     run_lua(script, "base ok")

@@ -127,7 +127,8 @@ original: the movement / targeting spawners and Ixidior's meshes (the nodes do t
 previous edition's range shapes (triangle / circle / square / pentagon), roles and the "Update
 stats" description parser. "Change UI position" goes from low to high, shown as 1 = below the
 model ... 5 = highest (stored `uiPositionIndex` keeps the original numbering, 1 = the default
-middle height, shown as 3), then 6 = auto (`state.uiAutoHeight`,
+middle height, shown as 3), then 6 = auto, the default (`state.uiAutoHeight`; `false` once the
+player picks a fixed height,
 index kept at 1 for older scripts): the first step of the fixed heights' ladder (`uiHeight` ×
 80, 100, 120, … UI units, 100 per local unit) at least 0.25" above the model's visual mesh, so
 a team of similar models shares one height. The cards and the Command Node still stamp the vendored
