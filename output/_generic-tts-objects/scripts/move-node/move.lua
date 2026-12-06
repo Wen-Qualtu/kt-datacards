@@ -3266,6 +3266,39 @@ end
 function sharedModeIcons()
  return KT_MODE_ICONS or {}
 end
+local MOVE_MODES = {
+ {name = "Reposition", label = "Reposition / Fall Back", item = "Move", icon = "Reposition_Icon", action = "move"},
+ {name = "Dash", icon = "Dash_Icon", action = "dash"},
+ {name = "Charge", icon = "Charge_Icon", action = "charge"},
+}
+local MOUNTED_MODES = {
+ {name = "Sprint", icon = "KT_Sprint_Icon", base = "Reposition_Icon", action = "sprint"},
+ {name = "Turn", icon = "KT_Turn_Icon", base = "Dash_Icon", action = "turn"},
+ {name = "Leap", icon = "KT_Leap_Icon", base = "Charge_Icon", action = "leap"},
+}
+local function modelIsMounted(model)
+ local data
+ pcall(function() data = model.getTable("state") end)
+ if type(data) ~= "table" then
+  pcall(function() data = JSON.decode(model.script_state or "") end)
+ end
+ local cats = type(data) == "table" and type(data.info) == "table" and data.info.categories
+ for _, keyword in ipairs(type(cats) == "table" and cats or {}) do
+  if tostring(keyword):upper() == "MOUNTED" then return true end
+ end
+ return false
+end
+function sharedMoveModes(params)
+ local model = params and getObjectFromGUID(params.guid or "")
+ if not model then return {} end
+ local out = {}
+ for _, mode in ipairs(modelIsMounted(model) and MOUNTED_MODES or MOVE_MODES) do
+  local url = KT_MODE_ICONS and KT_MODE_ICONS[mode.name] or nil
+  out[#out + 1] = {name = mode.name, label = mode.label or mode.name, item = mode.item or mode.name,
+   icon = (url or not mode.base) and mode.icon or mode.base, action = mode.action, url = url}
+ end
+ return out
+end
 function sharedStartMove(params)
  params = params or {}
  if type(sharedCheckOnFirstUse) == "function" then pcall(sharedCheckOnFirstUse) end

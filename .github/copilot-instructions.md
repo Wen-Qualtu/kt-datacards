@@ -223,13 +223,12 @@ Order prefix (`[FF5500]E[-]`) + wounds (`{8/8}`) + operative name
   Node` (orange tiles, tags `KTMoveNode` / `KTTargetingNode`, self-updating from
   `scripts/move-node/` / `scripts/targeting-node/`; `pipeline/utils/shared_tools.py`). In shared
   mode operatives carry only the `KT_TOOLS` connector (`kt-tools-connector.lua`) instead of the
-  move tool + targeting lines; MOUNTED also carry `KT_TOOLS_MOUNTED` (`kt-tools-mounted.lua`:
-  swaps `KT_MOVE_MODES` / `KT_MOVE_START` and the context items for Sprint / Turn / Leap, which run
-  on the Move node as `ktNewSprintSession`, composed from `sprint-movement-tool.lua` by
-  `compose_sprint_session`; anchored edits fail loudly on drift; their icons come from the node's
-  `KT_MODE_ICONS` / `sharedModeIcons`, files in `config/defaults/action-icons/`). `SHARED_TOOLS_PUBLISHED = True`:
-  the extender's published parts stamp the connector on every model, keeping MOUNTED extras
-  (`KT_TOOLS_MOUNTED` / own `KT_SPRINT_TOOL`) that cards / the Command Node added (the board warns on Extend when a node
+  move tool + targeting lines; the connector asks the Move node `sharedMoveModes` for the model's
+  actions (MOUNTED: Sprint / Turn / Leap, run on the node as `ktNewSprintSession`, composed from
+  `sprint-movement-tool.lua` by `compose_sprint_session`; anchored edits fail loudly on drift; icons
+  `KT_MODE_ICONS`, files in `config/defaults/action-icons/`). `SHARED_TOOLS_PUBLISHED = True`:
+  the extender's published parts stamp the same connector on every model, replacing own
+  `KT_MOVE_TOOL` / `KT_SPRINT_TOOL` (the board warns on Extend when a node
   is missing). `COMMAND_NODE_SHARED_TOOLS = False`: every Command Node downloads its loader
   (`KT_NODE_MODEL/MOVE/SPRINT` when on) from main, so it keeps the own tools until tables have
   the nodes. Card boxes (Load stats) still stamp the own tools, and so do boards from

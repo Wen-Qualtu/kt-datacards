@@ -2,9 +2,9 @@
 and the model script parts our extender board stamps when operatives use them.
 
 Shared mode moves Move/Dash/Charge, Sprint/Turn/Leap and the targeting lines off the
-operatives: each operative carries only the small KT_TOOLS connector (MOUNTED also
-KT_TOOLS_MOUNTED, which swaps the Move actions for Sprint/Turn/Leap), which calls the
-one KT Move node / KT Targeting node on the table. The Move node's Sprint session is
+operatives: each operative carries only the small KT_TOOLS connector, which calls the
+one KT Move node / KT Targeting node on the table and asks the Move node which actions
+the model has (MOUNTED: Sprint/Turn/Leap). The Move node's Sprint session is
 built from the per-model sprint-movement-tool.lua (compose_sprint_session).
 
 With SHARED_TOOLS_PUBLISHED on, the board's published parts (scripts/ktui-extender)
@@ -26,7 +26,6 @@ from .ktui_model_script import (EXTENDER_BASE_TAG, compose_action_buttons,
 from .lua_minify import read_lua, strip_lua_comments
 
 TOOLS_TAG = "KT_TOOLS"
-MOUNTED_TAG = "KT_TOOLS_MOUNTED"
 SHARED_TOOLS_PUBLISHED = True
 COMMAND_NODE_SHARED_TOOLS = False
 NODE_ROLES = ("move", "targeting")
@@ -41,7 +40,7 @@ def node_static_dir(role: str) -> Path:
 
 
 # Icons of the MOUNTED movement actions: published next to the node scripts and
-# handed to the operatives by the Move node (sharedModeIcons), so a new icon only
+# handed to the operatives by the Move node (sharedMoveModes), so a new icon only
 # needs the node to update, never the models. ?v= is the file's hash: TTS caches
 # images by URL.
 MODE_ICONS = {"Sprint": "sprint.png", "Turn": "turn.png", "Leap": "leap.png"}
@@ -98,9 +97,9 @@ def _long_string(text: str) -> str:
 
 def compose_shared_model_parts(config_dir: Path) -> dict[str, str]:
     """{model, move, sprint} in the board's manifest format: our clean model base
-    (kt-model-base.lua) + action buttons; move = the KT_TOOLS connector; sprint =
-    the connector + the small KT_TOOLS_MOUNTED block (the Move actions become
-    Sprint / Turn / Leap, also run on the Move node). Model facing is not stamped:
+    (kt-model-base.lua) + action buttons; move = sprint = the KT_TOOLS connector,
+    the same on every model: it asks the Move node for the model's actions
+    (MOUNTED: Sprint / Turn / Leap). Model facing is not stamped:
     the Command Node / cards add KT_MODEL_FACING with the front they set, and the
     board keeps it. The cards and the Command Node keep the vendored extender
     script until they use the nodes."""
@@ -109,8 +108,7 @@ def compose_shared_model_parts(config_dir: Path) -> dict[str, str]:
                          compose_action_buttons(config_dir)]) + "\n"
     model = f'KT_MODELSCRIPT_VERSION = "{_version(model)}"\n\n' + model
     tools = tagged_block(TOOLS_TAG, read_lua(tdir / "kt-tools-connector.lua"))
-    mounted = tagged_block(MOUNTED_TAG, read_lua(tdir / "kt-tools-mounted.lua"))
-    return {"model": model, "move": tools, "sprint": tools + "\n\n" + mounted}
+    return {"model": model, "move": tools, "sprint": tools}
 
 
 def _replace(text: str, old: str, new: str, count: int = 1) -> str:

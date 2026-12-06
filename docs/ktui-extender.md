@@ -100,20 +100,20 @@ operative UI icons (Reposition, Attack), and the nodes use the same tile shape a
 
 Instead of every operative carrying the movement and targeting tools (~150 KB each), the
 tools can live once on the table: operatives then carry only the `KT_TOOLS` connector
-(`kt-tools-connector.lua`), whose Move / Dash / Charge / Targeting lines items call the
-one object tagged `KTMoveNode` / `KTTargetingNode`. MOUNTED operatives also carry the small
-`KT_TOOLS_MOUNTED` block (`kt-tools-mounted.lua`), added by our cards / Command Node (not by
-the UI Extender: it stamps the same default, base UI + `KT_TOOLS`, on every model and leaves
-other tagged blocks as they are, e.g. a `KT_TOOLS_MOUNTED` or own `KT_SPRINT_TOOL`, after
-`KT_TOOLS`; they are updated by whoever adds them). It swaps the Move actions and context
-items for Sprint / Turn / Leap; those run on the Move node too, as a session built from
+(`kt-tools-connector.lua`), the same on every model, whose items and buttons call the one
+object tagged `KTMoveNode` / `KTTargetingNode`. Which movement actions a model has comes from
+the Move node: on load the connector asks `sharedMoveModes` (retrying while the node loads;
+the defaults stand in until then) and gets Sprint / Turn / Leap for MOUNTED operatives and
+Reposition / Dash / Charge for the rest, which become its context items and the actions the
+Move button cycles. Sprint / Turn / Leap run on the Move node as a session built from
 `sprint-movement-tool.lua` at build time (`compose_sprint_session`, one set of rules for both).
-Their button icons come from the Move node too: it returns `KT_MODE_ICONS` (`sharedModeIcons`),
-links to `output/_generic-tts-objects/icons/{sprint,turn,leap}.png?v=<hash>` (sources in
-`config/defaults/action-icons/`, drawn by `python -m tools.generate_action_icons`). The block
-asks for them after load (retrying while the node loads), adds them through `KT_UI_PARTS` and
-rebuilds the UI; until then the base Reposition / Dash / Charge icons stand in. New icons
-therefore ship with a node update, never a model update.
+Their icons are ours, linked by the node (`KT_MODE_ICONS`:
+`output/_generic-tts-objects/icons/{sprint,turn,leap}.png?v=<hash>`, sources in
+`config/defaults/action-icons/`, drawn by `python -m tools.generate_action_icons`); the
+connector adds them through `KT_UI_PARTS` and rebuilds the UI. A new action or icon is
+therefore a node update, never a model update. The UI Extender replaces the operatives' own
+movement blocks (`KT_MOVE_TOOL`, `KT_SPRINT_TOOL`, and the older `KT_TOOLS_MOUNTED`) with the
+connector.
 Counters and other tagged blocks stay on
 the model. Sources: `shared-move-node.lua` (the Move tool's rules, one session per
 player), `shared-targeting-node.lua` (spawns the cone with `ktui-target-cone.lua`; the cone's
@@ -182,8 +182,7 @@ loader from `main`, so switching it would break tables without the nodes.
 **What the switch does.**
 The board's published parts become the shared ones (model = `kt-model-base.lua` + action buttons;
 no `KT_MODEL_FACING`: the Command Node / cards add it with the front they set, the board keeps it;
-move = `KT_TOOLS`, sprint = `KT_TOOLS` + `KT_TOOLS_MOUNTED`); the board stamps model + move on
-every model and leaves the MOUNTED extras to the cards / Command Node. With `COMMAND_NODE_SHARED_TOOLS`
+move = sprint = `KT_TOOLS`); the board stamps model + move on every model. With `COMMAND_NODE_SHARED_TOOLS`
 on, the Command Node's loader carries the same parts as `KT_NODE_MODEL` / `KT_NODE_MOVE` /
 `KT_NODE_SPRINT`, which its apply step prefers. Every board and node picks that up from
 `main`, with no new objects.
