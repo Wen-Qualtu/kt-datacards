@@ -13,6 +13,7 @@ local pending = {}   -- player colour -> GUID of the shooter waiting for a targe
 local cones = {}     -- player colour -> that player's cone
 
 local SELECT_TEXT = "Select a target: click the operative to shoot. Press again to cancel."
+local function shoot(text) return {type = "Shoot", text = text} end
 
 local function spawnCone(model, target, color)
     -- A cone finished with key 3 is already gone; a destroyed object equals nil
@@ -52,18 +53,18 @@ local function pickTarget(color, obj)
     local shooter = pending[color]
     if not shooter or not obj then return false end
     if obj.getGUID() == shooter then
-        ktHudNotice(color, "Can't target yourself: select another operative.", 30)
+        ktHudNotice(color, shoot("Can't target yourself: select another operative."), 30)
         return true
     end
     if not obj.hasTag("KTUIMini") then return false end
     pending[color] = nil
     local model = getObjectFromGUID(shooter)
     if not model then
-        ktHudNotice(color, "The shooting operative is gone.")
+        ktHudNotice(color, shoot("The shooting operative is gone."))
         return true
     end
     ktHudClear(color)
-    ktHudNotice(color, "Target: " .. tostring(obj.getName() or "operative"), 2, true)
+    ktHudNotice(color, shoot("Target: " .. tostring(obj.getName() or "operative")), 2, true)
     spawnCone(model, obj, color)
     return true
 end
@@ -74,16 +75,16 @@ function sharedStartTargeting(params)
     local color = params and params.color
     local model = params and getObjectFromGUID(params.guid or "")
     if not model then
-        ktHudNotice(color, "Targeting: operative not found.")
+        ktHudNotice(color, shoot("Operative not found."))
         return
     end
     if pending[color] == model.getGUID() then
         pending[color] = nil
-        ktHudNotice(color, "Targeting cancelled.", 3)
+        ktHudNotice(color, shoot("Cancelled."), 3)
         return
     end
     pending[color] = model.getGUID()
-    ktHudNotice(color, SELECT_TEXT, 30)
+    ktHudNotice(color, shoot(SELECT_TEXT), 30)
 end
 
 -- Clicking the target selects it: the pick is put straight back where it was,

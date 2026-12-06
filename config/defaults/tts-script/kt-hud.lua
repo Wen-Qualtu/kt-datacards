@@ -4,6 +4,11 @@
 --            colour with visibility = that colour), e.g. menu / button hints;
 --   shared:  the shared row everyone sees, the same panel and version as the move
 --            tools' readout (ktmove_hud_v3), for what a tool does on the table.
+-- Every callout has the same layout (ktHudFormat):
+--   {TYPE}   what the action is (Reposition, Dash, Shoot, ...), in the player colour
+--   {TEXT}   the value or the instruction (2.0" / 6", Heavy cover, ...), in white
+--   {NOTES}  extra lines (- Not a valid target, ...), white unless a note brings a colour
+-- ktHudNotice also takes {type =, text =, notes =} for that layout.
 -- Composed into the model's action buttons block and the KT nodes.
 -- Wrapped in do/end: its locals don't add to the model chunk's 200-local limit.
 do
@@ -81,8 +86,36 @@ end
 -- Show `text` to `color` for `seconds` (default 4): privately, or to everyone
 -- when `shared`. It is only cleared when the row still shows it, so a tool's
 -- readout or a newer notice that replaced it is left alone.
+-- notes: strings (white) or {text =, color = "RRGGBB"}.
+function ktHudFormat(color, kind, text, notes)
+	local lines = {}
+	if type(kind) == "string" and kind ~= "" then
+		local col = type(color) == "string" and Color.fromString(color) or nil
+		local hex = col and col:lerp(Color.White, 0.25):toHex(false) or "FFFFFF"
+		lines[#lines + 1] = "<color=#" .. hex .. ">" .. kind .. "</color>"
+	end
+	if type(text) == "string" and text ~= "" then
+		lines[#lines + 1] = "<color=#FFFFFF>" .. text .. "</color>"
+	end
+	for _, note in ipairs(type(notes) == "table" and notes or {}) do
+		if type(note) == "table" and type(note.text) == "string" then
+			lines[#lines + 1] = "<color=#" .. (note.color or "FFFFFF") .. ">" .. note.text .. "</color>"
+		elseif type(note) == "string" and note ~= "" then
+			lines[#lines + 1] = "<color=#FFFFFF>" .. note .. "</color>"
+		end
+	end
+	return table.concat(lines, "\n")
+end
+
 function ktHudNotice(color, text, seconds, shared)
-	if type(color) ~= "string" or not Player[color] or type(text) ~= "string" then return end
+	if type(color) ~= "string" or not Player[color] then return end
+	if type(text) == "table" then
+		text = ktHudFormat(color, text.type, text.text, text.notes)
+	elseif type(text) == "string" then
+		text = ktHudFormat(color, nil, text)
+	else
+		return
+	end
 	local id = (shared and "ktmove_txt_" or "kttip_txt_") .. color
 	local created
 	if shared then created = ktHudEnsure() else created = ktTipEnsure() end

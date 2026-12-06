@@ -1,4 +1,4 @@
-KT_MODELSCRIPT_VERSION = "023bac0938dd"
+KT_MODELSCRIPT_VERSION = "7fb2b54adc8c"
 
 -- START KTUI_EXTENDER_BASE --
 self.clearContextMenu()
@@ -326,7 +326,7 @@ function onLoad()
     refreshUI()
     if ktHudNotice then
       local number = uiPositionNumber()
-      ktHudNotice(pc, "UI position " .. number .. "/6" .. (number == 6 and ": auto" or ""), 3)
+      ktHudNotice(pc, {type = "UI position", text = number .. "/6" .. (number == 6 and ": auto" or "")}, 3)
     end
   end, true)
   local tags = {state.modelid, "Operative"}
@@ -657,8 +657,34 @@ local function ktHudSet(id, text)
 		Global.UI.setValue(id, text)
 	end)
 end
+function ktHudFormat(color, kind, text, notes)
+	local lines = {}
+	if type(kind) == "string" and kind ~= "" then
+		local col = type(color) == "string" and Color.fromString(color) or nil
+		local hex = col and col:lerp(Color.White, 0.25):toHex(false) or "FFFFFF"
+		lines[#lines + 1] = "<color=#" .. hex .. ">" .. kind .. "</color>"
+	end
+	if type(text) == "string" and text ~= "" then
+		lines[#lines + 1] = "<color=#FFFFFF>" .. text .. "</color>"
+	end
+	for _, note in ipairs(type(notes) == "table" and notes or {}) do
+		if type(note) == "table" and type(note.text) == "string" then
+			lines[#lines + 1] = "<color=#" .. (note.color or "FFFFFF") .. ">" .. note.text .. "</color>"
+		elseif type(note) == "string" and note ~= "" then
+			lines[#lines + 1] = "<color=#FFFFFF>" .. note .. "</color>"
+		end
+	end
+	return table.concat(lines, "\n")
+end
 function ktHudNotice(color, text, seconds, shared)
-	if type(color) ~= "string" or not Player[color] or type(text) ~= "string" then return end
+	if type(color) ~= "string" or not Player[color] then return end
+	if type(text) == "table" then
+		text = ktHudFormat(color, text.type, text.text, text.notes)
+	elseif type(text) == "string" then
+		text = ktHudFormat(color, nil, text)
+	else
+		return
+	end
 	local id = (shared and "ktmove_txt_" or "kttip_txt_") .. color
 	local created
 	if shared then created = ktHudEnsure() else created = ktTipEnsure() end
@@ -733,7 +759,7 @@ function MoveActionClick(player, value)
 	local color = player and player.color
 	local list = modes()
 	if not list then
-		ktHudNotice(color, "This operative has no movement actions.")
+		ktHudNotice(color, {type = "Move", text = "This operative has no movement actions."})
 		return
 	end
 	local mode = currentMode()
@@ -743,11 +769,11 @@ function MoveActionClick(player, value)
 			if m == mode then nextMode = list[i % #list + 1] end
 		end
 		setMode(nextMode)
-		ktHudNotice(color, (nextMode.label or nextMode.name) .. "  (left-click to start)", 3)
+		ktHudNotice(color, {type = nextMode.label or nextMode.name, text = "Left-click to start"}, 3)
 		return
 	end
 	if type(KT_MOVE_START) ~= "function" then
-		ktHudNotice(color, "This operative has no movement actions.")
+		ktHudNotice(color, {type = "Move", text = "This operative has no movement actions."})
 		return
 	end
 	KT_MOVE_START(color, mode.name)
@@ -758,11 +784,11 @@ function AttackActionClick(player, value)
 	if value == "-2" then
 		local manager = getObjectFromGUID(TABLE_MANAGER)
 		if not manager then
-			ktHudNotice(color, "No datacard manager on this table.")
+			ktHudNotice(color, {type = "Attack", text = "No datacard manager on this table."})
 			return false
 		end
 		manager.call("onOperativeRandomize", { self, color })
-		ktHudNotice(color, "Select a weapon from the datacard to prepare attack dice", 6)
+		ktHudNotice(color, {type = "Attack", text = "Select a weapon from the datacard to prepare attack dice"}, 6)
 		return false
 	end
 	if type(KT_ATTACK_START) == "function" then

@@ -72,7 +72,7 @@ function MoveActionClick(player, value)
 	local color = player and player.color
 	local list = modes()
 	if not list then
-		ktHudNotice(color, "This operative has no movement actions.")
+		ktHudNotice(color, {type = "Move", text = "This operative has no movement actions."})
 		return
 	end
 	local mode = currentMode()
@@ -82,11 +82,11 @@ function MoveActionClick(player, value)
 			if m == mode then nextMode = list[i % #list + 1] end
 		end
 		setMode(nextMode)
-		ktHudNotice(color, (nextMode.label or nextMode.name) .. "  (left-click to start)", 3)
+		ktHudNotice(color, {type = nextMode.label or nextMode.name, text = "Left-click to start"}, 3)
 		return
 	end
 	if type(KT_MOVE_START) ~= "function" then
-		ktHudNotice(color, "This operative has no movement actions.")
+		ktHudNotice(color, {type = "Move", text = "This operative has no movement actions."})
 		return
 	end
 	KT_MOVE_START(color, mode.name)
@@ -98,11 +98,11 @@ function AttackActionClick(player, value)
 	if value == "-2" then
 		local manager = getObjectFromGUID(TABLE_MANAGER)
 		if not manager then
-			ktHudNotice(color, "No datacard manager on this table.")
+			ktHudNotice(color, {type = "Attack", text = "No datacard manager on this table."})
 			return false
 		end
 		manager.call("onOperativeRandomize", { self, color })
-		ktHudNotice(color, "Select a weapon from the datacard to prepare attack dice", 6)
+		ktHudNotice(color, {type = "Attack", text = "Select a weapon from the datacard to prepare attack dice"}, 6)
 		return false
 	end
 	if type(KT_ATTACK_START) == "function" then

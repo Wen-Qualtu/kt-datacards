@@ -67,8 +67,34 @@ local function ktHudSet(id, text)
 		Global.UI.setValue(id, text)
 	end)
 end
+function ktHudFormat(color, kind, text, notes)
+	local lines = {}
+	if type(kind) == "string" and kind ~= "" then
+		local col = type(color) == "string" and Color.fromString(color) or nil
+		local hex = col and col:lerp(Color.White, 0.25):toHex(false) or "FFFFFF"
+		lines[#lines + 1] = "<color=#" .. hex .. ">" .. kind .. "</color>"
+	end
+	if type(text) == "string" and text ~= "" then
+		lines[#lines + 1] = "<color=#FFFFFF>" .. text .. "</color>"
+	end
+	for _, note in ipairs(type(notes) == "table" and notes or {}) do
+		if type(note) == "table" and type(note.text) == "string" then
+			lines[#lines + 1] = "<color=#" .. (note.color or "FFFFFF") .. ">" .. note.text .. "</color>"
+		elseif type(note) == "string" and note ~= "" then
+			lines[#lines + 1] = "<color=#FFFFFF>" .. note .. "</color>"
+		end
+	end
+	return table.concat(lines, "\n")
+end
 function ktHudNotice(color, text, seconds, shared)
-	if type(color) ~= "string" or not Player[color] or type(text) ~= "string" then return end
+	if type(color) ~= "string" or not Player[color] then return end
+	if type(text) == "table" then
+		text = ktHudFormat(color, text.type, text.text, text.notes)
+	elseif type(text) == "string" then
+		text = ktHudFormat(color, nil, text)
+	else
+		return
+	end
 	local id = (shared and "ktmove_txt_" or "kttip_txt_") .. color
 	local created
 	if shared then created = ktHudEnsure() else created = ktTipEnsure() end
@@ -183,7 +209,7 @@ local function msg(pc, text, col)
 	if loopHandle and pc == controlColor then
 		bridge.notice = { line = line, t = os.clock() + 6 }
 	elseif ktHudNotice then
-		ktHudNotice(pc, line)
+		ktHudNotice(pc, { type = turnOnly and "Turn" or (phase == PHASE_LEAP and "Leap" or "Sprint"), notes = { line } })
 	else
 		Player[pc].broadcast(text, c)
 	end
@@ -492,6 +518,9 @@ local function ensureHud()
 end
 local function hudShow(color, text)
 	if not color then return end
+	KT_SPRINT_HUD = KT_SPRINT_HUD or {}
+	if KT_SPRINT_HUD[color] == text then return end
+	KT_SPRINT_HUD[color] = text
 	pcall(function()
 		Global.UI.setAttribute("ktmove_txt_" .. color, "active", "true")
 		Global.UI.setValue("ktmove_txt_" .. color, text or " ")
@@ -499,6 +528,7 @@ local function hudShow(color, text)
 end
 local function hudHide(color)
 	if not color then return end
+	if KT_SPRINT_HUD then KT_SPRINT_HUD[color] = nil end
 	pcall(function()
 		Global.UI.setAttribute("ktmove_txt_" .. color, "active", "false")
 		Global.UI.setValue("ktmove_txt_" .. color, " ")
@@ -513,7 +543,10 @@ local function updateDistText()
 		bridge.notice = nil
 		note = nil
 	end
-	if readoutText or note then
+	if ktHudFormat and phase ~= PHASE_IDLE then
+		hudShow(controlColor, ktHudFormat(controlColor,
+			turnOnly and "Turn" or (phase == PHASE_LEAP and "Leap" or "Sprint"), readoutText, note and { note.line }))
+	elseif readoutText or note then
 		hudShow(controlColor, readoutText and (note and readoutText .. "\n" .. note.line or readoutText) or note.line)
 	else
 		hudHide(controlColor)
@@ -1142,6 +1175,7 @@ local function msg(pc, text, col)
 		end, 4.1)
 		return
 	end
+	if ktHudFormat then line = ktHudFormat(pc, bridge.kind and bridge.kind() or "Move", nil, { line }) end
 	pcall(function()
 		Global.UI.setAttribute("ktmove_txt_" .. pc, "active", "true")
 		Global.UI.setValue("ktmove_txt_" .. pc, line)
@@ -2638,6 +2672,12 @@ local function ensureHud()
 		end
 	end, 5)
 end
+bridge.kind = function()
+	if chargeMode then return "Charge" end
+	if dashMode then return "Dash" end
+	if autoMode and fallbackMode then return "Fall Back" end
+	return "Reposition"
+end
 local function hudShow(color, text)
 	if not color then return end
 	text = text or " "
@@ -2647,7 +2687,11 @@ local function hudShow(color, text)
 		bridge.notice = nil
 		note = nil
 	end
-	if note then text = text .. "\n" .. note.line end
+	if ktHudFormat then
+		text = ktHudFormat(color, bridge.kind(), text, note and { note.line })
+	elseif note then
+		text = text .. "\n" .. note.line
+	end
 	if text == hudText then return end
 	hudText = text
 	pcall(function()
@@ -2730,8 +2774,7 @@ local function tick()
 			or (terrain.blockReason == "ceiling") and "  - can't climb through terrain"
 			or "  - no climbing on a Dash"
 	end
-	readoutText = (autoMode and "" or "[FREE] ") .. ((autoMode and fallbackMode) and "(Fall Back) " or "")
-		.. string.format('%.1f" / %d"', liveTotal, maxInches())
+	readoutText = (autoMode and "" or "[FREE] ") .. string.format('%.1f" / %d"', liveTotal, maxInches())
 	local warns = {}
 	if blockText then
 		warns[1] = blockText:gsub('^%s+', '')

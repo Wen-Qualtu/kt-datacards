@@ -249,6 +249,7 @@ local function msg(pc, text, col)
 		end, 4.1)
 		return
 	end
+	if ktHudFormat then line = ktHudFormat(pc, bridge.kind and bridge.kind() or "Move", nil, { line }) end
 	pcall(function()
 		Global.UI.setAttribute("ktmove_txt_" .. pc, "active", "true")
 		Global.UI.setValue("ktmove_txt_" .. pc, line)
@@ -2177,6 +2178,13 @@ end
 -- every tick made the HUD flicker remotely. "active" is re-asserted with each
 -- change: a freshly appended HUD (ensureHud) only loads a few frames later, so a
 -- one-off activation could be lost and leave the row hidden.
+-- The action's name: the {TYPE} line of every callout (kt-hud.lua ktHudFormat).
+bridge.kind = function()
+	if chargeMode then return "Charge" end
+	if dashMode then return "Dash" end
+	if autoMode and fallbackMode then return "Fall Back" end
+	return "Reposition"
+end
 local function hudShow(color, text)
 	if not color then return end
 	text = text or " "
@@ -2186,7 +2194,11 @@ local function hudShow(color, text)
 		bridge.notice = nil
 		note = nil
 	end
-	if note then text = text .. "\n" .. note.line end
+	if ktHudFormat then
+		text = ktHudFormat(color, bridge.kind(), text, note and { note.line })
+	elseif note then
+		text = text .. "\n" .. note.line
+	end
 	if text == hudText then return end
 	hudText = text
 	pcall(function()
@@ -2302,11 +2314,10 @@ local function tick()
 			or (terrain.blockReason == "ceiling") and "  - can't climb through terrain"
 			or "  - no climbing on a Dash"
 	end
-	readoutText = (autoMode and "" or "[FREE] ") .. ((autoMode and fallbackMode) and "(Fall Back) " or "")
-		.. string.format('%.1f" / %d"', liveTotal, maxInches())
-	-- Warnings and block reasons go on their OWN lines below the distance, in
-	-- orange (the row itself is the player colour), so the readout never gets too
-	-- wide however many apply.
+	readoutText = (autoMode and "" or "[FREE] ") .. string.format('%.1f" / %d"', liveTotal, maxInches())
+	-- Warnings and block reasons go on their OWN lines below the distance (the
+	-- {NOTES} of the callout), in orange, so the readout never gets too wide
+	-- however many apply.
 	local warns = {}
 	if blockText then
 		-- Refused anyway: just the distance and why, none of the cost detail.

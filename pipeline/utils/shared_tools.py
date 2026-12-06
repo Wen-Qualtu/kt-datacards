@@ -190,7 +190,9 @@ def compose_node_logic(config_dir: Path, role: str) -> str:
         body = (mode_icons_lua(config_dir) + read_lua(tdir / "kt-hud.lua") + "\n"
                 + compose_sprint_session(config_dir) + "\n" + read_lua(tdir / "shared-move-node.lua"))
     elif role == "targeting":
-        body = ("SHARED_TARGET_CONE_CODE = " + _long_string(read_lua(tdir / "ktui-target-cone.lua"))
+        # The cone gets the HUD helper too, for the same callout layout.
+        body = ("SHARED_TARGET_CONE_CODE = " + _long_string(read_lua(tdir / "kt-hud.lua") + "\n"
+                                                         + read_lua(tdir / "ktui-target-cone.lua"))
                 + "\n" + target_cone_lua(config_dir) + read_lua(tdir / "kt-hud.lua") + "\n"
                 + read_lua(tdir / "shared-targeting-node.lua"))
     else:

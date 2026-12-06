@@ -391,7 +391,7 @@ function onLoad()
     refreshUI()
     if ktHudNotice then
       local number = uiPositionNumber()
-      ktHudNotice(pc, "UI position " .. number .. "/6" .. (number == 6 and ": auto" or ""), 3)
+      ktHudNotice(pc, {type = "UI position", text = number .. "/6" .. (number == 6 and ": auto" or "")}, 3)
     end
   end, true)
 

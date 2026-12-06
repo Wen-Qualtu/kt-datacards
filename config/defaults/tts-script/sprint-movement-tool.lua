@@ -258,7 +258,7 @@ local function msg(pc, text, col)
 	if loopHandle and pc == controlColor then
 		KT_SPRINT_NOTICE = { line = line, t = os.clock() + 6 }
 	elseif ktHudNotice then
-		ktHudNotice(pc, line)
+		ktHudNotice(pc, { type = turnOnly and "Turn" or (phase == PHASE_LEAP and "Leap" or "Sprint"), notes = { line } })
 	else
 		Player[pc].broadcast(text, c)
 	end
@@ -679,8 +679,14 @@ local function ensureHud()
 	pcall(function() Global.UI.setXml(cur .. buildHudXml()) end)
 end
 
+-- Only push a changed text: Global UI changes are synced to every client, and
+-- re-sending the same text every tick makes the HUD flicker remotely. Kept per
+-- colour in a global (adds no local; on the Move node, one session per colour).
 local function hudShow(color, text)
 	if not color then return end
+	KT_SPRINT_HUD = KT_SPRINT_HUD or {}
+	if KT_SPRINT_HUD[color] == text then return end
+	KT_SPRINT_HUD[color] = text
 	pcall(function()
 		Global.UI.setAttribute("ktmove_txt_" .. color, "active", "true")
 		Global.UI.setValue("ktmove_txt_" .. color, text or " ")
@@ -689,6 +695,7 @@ end
 
 local function hudHide(color)
 	if not color then return end
+	if KT_SPRINT_HUD then KT_SPRINT_HUD[color] = nil end
 	pcall(function()
 		Global.UI.setAttribute("ktmove_txt_" .. color, "active", "false")
 		Global.UI.setValue("ktmove_txt_" .. color, " ")
@@ -707,7 +714,11 @@ local function updateDistText()
 		KT_SPRINT_NOTICE = nil
 		note = nil
 	end
-	if readoutText or note then
+	if ktHudFormat and phase ~= PHASE_IDLE then
+		-- {TYPE} in the player colour, the distance in white, messages as notes.
+		hudShow(controlColor, ktHudFormat(controlColor,
+			turnOnly and "Turn" or (phase == PHASE_LEAP and "Leap" or "Sprint"), readoutText, note and { note.line }))
+	elseif readoutText or note then
 		hudShow(controlColor, readoutText and (note and readoutText .. "\n" .. note.line or readoutText) or note.line)
 	else
 		hudHide(controlColor)
