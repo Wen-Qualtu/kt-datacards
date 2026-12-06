@@ -6,12 +6,13 @@
 -- already selected and the lines drawn. The shooter can't target itself, and
 -- each player has at most one cone. The cone carries the targeting script
 -- (ktui-target-cone.lua, SHARED_TARGET_CONE_CODE) only while it exists.
--- Feedback goes to the top-centre HUD (ktHudNotice), not the chat. (TTS errors
+-- Feedback goes to the top-centre HUD, not the chat: hints (select a target,
+-- cancelled, ...) only to that player, the chosen target to everyone. (TTS errors
 -- on onPlayerAction in an object script, so a pick can't be stopped beforehand.)
 local pending = {}   -- player colour -> GUID of the shooter waiting for a target
 local cones = {}     -- player colour -> that player's cone
 
-local SELECT_TEXT = "Select a target: click the operative to shoot  (Attack again to cancel)"
+local SELECT_TEXT = "Select a target: click the operative to shoot. Press again to cancel."
 
 local function spawnCone(model, target, color)
     -- A cone finished with key 3 is already gone; a destroyed object equals nil
@@ -61,7 +62,8 @@ local function pickTarget(color, obj)
         ktHudNotice(color, "The shooting operative is gone.")
         return true
     end
-    ktHudNotice(color, "Target: " .. tostring(obj.getName() or "operative"), 2)
+    ktHudClear(color)
+    ktHudNotice(color, "Target: " .. tostring(obj.getName() or "operative"), 2, true)
     spawnCone(model, obj, color)
     return true
 end

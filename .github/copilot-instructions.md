@@ -186,7 +186,9 @@ Order prefix (`[FF5500]E[-]`) + wounds (`{8/8}`) + operative name
   `KT_MOVE_MODES` / `KT_MOVE_START` (move tool or connector: Reposition/Dash/Charge; Sprint tool:
   Sprint/Turn/Leap). Attack: left = `KT_ATTACK_START` (connector: Targeting node) else the cone,
   right = datacard via table manager `efa3fe` `onOperativeRandomize`). Feedback never goes to the
-  chat: `ktHudNotice(color, text, seconds)` writes the shared top-centre HUD (`ktmove_hud_v3`);
+  chat: `ktHudNotice(color, text, seconds, shared)` writes a private tip (own panel `kttip_hud_v1`,
+  row `visibility` = that player) by default, or the shared top-centre row (`ktmove_hud_v3`) with
+  `shared = true` (tool results everyone should see); `ktHudClear(color)` ends a tip early;
   the Move node / Sprint tool show their messages as a timed line under the readout. Loaders
   append one `KT_MOVE_TOOL`/`KT_SPRINT_TOOL` block. Tags are
   `-- START <NAME> --` / `-- END <NAME> --` with an optional `-- VERSION x --` line right after
