@@ -200,7 +200,27 @@ cycleUIPosition()
 assert(state.uiAutoHeight and state.uiPositionIndex == 1, "after the highest comes auto; older scripts see 1")
 assert(getUIPosition() == "0 30 -200", getUIPosition())
 self.getVisualBoundsNormalized = function() return {center = {y = 2.0}, size = {y = 2.0}} end
+resetAutoUIHeight()
 assert(getUIPosition() == "0 30 -240", "a taller model: the next step up")
+-- Animated meshes / attachments: a child transform (bone) above the visual bounds
+-- counts; the UI's own canvas doesn't.
+local function transform(y) return {get = function() return {y = y} end} end
+self.getChildren = function() return {
+    {name = "Model", getComponentsInChildren = function() return {transform(1.2), transform(3.4)} end},
+    {name = "XmlUIWorldCanvas(Clone)", getComponentsInChildren = function() return {transform(9)} end}} end
+resetAutoUIHeight()
+assert(getUIPosition() == "0 30 -280", getUIPosition())
+self.getChildren = nil
+-- Heights are in inches on every model: UI units shrink with the model's scale.
+self.getScale = function() return {x = 0.4, y = 0.4, z = 0.4} end
+state.uiAutoHeight, state.uiPositionIndex = false, 3
+assert(getUIPosition() == "0 75 -700", getUIPosition())
+state.uiAutoHeight = true
+resetAutoUIHeight()
+assert(getUIPosition() == "0 75 -600", getUIPosition())
+self.getScale = function() return {x = 1, y = 1, z = 1} end
+self.getVisualBoundsNormalized = function() return {center = {y = 1.75}, size = {y = 1.5}} end
+resetAutoUIHeight()
 -- Players see 1 = ground ... 5 = highest, 6 = auto; the default (stored 1) is 3.
 local seen = {}
 for _ = 1, 6 do

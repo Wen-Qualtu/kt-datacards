@@ -240,8 +240,9 @@ Order prefix (`[FF5500]E[-]`) + wounds (`{8/8}`) + operative name
   `_generic-tts-objects/meshes/`). The shared model part's base block is our clean
   `kt-model-base.lua` (no Ixidior spawners, no last-edition range shapes / roles; no `KT_MODEL_FACING`:
   the Command Node / cards add it and the board keeps it; "Change UI
-  position" adds auto height `state.uiAutoHeight` = first `uiHeight`×20 step 0.25" above the visual
-  mesh, index left at 1 so old scripts don't crash); cards and the
+  position" adds auto height `state.uiAutoHeight` = first `uiHeight`×20 step 0.25" above the
+  model top (visual bounds or highest child transform: skinned bones / attachments); all UI
+  heights are divided by the model scale (world inches), index left at 1 so old scripts don't crash); cards and the
   Command Node keep the vendored, patched `ktui-extender-modelscript.lua` until they use the nodes.
 
 ## Key Conventions
