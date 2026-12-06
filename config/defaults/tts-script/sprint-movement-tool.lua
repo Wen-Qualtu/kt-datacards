@@ -257,8 +257,8 @@ local function msg(pc, text, col)
 		math.floor((c.b or c[3] or 1) * 255), text)
 	if loopHandle and pc == controlColor then
 		KT_SPRINT_NOTICE = { line = line, t = os.clock() + 6 }
-	elseif ktHudNotice then
-		ktHudNotice(pc, line)
+	elseif ktHud then
+		ktHud(pc, { type = turnOnly and "Turn" or (phase == PHASE_LEAP and "Leap" or "Sprint"), notes = { line }, seconds = 4 })
 	else
 		Player[pc].broadcast(text, c)
 	end
@@ -689,6 +689,7 @@ end
 
 local function hudHide(color)
 	if not color then return end
+	if ktHudHide then return ktHudHide(color, true) end
 	pcall(function()
 		Global.UI.setAttribute("ktmove_txt_" .. color, "active", "false")
 		Global.UI.setValue("ktmove_txt_" .. color, " ")
@@ -707,7 +708,12 @@ local function updateDistText()
 		KT_SPRINT_NOTICE = nil
 		note = nil
 	end
-	if readoutText or note then
+	if ktHud and phase ~= PHASE_IDLE then
+		-- The readout everyone sees (kt-hud.lua ktHud): the action in the player
+		-- colour, the distance in white, messages as notes; only changes are sent.
+		ktHud(controlColor, { type = turnOnly and "Turn" or (phase == PHASE_LEAP and "Leap" or "Sprint"),
+			text = readoutText, notes = note and { note.line }, shared = true })
+	elseif readoutText or note then
 		hudShow(controlColor, readoutText and (note and readoutText .. "\n" .. note.line or readoutText) or note.line)
 	else
 		hudHide(controlColor)

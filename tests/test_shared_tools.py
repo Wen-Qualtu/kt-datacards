@@ -329,6 +329,13 @@ assert(#KT_UI_PARTS[1].assets == 4)
 MoveActionClick(red, "-2")
 assert(state.move_action == "Dash" and attrs["ktcnid-move_action.image"] == "Dash_Icon")
 assert(rows.kttip_txt_Red:find("Dash", 1, true), rows.kttip_txt_Red)
+-- Every callout: {TYPE} (player colour) / {TEXT} (white) / {NOTES}.
+local tip = rows.kttip_txt_Red
+local typeLine, textLine = tip:match("^(<color=#%x+>Dash</color>)\n(<color=#FFFFFF>Left%-click to start</color>)$")
+assert(typeLine and textLine, tip)
+assert(ktHudFormat("Red", "Shoot", "Heavy cover", {"plain", {text = "- Not a valid target", color = "FF9F1A"}})
+    == "<color=#FFFFFF>Shoot</color>\n<color=#FFFFFF>Heavy cover</color>\n<color=#FFFFFF>plain</color>\n<color=#FF9F1A>- Not a valid target</color>",
+    "type / text / notes (no player colour in this mock: white)")
 MoveActionClick(red, "-1")
 assert(calls[1][1] == "sharedStartMove" and calls[1][2].action == "dash" and calls[1][2].guid == "shooter")
 assert(state.move_action == "Reposition", "back to the first action after starting one")
@@ -337,7 +344,7 @@ MoveActionClick(red, "-1")
 assert(calls[2][2].action == "charge")
 result = false
 MoveActionClick(red, "-1")
-assert(calls[3][2].action == "move" and rows.kttip_txt_Red:find("could not start", 1, true))
+assert(calls[3][2].action == "move" and rows.kttip_txt_Red:find("Could not start", 1, true))
 nodes.KTMoveNode = {}
 MoveActionClick(red, "-1")
 assert(#calls == 3 and rows.kttip_txt_Red:find("KT Move Node", 1, true))
@@ -375,7 +382,7 @@ assert(calls[1][1] == "sharedStartMove" and calls[1][2].action == "turn" and cal
 assert(state.move_action == "Sprint", "back to the first action")
 result = false
 MoveActionClick(red, "-1")
-assert(calls[2][2].action == "sprint" and rows.kttip_txt_Red:find("could not start", 1, true), "busy: told in the HUD")
+assert(calls[2][2].action == "sprint" and rows.kttip_txt_Red:find("Could not start", 1, true), "busy: told in the HUD")
 -- The icons come from the node (retried until it answers), then the UI is rebuilt.
 local icons = nil
 moveNode.call = function(name) if name == "sharedModeIcons" then return icons end end
@@ -458,7 +465,7 @@ onObjectPickUp("Red", other)
 assert(#spawned == 2 and spawned[1].destroyed and not spawned[2].destroyed, "one cone per player")
 sharedStartTargeting({guid = "shooter", color = "Red"})
 sharedStartTargeting({guid = "shooter", color = "Red"})
-assert(rows.kttip_txt_Red:find("cancelled", 1, true))
+assert(rows.kttip_txt_Red:find("Cancelled", 1, true))
 pick(target)
 assert(#spawned == 2)
 assert(target.dropped == 1 and other.dropped == 1 and shooter.dropped == 1 and not crate.dropped,

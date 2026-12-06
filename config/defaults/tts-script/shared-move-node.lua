@@ -249,19 +249,7 @@ local function msg(pc, text, col)
 		end, 4.1)
 		return
 	end
-	pcall(function()
-		Global.UI.setAttribute("ktmove_txt_" .. pc, "active", "true")
-		Global.UI.setValue("ktmove_txt_" .. pc, line)
-	end)
-	Wait.time(function()
-		local ok, shown = pcall(function() return Global.UI.getValue("ktmove_txt_" .. pc) end)
-		if ok and shown == line then
-			pcall(function()
-				Global.UI.setAttribute("ktmove_txt_" .. pc, "active", "false")
-				Global.UI.setValue("ktmove_txt_" .. pc, " ")
-			end)
-		end
-	end, 4)
+	ktHud(pc, { type = bridge.kind and bridge.kind() or "Move", notes = { line }, shared = true, seconds = 4 })
 end
 
 -- Shared registry values are primitive "host GUID:model GUID" strings.
@@ -2177,6 +2165,13 @@ end
 -- every tick made the HUD flicker remotely. "active" is re-asserted with each
 -- change: a freshly appended HUD (ensureHud) only loads a few frames later, so a
 -- one-off activation could be lost and leave the row hidden.
+-- The action's name: the {TYPE} line of every callout (kt-hud.lua ktHudFormat).
+bridge.kind = function()
+	if chargeMode then return "Charge" end
+	if dashMode then return "Dash" end
+	if autoMode and fallbackMode then return "Fall Back" end
+	return "Reposition"
+end
 local function hudShow(color, text)
 	if not color then return end
 	text = text or " "
@@ -2186,24 +2181,15 @@ local function hudShow(color, text)
 		bridge.notice = nil
 		note = nil
 	end
-	if note then text = text .. "\n" .. note.line end
-	if text == hudText then return end
-	hudText = text
-	pcall(function()
-		Global.UI.setAttribute("ktmove_txt_" .. color, "active", "true")
-		Global.UI.setValue("ktmove_txt_" .. color, text)
-	end)
+	-- The readout everyone sees, kept until the move ends (kt-hud.lua ktHud).
+	ktHud(color, { type = bridge.kind(), text = text, notes = note and { note.line }, shared = true })
 end
 bridge.hudShow = hudShow
 
 local function hudHide(color)
 	hudText = nil
 	bridge.hudBase, bridge.notice = nil, nil
-	if not color then return end
-	pcall(function()
-		Global.UI.setAttribute("ktmove_txt_" .. color, "active", "false")
-		Global.UI.setValue("ktmove_txt_" .. color, " ")
-	end)
+	if color then ktHudHide(color, true) end
 end
 
 -- ------------------------------------------------------------- update loop ---
@@ -2302,11 +2288,10 @@ local function tick()
 			or (terrain.blockReason == "ceiling") and "  - can't climb through terrain"
 			or "  - no climbing on a Dash"
 	end
-	readoutText = (autoMode and "" or "[FREE] ") .. ((autoMode and fallbackMode) and "(Fall Back) " or "")
-		.. string.format('%.1f" / %d"', liveTotal, maxInches())
-	-- Warnings and block reasons go on their OWN lines below the distance, in
-	-- orange (the row itself is the player colour), so the readout never gets too
-	-- wide however many apply.
+	readoutText = (autoMode and "" or "[FREE] ") .. string.format('%.1f" / %d"', liveTotal, maxInches())
+	-- Warnings and block reasons go on their OWN lines below the distance (the
+	-- {NOTES} of the callout), in orange, so the readout never gets too wide
+	-- however many apply.
 	local warns = {}
 	if blockText then
 		-- Refused anyway: just the distance and why, none of the cost detail.
@@ -3064,7 +3049,7 @@ function sharedMoveInit()
     for _, index in ipairs(indices) do model.removeButton(index) end
    end
    Global.setVar(key, "")
-   pcall(function() Global.UI.setAttribute("ktmove_txt_" .. color, "active", "false") end)
+   ktHudHide(color, true)
   end
  end
  local ok, helpers = pcall(getObjectsWithTag, "KTSharedMoveCatcher")

@@ -2,13 +2,13 @@
 ;(function()
 local previousLoad = onLoad
 local previousNumberTyped = onNumberTyped
-local function notice(color, text)
-    if ktHudNotice then ktHudNotice(color, text) end
+local function notice(color, kind, text)
+    if ktHud then ktHud(color, {type = kind, text = text, seconds = 4}) end
 end
-local function callNode(tag, name, params, label)
+local function callNode(tag, name, params, label, kind)
     local nodes = getObjectsWithTag(tag)
     if #nodes ~= 1 then
-        if label then notice(params.color, "Add exactly one " .. label .. " to the table.") end
+        if label then notice(params.color, kind, "Add exactly one " .. label .. " to the table.") end
         return nil
     end
     params.guid = self.getGUID()
@@ -16,14 +16,14 @@ local function callNode(tag, name, params, label)
 end
 local function startMove(pc, action)
     local ok = callNode("KTMoveNode", "sharedStartMove",
-        {color = pc, action = action}, "KT Move Node")
+        {color = pc, action = action}, "KT Move Node", "Move")
     if ok == false then
-        notice(pc, "Movement could not start: finish or cancel the current move first.")
+        notice(pc, "Move", "Could not start: finish or cancel the current move first.")
     end
 end
 ktToolsStartMove = startMove
 local function startTargeting(pc)
-    callNode("KTTargetingNode", "sharedStartTargeting", {color = pc}, "KT Targeting Node")
+    callNode("KTTargetingNode", "sharedStartTargeting", {color = pc}, "KT Targeting Node", "Shoot")
 end
 local ACTIONS = {Reposition = "move", Dash = "dash", Charge = "charge"}
 KT_MOVE_MODES = {

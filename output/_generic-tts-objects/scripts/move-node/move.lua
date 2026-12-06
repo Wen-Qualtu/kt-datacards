@@ -67,31 +67,73 @@ local function ktHudSet(id, text)
 		Global.UI.setValue(id, text)
 	end)
 end
-function ktHudNotice(color, text, seconds, shared)
-	if type(color) ~= "string" or not Player[color] or type(text) ~= "string" then return end
-	local id = (shared and "ktmove_txt_" or "kttip_txt_") .. color
-	local created
-	if shared then created = ktHudEnsure() else created = ktTipEnsure() end
-	ktHudSet(id, text)
-	if created then
-		Wait.frames(function() ktHudSet(id, text) end, 5)
+local function ktHudRow(color, shared)
+	return (shared and "ktmove_txt_" or "kttip_txt_") .. color
+end
+local ktHudReady = {}
+local ktHudSent = {}
+function ktHudFormat(color, kind, text, notes)
+	local lines = {}
+	if type(kind) == "string" and kind ~= "" then
+		local col = type(color) == "string" and Color.fromString(color) or nil
+		local hex = col and col:lerp(Color.White, 0.25):toHex(false) or "FFFFFF"
+		lines[#lines + 1] = "<color=#" .. hex .. ">" .. kind .. "</color>"
 	end
-	Wait.time(function()
-		local ok, shown = pcall(function() return Global.UI.getValue(id) end)
-		if ok and shown == text then
-			pcall(function()
-				Global.UI.setAttribute(id, "active", "false")
-				Global.UI.setValue(id, " ")
-			end)
+	if type(text) == "string" and text ~= "" then
+		lines[#lines + 1] = "<color=#FFFFFF>" .. text .. "</color>"
+	end
+	for _, note in ipairs(type(notes) == "table" and notes or {}) do
+		if type(note) == "table" and type(note.text) == "string" then
+			lines[#lines + 1] = "<color=#" .. (note.color or "FFFFFF") .. ">" .. note.text .. "</color>"
+		elseif type(note) == "string" and note ~= "" then
+			lines[#lines + 1] = "<color=#FFFFFF>" .. note .. "</color>"
 		end
-	end, seconds or 4)
+	end
+	return table.concat(lines, "\n")
+end
+function ktHudHide(color, shared)
+	if type(color) ~= "string" then return end
+	local id = ktHudRow(color, shared)
+	ktHudSent[id] = nil
+	pcall(function()
+		Global.UI.setAttribute(id, "active", "false")
+		Global.UI.setValue(id, " ")
+	end)
+end
+function ktHud(color, callout)
+	if type(color) ~= "string" or not Player[color] then return end
+	if type(callout) == "string" then callout = {text = callout} end
+	if type(callout) ~= "table" then return end
+	local shared = callout.shared == true
+	local id = ktHudRow(color, shared)
+	local text = ktHudFormat(color, callout.type, callout.text, callout.notes)
+	local created = false
+	if not ktHudReady[shared] then
+		if shared then created = ktHudEnsure() else created = ktTipEnsure() end
+		ktHudReady[shared] = true
+	end
+	if callout.seconds or ktHudSent[id] ~= text then
+		ktHudSent[id] = text
+		ktHudSet(id, text)
+		if created then
+			Wait.frames(function() if ktHudSent[id] == text then ktHudSet(id, text) end end, 5)
+		end
+	end
+	if callout.seconds then
+		Wait.time(function()
+			local ok, shown = pcall(function() return Global.UI.getValue(id) end)
+			if ok and shown == text then ktHudHide(color, shared) end
+		end, callout.seconds)
+	end
+end
+function ktHudNotice(color, text, seconds, shared)
+	local callout = type(text) == "table" and text or {text = text}
+	callout.seconds = seconds or callout.seconds or 4
+	if shared ~= nil then callout.shared = shared end
+	ktHud(color, callout)
 end
 function ktHudClear(color)
-	if type(color) ~= "string" then return end
-	pcall(function()
-		Global.UI.setAttribute("kttip_txt_" .. color, "active", "false")
-		Global.UI.setValue("kttip_txt_" .. color, " ")
-	end)
+	ktHudHide(color, false)
 end
 end
 
@@ -182,8 +224,8 @@ local function msg(pc, text, col)
 		math.floor((c.b or c[3] or 1) * 255), text)
 	if loopHandle and pc == controlColor then
 		bridge.notice = { line = line, t = os.clock() + 6 }
-	elseif ktHudNotice then
-		ktHudNotice(pc, line)
+	elseif ktHud then
+		ktHud(pc, { type = turnOnly and "Turn" or (phase == PHASE_LEAP and "Leap" or "Sprint"), notes = { line }, seconds = 4 })
 	else
 		Player[pc].broadcast(text, c)
 	end
@@ -499,6 +541,7 @@ local function hudShow(color, text)
 end
 local function hudHide(color)
 	if not color then return end
+	if ktHudHide then return ktHudHide(color, true) end
 	pcall(function()
 		Global.UI.setAttribute("ktmove_txt_" .. color, "active", "false")
 		Global.UI.setValue("ktmove_txt_" .. color, " ")
@@ -513,7 +556,10 @@ local function updateDistText()
 		bridge.notice = nil
 		note = nil
 	end
-	if readoutText or note then
+	if ktHud and phase ~= PHASE_IDLE then
+		ktHud(controlColor, { type = turnOnly and "Turn" or (phase == PHASE_LEAP and "Leap" or "Sprint"),
+			text = readoutText, notes = note and { note.line }, shared = true })
+	elseif readoutText or note then
 		hudShow(controlColor, readoutText and (note and readoutText .. "\n" .. note.line or readoutText) or note.line)
 	else
 		hudHide(controlColor)
@@ -1142,19 +1188,7 @@ local function msg(pc, text, col)
 		end, 4.1)
 		return
 	end
-	pcall(function()
-		Global.UI.setAttribute("ktmove_txt_" .. pc, "active", "true")
-		Global.UI.setValue("ktmove_txt_" .. pc, line)
-	end)
-	Wait.time(function()
-		local ok, shown = pcall(function() return Global.UI.getValue("ktmove_txt_" .. pc) end)
-		if ok and shown == line then
-			pcall(function()
-				Global.UI.setAttribute("ktmove_txt_" .. pc, "active", "false")
-				Global.UI.setValue("ktmove_txt_" .. pc, " ")
-			end)
-		end
-	end, 4)
+	ktHud(pc, { type = bridge.kind and bridge.kind() or "Move", notes = { line }, shared = true, seconds = 4 })
 end
 local function setActiveMove(pc, on)
 	if not pc then return end
@@ -2638,6 +2672,12 @@ local function ensureHud()
 		end
 	end, 5)
 end
+bridge.kind = function()
+	if chargeMode then return "Charge" end
+	if dashMode then return "Dash" end
+	if autoMode and fallbackMode then return "Fall Back" end
+	return "Reposition"
+end
 local function hudShow(color, text)
 	if not color then return end
 	text = text or " "
@@ -2647,23 +2687,13 @@ local function hudShow(color, text)
 		bridge.notice = nil
 		note = nil
 	end
-	if note then text = text .. "\n" .. note.line end
-	if text == hudText then return end
-	hudText = text
-	pcall(function()
-		Global.UI.setAttribute("ktmove_txt_" .. color, "active", "true")
-		Global.UI.setValue("ktmove_txt_" .. color, text)
-	end)
+	ktHud(color, { type = bridge.kind(), text = text, notes = note and { note.line }, shared = true })
 end
 bridge.hudShow = hudShow
 local function hudHide(color)
 	hudText = nil
 	bridge.hudBase, bridge.notice = nil, nil
-	if not color then return end
-	pcall(function()
-		Global.UI.setAttribute("ktmove_txt_" .. color, "active", "false")
-		Global.UI.setValue("ktmove_txt_" .. color, " ")
-	end)
+	if color then ktHudHide(color, true) end
 end
 local function tick()
 	if phase ~= PHASE_MOVE or not controlColor then return end
@@ -2730,8 +2760,7 @@ local function tick()
 			or (terrain.blockReason == "ceiling") and "  - can't climb through terrain"
 			or "  - no climbing on a Dash"
 	end
-	readoutText = (autoMode and "" or "[FREE] ") .. ((autoMode and fallbackMode) and "(Fall Back) " or "")
-		.. string.format('%.1f" / %d"', liveTotal, maxInches())
+	readoutText = (autoMode and "" or "[FREE] ") .. string.format('%.1f" / %d"', liveTotal, maxInches())
 	local warns = {}
 	if blockText then
 		warns[1] = blockText:gsub('^%s+', '')
@@ -3349,7 +3378,7 @@ function sharedMoveInit()
     for _, index in ipairs(indices) do model.removeButton(index) end
    end
    Global.setVar(key, "")
-   pcall(function() Global.UI.setAttribute("ktmove_txt_" .. color, "active", "false") end)
+   ktHudHide(color, true)
   end
  end
  local ok, helpers = pcall(getObjectsWithTag, "KTSharedMoveCatcher")
