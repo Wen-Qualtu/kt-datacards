@@ -214,12 +214,9 @@ local REPLACED_BLOCKS = {
   KT_MOVE_TOOL = true, KT_SPRINT_TOOL = true, KT_TOOLS = true, KT_TOOLS_MOUNTED = true, KT_TARGETING_LINES = true,
   KT_MODELSCRIPT = true, KT_TARGETING = true, KT_EXTENSION = true, KT_NODE_OVAL = true,
 }
--- With the shared nodes the board stamps only the default (base UI + KT_TOOLS)
--- on every model; the MOUNTED extras are added by our cards / Command Node and
--- left on the model as they are (appended after KT_TOOLS, so they override its
--- actions). Only while the board can still stamp the own tools (shared parts off).
-local MOUNTED_EXTRAS = { KT_SPRINT_TOOL = true, KT_TOOLS_MOUNTED = true }
-
+-- With the shared nodes every model gets the same KT_TOOLS connector, which
+-- replaces the operatives' own movement blocks (KT_MOVE_TOOL, and KT_SPRINT_TOOL
+-- on MOUNTED operatives: the Move node runs Sprint / Turn / Leap for them).
 local function sharedTools()
   return scripts ~= nil and scripts.move:find("-- START KT_TOOLS --", 1, true) ~= nil
 end
@@ -242,11 +239,10 @@ end
 function keepOtherBlocks(old, new)
   local own = {}
   for name in new:gmatch("%-%- START ([%w_]+)") do own[(name:gsub("_V%d+$", ""))] = true end
-  local extras = sharedTools() and MOUNTED_EXTRAS or {}
   local keep, seen = {}, {}
   for name in old:gmatch("%-%- START ([%w_]+)") do
     local base = name:gsub("_V%d+$", "")
-    if not own[base] and (extras[base] or not REPLACED_BLOCKS[base]) and not seen[name] then
+    if not own[base] and not REPLACED_BLOCKS[base] and not seen[name] then
       seen[name] = true
       local i = findMarker(old, "-- START " .. name)
       local _, j = findMarker(old, "-- END " .. name, i)

@@ -25,28 +25,56 @@ ktToolsStartMove = startMove
 local function startTargeting(pc)
     callNode("KTTargetingNode", "sharedStartTargeting", {color = pc}, "KT Targeting Node", "Shoot")
 end
-local ACTIONS = {Reposition = "move", Dash = "dash", Charge = "charge"}
 KT_MOVE_MODES = {
-    {name = "Reposition", label = "Reposition / Fall Back", icon = "Reposition_Icon"},
-    {name = "Dash", label = "Dash", icon = "Dash_Icon"},
-    {name = "Charge", label = "Charge", icon = "Charge_Icon"},
+    {name = "Reposition", label = "Reposition / Fall Back", item = "Move", icon = "Reposition_Icon", action = "move"},
+    {name = "Dash", label = "Dash", item = "Dash", icon = "Dash_Icon", action = "dash"},
+    {name = "Charge", label = "Charge", item = "Charge", icon = "Charge_Icon", action = "charge"},
 }
 function KT_MOVE_START(color, name)
-    startMove(color, ACTIONS[name] or "move")
+    for _, mode in ipairs(KT_MOVE_MODES) do
+        if mode.name == name then return startMove(color, mode.action or "move") end
+    end
+    startMove(color, "move")
 end
 KT_ATTACK_START = startTargeting
+local ASSETS = {}
+if type(KT_UI_PARTS) == "table" then table.insert(KT_UI_PARTS, {assets = ASSETS}) end
+local function addMoveItems()
+    for _, mode in ipairs(KT_MOVE_MODES) do
+        local action = mode.action or "move"
+        self.addContextMenuItem(mode.item or mode.name, function(pc) startMove(pc, action) end)
+    end
+end
+local function loadModes(tries)
+    local nodes = getObjectsWithTag("KTMoveNode")
+    local ok, modes = false, nil
+    if #nodes == 1 then
+        ok, modes = pcall(function() return nodes[1].call("sharedMoveModes", {guid = self.getGUID()}) end)
+    end
+    if not ok or type(modes) ~= "table" or #modes == 0 then
+        if tries > 1 then
+            Wait.time(function() loadModes(tries - 1) end, 2)
+        else
+            addMoveItems()
+        end
+        return
+    end
+    KT_MOVE_MODES = modes
+    for i = #ASSETS, 1, -1 do ASSETS[i] = nil end
+    for _, mode in ipairs(modes) do
+        if type(mode.url) == "string" and mode.url ~= "" then table.insert(ASSETS, {name = mode.icon, url = mode.url}) end
+    end
+    addMoveItems()
+    if createUI and refreshUI then
+        if #ASSETS > 0 then pcall(createUI) end
+        pcall(refreshUI)
+        if #ASSETS > 0 then Wait.time(function() pcall(refreshUI) end, 2) end
+    end
+end
 function onLoad(...)
     if previousLoad then previousLoad(...) end
-    local mounted = false
-    for _, keyword in ipairs(state and state.info and state.info.categories or {}) do
-        if tostring(keyword):upper() == "MOUNTED" then mounted = true end
-    end
-    if not mounted then
-        self.addContextMenuItem("Move", function(pc) startMove(pc, "move") end)
-        self.addContextMenuItem("Dash", function(pc) startMove(pc, "dash") end)
-        self.addContextMenuItem("Charge", function(pc) startMove(pc, "charge") end)
-    end
     self.addContextMenuItem("Targeting lines", startTargeting)
+    loadModes(5)
 end
 function onNumberTyped(pc, number, alt)
     if callNode("KTMoveNode", "sharedModelEvent",

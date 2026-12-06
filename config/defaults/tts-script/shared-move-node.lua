@@ -1,8 +1,8 @@
 -- KT Move node: shared Move / Dash / Charge, and Sprint / Turn / Leap for MOUNTED
 -- operatives, for every operative on the table. Operatives carry only the small
--- KT_TOOLS connector (kt-tools-connector.lua; + KT_TOOLS_MOUNTED for MOUNTED),
--- which calls sharedStartMove / sharedModelEvent on the one object tagged
--- KTMoveNode. Rules and behaviour follow move-tool.lua and, for the Sprint actions,
+-- KT_TOOLS connector (kt-tools-connector.lua), which asks sharedMoveModes for
+-- its actions and calls sharedStartMove / sharedModelEvent on the one object
+-- tagged KTMoveNode. Rules and behaviour follow move-tool.lua and, for the Sprint actions,
 -- sprint-movement-tool.lua (composed in as ktNewSprintSession).
 -- Include this entire chunk in ONE object script. This component owns that object's
 -- vector lines and its KTSharedMove* callback names; it does not install callbacks.
@@ -2909,10 +2909,51 @@ return {
 }
 end
 
--- Icon URLs of the MOUNTED actions (KT_MODE_ICONS, written by the build), asked for
--- by the KT_TOOLS_MOUNTED block, so new icons ship with a node update.
+-- Icon URLs of the MOUNTED actions (KT_MODE_ICONS, written by the build); kept
+-- for models stamped with the older KT_TOOLS_MOUNTED block.
 function sharedModeIcons()
  return KT_MODE_ICONS or {}
+end
+
+-- The movement actions of a model, asked for by its KT_TOOLS connector when it
+-- loads: the Move button cycles them and they become its context items. MOUNTED
+-- operatives Sprint / Turn / Leap (icons from our repo), the rest Reposition /
+-- Dash / Charge. Living here, a new action or icon never needs a model update.
+local MOVE_MODES = {
+ {name = "Reposition", label = "Reposition / Fall Back", item = "Move", icon = "Reposition_Icon", action = "move"},
+ {name = "Dash", icon = "Dash_Icon", action = "dash"},
+ {name = "Charge", icon = "Charge_Icon", action = "charge"},
+}
+local MOUNTED_MODES = {
+ {name = "Sprint", icon = "KT_Sprint_Icon", base = "Reposition_Icon", action = "sprint"},
+ {name = "Turn", icon = "KT_Turn_Icon", base = "Dash_Icon", action = "turn"},
+ {name = "Leap", icon = "KT_Leap_Icon", base = "Charge_Icon", action = "leap"},
+}
+
+local function modelIsMounted(model)
+ local data
+ pcall(function() data = model.getTable("state") end)
+ if type(data) ~= "table" then
+  pcall(function() data = JSON.decode(model.script_state or "") end)
+ end
+ local cats = type(data) == "table" and type(data.info) == "table" and data.info.categories
+ for _, keyword in ipairs(type(cats) == "table" and cats or {}) do
+  if tostring(keyword):upper() == "MOUNTED" then return true end
+ end
+ return false
+end
+
+function sharedMoveModes(params)
+ local model = params and getObjectFromGUID(params.guid or "")
+ if not model then return {} end
+ local out = {}
+ for _, mode in ipairs(modelIsMounted(model) and MOUNTED_MODES or MOVE_MODES) do
+  -- Our own icons need their URL; without it the base table's icon stands in.
+  local url = KT_MODE_ICONS and KT_MODE_ICONS[mode.name] or nil
+  out[#out + 1] = {name = mode.name, label = mode.label or mode.name, item = mode.item or mode.name,
+   icon = (url or not mode.base) and mode.icon or mode.base, action = mode.action, url = url}
+ end
+ return out
 end
 
 -- Start is deliberately explicit: reject collisions, including a production tool's

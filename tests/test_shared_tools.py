@@ -116,9 +116,7 @@ def test_shared_model_parts():
     assert "KT_ATTACK_START = function(color)\n    agregaCono()" in own, "own tools: Attack spawns the model's cone"
     assert "KT_TARGETING_LINES" not in parts["model"] and '"Targeting lines"' not in parts["model"]
     assert parts["move"].startswith("-- START KT_TOOLS --") and "KT_MOVE_TOOL" not in parts["move"]
-    assert parts["sprint"].startswith(parts["move"]) and "-- START KT_TOOLS_MOUNTED --" in parts["sprint"]
-    assert "KT_SPRINT_TOOL" not in parts["sprint"], "Sprint / Turn / Leap run on the Move node"
-    assert len(parts["sprint"]) < len(parts["move"]) + 2000, "MOUNTED carry only a small extra block"
+    assert parts["sprint"] == parts["move"], "every model carries the same connector; the node knows MOUNTED"
     for key, text in parts.items():
         run_lua(f"assert(load({lua_long(text.replace('!=', '~='))}))\nprint('{key} ok')", f"{key} ok")
 
@@ -251,7 +249,15 @@ Player = {Red = {broadcast = function() end}}
 function Vector(x, y, z) return {x = x, y = y, z = z} end
 function broadcastToColor() end
 function addHotkey() end
-local moveNode = {call = function(name, params) calls[#calls + 1] = {name, params}; return true end}
+local MODES = {
+    {name = "Sprint", item = "Sprint", icon = "KT_Sprint_Icon", action = "sprint", url = "https://x/sprint.png"},
+    {name = "Turn", item = "Turn", icon = "KT_Turn_Icon", action = "turn", url = "https://x/turn.png"},
+    {name = "Leap", item = "Leap", icon = "KT_Leap_Icon", action = "leap", url = "https://x/leap.png"},
+}
+local moveNode = {call = function(name, params)
+    if name == "sharedMoveModes" then return params.guid == "rider" and MODES or {} end
+    calls[#calls + 1] = {name, params}; return true
+end}
 local node = {call = function(name, params) calls[#calls + 1] = {name, params} end}
 function getObjectsWithTag(tag)
     if tag == "KTTargetingNode" then return {node} end
@@ -260,7 +266,8 @@ function getObjectsWithTag(tag)
 end
 ''' + f"assert(load({lua_long(sprint)}))()\n" + r'''
 onLoad()
-assert(items["Targeting lines"] and not items.Move, "mounted: targeting, no Move/Dash/Charge")
+assert(items["Targeting lines"] and not items.Move, "mounted: the node's actions, no Move/Dash/Charge")
+assert(KT_MOVE_MODES[1].name == "Sprint" and #KT_MOVE_MODES == 3, "the Move button cycles the node's actions")
 items["Targeting lines"]("Red")
 assert(calls[1][1] == "sharedStartTargeting" and calls[1][2].guid == "rider" and calls[1][2].color == "Red")
 for i, name in ipairs({"Sprint", "Turn", "Leap"}) do
@@ -365,13 +372,30 @@ def test_mounted_move_button_cycles_the_sprint_actions():
     script = buttons_script("sprint") + r'''
 state = {info = {categories = {"Exodite", "Mounted"}}}
 self.getGUID = function() return "rider" end
-local result = true
-local moveNode = {call = function(name, params) calls[#calls + 1] = {name, params}; return result end}
+local result, modes = true, nil
+local moveNode = {call = function(name, params)
+    if name == "sharedMoveModes" then return modes end
+    calls[#calls + 1] = {name, params}; return result
+end}
 function getObjectsWithTag(tag) return tag == "KTMoveNode" and {moveNode} or {} end
+local built = 0
+function createUI() built = built + 1 end
+function refreshUI() built = built + 10 end
+-- The node may load after the model: the connector asks again until it answers.
+onLoad()
+assert(KT_MOVE_MODES[1].name == "Reposition" and not items.Sprint and built == 0, "defaults until the node answers")
+modes = {
+    {name = "Sprint", item = "Sprint", icon = "KT_Sprint_Icon", action = "sprint", url = "https://x/sprint.png?v=1"},
+    {name = "Turn", item = "Turn", icon = "KT_Turn_Icon", action = "turn", url = "https://x/turn.png?v=1"},
+    {name = "Leap", item = "Leap", icon = "KT_Leap_Icon", action = "leap", url = "https://x/leap.png?v=1"},
+}
+waits[#waits]()
+assert(items.Sprint and items.Turn and items.Leap and not items.Move, "the node's actions as context items")
+local assets = KT_UI_PARTS[2].assets
+assert(#assets == 3 and assets[3].name == "KT_Leap_Icon" and assets[3].url == modes[3].url, "their icons")
+assert(built == 11, "the UI is rebuilt with the icons: " .. built)
+assert(KT_UI_PARTS[1].xml('<Image id="ktcnid-status-injured" />'):find('image="KT_Sprint_Icon"', 1, true))
 local red = {color = "Red"}
-local names = {}
-for _, mode in ipairs(KT_MOVE_MODES) do names[#names + 1] = mode.name end
-assert(table.concat(names, ",") == "Sprint,Turn,Leap", table.concat(names, ","))
 MoveActionClick(red, "-2")
 assert(state.move_action == "Turn" and rows.kttip_txt_Red:find("Turn", 1, true))
 MoveActionClick(red, "-1")
@@ -381,23 +405,6 @@ assert(state.move_action == "Sprint", "back to the first action")
 result = false
 MoveActionClick(red, "-1")
 assert(calls[2][2].action == "sprint" and rows.kttip_txt_Red:find("Could not start", 1, true), "busy: told in the HUD")
--- The icons come from the node (retried until it answers), then the UI is rebuilt.
-local icons = nil
-moveNode.call = function(name) if name == "sharedModeIcons" then return icons end end
-local built = 0
-function createUI() built = built + 1 end
-function refreshUI() built = built + 10 end
-onLoad()
-assert(items.Sprint and items.Turn and items.Leap)
-waits[#waits]()
-assert(#KT_UI_PARTS[2].assets == 0 and KT_MOVE_MODES[3].icon == "Charge_Icon" and built == 0,
-    "base icons until the node answers")
-icons = {Sprint = "https://x/sprint.png?v=1", Turn = "https://x/turn.png?v=1", Leap = "https://x/leap.png?v=1"}
-waits[#waits]()
-local assets = KT_UI_PARTS[2].assets
-assert(#assets == 3 and assets[3].name == "KT_Leap_Icon" and assets[3].url == icons.Leap)
-assert(KT_MOVE_MODES[1].icon == "KT_Sprint_Icon" and built == 11, built)
-assert(KT_UI_PARTS[1].xml('<Image id="ktcnid-status-injured" />'):find('image="KT_Sprint_Icon"', 1, true))
 print("mounted buttons ok")
 '''
     run_lua(script, "mounted buttons ok")
@@ -519,8 +526,9 @@ local old = "-- START KTUI_EXTENDER_BASE --\nold\n-- END KTUI_EXTENDER_BASE --\n
     .. "-- START KT_TARGETING_LINES --\nold cone\n-- END KT_TARGETING_LINES --\n\n"
     .. "-- START KT_MOVE_TOOL --\nold move\n-- END KT_MOVE_TOOL --\n\n" .. counter
 local trooper = figurine("t", '{"info":{"categories":["Goremongers"]}}', old)
--- Riders whose card / Command Node added a MOUNTED extra (the shared one, or an
--- own Sprint block): the board leaves those blocks as they are.
+-- Riders with an own Sprint block (cards / Command Node) or an older
+-- KT_TOOLS_MOUNTED block: the connector replaces both (the Move node knows the
+-- MOUNTED actions).
 local riderOld = "-- START KT_TARGETING_LINES --\nold cone\n-- END KT_TARGETING_LINES --\n\n"
     .. "-- START KT_TOOLS_MOUNTED --\nmountedExtra = true\n-- END KT_TOOLS_MOUNTED --"
 local rider = figurine("r", '{"info":{"categories":["Exodite","Mounted"]}}', riderOld)
@@ -544,14 +552,13 @@ assert(trooper.script:find("-- START KT_TOOLS --", 1, true) and trooper.script:f
 local kept = trooper.script:find("keepFacing = true", 1, true)
 assert(kept and kept > trooper.script:find("-- START KTUI_EXTENDER_BASE --", 1, true),
     "the facing block the Command Node / card added stays, after the base it wraps")
-assert(not trooper.script:find("KT_TOOLS_MOUNTED", 1, true), "the board never adds the MOUNTED extra")
 for _, gone in ipairs({"old cone", "old move", "\nold\n"}) do assert(not trooper.script:find(gone, 1, true), gone) end
-local tools = rider.script:find("-- START KT_TOOLS --", 1, true)
-local extra = rider.script:find("mountedExtra = true", 1, true)
-assert(tools and extra and extra > tools, "the default for every model, the rider's extra kept as is after it")
-assert(select(2, rider.script:gsub("%-%- START KT_TOOLS_MOUNTED", "")) == 1 and not rider.script:find("old cone", 1, true))
-assert(rider2.script:find("ownSprint = true", 1, true) and not rider2.script:find("KT_TOOLS_MOUNTED", 1, true),
-    "an own Sprint block stays")
+for _, r in ipairs({rider, rider2}) do
+    assert(r.script:find("-- START KT_TOOLS --", 1, true), "the same connector on riders")
+    for _, gone in ipairs({"mountedExtra", "ownSprint", "old cone", "KT_TOOLS_MOUNTED", "KT_SPRINT_TOOL"}) do
+        assert(not r.script:find(gone, 1, true), gone)
+    end
+end
 -- Once the manifest is reachable the board uses main's parts: the shared ones
 -- (KT_TOOLS), with a warning while a node is missing from the table.
 online = true
@@ -670,6 +677,20 @@ assert(sharedStartMove({guid = "m3", color = "Red", action = "sprint"}))
 assert(sharedModelEvent({guid = "m3", color = "Red", event = "number", number = 9}), "9 finishes")
 assert(vars.KT_SPRINT_ACTIVE_Red == "" and not sharedToolsBusy(), "finishing frees the session")
 assert(#errors == 0, table.concat(errors, "; "))
+-- The Move node tells each model its actions: MOUNTED Sprint / Turn / Leap with our icons.
+local rider = model("r1")
+rider.liveState.info = {categories = {"Exodite", "Mounted"}}
+models.r1 = rider
+local names, urls = {}, 0
+for _, m in ipairs(sharedMoveModes({guid = "r1"})) do
+    names[#names + 1] = m.name .. ":" .. m.action .. ":" .. m.icon
+    if m.url and m.url:find("/icons/" .. m.name:lower() .. ".png?v=", 1, true) then urls = urls + 1 end
+end
+assert(table.concat(names, ",") == "Sprint:sprint:KT_Sprint_Icon,Turn:turn:KT_Turn_Icon,Leap:leap:KT_Leap_Icon"
+    and urls == 3, table.concat(names, ","))
+names = {}
+for _, m in ipairs(sharedMoveModes({guid = "m1"})) do names[#names + 1] = m.item .. ":" .. m.action end
+assert(table.concat(names, ",") == "Move:move,Dash:dash,Charge:charge", table.concat(names, ","))
 -- NPOs (tag NPO) are one team: an enemy of every other operative, not of each other.
 -- The neighbour stands on the mover's spot, so a Move there starts as a Fall Back.
 local function tagged(g, tags)
