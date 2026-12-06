@@ -132,8 +132,11 @@ model ... 5 = highest (stored `uiPositionIndex` keeps the original numbering, 1 
 middle height, shown as 3), then 6 = auto, the default (`state.uiAutoHeight`; `false` once the
 player picks a fixed height,
 index kept at 1 for older scripts): the first step of the fixed heights' ladder (`uiHeight` ×
-80, 100, 120, … UI units, 100 per local unit) at least 0.25" above the model's visual mesh, so
-a team of similar models shares one height. The cards and the Command Node still stamp the vendored
+80, 100, 120, … UI units, 100 per inch) at least 0.25" above the model's top (visual mesh,
+or higher child transforms: bones of animated meshes, attachments), so
+a team of similar models shares one height. All heights are divided by the model's scale (UI
+units are local units), so a height is the same in inches on every model, as in the original
+extender. The cards and the Command Node still stamp the vendored
 `ktui-extender-modelscript.lua` with its build-time patches (`ktui_model_script.py`) until they
 switch to the nodes; then that copy and its patches can go.
 

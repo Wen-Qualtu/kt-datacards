@@ -407,7 +407,7 @@ function onLoad()
   Wait.frames(function() refreshWounds() end, 1)
   -- Auto height needs the model's mesh: place the UI again once it has loaded.
   if state.uiAutoHeight then
-    Wait.condition(function() refreshUI() end, function() return not self.loading_custom end, 30)
+    Wait.condition(function() resetAutoUIHeight() refreshUI() end, function() return not self.loading_custom end, 30)
   end
 end
 
@@ -663,6 +663,7 @@ function uiPositionNumber()
 end
 
 function cycleUIPosition()
+  if resetAutoUIHeight then resetAutoUIHeight() end
   local number = uiPositionNumber()
   if number == 6 then
     state.uiAutoHeight = false
@@ -676,14 +677,49 @@ function cycleUIPosition()
   saveState()
 end
 
--- The fixed heights' ladder continued (uiHeight x 80, 100, 120, ...): the first
--- step at least AUTO_BUFFER above the model's mesh, so similar models (a team)
--- share a height. UI units: 100 per local unit of the model.
-local function autoUIHeight()
+-- Height of the model's top above its position, in inches. Visual bounds miss
+-- animated (skinned) meshes and attachments, so the highest child transform
+-- (bones, attached parts) counts too; the UI's own canvas is skipped. Cached
+-- per scale: refreshUI runs on every wound / token change.
+local autoTopCache = nil
+function resetAutoUIHeight() autoTopCache = nil end
+
+local function measureTop()
+  local baseY = self.getPosition().y
+  local top = nil
   local ok, bounds = pcall(function() return self.getVisualBoundsNormalized() end)
-  if not ok or not bounds or bounds.size.y <= 0 then return nil end
-  local top = bounds.center.y + bounds.size.y / 2 - self.getPosition().y
-  local needed = (top + AUTO_BUFFER) / self.getScale().y * 100
+  if ok and bounds and bounds.size.y > 0 then
+    top = bounds.center.y + bounds.size.y / 2 - baseY
+  end
+  pcall(function()
+    for _, child in ipairs(self.getChildren()) do
+      if not child.name:find("XmlUI", 1, true) then
+        for _, t in ipairs(child.getComponentsInChildren("Transform")) do
+          local y = t.get("position").y - baseY
+          if top == nil or y > top then top = y end
+        end
+      end
+    end
+  end)
+  return top
+end
+
+local function modelTop()
+  local scaleY = self.getScale().y
+  if autoTopCache and autoTopCache.scale == scaleY then return autoTopCache.top end
+  local ok, top = pcall(measureTop)
+  if not ok or top == nil then return nil end
+  autoTopCache = {scale = scaleY, top = top}
+  return top
+end
+
+-- The fixed heights' ladder continued (uiHeight x 80, 100, 120, ...): the first
+-- step at least AUTO_BUFFER above the model, so similar models (a team) share a
+-- height. In world units (100 per inch), like the fixed heights.
+local function autoUIHeight()
+  local top = modelTop()
+  if not top then return nil end
+  local needed = (top + AUTO_BUFFER) * 100
   local unit = (state.uiHeight or 1) * 20
   if unit <= 0 then return nil end
   local step = 4
@@ -691,14 +727,21 @@ local function autoUIHeight()
   return step * unit
 end
 
+-- UI units are the model's local units (100 per unit), so they shrink with its
+-- scale: divide by it, so a height is the same in inches on every model.
+local function uiPosition(side, height)
+  local sc = self.getScale()
+  return string.format("0 %g -%g", side / sc.z, height / sc.y)
+end
+
 function getUIPosition()
   if state.uiAutoHeight then
     local height = autoUIHeight()
-    if height then return "0 30 -" .. tostring(height) end
+    if height then return uiPosition(30, height) end
   end
   local index = state.uiPositionIndex
-  if index == 4 then return "0 -60 -20" end
+  if index == 4 then return uiPosition(-60, 20) end
   local height = UI_HEIGHTS[index]
   if not height then return nil end
-  return "0 30 -" .. tostring((state.uiHeight or 1) * height)
+  return uiPosition(30, (state.uiHeight or 1) * height)
 end
