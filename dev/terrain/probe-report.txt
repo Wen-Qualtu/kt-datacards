@@ -1,0 +1,192 @@
+﻿KT Terrain Split Probe: 13 object(s) tagged KTUITerrain
+== 7e5101 'Bheta-Decima Tower (compound) - Tower floor' gm='kt: floor, vantage'
+  members present: getAttachments, getChildren, getBehavior, getPositionOnSurface, getComponentsInChildren, VisualUI
+  getAttachments(): 5
+    {description=, gm_notes=kt: wall, heavy, guid=7e5102, index=0, lua_script_state=, lua_script=, memo=, name=Tower wall, nickname=Tower wall, tags={1=KTUITerrain}}
+    {description=, gm_notes=kt: rampart, light, guid=7e5103, index=1, lua_script_state=, lua_script=, memo=, name=Tower rampart 2, nickname=Tower rampart 2, tags={1=KTUITerrain}}
+    {description=, gm_notes=kt: rampart, light, guid=7e5104, index=2, lua_script_state=, lua_script=, memo=, name=Tower rampart 1, nickname=Tower rampart 1, tags={1=KTUITerrain}}
+    {description=, gm_notes=kt: rampart, light, guid=7e5105, index=3, lua_script_state=, lua_script=, memo=, name=Tower rampart 3, nickname=Tower rampart 3, tags={1=KTUITerrain}}
+    {description=, gm_notes=kt: rampart, light, guid=7e5106, index=4, lua_script_state=, lua_script=, memo=, name=Tower rampart 4, nickname=Tower rampart 4, tags={1=KTUITerrain}}
+  getChildren() GameObjects:
+    - Custom_Model(Clone)
+    - Custom_Model(Clone)
+    - Custom_Model(Clone)
+    - Custom_Model(Clone)
+    - Custom_Model(Clone)
+  MeshCollider in children: 6
+    on 'Custom_Model(Clone)' bounds=nil
+    on 'Custom_Model(Clone)' bounds=nil
+    on 'Custom_Model(Clone)' bounds=nil
+    on 'Custom_Model(Clone)' bounds=nil
+    on 'Custom_Model(Clone)' bounds=nil
+    on 'Custom_Model(Clone)' bounds=nil
+  Collider in children: 6
+    on 'Custom_Model(Clone)' bounds=nil
+    on 'Custom_Model(Clone)' bounds=nil
+    on 'Custom_Model(Clone)' bounds=nil
+    on 'Custom_Model(Clone)' bounds=nil
+    on 'Custom_Model(Clone)' bounds=nil
+    on 'Custom_Model(Clone)' bounds=nil
+  hit table keys: distance, hit_object, normal, point
+  ray hits (count x object):
+     51 x 7e5101 'Bheta-Decima Tower (compound) - Tower floor' gm='kt: floor, vantage'
+== 7e5107 'Bheta-Decima Tower (separate) - Tower floor' gm='kt: floor, vantage'
+  members present: getAttachments, getChildren, getBehavior, getPositionOnSurface, getComponentsInChildren, VisualUI
+  getAttachments(): 0
+  getChildren() GameObjects:
+  MeshCollider in children: 1
+    on 'Custom_Model(Clone)' bounds=nil
+  Collider in children: 1
+    on 'Custom_Model(Clone)' bounds=nil
+  hit table keys: distance, hit_object, normal, point
+  ray hits (count x object):
+     12 x 7e5108 'Bheta-Decima Tower (separate) - Tower wall' gm='kt: wall, heavy'
+     73 x 7e5107 'Bheta-Decima Tower (separate) - Tower floor' gm='kt: floor, vantage'
+== 7e510a 'Bheta-Decima Tower (separate) - Tower rampart 1' gm='kt: rampart, light'
+  members present: getAttachments, getChildren, getBehavior, getPositionOnSurface, getComponentsInChildren, VisualUI
+  getAttachments(): 0
+  getChildren() GameObjects:
+  MeshCollider in children: 1
+    on 'Custom_Model(Clone)' bounds=nil
+  Collider in children: 1
+    on 'Custom_Model(Clone)' bounds=nil
+  hit table keys: distance, hit_object, normal, point
+  ray hits (count x object):
+     30 x 7e5107 'Bheta-Decima Tower (separate) - Tower floor' gm='kt: floor, vantage'
+     38 x 7e510a 'Bheta-Decima Tower (separate) - Tower rampart 1' gm='kt: rampart, light'
+== 7e5109 'Bheta-Decima Tower (separate) - Tower rampart 2' gm='kt: rampart, light'
+  members present: getAttachments, getChildren, getBehavior, getPositionOnSurface, getComponentsInChildren, VisualUI
+  getAttachments(): 0
+  getChildren() GameObjects:
+  MeshCollider in children: 1
+    on 'Custom_Model(Clone)' bounds=nil
+  Collider in children: 1
+    on 'Custom_Model(Clone)' bounds=nil
+  hit table keys: distance, hit_object, normal, point
+  ray hits (count x object):
+     30 x 7e5107 'Bheta-Decima Tower (separate) - Tower floor' gm='kt: floor, vantage'
+     38 x 7e5109 'Bheta-Decima Tower (separate) - Tower rampart 2' gm='kt: rampart, light'
+== 7e510b 'Bheta-Decima Tower (separate) - Tower rampart 3' gm='kt: rampart, light'
+  members present: getAttachments, getChildren, getBehavior, getPositionOnSurface, getComponentsInChildren, VisualUI
+  getAttachments(): 0
+  getChildren() GameObjects:
+  MeshCollider in children: 1
+    on 'Custom_Model(Clone)' bounds=nil
+  Collider in children: 1
+    on 'Custom_Model(Clone)' bounds=nil
+  hit table keys: distance, hit_object, normal, point
+  ray hits (count x object):
+     30 x 7e5107 'Bheta-Decima Tower (separate) - Tower floor' gm='kt: floor, vantage'
+     38 x 7e510b 'Bheta-Decima Tower (separate) - Tower rampart 3' gm='kt: rampart, light'
+== 7e510c 'Bheta-Decima Tower (separate) - Tower rampart 4' gm='kt: rampart, light'
+  members present: getAttachments, getChildren, getBehavior, getPositionOnSurface, getComponentsInChildren, VisualUI
+  getAttachments(): 0
+  getChildren() GameObjects:
+  MeshCollider in children: 1
+    on 'Custom_Model(Clone)' bounds=nil
+  Collider in children: 1
+    on 'Custom_Model(Clone)' bounds=nil
+  hit table keys: distance, hit_object, normal, point
+  ray hits (count x object):
+     30 x 7e5107 'Bheta-Decima Tower (separate) - Tower floor' gm='kt: floor, vantage'
+     38 x 7e510c 'Bheta-Decima Tower (separate) - Tower rampart 4' gm='kt: rampart, light'
+== 7e5108 'Bheta-Decima Tower (separate) - Tower wall' gm='kt: wall, heavy'
+  members present: getAttachments, getChildren, getBehavior, getPositionOnSurface, getComponentsInChildren, VisualUI
+  getAttachments(): 0
+  getChildren() GameObjects:
+  MeshCollider in children: 1
+    on 'Custom_Model(Clone)' bounds=nil
+  Collider in children: 1
+    on 'Custom_Model(Clone)' bounds=nil
+  hit table keys: distance, hit_object, normal, point
+  ray hits (count x object):
+     36 x 7e5108 'Bheta-Decima Tower (separate) - Tower wall' gm='kt: wall, heavy'
+     49 x 7e5107 'Bheta-Decima Tower (separate) - Tower floor' gm='kt: floor, vantage'
+== 7e510d 'Moroch Bunker (compound) - Bunker roof' gm='kt: floor, vantage'
+  members present: getAttachments, getChildren, getBehavior, getPositionOnSurface, getComponentsInChildren, VisualUI
+  getAttachments(): 4
+    {description=, gm_notes=kt: wall, heavy, guid=7e510e, index=0, lua_script_state=, lua_script=, memo=, name=Bunker long wall, nickname=Bunker long wall, tags={1=KTUITerrain}}
+    {description=, gm_notes=kt: wall, heavy, guid=7e510f, index=1, lua_script_state=, lua_script=, memo=, name=Bunker short wall, nickname=Bunker short wall, tags={1=KTUITerrain}}
+    {description=, gm_notes=kt: wall, heavy, guid=7e5110, index=2, lua_script_state=, lua_script=, memo=, name=Bunker corner, nickname=Bunker corner, tags={1=KTUITerrain}}
+    {description=, gm_notes=kt: door, accessible, guid=7e5111, index=3, lua_script_state=, lua_script=, memo=, name=Bunker door bar, nickname=Bunker door bar, tags={1=KTUITerrain}}
+  getChildren() GameObjects:
+    - Custom_Model(Clone)
+    - Custom_Model(Clone)
+    - Custom_Model(Clone)
+    - Custom_Model(Clone)
+  MeshCollider in children: 4
+    on 'Custom_Model(Clone)' bounds=nil
+    on 'Custom_Model(Clone)' bounds=nil
+    on 'Custom_Model(Clone)' bounds=nil
+    on 'Custom_Model(Clone)' bounds=nil
+  BoxCollider in children: 1
+    on 'Custom_Model(Clone)' bounds=nil
+  Collider in children: 5
+    on 'Custom_Model(Clone)' bounds=nil
+    on 'Custom_Model(Clone)' bounds=nil
+    on 'Custom_Model(Clone)' bounds=nil
+    on 'Custom_Model(Clone)' bounds=nil
+    on 'Custom_Model(Clone)' bounds=nil
+  hit table keys: distance, hit_object, normal, point
+  ray hits (count x object):
+     13 x 7e510d 'Moroch Bunker (compound) - Bunker roof' gm='kt: floor, vantage'
+== 7e5115 'Moroch Bunker (separate) - Bunker corner' gm='kt: wall, heavy'
+  members present: getAttachments, getChildren, getBehavior, getPositionOnSurface, getComponentsInChildren, VisualUI
+  getAttachments(): 0
+  getChildren() GameObjects:
+  MeshCollider in children: 1
+    on 'Custom_Model(Clone)' bounds=nil
+  Collider in children: 1
+    on 'Custom_Model(Clone)' bounds=nil
+  hit table keys: distance, hit_object, normal, point
+  ray hits (count x object):
+     17 x 7e5113 'Moroch Bunker (separate) - Bunker long wall' gm='kt: wall, heavy'
+     49 x 7e5115 'Moroch Bunker (separate) - Bunker corner' gm='kt: wall, heavy'
+== 7e5116 'Moroch Bunker (separate) - Bunker door bar' gm='kt: door, accessible'
+  members present: getAttachments, getChildren, getBehavior, getPositionOnSurface, getComponentsInChildren, VisualUI
+  getAttachments(): 0
+  getChildren() GameObjects:
+  MeshCollider in children: 1
+    on 'Custom_Model(Clone)' bounds=nil
+  Collider in children: 1
+    on 'Custom_Model(Clone)' bounds=nil
+  hit table keys: distance, hit_object, normal, point
+  ray hits (count x object):
+     44 x 7e5114 'Moroch Bunker (separate) - Bunker short wall' gm='kt: wall, heavy'
+     65 x 7e5116 'Moroch Bunker (separate) - Bunker door bar' gm='kt: door, accessible'
+== 7e5113 'Moroch Bunker (separate) - Bunker long wall' gm='kt: wall, heavy'
+  members present: getAttachments, getChildren, getBehavior, getPositionOnSurface, getComponentsInChildren, VisualUI
+  getAttachments(): 0
+  getChildren() GameObjects:
+  MeshCollider in children: 1
+    on 'Custom_Model(Clone)' bounds=nil
+  Collider in children: 1
+    on 'Custom_Model(Clone)' bounds=nil
+  hit table keys: distance, hit_object, normal, point
+  ray hits (count x object):
+      6 x 7e5114 'Moroch Bunker (separate) - Bunker short wall' gm='kt: wall, heavy'
+     22 x 7e5115 'Moroch Bunker (separate) - Bunker corner' gm='kt: wall, heavy'
+     32 x 7e5113 'Moroch Bunker (separate) - Bunker long wall' gm='kt: wall, heavy'
+== 7e5112 'Moroch Bunker (separate) - Bunker roof' gm='kt: floor, vantage'
+  members present: getAttachments, getChildren, getBehavior, getPositionOnSurface, getComponentsInChildren, VisualUI
+  getAttachments(): 0
+  getChildren() GameObjects:
+  BoxCollider in children: 1
+    on 'Custom_Model(Clone)' bounds=nil
+  Collider in children: 1
+    on 'Custom_Model(Clone)' bounds=nil
+  hit table keys: distance, hit_object, normal, point
+  ray hits (count x object):
+     85 x 7e5112 'Moroch Bunker (separate) - Bunker roof' gm='kt: floor, vantage'
+== 7e5114 'Moroch Bunker (separate) - Bunker short wall' gm='kt: wall, heavy'
+  members present: getAttachments, getChildren, getBehavior, getPositionOnSurface, getComponentsInChildren, VisualUI
+  getAttachments(): 0
+  getChildren() GameObjects:
+  MeshCollider in children: 1
+    on 'Custom_Model(Clone)' bounds=nil
+  Collider in children: 1
+    on 'Custom_Model(Clone)' bounds=nil
+  hit table keys: distance, hit_object, normal, point
+  ray hits (count x object):
+     12 x 7e5116 'Moroch Bunker (separate) - Bunker door bar' gm='kt: door, accessible'
+     27 x 7e5114 'Moroch Bunker (separate) - Bunker short wall' gm='kt: wall, heavy'
