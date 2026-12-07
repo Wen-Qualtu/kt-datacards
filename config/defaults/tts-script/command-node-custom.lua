@@ -8,9 +8,9 @@ local ROW_HEIGHT = 40
 -- Rules whose x is a distance, written with an inch mark (Range 8").
 local DISTANCE_RULES = {Blast = true, Torrent = true, Range = true}
 
-local function panel(title, rows, footer, rowGroups, controls, controlsHeight)
+local function panel(title, rows, footer, rowGroups, controls, controlsHeight, extend)
     ctx.setRender(panelRender)
-    return ctx.panel(title, rows, footer, ROW_HEIGHT, rowGroups, controls, controlsHeight)
+    return ctx.panel(title, rows, footer, ROW_HEIGHT, rowGroups, controls, controlsHeight, extend)
 end
 local function button(...) return ctx.button(...) end
 local function xmlEscape(...) return ctx.xmlEscape(...) end
@@ -49,6 +49,13 @@ local function itemRow(label, buttons, fit)
         .. '<Text flexibleWidth="1" preferredHeight="38" fontSize="15" alignment="MiddleLeft" color="#FFFFFF"'
         .. (fit and ' resizeTextForBestFit="true" resizeTextMinSize="10" resizeTextMaxSize="14"' or '') .. '>'
         .. xmlEscape(label) .. '</Text>' .. buttons .. '</HorizontalLayout>'
+end
+-- A section heading on the loadout page, with its add button.
+local function sectionRow(title, buttons)
+    return '<HorizontalLayout preferredHeight="40" flexibleHeight="0" spacing="6" padding="6 0 0 0" childForceExpandWidth="false" '
+        .. 'childForceExpandHeight="false" childAlignment="MiddleLeft" color="#237A6055">'
+        .. '<Text flexibleWidth="1" preferredHeight="38" fontSize="17" fontStyle="Bold" alignment="MiddleLeft" color="#FFFFFF">'
+        .. xmlEscape(title) .. '</Text>' .. buttons .. '</HorizontalLayout>'
 end
 -- Opening another screen starts on its first page; re-rendering keeps the page.
 local function go(screen)
@@ -555,8 +562,8 @@ local function showCustomTeamSetup()
         .. button("custom_cancel", "commandNodeCancel", "Cancel"))
 end
 
-local showCustomProfile, showCustomWeapons, showWeaponEditor, showWeaponRules
-local showAbilities, showActions, showEditTile
+local showCustomProfile, showLoadout, showWeaponEditor, showWeaponRules
+local showEntryForm, entrySectionRows, showEditTile
 local ruleFits
 
 function commandNodeCustomNew(player)
@@ -626,7 +633,7 @@ showCustomProfile = function()
         customInput("custom_keywords", "Keywords", "Comma-separated; e.g. MOUNTED"),
     }, button("custom_profile_back", "commandNodeCustomProfileBack",
             editing and "Back" or (first and "Team" or "Previous operative"))
-        .. button("custom_profile_next", "commandNodeCustomProfileNext", "Next: weapons", GREEN)
+        .. button("custom_profile_next", "commandNodeCustomProfileNext", "Next: loadout", GREEN)
         .. button("custom_cancel", "commandNodeCancel", "Cancel"))
 end
 
@@ -636,7 +643,7 @@ function commandNodeCustomProfileBack(player)
     if customDraft.current == 1 then go(showCustomTeamSetup); return end
     customDraft.current = customDraft.current - 1
     loadProfile(currentOperative())
-    go(showActions)
+    go(showLoadout)
 end
 
 local function validCustomBase(raw)
@@ -677,7 +684,7 @@ function commandNodeCustomProfileNext(player)
         keywords = keywords, weapons = previous and previous.weapons or {},
         abilities = previous and previous.abilities or {}, actions = previous and previous.actions or {},
     }
-    go(showCustomWeapons)
+    go(showLoadout)
 end
 
 -- ── Weapons ──────────────────────────────────────────────────────────────
@@ -692,29 +699,54 @@ local function weaponLine(weapon)
         .. "\n" .. (stats.WR ~= "" and short(stats.WR, 70) or "No weapon rules")
 end
 
-showCustomWeapons = function()
-    panelRender = showCustomWeapons
+showLoadout = function()
+    panelRender = showLoadout
     local operative = currentOperative()
-    local rows = {}
+    local last = customDraft.current == customDraft.count
+    local rows = {sectionRow("Weapons", smallButton("custom_weapon_new", "commandNodeCustomNewWeapon", "+ Add weapon", 160))}
     for index, weapon in ipairs(operative.weapons) do
         rows[#rows + 1] = itemRow(weaponLine(weapon),
             smallButton("custom_wedit_" .. index, "commandNodeCustomEditWeapon", "Edit", 70)
             .. smallButton("custom_wdel_" .. index, "commandNodeCustomRemoveWeapon", "Remove", 90), true)
     end
-    if #rows == 0 then rows[1] = textRow("No weapons yet. Add each ranged and melee weapon.") end
-    rows[#rows + 1] = button("custom_weapon_new", "commandNodeCustomNewWeapon", "+ Add weapon")
-    panel("Weapons: " .. operative.name, rows,
+    if #operative.weapons == 0 then rows[#rows + 1] = textRow("No weapons yet. Add each ranged and melee weapon.") end
+    entrySectionRows("ability", rows)
+    entrySectionRows("action", rows)
+    panel(operative.name, rows,
         button("custom_weapons_back", "commandNodeCustomWeaponsBack", "Profile")
-        .. button("custom_weapons_next", "commandNodeCustomWeaponsDone", "Next: abilities", GREEN)
-        .. button("custom_cancel", "commandNodeCancel", "Cancel"))
+        .. button("custom_details_next", "commandNodeCustomFinishOperative",
+            customDraft.editModel and "Apply to model" or (last and "Save custom team" or "Next operative"), GREEN)
+        .. ((last and not customDraft.editModel)
+            and button("custom_draft_export", "commandNodeCustomDraftExport", "Export") or "")
+        .. button("custom_cancel", "commandNodeCancel", "Cancel"), nil, nil, nil, true)
+end
+
+-- Export the team being built (last operative, before saving); Back returns here.
+local function showDraftExport()
+    panelRender = showDraftExport
+    panel("Export: " .. customDraft.name, {
+        textRow("Click the code, press Ctrl+A then Ctrl+C, and keep it somewhere safe."),
+        textRow("The team is not saved yet: go back and press Save custom team.", "#FFFFFF"),
+    }, button("custom_draft_export_back", "commandNodeCustomDraftExportBack", "Back"), nil,
+        codeBox("custom_code_out", customDraft.exportCode), 170)
+end
+
+function commandNodeCustomDraftExport(player)
+    if not isSessionPlayer(player) or panelRender ~= showLoadout or customDraft.editModel then return end
+    customDraft.exportCode = exportCode({name = customDraft.name, operatives = customDraft.operatives})
+    customDraft.exportPage = ctx.getPage()
+    go(showDraftExport)
+end
+
+function commandNodeCustomDraftExportBack(player)
+    if not isSessionPlayer(player) or panelRender ~= showDraftExport then return end
+    customDraft.exportCode = nil
+    ctx.setPage(customDraft.exportPage or 1)
+    showLoadout()
 end
 
 function commandNodeCustomWeaponsBack(player)
-    if isSessionPlayer(player) and panelRender == showCustomWeapons then go(showCustomProfile) end
-end
-
-function commandNodeCustomWeaponsDone(player)
-    if isSessionPlayer(player) and panelRender == showCustomWeapons then go(showAbilities) end
+    if isSessionPlayer(player) and panelRender == showLoadout then go(showCustomProfile) end
 end
 
 local function openEditor(index)
@@ -737,23 +769,23 @@ local function openEditor(index)
 end
 
 function commandNodeCustomNewWeapon(player)
-    if not isSessionPlayer(player) or panelRender ~= showCustomWeapons then return end
+    if not isSessionPlayer(player) or panelRender ~= showLoadout then return end
     if #currentOperative().weapons >= 20 then notify("An operative can have at most 20 weapons."); return end
     openEditor(nil)
 end
 
 function commandNodeCustomEditWeapon(player, _, id)
-    if not isSessionPlayer(player) or panelRender ~= showCustomWeapons then return end
+    if not isSessionPlayer(player) or panelRender ~= showLoadout then return end
     local index = tonumber(tostring(id):match("^custom_wedit_(%d+)$"))
     if index and currentOperative().weapons[index] then openEditor(index) end
 end
 
 function commandNodeCustomRemoveWeapon(player, _, id)
-    if not isSessionPlayer(player) or panelRender ~= showCustomWeapons then return end
+    if not isSessionPlayer(player) or panelRender ~= showLoadout then return end
     local index = tonumber(tostring(id):match("^custom_wdel_(%d+)$"))
     local weapons = currentOperative().weapons
     if index and weapons[index] then table.remove(weapons, index) end
-    showCustomWeapons()
+    showLoadout()
 end
 
 local function customRuleText(name)
@@ -819,7 +851,7 @@ end
 function commandNodeCustomWeaponBack(player)
     if not isSessionPlayer(player) or panelRender ~= showWeaponEditor then return end
     customDraft.editor = nil
-    go(showCustomWeapons)
+    go(showLoadout)
 end
 
 function commandNodeCustomSaveWeapon(player)
@@ -850,7 +882,7 @@ function commandNodeCustomSaveWeapon(player)
     weapons[editor.index or #weapons + 1] = weapon
     customDraft.editor = nil
     clearValues(WEAPON_FIELDS)
-    go(showCustomWeapons)
+    go(showLoadout)
 end
 
 local MAX_CUSTOM_RULES = 9
@@ -967,102 +999,154 @@ function commandNodeCustomAddRule(player)
 end
 
 -- ── Abilities and actions ────────────────────────────────────────────────
+-- Listed in their own sections on the loadout page; Add / Edit open a small
+-- form (customDraft.entryForm = {kind, index}) that returns to the loadout.
 
 local ENTRY_KINDS = {
     ability = {list = "abilities", title = "Abilities", singular = "ability"},
     action = {list = "actions", title = "Unique actions", singular = "action"},
 }
 
-local function entryRows(kind)
-    local info = ENTRY_KINDS[kind]
-    local rows = {}
-    for index, entry in ipairs(currentOperative()[info.list]) do
-        rows[#rows + 1] = itemRow(entry.name .. "\n" .. short(entry.text, 90),
-            smallButton("custom_" .. kind .. "_del_" .. index, "commandNodeCustomRemoveEntry", "Remove", 90), true)
-    end
-    if #rows == 0 then rows[1] = textRow("No " .. info.list .. " yet (optional).") end
-    rows[#rows + 1] = customInput("custom_" .. kind .. "_name", info.title:gsub("s$", "") .. " name", "Name")
-    rows[#rows + 1] = customInput("custom_" .. kind .. "_text", "Text", "What it does")
-    rows[#rows + 1] = button("custom_" .. kind .. "_add", "commandNodeCustomAddEntry", "+ Add " .. info.singular)
-    return rows
+-- The fields an entry is typed into (actions also have an AP cost).
+local function entryFields(kind)
+    local fields = {"custom_" .. kind .. "_name", "custom_" .. kind .. "_text"}
+    if kind == "action" then fields[3] = "custom_action_ap" end
+    return fields
 end
 
--- Adds the typed entry; true when added or nothing was typed.
-local function addEntry(kind)
+-- "Breach (2AP)" -> "Breach", 2; the HUD reads an action's AP from that suffix.
+local function splitActionAP(name)
+    local base, ap = name:match("^(.-)%s*%(%s*(%d+)%s*AP%s*%)$")
+    if base then return base, tonumber(ap) end
+    return name, nil
+end
+
+entrySectionRows = function(kind, rows)
     local info = ENTRY_KINDS[kind]
-    local nameId, textId = "custom_" .. kind .. "_name", "custom_" .. kind .. "_text"
-    local name, text = customTrim(customValue(nameId)), customTrim(customValue(textId))
-    if name == "" and text == "" then return true end
-    if name == "" or #name > 60 or text == "" or #text > 500 then
-        notify("Enter the " .. info.singular .. " name (1-60 characters) and text (1-500 characters).")
+    rows[#rows + 1] = sectionRow(info.title,
+        smallButton("custom_" .. kind .. "_new", "commandNodeCustomNewEntry", "+ Add " .. info.singular, 160))
+    local list = currentOperative()[info.list]
+    for index, entry in ipairs(list) do
+        rows[#rows + 1] = itemRow(entry.name .. "\n" .. short(entry.text, 90),
+            smallButton("custom_" .. kind .. "_edit_" .. index, "commandNodeCustomEditEntry", "Edit", 70)
+            .. smallButton("custom_" .. kind .. "_del_" .. index, "commandNodeCustomRemoveEntry", "Remove", 90), true)
+    end
+    if #list == 0 then rows[#rows + 1] = textRow("No " .. info.list .. " yet (optional).") end
+end
+
+-- Saves the form into the list (replacing the edited entry); true when saved.
+local function saveEntry(kind, index)
+    local info = ENTRY_KINDS[kind]
+    local name = customTrim(customValue("custom_" .. kind .. "_name"))
+    local text = customTrim(customValue("custom_" .. kind .. "_text"))
+    local ap
+    if kind == "action" then
+        name, ap = splitActionAP(name)
+        local apValue = customTrim(customValue("custom_action_ap"))
+        if apValue ~= "" then
+            ap = wholeNumber(apValue, 0, 9)
+            if not ap then notify("The AP cost must be a whole number (0-9), or empty for 1."); return false end
+        end
+    end
+    local suffix = kind == "action" and " (" .. (ap or 1) .. "AP)" or ""
+    local limit = 60 - #suffix
+    if name == "" or #name > limit or text == "" or #text > 500 then
+        notify("Enter the " .. info.singular .. " name (1-" .. limit .. " characters) and text (1-500 characters).")
         return false
     end
     local list = currentOperative()[info.list]
-    if #list >= 20 then notify("An operative can have at most 20 " .. info.list .. "."); return false end
-    list[#list + 1] = {name = name, text = text}
-    clearValues({nameId, textId})
+    local entry = {name = name .. suffix, text = text}
+    if index and list[index] then
+        list[index] = entry
+    else
+        if #list >= 20 then notify("An operative can have at most 20 " .. info.list .. "."); return false end
+        list[#list + 1] = entry
+    end
+    clearValues(entryFields(kind))
     return true
 end
 
-showAbilities = function()
-    panelRender = showAbilities
-    panel("Abilities: " .. currentOperative().name, entryRows("ability"),
-        button("custom_abilities_back", "commandNodeCustomAbilitiesBack", "Weapons")
-        .. button("custom_abilities_next", "commandNodeCustomAbilitiesNext", "Next: actions", GREEN)
-        .. button("custom_cancel", "commandNodeCancel", "Cancel"))
-end
-
-showActions = function()
-    panelRender = showActions
-    local last = customDraft.current == customDraft.count
-    panel("Unique actions: " .. currentOperative().name, entryRows("action"),
-        button("custom_actions_back", "commandNodeCustomActionsBack", "Abilities")
-        .. button("custom_details_next", "commandNodeCustomFinishOperative",
-            customDraft.editModel and "Apply to model" or (last and "Save custom team" or "Next operative"), GREEN)
-        .. button("custom_cancel", "commandNodeCancel", "Cancel"))
-end
-
-local function entryKindForScreen()
-    if panelRender == showAbilities then return "ability" end
-    if panelRender == showActions then return "action" end
-end
-
-function commandNodeCustomAddEntry(player)
-    local kind = entryKindForScreen()
-    if not isSessionPlayer(player) or not kind then return end
-    if customTrim(customValue("custom_" .. kind .. "_name")) == ""
-        and customTrim(customValue("custom_" .. kind .. "_text")) == "" then
-        notify("Enter the " .. ENTRY_KINDS[kind].singular .. " name and text first.")
-        return
+showEntryForm = function()
+    panelRender = showEntryForm
+    local form = customDraft.entryForm
+    local info = ENTRY_KINDS[form.kind]
+    local rows = {customInput("custom_" .. form.kind .. "_name", info.title:gsub("s$", "") .. " name", "Name")}
+    if form.kind == "action" then
+        rows[#rows + 1] = customInput("custom_action_ap", "AP cost", "1 (leave empty for 1)")
     end
-    if addEntry(kind) then panelRender() end
+    rows[#rows + 1] = customInput("custom_" .. form.kind .. "_text", "Text", "What it does")
+    panel((form.index and "Edit " or "Add ") .. info.singular .. ": " .. currentOperative().name, rows,
+        button("custom_entry_save", "commandNodeCustomSaveEntry", form.index and "Save" or "Add " .. info.singular, GREEN)
+        .. button("custom_entry_back", "commandNodeCustomEntryBack", "Back"))
+end
+
+-- "custom_action_edit_2" -> "action", 2
+local function entryId(id, action)
+    local kind, index = tostring(id):match("^custom_(%a+)_" .. action .. "_?(%d*)$")
+    if not ENTRY_KINDS[kind] then return end
+    return kind, tonumber(index)
+end
+
+local function openEntryForm(kind, index)
+    clearValues(entryFields(kind))
+    local entry = index and currentOperative()[ENTRY_KINDS[kind].list][index]
+    if entry then
+        local name, ap = entry.name, nil
+        if kind == "action" then
+            name, ap = splitActionAP(name)
+            customDraft.values.custom_action_ap = ap and tostring(ap) or ""
+        end
+        customDraft.values["custom_" .. kind .. "_name"] = name
+        customDraft.values["custom_" .. kind .. "_text"] = entry.text
+    end
+    customDraft.entryForm = {kind = kind, index = entry and index or nil, page = ctx.getPage()}
+    go(showEntryForm)
+end
+
+function commandNodeCustomNewEntry(player, _, id)
+    if not isSessionPlayer(player) or panelRender ~= showLoadout then return end
+    local kind = entryId(id, "new")
+    if not kind then return end
+    local info = ENTRY_KINDS[kind]
+    if #currentOperative()[info.list] >= 20 then notify("An operative can have at most 20 " .. info.list .. "."); return end
+    openEntryForm(kind, nil)
+end
+
+function commandNodeCustomEditEntry(player, _, id)
+    if not isSessionPlayer(player) or panelRender ~= showLoadout then return end
+    local kind, index = entryId(id, "edit")
+    if kind and index and currentOperative()[ENTRY_KINDS[kind].list][index] then openEntryForm(kind, index) end
 end
 
 function commandNodeCustomRemoveEntry(player, _, id)
-    local kind = entryKindForScreen()
-    if not isSessionPlayer(player) or not kind then return end
-    local index = tonumber(tostring(id):match("^custom_" .. kind .. "_del_(%d+)$"))
-    local list = currentOperative()[ENTRY_KINDS[kind].list]
+    if not isSessionPlayer(player) or panelRender ~= showLoadout then return end
+    local kind, index = entryId(id, "del")
+    local list = kind and currentOperative()[ENTRY_KINDS[kind].list]
     if index and list[index] then table.remove(list, index) end
-    panelRender()
+    showLoadout()
 end
 
-function commandNodeCustomAbilitiesBack(player)
-    if isSessionPlayer(player) and panelRender == showAbilities then go(showCustomWeapons) end
+function commandNodeCustomSaveEntry(player)
+    if not isSessionPlayer(player) or panelRender ~= showEntryForm then return end
+    local form = customDraft.entryForm
+    if saveEntry(form.kind, form.index) then
+        customDraft.entryForm = nil
+        ctx.setPage(form.page)
+        showLoadout()
+    end
 end
 
-function commandNodeCustomAbilitiesNext(player)
-    if not isSessionPlayer(player) or panelRender ~= showAbilities then return end
-    if addEntry("ability") then go(showActions) end
-end
-
-function commandNodeCustomActionsBack(player)
-    if isSessionPlayer(player) and panelRender == showActions then go(showAbilities) end
+function commandNodeCustomEntryBack(player)
+    if not isSessionPlayer(player) or panelRender ~= showEntryForm then return end
+    local form = customDraft.entryForm
+    clearValues(entryFields(form.kind))
+    customDraft.entryForm = nil
+    ctx.setPage(form.page)
+    showLoadout()
 end
 
 function commandNodeCustomFinishOperative(player)
-    if not isSessionPlayer(player) or panelRender ~= showActions then return end
-    if not addEntry("action") then return end
+    if not isSessionPlayer(player) or panelRender ~= showLoadout then return end
     if customDraft.editModel then
         local applied, reason = ctx.applyEdit(currentOperative(), customDraft.editModel)
         if not applied then notify(reason or "Could not apply the changes.", {1, 0.3, 0.3}); return end

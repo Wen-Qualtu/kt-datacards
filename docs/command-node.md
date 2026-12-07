@@ -14,7 +14,7 @@ object keeps three lines in front of its logic (`NODE_REPO_BASE_URL`,
 (`{schema, node: {file, version}}`, written by `generate_tts` next to `node.lua`).
 When that lists another version, it swaps in that logic and reloads, then opens
 the team list for the same player (a short-lived resume state in `onSave`).
-After that the button reads **New team**. A failed download keeps the current
+The button always reads **Start**. A failed download keeps the current
 logic and carries on. Keep that path, the manifest fields and the `KT_NODE_LOGIC`
 marker: saved nodes depend on them. The Kill Team Spawner works the same way: it
 updates itself from `scripts/team-spawner/` on the first Spawn Team click, then
@@ -43,12 +43,14 @@ Extender are unchanged.
 
 Choose **Custom teams** below the official team list to create a team not yet in
 the published data. Enter the team name and operative count, then build each
-operative in four steps, each with Back:
+operative on two pages, each with Back:
 
 1. **Profile**: name, APL, Move, Save (the number: `3` for 3+; `3+` also works), Wounds,
    base in mm, keywords.
-2. **Weapons**: the list of added weapons (name, ATK / HIT / DMG and rules) with
-   Edit and Remove, and **Add weapon**. A weapon is Ranged or Melee; ranged
+2. **Loadout**: one overview page with a section each for **Weapons**,
+   **Abilities** and **Unique actions**: the added entries with Edit and Remove,
+   and an add button per section. Add / Edit opens the full form; saving it (or
+   Back) returns to the overview on the same page. A weapon is Ranged or Melee; ranged
    weapons take an optional range limit that adds `Range X"`. Rules are picked
    on one page (a 3-column grid) from `config/weapon_rules.json`, with a value box
    for `x` rules (`Accurate 1`, `Lethal 5+`, `Torrent 2"`). Only the rules used
@@ -57,8 +59,10 @@ operative in four steps, each with Back:
    **+ Custom rule** adds a rule with its text (up to 9 per team). The WR text is
    generated from the picks. Hit is the number (`3`, or `3+`); damage has Normal and
    Critical fields, stored as `3/4`.
-3. **Abilities** and 4. **Unique actions**: the added entries with Remove, and
-   name/text fields. Text still typed in the fields is added on Next.
+   Abilities and actions have a name and text; unique actions also have an
+   **AP cost** field (empty = 1), written as the `(xAP)` suffix on the action name,
+   which the HUD shows. The loadout's green button finishes the operative; on the
+   last operative an **Export** button shows the team's code before it is saved.
 When the team is saved, it is added to the roster flow immediately and stored in
 the Command Node's saved state (`onSave`): it is kept when the table is saved or
 the node is saved as a Saved Object, and lost on a reload without saving. There
@@ -84,7 +88,7 @@ generated output assets. The builder's source is
 that already has stats: from a datacard, a team or a custom team. The node puts a
 tile in front of it; place the model on it and press **Read model**. The model's
 stats, base, keywords, weapons, abilities and actions (its KTUI `script_state`)
-open in the same profile / weapons / abilities / actions steps as the custom-team
+open in the same profile and loadout pages as the custom-team
 builder, and **Apply to model** re-stamps it through the same apply path as a
 placement slot, keeping the model's facing (`state.kt_front`). Wounds reset to the
 (new) maximum. Weapons that aren't edited keep their stats and rule texts exactly;

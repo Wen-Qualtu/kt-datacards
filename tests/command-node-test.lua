@@ -646,7 +646,7 @@ assert(refreshedModelTwo.loadedFront == 43 and not refreshedModelTwo.rotationCal
 assert(table.concat(refreshedModelTwo.refreshCalls, ",") == "loadState,refreshUI,refreshVectors")
 assert(modelOne.uiVisible and table.concat(modelOne.refreshCalls, ",") == "loadState,refreshUI,refreshVectors")
 assert(not objects[spawnedSlots[1].guid] and not objects[spawnedSlots[2].guid])
-assert(startButton.label == "New team" and startButton.width == 900)
+assert(startButton.label == "Start" and startButton.width == 900)
 
 local frontOnlyModel = newObject("Figurine", Vector(0, 1, 0))
 frontOnlyModel.rotation = {x = 0, y = 350, z = 0}
@@ -812,7 +812,7 @@ commandNodeSlotsBack({color = "White"})
 assert(not objects[spawnedSlots[1].guid] and not objects[spawnedSlots[11].guid])
 assert(lastXml:find('id="plus_1"', 1, true) and lastXml:find('color="#FFFFFF">11</Text>', 1, true))
 commandNodeCancel({color = "White"})
-assert(startButton.label == "New team" and startButton.width == 900)
+assert(startButton.label == "Start" and startButton.width == 900)
 
 spawnedSlots = {}
 nodeYaw = 0
@@ -1249,13 +1249,13 @@ deferRequest = false
 
 indexMissing = true
 commandNodeStart(nil, "White")
-assert(startButton.label == "New team" and startButton.width == 900)
+assert(startButton.label == "Start" and startButton.width == 900)
 assert(lastXml == "" and messages[#messages]:find("HTTP 404", 1, true))
 indexMissing = false
 
 indexEmpty = true
 commandNodeStart(nil, "White")
-assert(startButton.label == "New team" and startButton.width == 900)
+assert(startButton.label == "Start" and startButton.width == 900)
 assert(lastXml == "" and messages[#messages]:find("No teams", 1, true))
 indexEmpty = false
 for _, url in ipairs(requests) do

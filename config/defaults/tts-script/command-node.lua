@@ -328,13 +328,14 @@ local function isBareObjectText(text)
     return firstKey ~= "SaveName" and firstKey ~= "ObjectStates"
 end
 
-local function panel(title, rows, footer, rowHeight, rowGroups, controls, controlsHeight)
+-- extend: grow to fit every row instead of splitting into pages.
+local function panel(title, rows, footer, rowHeight, rowGroups, controls, controlsHeight, extend)
     rowHeight = rowHeight or 34
     local spacing = 6
     local fixedHeight = 28 + TITLE_HEIGHT + 42 + spacing + (controls and (controlsHeight or 34) + spacing or 0)
     local navigationHeight = 28 + spacing
     local rowsPerPage = math.max(1, #rows)
-    if fixedHeight + #rows * (rowHeight + spacing) > PANEL_MAX_HEIGHT then
+    if not extend and fixedHeight + #rows * (rowHeight + spacing) > PANEL_MAX_HEIGHT then
         rowsPerPage = math.max(1, math.floor(
             (PANEL_MAX_HEIGHT - fixedHeight - navigationHeight) / (rowHeight + spacing)))
     end
@@ -435,7 +436,7 @@ local function showTeams()
               preferredHeight="40" fontSize="17" colors="#237A60|#56686D|#293336|#333333"
               textColor="#FFFFFF">Custom teams</Button>
       <Button id="edit_model" onClick="commandNodeEditModel" preferredWidth="240" flexibleWidth="0"
-              preferredHeight="40" fontSize="17" colors="#34454A|#56686D|#293336|#333333"
+              preferredHeight="40" fontSize="17" colors="#237A60|#56686D|#293336|#333333"
               textColor="#FFFFFF">Edit a model</Button>
     </HorizontalLayout>
   </VerticalLayout>
@@ -454,23 +455,27 @@ local function showRoster()
             .. '<Button id="plus_%d" onClick="commandNodeChangeCount" preferredWidth="58" flexibleWidth="0" preferredHeight="36" fontSize="20">+</Button>',
             xmlEscape(operative.name), index, counts[index] or 0, index))
     end
-    local controlsHeight = currentTeam.counterRule and 74 or 34
-    local controls = '<VerticalLayout preferredHeight="' .. controlsHeight .. '" flexibleHeight="0" spacing="6" childForceExpandHeight="false">'
-        .. button("setup_cardbox", "commandNodeToggleCardbox",
-            currentTeam.useCardbox and "Cardbox added (tokens + dice)" or "Add cardbox (tokens + dice)",
-            currentTeam.useCardbox and "#237A60" or nil)
-    if currentTeam.counterRule then
-        local name = currentTeam.counterRule.name
-        controls = controls .. '<HorizontalLayout preferredHeight="34" flexibleHeight="0" spacing="6" childForceExpandHeight="false">'
-            .. button("setup_rules", "commandNodeToggleRules",
-                currentTeam.useSpecialRules and name .. " added" or "Add " .. name,
-                currentTeam.useSpecialRules and "#237A60" or nil)
-        if currentTeam.counterRule.options and currentTeam.useSpecialRules then
-            controls = controls .. button("choose_rules", "commandNodeChooseRules", "Select " .. name)
+    -- Custom teams have no published cards, tokens or dice: no cardbox to add.
+    local controls, controlsHeight
+    if not currentTeam.custom then
+        controlsHeight = currentTeam.counterRule and 74 or 34
+        controls = '<VerticalLayout preferredHeight="' .. controlsHeight .. '" flexibleHeight="0" spacing="6" childForceExpandHeight="false">'
+            .. button("setup_cardbox", "commandNodeToggleCardbox",
+                currentTeam.useCardbox and "Cardbox added (tokens + dice)" or "Add cardbox (tokens + dice)",
+                currentTeam.useCardbox and "#237A60" or nil)
+        if currentTeam.counterRule then
+            local name = currentTeam.counterRule.name
+            controls = controls .. '<HorizontalLayout preferredHeight="34" flexibleHeight="0" spacing="6" childForceExpandHeight="false">'
+                .. button("setup_rules", "commandNodeToggleRules",
+                    currentTeam.useSpecialRules and name .. " added" or "Add " .. name,
+                    currentTeam.useSpecialRules and "#237A60" or nil)
+            if currentTeam.counterRule.options and currentTeam.useSpecialRules then
+                controls = controls .. button("choose_rules", "commandNodeChooseRules", "Select " .. name)
+            end
+            controls = controls .. '</HorizontalLayout>'
         end
-        controls = controls .. '</HorizontalLayout>'
+        controls = controls .. '</VerticalLayout>'
     end
-    controls = controls .. '</VerticalLayout>'
     panel(currentTeam.name, rows,
         button("back", "commandNodeBackToTeams", "Teams")
         .. button("next", "commandNodeNext", "Next", "#237A60")
@@ -606,6 +611,8 @@ local function getBuilder()
             -- Page buttons call panelRender: point it at the builder's current screen.
             setRender = function(render) panelRender = render end,
             resetPage = function() panelPage = 1 end,
+            getPage = function() return panelPage end,
+            setPage = function(page) panelPage = page end,
             isSessionPlayer = isSessionPlayer, validSavedCustomTeam = validSavedCustomTeam,
             savedCustomTeams = savedCustomTeams, requestText = requestText, requestJson = requestJson,
             loaderUrl = NODE_LOADER_URL .. "?v=" .. tostring(os.time()),
@@ -674,20 +681,20 @@ loadSavedCustomTeam = function(team)
         cards[#cards + 1] = {name = data.name, data = data}
     end
     operatives = cards
-    currentTeam = {name = team.name, useCardbox = false, useSpecialRules = false}
+    currentTeam = {name = team.name, useCardbox = false, useSpecialRules = false, custom = true}
     counts = {}
     panelPage = 1
     showRoster()
 end
 
 -- The node does nothing on load: the first click on Start checks for an update
--- and opens the team list; after that the button reads New team.
+-- and opens the menu (teams, custom teams, edit a model).
 local started = false
 local checkingUpdate = false
 local resumeColor = nil -- set just before a self-update reload, read back in onLoad
 
 local function setStartVisible(visible)
-    self.editButton({index = 0, label = visible and (started and "New team" or "Start") or "",
+    self.editButton({index = 0, label = visible and "Start" or "",
         width = visible and 900 or 0, height = visible and 320 or 0})
 end
 
