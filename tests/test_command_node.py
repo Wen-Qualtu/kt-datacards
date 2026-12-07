@@ -321,6 +321,52 @@ print("custom team save passed")
     assert not result.stderr
 
 
+@pytest.mark.skipif(not shutil.which("npx"), reason="npx is required for Lua integration")
+@pytest.mark.parametrize("shared", [False, True], ids=["full-script", "shared-nodes"])
+def test_custom_operatives_apply_in_both_stamping_modes(shared):
+    source = (CONFIG / "defaults" / "tts-script" / "command-node.lua").read_text(encoding="utf-8")
+    adapter = re.search(r"local APPLY_ADAPTER = \[\[\n(.*?)\n\]\]", source, re.S).group(1)
+    loader = ("KTUI_MODELSCRIPT = 'FULL_BASE'\nMOVE_TOOL_CODE = 'FULL_MOVE'\nSPRINT_TOOL_CODE = 'FULL_SPRINT'\n"
+              + ("KT_NODE_MODEL = 'NODE_BASE'\nKT_NODE_MOVE = 'NODE_MOVE'\nKT_NODE_SPRINT = 'NODE_SPRINT'\n"
+                 if shared else ""))
+    lua = r'''
+dofile("config/defaults/tts-script/command-node.lua")
+JSON = {decode = function() return {} end, encode = function() return "{}" end}
+function rebuildDescription() return "" end
+local stamped = {}
+function diffAndApply(model, data, color, force, modelScript) stamped[data.name] = modelScript; return {} end
+assert(load(LOADER))()
+assert(load(ADAPTER))()
+local function model()
+    return {getRotation = function() return {y = 0} end, clearButtons = function() end,
+        clearInputs = function() end, UI = {setXml = function() end}}
+end
+for _, operative in ipairs({
+    {name = "Rider", keywords = {"Custom", "MOUNTED"}},
+    {name = "Trooper", keywords = {"Custom"}},
+}) do
+    operative.stats = {APL = 2, Move = 6, Save = 4, Wounds = 8, Base = "32"}
+    operative.weapons = {{name = "Gun", type = "ranged", stats = {ATK = 4, HIT = "3+", DMG = "3/4", WR = "-"},
+        weapon_rules = {}}}
+    operative.abilities, operative.actions = {}, {}
+    local data = assert(commandNodeModelData(operative))
+    assert(ktCommandNodeApply({model = model(), data = data, playerColor = "White", heading = 0}).applied)
+end
+print(stamped.Rider .. "|" .. stamped.Trooper)
+'''
+    result = subprocess.run(
+        [shutil.which("npx"), "--yes", "--package=fengari-node-cli", "fengari", "-"],
+        input=f"LOADER = {lua_literal(loader)}\nADAPTER = {lua_literal(adapter)}\n{lua}",
+        cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=True,
+    )
+    rider, trooper = result.stdout.strip().split("|")
+    if shared:
+        assert (rider, trooper) == ("NODE_BASE\n\nNODE_SPRINT", "NODE_BASE\n\nNODE_MOVE")
+    else:
+        assert rider.startswith("FULL_BASE") and "KT_SPRINT_TOOL" in rider and "FULL_SPRINT" in rider
+        assert trooper.startswith("FULL_BASE") and "KT_MOVE_TOOL" in trooper and "FULL_MOVE" in trooper
+
+
 def test_existing_card_loadouts_are_preserved():
     path = ROOT / "output" / "angels-of-death" / "tts_objects" / "Angels Of Death.json"
     box = json.loads(path.read_text(encoding="utf-8"))
