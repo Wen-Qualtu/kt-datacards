@@ -422,7 +422,14 @@ The wizard source is `config/defaults/tts-script/command-node-custom.lua`. TTS h
 `load()` (first in-game test: "attempt to pcall a non-function"), so the composer
 (`compose_command_node_static`) puts it into the published `node.lua` as the
 `KT_CUSTOM_TEAM_BUILDER` function. `lua_minify.py` has opt-in literal-safe
-indentation compaction for the node; the published node is ~82 KB (test guard 96 KB).
+indentation compaction for the node; the published node is ~91 KB (test guard 96 KB: trim or raise it consciously).
+Builder flow (2026-12-07, after the user's first TTS test): profile -> weapons list
+(Edit/Remove, editor: Ranged/Melee, optional range -> `Range X"`, rules picked from
+weapon_rules.json with x values, custom rules; WR text generated, choices kept in
+`weapon.builder`) -> abilities -> unique actions, Back everywhere. Builder screens
+set the node's `panelRender` (`ctx.setRender`) so page buttons work.
+Saved teams live only in the node's script_state (table save / Saved Object); no
+central storage, by design. Next: export/import as a text code, editing saved teams.
 Merged #113 (`feat/node-slot-stats`: Change stats per slot, base outline) into this branch.
 
 **Files:** `config/defaults/tts-script/command-node.lua`,

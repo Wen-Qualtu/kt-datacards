@@ -600,6 +600,9 @@ function commandNodeShowCustomTeams(player)
         end
         local configured, builder = pcall(factory, {
             panel = panel, button = button, xmlEscape = xmlEscape, showTeams = showTeams,
+            -- Page buttons call panelRender: point it at the builder's current screen.
+            setRender = function(render) panelRender = render end,
+            resetPage = function() panelPage = 1 end,
             isSessionPlayer = isSessionPlayer, validSavedCustomTeam = validSavedCustomTeam,
             savedCustomTeams = savedCustomTeams, requestText = requestText, requestJson = requestJson,
             loaderUrl = NODE_LOADER_URL .. "?v=" .. tostring(os.time()),

@@ -43,9 +43,17 @@ Extender are unchanged.
 
 Choose **Custom teams** below the official team list to create a team not yet in
 the published data. Enter the team name and operative count, then build each
-operative's profile (APL, Move, Save, Wounds, base in mm, and keywords), weapons,
-weapon rules, abilities, and actions. Weapon-rule choices are published from
-`config/weapon_rules.json`; custom weapon rules can be added with their text.
+operative in four steps, each with Back:
+
+1. **Profile**: name, APL, Move, Save (`3+`), Wounds, base in mm, keywords.
+2. **Weapons**: the list of added weapons (name, ATK / HIT / DMG and rules) with
+   Edit and Remove, and **Add weapon**. A weapon is Ranged or Melee; ranged
+   weapons take an optional range limit that adds `Range X"`. Rules are picked
+   from `config/weapon_rules.json` (a value box for `x` rules: `Accurate 1`,
+   `Lethal 5+`, `Torrent 2"`), plus custom rules with their text; the WR text is
+   generated from them. Hit accepts `3` or `3+`.
+3. **Abilities** and 4. **Unique actions**: the added entries with Remove, and
+   name/text fields. Text still typed in the fields is added on Next.
 When the team is saved, it is added to the roster flow immediately and stored in
 the Command Node's saved state, so it remains available after saving/reloading
 the TTS table. The node stores up to 20 custom teams, each with up to 24
