@@ -1,7 +1,7 @@
 -- Custom-team builder for the Command Node. Published inside node.lua as the
 -- KT_CUSTOM_TEAM_BUILDER function (TTS has no load()); returns a factory that
 -- takes the node's context (panel helpers, saved teams, save/roster callbacks).
-local ctx, customDraft, savedCustomTeams, KNOWN_WEAPON_RULES
+local ctx, customDraft, savedCustomTeams, KNOWN_WEAPON_RULES, RULE_TYPES
 local panelRender
 local GREEN = "#237A60"
 local ROW_HEIGHT = 40
@@ -485,7 +485,19 @@ local function loadWeaponRules(done)
         end
         KNOWN_WEAPON_RULES = rules
         rulesLoaded = true
-        done()
+        -- Which weapon types each rule appears on; without it every rule is shown.
+        ctx.requestJson(ctx.ruleTypesUrl, function(types)
+            if type(types) == "table" then
+                RULE_TYPES = {}
+                for name, list in pairs(types) do
+                    if type(name) == "string" and type(list) == "table" then
+                        RULE_TYPES[name] = {}
+                        for _, kind in ipairs(list) do RULE_TYPES[name][kind] = true end
+                    end
+                end
+            end
+            done()
+        end)
     end)
 end
 
@@ -540,6 +552,7 @@ end
 
 local showCustomProfile, showCustomWeapons, showWeaponEditor, showWeaponRules
 local showAbilities, showActions
+local ruleFits
 
 function commandNodeCustomNew(player)
     if not isSessionPlayer(player) or panelRender ~= renderCustomTeams then return end
@@ -787,7 +800,11 @@ end
 
 function commandNodeCustomWeaponType(player, _, id)
     if not isSessionPlayer(player) or panelRender ~= showWeaponEditor then return end
-    customDraft.editor.type = id == "custom_wtype_melee" and "melee" or "ranged"
+    local editor = customDraft.editor
+    editor.type = id == "custom_wtype_melee" and "melee" or "ranged"
+    for name in pairs(editor.rules) do
+        if KNOWN_WEAPON_RULES[name] and not ruleFits(name, editor.type) then editor.rules[name] = nil end
+    end
     showWeaponEditor()
 end
 
@@ -828,14 +845,23 @@ function commandNodeCustomSaveWeapon(player)
     go(showCustomWeapons)
 end
 
--- Known rules (Range is the range-limit field) + this team's custom rules.
-local function ruleNames()
+local MAX_CUSTOM_RULES = 9
+
+-- The rule fits this weapon type (weapon_rule_types.json; unknown = both).
+ruleFits = function(name, kind)
+    local types = RULE_TYPES and RULE_TYPES[name]
+    return not types or types[kind] == true
+end
+
+-- Known rules for the weapon's type (Range is the range-limit field) + this
+-- team's custom rules.
+local function ruleNames(kind)
     local names = {}
     for name in pairs(KNOWN_WEAPON_RULES) do
-        if name ~= "Range x" then names[#names + 1] = name end
+        if name ~= "Range x" and ruleFits(name, kind) then names[#names + 1] = name end
     end
-    for _, rule in ipairs(customDraft.customRules) do names[#names + 1] = rule.name end
     table.sort(names, function(left, right) return left:lower() < right:lower() end)
+    for _, rule in ipairs(customDraft.customRules) do names[#names + 1] = rule.name end
     return names
 end
 
@@ -843,38 +869,33 @@ function commandNodeCustomShowRules(player)
     if isSessionPlayer(player) and panelRender == showWeaponEditor then go(showWeaponRules) end
 end
 
+-- One page: the rules are a 3-column grid in the panel's fixed controls area.
 showWeaponRules = function()
     panelRender = showWeaponRules
     local editor = customDraft.editor
-    customDraft.ruleNames = ruleNames()
-    local rows, groups, cells = {}, {}, {}
+    customDraft.ruleNames = ruleNames(editor.type)
+    local cells = {}
     for index, name in ipairs(customDraft.ruleNames) do
         local selected = editor.rules[name] == true
-        local label = (selected and "[x] " or "[  ] ") .. name
         local cell = string.format('<Button id="custom_rule_%d" onClick="commandNodeCustomToggleRule" flexibleWidth="1" '
-            .. 'minHeight="34" preferredHeight="34" fontSize="15" colors="%s|#56686D|#293336|#333333" textColor="#FFFFFF">%s</Button>',
-            index, selected and GREEN or "#34454A", xmlEscape(label))
+            .. 'preferredHeight="34" fontSize="14" colors="%s|#56686D|#293336|#333333" textColor="#FFFFFF">%s</Button>',
+            index, selected and GREEN or "#34454A", xmlEscape((name:gsub(" x%+?$", ""))))
         if name:match(" x%+?$") then
             cell = cell .. '<InputField id="custom_rx_' .. index .. '" onValueChanged="commandNodeCustomInput" text="'
-                .. xmlEscape(editor.values[name] or "") .. '" placeholder="x" preferredWidth="60" flexibleWidth="0" '
-                .. 'preferredHeight="34" fontSize="16"></InputField>'
+                .. xmlEscape(editor.values[name] or "") .. '" placeholder="' .. (name:match(" x%+$") and "x+" or "x")
+                .. '" preferredWidth="46" flexibleWidth="0" preferredHeight="34" fontSize="15"></InputField>'
         end
-        cells[#cells + 1] = '<HorizontalLayout preferredWidth="300" flexibleWidth="1" spacing="4" childForceExpandWidth="false" '
-            .. 'childForceExpandHeight="false" childAlignment="MiddleLeft">' .. cell .. '</HorizontalLayout>'
+        cells[#cells + 1] = '<HorizontalLayout spacing="3" childForceExpandWidth="false" childForceExpandHeight="false" '
+            .. 'childAlignment="MiddleLeft">' .. cell .. '</HorizontalLayout>'
     end
-    -- Two rules per row keeps the list to a couple of pages.
-    for index = 1, #cells, 2 do
-        rows[#rows + 1] = '<HorizontalLayout preferredHeight="40" flexibleHeight="0" spacing="8" childForceExpandWidth="true" '
-            .. 'childForceExpandHeight="false" childAlignment="MiddleLeft">' .. cells[index]
-            .. (cells[index + 1] or '<Text preferredWidth="300" flexibleWidth="1"></Text>') .. '</HorizontalLayout>'
-    end
-    groups[#rows + 1] = 4
-    rows[#rows + 1] = textRow("Not in the list? Add a custom rule for this team:", "#FFFFFF")
-    rows[#rows + 1] = customInput("custom_rule_name", "Rule name", "Name")
-    rows[#rows + 1] = customInput("custom_rule_text", "Rule text", "What the rule does")
-    rows[#rows + 1] = button("custom_rule_add", "commandNodeCustomAddRule", "+ Add custom rule")
-    panel("Weapon rules: " .. rulesSummary(editor), rows,
-        button("custom_rule_done", "commandNodeCustomRulesDone", "Done", GREEN), groups)
+    local gridRows = math.max(1, math.ceil(#cells / 3))
+    local height = gridRows * 36 + (gridRows - 1) * 6
+    local grid = '<GridLayout cellSize="200 36" spacing="6 6" constraint="FixedColumnCount" constraintCount="3" '
+        .. 'preferredHeight="' .. height .. '" flexibleHeight="0">' .. table.concat(cells) .. '</GridLayout>'
+    panel("Weapon rules (" .. editor.type .. ")", {
+        textRow(short("Selected: " .. rulesSummary(editor), 78), "#FFFFFF"),
+    }, button("custom_rule_done", "commandNodeCustomRulesDone", "Done", GREEN)
+        .. button("custom_rule_new", "commandNodeCustomNewRule", "+ Custom rule"), nil, grid, height)
 end
 
 function commandNodeCustomToggleRule(player, _, id)
@@ -886,8 +907,36 @@ function commandNodeCustomToggleRule(player, _, id)
     showWeaponRules()
 end
 
-function commandNodeCustomAddRule(player)
+function commandNodeCustomRulesDone(player)
+    if isSessionPlayer(player) and panelRender == showWeaponRules then go(showWeaponEditor) end
+end
+
+local function showCustomRuleForm()
+    panelRender = showCustomRuleForm
+    panel("Custom weapon rule", {
+        textRow("For a rule that isn't in the list; it can be used on all this team's weapons."),
+        customInput("custom_rule_name", "Rule name", "For example: Shred 2"),
+        customInput("custom_rule_text", "Rule text", "What the rule does"),
+    }, button("custom_rule_add", "commandNodeCustomAddRule", "Add rule", GREEN)
+        .. button("custom_rule_back", "commandNodeCustomRuleBack", "Back"))
+end
+
+function commandNodeCustomNewRule(player)
     if not isSessionPlayer(player) or panelRender ~= showWeaponRules then return end
+    if #customDraft.customRules >= MAX_CUSTOM_RULES then
+        notify("A team can have at most " .. MAX_CUSTOM_RULES .. " custom weapon rules.")
+        return
+    end
+    clearValues({"custom_rule_name", "custom_rule_text"})
+    go(showCustomRuleForm)
+end
+
+function commandNodeCustomRuleBack(player)
+    if isSessionPlayer(player) and panelRender == showCustomRuleForm then go(showWeaponRules) end
+end
+
+function commandNodeCustomAddRule(player)
+    if not isSessionPlayer(player) or panelRender ~= showCustomRuleForm then return end
     local name, text = customTrim(customValue("custom_rule_name")), customTrim(customValue("custom_rule_text"))
     if name == "" or #name > 60 or text == "" or #text > 500 then
         notify("Enter a custom rule name (1-60 characters) and text (1-500 characters).")
@@ -906,11 +955,7 @@ function commandNodeCustomAddRule(player)
     customDraft.customRules[#customDraft.customRules + 1] = {name = name, text = text}
     customDraft.editor.rules[name] = true
     clearValues({"custom_rule_name", "custom_rule_text"})
-    showWeaponRules()
-end
-
-function commandNodeCustomRulesDone(player)
-    if isSessionPlayer(player) and panelRender == showWeaponRules then go(showWeaponEditor) end
+    go(showWeaponRules)
 end
 
 -- ── Abilities and actions ────────────────────────────────────────────────

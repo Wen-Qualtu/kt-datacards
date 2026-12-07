@@ -1,4 +1,4 @@
-﻿import hashlib
+import hashlib
 import json
 import os
 import re
@@ -211,6 +211,7 @@ def test_custom_team_builder_saves_and_reloads_custom_operatives():
 
     node = compose_command_node_static(CONFIG)["node.lua"]
     rules = json.loads((CONFIG / "weapon_rules.json").read_text(encoding="utf-8"))
+    rule_types = json.loads((CONFIG / "weapon_rule_types.json").read_text(encoding="utf-8"))
     lua = r'''
 load, loadstring = nil, nil -- TTS has neither
 local persisted, ui = nil, ""
@@ -228,6 +229,7 @@ JSON = {
     decode = function(text)
         if text == "team-index" then return {test = {team_url = "unused"}} end
         if text == "weapon-rules" then return COMMAND_NODE_WEAPON_RULES end
+        if text == "weapon-rule-types" then return COMMAND_NODE_WEAPON_RULE_TYPES end
         if encoded[text] then return copy(encoded[text]) end
         error("unexpected JSON payload " .. tostring(text))
     end,
@@ -254,6 +256,8 @@ WebRequest = {get = function(url, callback)
         callback({text = "team-index", response_code = 200})
     elseif url:find("command-node-loader.lua", 1, true) then
         callback({text = loader, response_code = 200})
+    elseif url:find("weapon_rule_types.json", 1, true) then
+        callback({text = "weapon-rule-types", response_code = 200})
     elseif url:find("weapon_rules.json", 1, true) then
         callback({text = "weapon-rules", response_code = 200})
     else
@@ -300,14 +304,15 @@ set("custom_weapon_hit", "3")
 set("custom_weapon_normal", "3")
 set("custom_weapon_crit", "4")
 commandNodeCustomShowRules({color = "White"})
-assert(ui:find("page_next", 1, true), "the rule list pages")
-commandNodePage({color = "White"}, nil, "page_next")
-assert(ui:find("2 / ", 1, true), "page buttons work in the builder")
+assert(not ui:find("page_next", 1, true), "all rules fit on one page")
+assert(ui:find(">Silent<", 1, true) and not ui:find(">Brutal<", 1, true), "ranged rules only")
 commandNodeCustomToggleRule({color = "White"}, nil, "custom_rule_1") -- Accurate x
 set("custom_rx_1", "1")
+commandNodeCustomNewRule({color = "White"})
 set("custom_rule_name", "Crushing")
 set("custom_rule_text", "A custom weapon rule.")
 commandNodeCustomAddRule({color = "White"})
+assert(ui:find(">Crushing<", 1, true), "custom rule listed and back on the rules")
 commandNodeCustomRulesDone({color = "White"})
 commandNodeCustomSaveWeapon({color = "White"})
 assert(ui:find('Range 8&quot;, Accurate 1, Crushing', 1, true), "weapon list shows the added weapon and its rules")
@@ -317,6 +322,9 @@ assert(ui:find('id="custom_weapon_crit" onValueChanged="commandNodeCustomInput" 
 commandNodeCustomSaveWeapon({color = "White"})
 commandNodeCustomNewWeapon({color = "White"})
 commandNodeCustomWeaponType({color = "White"}, nil, "custom_wtype_melee")
+commandNodeCustomShowRules({color = "White"})
+assert(ui:find(">Brutal<", 1, true) and not ui:find(">Accurate<", 1, true) and not ui:find(">Silent<", 1, true), "melee rules only")
+commandNodeCustomRulesDone({color = "White"})
 set("custom_weapon_name", "Knife")
 set("custom_weapon_atk", "3")
 set("custom_weapon_hit", "4+")
@@ -405,7 +413,8 @@ print("custom team save passed")
 '''
     result = subprocess.run(
         [shutil.which("npx"), "--yes", "--package=fengari-node-cli", "fengari", "-"],
-        input="COMMAND_NODE_WEAPON_RULES = " + lua_literal(rules) + "\n" + node + "\n" + lua,
+        input="COMMAND_NODE_WEAPON_RULES = " + lua_literal(rules) + "\n"
+            + "COMMAND_NODE_WEAPON_RULE_TYPES = " + lua_literal(rule_types) + "\n" + node + "\n" + lua,
         cwd=ROOT, capture_output=True, text=True,
         encoding="utf-8", check=True,
     )

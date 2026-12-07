@@ -432,7 +432,11 @@ Saved teams live only in the node's script_state (table save / Saved Object); no
 central storage, by design. Export/Import: `KTCT2:` + LZW(compact array JSON), 6-bit
 packed (~1-2k characters for 10 operatives). LZW keys are numbers and input is ASCII
 (`~XXXX` escapes): string keys failed on big inputs in fengari, TTS strings are UTF-16.
-No copy button: TTS has no text-clipboard API. The team name (upper case) is stamped
+Weapon rules: one page (3-column grid in the panel's controls area), filtered by weapon type
+from `config/weapon_rule_types.json` (`python -m tools.build_weapon_rule_types`; Brutal/Shock
+melee only, Accurate/Blast/Hot/Punishing/Silent/Torrent ranged only). Code size floor with the
+current format: ~180 chars for 1 operative without ability text, ~1.4k for 10 with short
+abilities; ~100 is not reachable without central storage. No copy button: TTS has no text-clipboard API. The team name (upper case) is stamped
 as the first keyword (movement/targeting team = first keyword after Operative). Save/Hit inputs are
 the number (`3`; `3+` accepted), damage is Normal + Critical fields. Next: editing saved teams.
 Merged #113 (`feat/node-slot-stats`: Change stats per slot, base outline) into this branch.

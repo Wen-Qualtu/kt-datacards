@@ -170,6 +170,7 @@ local REPO_BASE_URL = NODE_REPO_BASE_URL or "https://raw.githubusercontent.com/W
 local TEAM_INDEX_URL = REPO_BASE_URL .. "/output/team-urls.json"
 local NODE_LOADER_URL = REPO_BASE_URL .. "/output/_generic-tts-objects/command-node-loader.lua"
 local WEAPON_RULES_URL = REPO_BASE_URL .. "/config/weapon_rules.json"
+local WEAPON_RULE_TYPES_URL = REPO_BASE_URL .. "/config/weapon_rule_types.json"
 local teams = {}
 local operatives = {}
 local counts = {}
@@ -607,6 +608,7 @@ function commandNodeShowCustomTeams(player)
             savedCustomTeams = savedCustomTeams, requestText = requestText, requestJson = requestJson,
             loaderUrl = NODE_LOADER_URL .. "?v=" .. tostring(os.time()),
             rulesUrl = WEAPON_RULES_URL .. "?v=" .. tostring(os.time()),
+            ruleTypesUrl = WEAPON_RULE_TYPES_URL .. "?v=" .. tostring(os.time()),
             compatibleLoader = compatibleLoader,
             getLoaderScript = function() return loaderScript end,
             setLoaderScript = function(script) loaderScript = script end,
