@@ -1,4 +1,437 @@
 local NODE_LOGIC_MARKER = "KT_NODE_LOGIC"
+function KT_CUSTOM_TEAM_BUILDER()
+local ctx, customDraft, savedCustomTeams, KNOWN_WEAPON_RULES
+local panelRender
+local function panel(...) return ctx.panel(...) end
+local function button(...) return ctx.button(...) end
+local function xmlEscape(...) return ctx.xmlEscape(...) end
+local function notify(_, message, tint) return ctx.notify(message, tint) end
+local function isSessionPlayer(player) return ctx.isSessionPlayer(player) end
+local function validSavedCustomTeam(team) return ctx.validSavedCustomTeam(team) end
+local function customTrim(value)
+return tostring(value or ""):gsub("^%s+", ""):gsub("%s+$", "")
+end
+local function customInput(id, label, placeholder, value)
+return '<HorizontalLayout preferredHeight="40" flexibleHeight="0" spacing="8" childForceExpandHeight="false">'
+.. '<Text preferredWidth="145" flexibleWidth="0" fontSize="16" color="#FFFFFF">'.. xmlEscape(label) .. '</Text>'
+.. '<InputField id="'.. id .. '" onValueChanged="commandNodeCustomInput" text="'.. xmlEscape(value or "")
+.. '" placeholder="'.. xmlEscape(placeholder) .. '" flexibleWidth="1" preferredHeight="38" fontSize="16"></InputField>'
+.. '</HorizontalLayout>'
+end
+local function customValue(id)
+return customDraft and customDraft.values and customDraft.values[id] or ""
+end
+local showCustomTeams
+local function renderCustomTeams()
+panelRender = showCustomTeams
+local rows = {}
+for index, team in ipairs(savedCustomTeams) do
+rows[#rows + 1] = button("saved_custom_".. index, "commandNodeChooseSavedCustom", team.name)
+end
+if #rows == 0 then rows[1] = '<Text preferredHeight="40" fontSize="16" color="#A8BEB7">No custom teams saved on this node yet.</Text>'end
+panel("Custom teams", rows,
+button("custom_new", "commandNodeCustomNew", "Create custom team", "#237A60")
+.. button("custom_back", "commandNodeCustomBack", "Teams")
+.. button("custom_cancel", "commandNodeCancel", "Cancel"))
+end
+local rulesLoaded = false
+local function loadWeaponRules(done)
+if rulesLoaded then done(); return end
+ctx.requestJson(ctx.rulesUrl, function(rules, errorMessage)
+if type(rules) ~= "table"then done(errorMessage or "Published weapon rules are invalid."); return end
+for name, description in pairs(rules) do
+if type(name) ~= "string"or type(description) ~= "string"then
+done("The published weapon rules have an invalid format.")
+return
+end
+end
+KNOWN_WEAPON_RULES = rules
+rulesLoaded = true
+done()
+end)
+end
+showCustomTeams = function()
+panelRender = showCustomTeams
+panel("Loading custom-team tools...", {}, button("cancel", "commandNodeCancel", "Cancel"))
+local function finish(errorMessage)
+if errorMessage then
+notify(nil, errorMessage, {1, 0.3, 0.3})
+ctx.showTeams()
+return
+end
+renderCustomTeams()
+end
+local script = ctx.getLoaderScript()
+if script then
+loadWeaponRules(finish)
+return
+end
+ctx.requestText(ctx.loaderUrl, function(loader, errorMessage)
+if not ctx.compatibleLoader(loader) then
+finish(errorMessage or "The published model loader is incompatible.")
+return
+end
+ctx.setLoaderScript(loader)
+loadWeaponRules(finish)
+end)
+end
+function commandNodeChooseSavedCustom(player, _, id)
+if not isSessionPlayer(player) or panelRender ~= showCustomTeams then return end
+local index = tonumber(id:match("^saved_custom_(%d+)$"))
+local team = index and savedCustomTeams[index]
+if team and validSavedCustomTeam(team) then ctx.enterRoster(team) end
+end
+function commandNodeCustomBack(player)
+if not isSessionPlayer(player) then return end
+customDraft, panelRender = nil, nil
+ctx.showTeams()
+end
+local function showCustomTeamSetup()
+panelRender = showCustomTeamSetup
+local rows = {
+customInput("custom_team_name", "Team name", "For example: My Kill Team", customValue("custom_team_name")),
+customInput("custom_team_count", "Operatives", "1-24", customValue("custom_team_count")),
+}
+panel("Create custom team", rows,
+button("custom_begin", "commandNodeCustomBegin", "Continue", "#237A60")
+.. button("custom_back", "commandNodeCustomBack", "Back")
+.. button("custom_cancel", "commandNodeCancel", "Cancel"))
+end
+local showCustomProfile
+local showCustomWeapons
+local showCustomWeaponRules
+function commandNodeCustomNew(player)
+if not isSessionPlayer(player) or panelRender ~= showCustomTeams then return end
+customDraft = {values = {}, operatives = {}, customRules = {}}
+showCustomTeamSetup()
+end
+function commandNodeCustomInput(player, value, id)
+if not isSessionPlayer(player) or not customDraft or type(id) ~= "string"
+or not id:match("^custom_[%w_]+$") then return end
+customDraft.values[id] = value or ""
+end
+function commandNodeCustomBegin(player)
+if not isSessionPlayer(player) or panelRender ~= showCustomTeamSetup then return end
+local name = customTrim(customValue("custom_team_name"))
+local count = tonumber(customValue("custom_team_count"))
+if name == ""or #name > 40 then
+notify(sessionColor, "Enter a team name of 1-40 characters.")
+return
+end
+if not count or count % 1 ~= 0 or count < 1 or count > 24 then
+notify(sessionColor, "Enter a whole number of operatives from 1 to 24.")
+return
+end
+for _, team in ipairs(savedCustomTeams) do
+if team.name:lower() == name:lower() then
+notify(sessionColor, "A saved custom team already uses that name.")
+return
+end
+end
+if #savedCustomTeams >= 20 then
+notify(sessionColor, "This node can store up to 20 custom teams.")
+return
+end
+customDraft.name = name
+customDraft.count = count
+customDraft.current = 1
+showCustomProfile()
+end
+showCustomProfile = function()
+panelRender = showCustomProfile
+local index = customDraft.current
+local values = customDraft.values
+local rows = {
+customInput("custom_op_name", "Operative name", "Name shown on the model", customValue("custom_op_name")),
+customInput("custom_apl", "APL", "For example: 2", customValue("custom_apl")),
+customInput("custom_move", "Move (inches)", "For example: 6", customValue("custom_move")),
+customInput("custom_save", "Save", "For example: 4", customValue("custom_save")),
+customInput("custom_wounds", "Wounds", "For example: 8", customValue("custom_wounds")),
+customInput("custom_base", "Base (mm)", "32 or 60x35", customValue("custom_base")),
+customInput("custom_keywords", "Keywords", "Comma-separated; e.g. MOUNTED", customValue("custom_keywords")),
+}
+panel("Operative ".. index .. " of ".. customDraft.count, rows,
+button("custom_profile_next", "commandNodeCustomProfileNext", "Weapons", "#237A60")
+.. button("custom_cancel", "commandNodeCancel", "Cancel"))
+end
+local function validCustomBase(raw)
+local width, depth = tostring(raw or ""):match("^%s*(%d+%.?%d*)%s*[xX]%s*(%d+%.?%d*)%s*$")
+if not width then width = tostring(raw or ""):match("^%s*(%d+%.?%d*)%s*$"); depth = width end
+width, depth = tonumber(width), tonumber(depth)
+return width and depth and width >= 10 and width <= 120 and depth >= 10 and depth <= 120
+end
+function commandNodeCustomProfileNext(player)
+if not isSessionPlayer(player) or panelRender ~= showCustomProfile then return end
+local values = customDraft.values
+local name = customTrim(values.custom_op_name)
+local apl, move = tonumber(values.custom_apl), tonumber(values.custom_move)
+local save, wounds = tonumber(values.custom_save), tonumber(values.custom_wounds)
+local base = customTrim(values.custom_base)
+if name == ""or #name > 50 then
+notify(sessionColor, "Enter an operative name of 1-50 characters.")
+return
+end
+if not apl or apl % 1 ~= 0 or apl < 1 or apl > 6 then
+notify(sessionColor, "APL must be a whole number from 1 to 6.")
+return
+end
+if not move or move <= 0 or move > 12 then
+notify(sessionColor, "Move must be greater than 0 and no more than 12 inches.")
+return
+end
+if not save or save % 1 ~= 0 or save < 2 or save > 6 then
+notify(sessionColor, "Save must be a whole number from 2 to 6.")
+return
+end
+if not wounds or wounds % 1 ~= 0 or wounds < 1 or wounds > 50 then
+notify(sessionColor, "Wounds must be a whole number from 1 to 50.")
+return
+end
+if not validCustomBase(base) then
+notify(sessionColor, "Base must be 10-120 mm (for example 32 or 60x35).")
+return
+end
+local keywords, seen = {}, {}
+for keyword in tostring(values.custom_keywords or ""):gmatch("[^,]+") do
+keyword = customTrim(keyword)
+if keyword ~= ""and keyword:lower() ~= "operative"and not seen[keyword:lower()] then
+if #keyword > 30 or #keywords >= 12 then
+notify(sessionColor, "Use at most 12 keywords, each no longer than 30 characters.")
+return
+end
+keywords[#keywords + 1] = keyword
+seen[keyword:lower()] = true
+end
+end
+local previous = customDraft.operatives[customDraft.current]
+customDraft.operatives[customDraft.current] = {
+name = name, stats = {APL = apl, Move = move, Save = save, Wounds = wounds, Base = base},
+keywords = keywords, weapons = previous and previous.weapons or {},
+abilities = previous and previous.abilities or {}, actions = previous and previous.actions or {},
+}
+customDraft.weaponType = "ranged"
+customDraft.selectedRules = {}
+showCustomWeapons()
+end
+local function selectedRuleNames()
+local names = {}
+for name in pairs(KNOWN_WEAPON_RULES) do names[#names + 1] = name end
+for _, rule in ipairs(customDraft.customRules) do names[#names + 1] = rule.name end
+table.sort(names, function(left, right) return left:lower() < right:lower() end)
+return names
+end
+showCustomWeapons = function()
+panelRender = showCustomWeapons
+local operative = customDraft.operatives[customDraft.current]
+local values = customDraft.values
+local selected = {}
+for name in pairs(customDraft.selectedRules or {}) do selected[#selected + 1] = name end
+table.sort(selected)
+local rows = {
+'<Text preferredHeight="34" fontSize="16" color="#A8BEB7">Added weapons: '
+.. #operative.weapons .. ' (weapon rules: '.. xmlEscape(#selected > 0 and table.concat(selected, ", ") or "none")
+.. ')</Text>',
+customInput("custom_weapon_name", "Weapon name", "Name", customValue("custom_weapon_name")),
+'<HorizontalLayout preferredHeight="40" flexibleHeight="0" childForceExpandWidth="false">'
+.. button("weapon_type", "commandNodeCustomToggleWeaponType",
+(customDraft.weaponType == "melee"and "Type: Melee"or "Type: Ranged"))
+.. button("weapon_rules", "commandNodeCustomShowRules", "Select weapon rules") .. '</HorizontalLayout>',
+customInput("custom_weapon_atk", "Attacks", "For example: 4", customValue("custom_weapon_atk")),
+customInput("custom_weapon_hit", "Hit", "For example: 3+", customValue("custom_weapon_hit")),
+customInput("custom_weapon_dmg", "Damage", "For example: 3/4", customValue("custom_weapon_dmg")),
+customInput("custom_weapon_wr", "Weapon rules text", "Optional display text", customValue("custom_weapon_wr")),
+}
+panel("Weapons: ".. operative.name, rows,
+button("weapon_add", "commandNodeCustomAddWeapon", "Add weapon")
+.. button("weapon_done", "commandNodeCustomWeaponsDone", "Abilities and actions", "#237A60")
+.. button("weapon_cancel", "commandNodeCancel", "Cancel"))
+end
+function commandNodeCustomToggleWeaponType(player)
+if not isSessionPlayer(player) or panelRender ~= showCustomWeapons then return end
+customDraft.weaponType = customDraft.weaponType == "melee"and "ranged"or "melee"
+showCustomWeapons()
+end
+function commandNodeCustomShowRules(player)
+if not isSessionPlayer(player) or panelRender ~= showCustomWeapons then return end
+showCustomWeaponRules()
+end
+showCustomWeaponRules = function()
+panelRender = showCustomWeaponRules
+local rows = {}
+customDraft.ruleNames = selectedRuleNames()
+for index, name in ipairs(customDraft.ruleNames) do
+local selected = customDraft.selectedRules[name] == true
+rows[#rows + 1] = button("custom_rule_".. index, "commandNodeCustomToggleRule",
+(selected and "[x] "or "[ ] ") .. name)
+end
+rows[#rows + 1] = '<Text preferredHeight="30" fontSize="17" color="#FFFFFF">Add a custom rule</Text>'
+rows[#rows + 1] = customInput("custom_rule_name", "Rule name", "Name", customValue("custom_rule_name"))
+rows[#rows + 1] = customInput("custom_rule_text", "Rule text", "Description", customValue("custom_rule_text"))
+panel("Weapon rules", rows,
+button("custom_rule_add", "commandNodeCustomAddRule", "Add custom rule")
+.. button("custom_rule_done", "commandNodeCustomRulesDone", "Done", "#237A60"))
+end
+function commandNodeCustomToggleRule(player, _, id)
+if not isSessionPlayer(player) or panelRender ~= showCustomWeaponRules then return end
+local index = tonumber(id:match("^custom_rule_(%d+)$"))
+local name = index and customDraft.ruleNames[index]
+if not name then return end
+customDraft.selectedRules[name] = not customDraft.selectedRules[name]
+showCustomWeaponRules()
+end
+function commandNodeCustomAddRule(player)
+if not isSessionPlayer(player) or panelRender ~= showCustomWeaponRules then return end
+local name, text = customTrim(customValue("custom_rule_name")), customTrim(customValue("custom_rule_text"))
+if name == ""or #name > 60 or text == ""or #text > 500 then
+notify(sessionColor, "Enter a custom rule name (1-60 characters) and text (1-500 characters).")
+return
+end
+for _, existing in ipairs(selectedRuleNames()) do
+if existing:lower() == name:lower() then
+notify(sessionColor, "That weapon rule already exists.")
+return
+end
+end
+customDraft.customRules[#customDraft.customRules + 1] = {name = name, text = text}
+customDraft.selectedRules[name] = true
+customDraft.values.custom_rule_name, customDraft.values.custom_rule_text = "", ""
+showCustomWeaponRules()
+end
+function commandNodeCustomRulesDone(player)
+if not isSessionPlayer(player) or panelRender ~= showCustomWeaponRules then return end
+showCustomWeapons()
+end
+function commandNodeCustomAddWeapon(player)
+if not isSessionPlayer(player) or panelRender ~= showCustomWeapons then return end
+local values = customDraft.values
+local name = customTrim(values.custom_weapon_name)
+local attacks, hit, damage = customTrim(values.custom_weapon_atk),
+customTrim(values.custom_weapon_hit), customTrim(values.custom_weapon_dmg)
+local wr = customTrim(values.custom_weapon_wr)
+if name == ""or #name > 60 or attacks == ""or #attacks > 20
+or hit == ""or #hit > 20 or damage == ""or #damage > 30 or #wr > 300 then
+notify(sessionColor, "Enter a weapon name, attacks, hit, and damage; weapon rules text is optional.")
+return
+end
+if #customDraft.operatives[customDraft.current].weapons >= 20 then
+notify(sessionColor, "An operative can have at most 20 weapons.")
+return
+end
+local rules = {}
+for ruleName, selected in pairs(customDraft.selectedRules) do
+if selected then
+local description = KNOWN_WEAPON_RULES[ruleName]
+if not description then
+for _, customRule in ipairs(customDraft.customRules) do
+if customRule.name == ruleName then description = customRule.text; break end
+end
+end
+if description then rules[ruleName] = description end
+end
+end
+local operative = customDraft.operatives[customDraft.current]
+operative.weapons[#operative.weapons + 1] = {
+name = name, type = customDraft.weaponType,
+stats = {ATK = attacks, HIT = hit, DMG = damage, WR = wr},
+weapon_rules = rules,
+}
+for _, field in ipairs({"custom_weapon_name", "custom_weapon_atk", "custom_weapon_hit",
+"custom_weapon_dmg", "custom_weapon_wr"}) do customDraft.values[field] = ""end
+customDraft.selectedRules = {}
+showCustomWeapons()
+end
+local function showCustomDetails()
+panelRender = showCustomDetails
+local operative = customDraft.operatives[customDraft.current]
+local last = customDraft.current == customDraft.count
+local rows = {
+'<Text preferredHeight="30" fontSize="16" color="#A8BEB7">Abilities: '.. #operative.abilities
+.. ' | Actions: '.. #operative.actions .. '</Text>',
+customInput("custom_ability_name", "Ability name", "Optional", customValue("custom_ability_name")),
+customInput("custom_ability_text", "Ability text", "Description", customValue("custom_ability_text")),
+button("custom_ability_add", "commandNodeCustomAddAbility", "Add ability"),
+customInput("custom_action_name", "Action name", "Optional", customValue("custom_action_name")),
+customInput("custom_action_text", "Action text", "Description", customValue("custom_action_text")),
+button("custom_action_add", "commandNodeCustomAddAction", "Add action"),
+}
+panel("Abilities and actions: ".. operative.name, rows,
+button("custom_details_back", "commandNodeCustomDetailsBack", "Weapons")
+.. button("custom_details_next", "commandNodeCustomFinishOperative",
+last and "Save custom team"or "Next operative", "#237A60")
+.. button("custom_cancel", "commandNodeCancel", "Cancel"))
+end
+function commandNodeCustomAddAbility(player)
+if not isSessionPlayer(player) or panelRender ~= showCustomDetails then return end
+local name, text = customTrim(customValue("custom_ability_name")), customTrim(customValue("custom_ability_text"))
+if name == ""or #name > 60 or text == ""or #text > 500 then
+notify(sessionColor, "Enter an ability name (1-60 characters) and text (1-500 characters).")
+return
+end
+local abilities = customDraft.operatives[customDraft.current].abilities
+if #abilities >= 20 then notify(sessionColor, "An operative can have at most 20 abilities."); return end
+abilities[#abilities + 1] = {name = name, text = text}
+customDraft.values.custom_ability_name, customDraft.values.custom_ability_text = "", ""
+showCustomDetails()
+end
+function commandNodeCustomAddAction(player)
+if not isSessionPlayer(player) or panelRender ~= showCustomDetails then return end
+local name, text = customTrim(customValue("custom_action_name")), customTrim(customValue("custom_action_text"))
+if name == ""or #name > 60 or text == ""or #text > 500 then
+notify(sessionColor, "Enter an action name (1-60 characters) and text (1-500 characters).")
+return
+end
+local actions = customDraft.operatives[customDraft.current].actions
+if #actions >= 20 then notify(sessionColor, "An operative can have at most 20 actions."); return end
+actions[#actions + 1] = {name = name, text = text}
+customDraft.values.custom_action_name, customDraft.values.custom_action_text = "", ""
+showCustomDetails()
+end
+function commandNodeCustomDetailsBack(player)
+if isSessionPlayer(player) and panelRender == showCustomDetails then showCustomWeapons() end
+end
+function commandNodeCustomWeaponsDone(player)
+if not isSessionPlayer(player) or panelRender ~= showCustomWeapons then return end
+showCustomDetails()
+end
+function commandNodeCustomFinishOperative(player)
+if not isSessionPlayer(player) or panelRender ~= showCustomDetails then return end
+if customDraft.current < customDraft.count then
+customDraft.current = customDraft.current + 1
+for _, field in ipairs({
+"custom_op_name", "custom_apl", "custom_move", "custom_save", "custom_wounds",
+"custom_base", "custom_keywords", "custom_weapon_name", "custom_weapon_atk",
+"custom_weapon_hit", "custom_weapon_dmg", "custom_weapon_wr", "custom_ability_name",
+"custom_ability_text", "custom_action_name", "custom_action_text",
+}) do customDraft.values[field] = ""end
+customDraft.weaponType = "ranged"
+customDraft.selectedRules = {}
+showCustomProfile()
+return
+end
+if #savedCustomTeams >= 20 then
+notify(sessionColor, "This node can store up to 20 custom teams.")
+return
+end
+local team = {name = customDraft.name, operatives = customDraft.operatives}
+if not validSavedCustomTeam(team) then
+notify(sessionColor, "The custom team data is incomplete; check each operative.", {1, 0.3, 0.3})
+return
+end
+local saved, errorMessage = ctx.saveTeam(team)
+if not saved then notify(sessionColor, errorMessage or "Could not save this custom team.", {1, 0.3, 0.3}); return end
+customDraft, panelRender = nil, nil
+notify(sessionColor, "Custom team saved on this node.", {0.3, 1, 0.5})
+ctx.enterRoster(team)
+end
+return function(context)
+ctx = context
+savedCustomTeams = context.savedCustomTeams
+return {
+cancel = function() customDraft, panelRender = nil, nil end,
+showTeams = showCustomTeams,
+}
+end
+end
 function selectedLoadoutWeapons(data, choices, selectedSet)
 local selection = data.selection
 if not selection or not selection.groups or #selection.groups == 0 then
@@ -161,7 +594,6 @@ end
 local REPO_BASE_URL = NODE_REPO_BASE_URL or "https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main"
 local TEAM_INDEX_URL = REPO_BASE_URL .. "/output/team-urls.json"
 local NODE_LOADER_URL = REPO_BASE_URL .. "/output/_generic-tts-objects/command-node-loader.lua"
-local CUSTOM_TEAM_BUILDER_URL = REPO_BASE_URL .. "/config/defaults/tts-script/command-node-custom.lua"
 local WEAPON_RULES_URL = REPO_BASE_URL .. "/config/weapon_rules.json"
 local teams = {}
 local operatives = {}
@@ -546,22 +978,13 @@ function commandNodeShowCustomTeams(player)
 if not isSessionPlayer(player) or panelRender ~= showTeams then return end
 panelRender = nil
 if customBuilder then customBuilder.showTeams(); return end
-local version = sessionVersion
-panel("Loading custom-team builder...", {}, button("cancel", "commandNodeCancel", "Cancel"))
-requestText(CUSTOM_TEAM_BUILDER_URL .. "?v=".. tostring(os.time()), function(source, errorMessage)
-if version ~= sessionVersion then return end
-if not source then
-notify(sessionColor, errorMessage, {1, 0.3, 0.3})
+if type(KT_CUSTOM_TEAM_BUILDER) ~= "function"then
+notify(sessionColor, "This node has no custom-team builder. Update the node.", {1, 0.3, 0.3})
 showTeams()
 return
 end
-local compiled, chunk, compileError = pcall(load, source)
-if not compiled or type(chunk) ~= "function"then
-notify(sessionColor, "Custom-team builder could not be compiled: ".. tostring(compileError or chunk), {1, 0.3, 0.3})
-showTeams()
-return
-end
-local executed, factory = pcall(chunk)
+do
+local executed, factory = pcall(KT_CUSTOM_TEAM_BUILDER)
 if not executed or type(factory) ~= "function"then
 notify(sessionColor, "Custom-team builder could not be initialized: ".. tostring(factory), {1, 0.3, 0.3})
 showTeams()
@@ -598,7 +1021,7 @@ return
 end
 customBuilder = builder
 customBuilder.showTeams()
-end)
+end
 end
 loadSavedCustomTeam = function(team)
 local cards = {}
@@ -942,21 +1365,48 @@ if object then object.destruct() end
 end
 slots = {}
 end
+local slotColumnSpacing, slotRowSpacing = 0, 0
 local function baseDimensions(raw)
 local width, depth = tostring(raw or ""):match("(%d+%.?%d*)%s*[xX]%s*(%d+%.?%d*)")
 if not width then width = tostring(raw or ""):match("(%d+%.?%d*)") end
 width = tonumber(width) or 32
 depth = tonumber(depth) or width
-return width / 25.4, depth / 25.4
+return math.min(width, depth) / 25.4, math.max(width, depth) / 25.4
 end
-local function slotDimensions(operative)
+local function slotStat(slot, key)
+local overrides = slot and slot.overrides
+if overrides and overrides[key] ~= nil then return overrides[key] end
+return operatives[slot.operative].data.stats[key]
+end
+local function slotDimensions(operative, base)
 local mounted = false
 for _, keyword in ipairs(operative.data.keywords or {}) do
 if tostring(keyword):upper() == "MOUNTED"then mounted = true end
 end
-local width, depth = baseDimensions(operative.data.stats.Base)
-if mounted then width, depth = math.min(width, depth), math.max(width, depth) end
+local width, depth = baseDimensions(base or operative.data.stats.Base)
 return 60 / 25.4, (mounted and 70 or 60) / 25.4, width, depth
+end
+local function drawSlotBase(marker, slot)
+local width, depth = baseDimensions(slotStat(slot, "Base"))
+local scale = marker.getScale()
+local height = marker.getBoundsNormalized().size.y * 0.5 / scale.y + 0.05 / scale.y
+local radiusX, radiusZ = width * 0.5, depth * 0.5
+local ring = {}
+for step = 0, 48 do
+local angle = step / 48 * math.pi * 2
+ring[#ring + 1] = {math.sin(angle) * radiusX / scale.x, height, math.cos(angle) * radiusZ / scale.z}
+end
+local arm = math.min(radiusX, radiusZ) * 0.4
+local tip = radiusZ - 0.08
+local color = slot.overrides and {1, 0.75, 0.3} or {0.85, 1, 0.9}
+marker.setVectorLines({
+{points = ring, color = color, thickness = 0.03},
+{points = {
+{-arm / scale.x, height, (tip - arm) / scale.z},
+{0, height, tip / scale.z},
+{arm / scale.x, height, (tip - arm) / scale.z},
+}, color = color, thickness = 0.05},
+})
 end
 local function hasLoadout(slot)
 local selection = operatives[slot.operative].data.selection
@@ -988,13 +1438,27 @@ end
 end
 return table.concat(lines, "\n"), math.min(50, math.floor(1000 / longest))
 end
+local function statsButtonLabel(slot)
+return slot.overrides and "Stats changed"or "Change stats"
+end
+local function updateSlotArea(slot)
+local tileWidth, tileDepth, width, depth = slotDimensions(operatives[slot.operative], slotStat(slot, "Base"))
+slot.width = math.min(math.max(tileWidth, width), slotColumnSpacing)
+slot.depth = math.min(math.max(tileDepth, depth), slotRowSpacing)
+end
 local function refreshSlotTile(slot)
 local marker = getObjectFromGUID(slot.guid)
 if not marker then return end
+if hasLoadout(slot) then
 local summary, fontSize = "All weapons", 50
 if slot.loadoutChosen then summary, fontSize = loadoutSummary(slot) end
 marker.editButton({index = 1, label = loadoutButtonLabel(slot)})
 marker.editButton({index = 2, label = summary, font_size = fontSize})
+end
+marker.editButton({index = slot.statsButton, label = statsButtonLabel(slot),
+color = slot.overrides and {0.6, 0.4, 0.1} or {0.2, 0.27, 0.29}})
+drawSlotBase(marker, slot)
+updateSlotArea(slot)
 end
 local function showSlots()
 panelRender = showSlots
@@ -1006,14 +1470,123 @@ if hasLoadout(slot) then
 loadout = button("slot_".. index, "commandNodeSelectSlot", loadoutButtonLabel(slot))
 :gsub('preferredHeight=', 'preferredWidth="170" flexibleWidth="0" preferredHeight=', 1)
 end
+local stats = button("stats_".. index, "commandNodeEditStats", statsButtonLabel(slot),
+slot.overrides and "#99661A"or nil)
+:gsub('preferredHeight=', 'preferredWidth="150" flexibleWidth="0" preferredHeight=', 1)
 rows[#rows + 1] = listRow(index, string.format(
-'<Text flexibleWidth="1" fontSize="16" color="#FFFFFF" alignment="MiddleLeft" horizontalOverflow="Truncate">%s</Text>%s',
-xmlEscape(index .. ". ".. operative.name), loadout))
+'<Text flexibleWidth="1" fontSize="16" color="#FFFFFF" alignment="MiddleLeft" horizontalOverflow="Truncate">%s</Text>%s%s',
+xmlEscape(index .. ". ".. operative.name), stats, loadout))
 end
 panel("Place models on tiles: ".. currentTeam.name, rows,
 button("slots_back", "commandNodeSlotsBack", "Back")
 .. button("confirm", "commandNodeConfirm", "Confirm", "#237A60")
 .. button("cancel", "commandNodeCancel", "Cancel"), 42)
+end
+local STAT_FIELDS = {
+{key = "Base", label = "Base (mm, 32 or 60x35)"},
+{key = "Wounds", label = "Wounds", min = 1, max = 99},
+{key = "Move", label = "Move (inches)", min = 1, max = 20},
+{key = "APL", label = "APL", min = 1, max = 6},
+{key = "Save", label = "Save (3 = 3+)", min = 2, max = 6},
+}
+local statsDraft = {}
+local function statText(key, value)
+if value == nil then return ""end
+if key == "Save"then return tostring(value) .. "+"end
+return tostring(value)
+end
+local function parseBase(text)
+text = tostring(text or ""):lower():gsub("mm", ""):gsub("%s", "")
+local first, second = text:match("^(%d+%.?%d*)x(%d+%.?%d*)$")
+first = tonumber(first or text:match("^(%d+%.?%d*)$"))
+second = tonumber(second) or first
+if not first or first < 20 or first > 200 or second < 20 or second > 200 then return nil end
+if first == second then return first end
+return string.format("%gx%g", math.max(first, second), math.min(first, second))
+end
+function commandNodeParseStats(draft, original)
+local overrides = {}
+for _, field in ipairs(STAT_FIELDS) do
+local text = tostring(draft[field.key] or "")
+local value
+if field.key == "Base"then
+value = parseBase(text)
+if not value then return nil, "Base must be a size in mm between 20 and 200, like 32 or 60x35."end
+else
+value = tonumber((text:gsub('[%s"+]', ""):gsub("\226\128\179", "")))
+if not value or value % 1 ~= 0 or value < field.min or value > field.max then
+return nil, field.label .. " must be a whole number from ".. field.min .. " to ".. field.max .. "."
+end
+end
+if tostring(value) ~= tostring(original[field.key]) then overrides[field.key] = value end
+end
+return next(overrides) and overrides or nil
+end
+local function showSlotStats()
+panelRender = showSlotStats
+local slot = slots[selectedSlot]
+local rows = {}
+for _, field in ipairs(STAT_FIELDS) do
+rows[#rows + 1] = string.format('<HorizontalLayout preferredHeight="34" flexibleHeight="0" spacing="8" '
+.. 'childForceExpandWidth="false" childForceExpandHeight="false" childAlignment="MiddleLeft">'
+.. '<Text preferredWidth="260" flexibleWidth="0" fontSize="16" color="#FFFFFF" alignment="MiddleLeft">%s</Text>'
+.. '<InputField id="stat_%s" onValueChanged="commandNodeStatInput" flexibleWidth="1" preferredHeight="34" '
+.. 'fontSize="18" characterLimit="12">%s</InputField></HorizontalLayout>',
+xmlEscape(field.label), field.key, xmlEscape(statsDraft[field.key]))
+end
+panel(selectedSlot .. ". ".. operatives[slot.operative].name .. ": stats", rows,
+button("stats_reset", "commandNodeStatsReset", "Card values")
+.. button("stats_back", "commandNodeStatsBack", "Back")
+.. button("stats_done", "commandNodeStatsDone", "Apply", "#237A60"))
+end
+local function openSlotStats(index)
+local slot = slots[index]
+if not slot then return end
+selectedSlot = index
+statsDraft = {}
+for _, field in ipairs(STAT_FIELDS) do statsDraft[field.key] = statText(field.key, slotStat(slot, field.key)) end
+panelPage = 1
+showSlotStats()
+end
+function commandNodeEditStats(player, _, id)
+if not isSessionPlayer(player) or applying or building then return end
+openSlotStats(tonumber(tostring(id):match("^stats_(%d+)$")))
+end
+function commandNodeSlotStats(marker, color)
+for index, slot in ipairs(slots) do
+if slot.guid == marker.getGUID() then
+commandNodeEditStats({color = color}, nil, "stats_".. index)
+return
+end
+end
+end
+function commandNodeStatInput(player, value, id)
+if not isSessionPlayer(player) or panelRender ~= showSlotStats then return end
+local key = tostring(id):match("^stat_(%a+)$")
+if key and statsDraft[key] ~= nil then statsDraft[key] = value or ""end
+end
+function commandNodeStatsReset(player)
+if not isSessionPlayer(player) or panelRender ~= showSlotStats then return end
+local slot = slots[selectedSlot]
+for _, field in ipairs(STAT_FIELDS) do
+statsDraft[field.key] = statText(field.key, operatives[slot.operative].data.stats[field.key])
+end
+showSlotStats()
+end
+function commandNodeStatsBack(player)
+if not isSessionPlayer(player) or panelRender ~= showSlotStats then return end
+panelPage = 1
+showSlots()
+end
+function commandNodeStatsDone(player)
+if not isSessionPlayer(player) or panelRender ~= showSlotStats then return end
+local slot = slots[selectedSlot]
+local overrides, errorMessage = commandNodeParseStats(statsDraft, operatives[slot.operative].data.stats)
+if errorMessage then notify(sessionColor, errorMessage, {1, 0.3, 0.3}); return end
+slot.overrides = overrides
+refreshSlotTile(slot)
+panelPage = 1
+showSlots()
 end
 local function showSlotLoadout()
 panelRender = showSlotLoadout
@@ -1070,6 +1643,7 @@ rowSpacing = math.max(rowSpacing, tileDepth, depth)
 end
 end
 columnSpacing, rowSpacing = columnSpacing + 10 / 25.4, rowSpacing + 10 / 25.4
+slotColumnSpacing, slotRowSpacing = columnSpacing, rowSpacing
 clearSlots()
 building = true
 self.UI.setXml("")
@@ -1132,6 +1706,12 @@ click_function = "commandNodeSlotLabel", function_owner = self,
 position = {0, 0.7, 0.25 / markerScale.z}, width = 0, height = 0, font_size = 50,
 font_color = {0.66, 0.75, 0.72}, scale = buttonScale})
 end
+slot.statsButton = loadout and 3 or 1
+marker.createButton({label = statsButtonLabel(slot),
+click_function = "commandNodeSlotStats", function_owner = self,
+position = {0, 0.8, -0.92 / markerScale.z}, width = 800, height = 200, font_size = 90,
+font_color = {1, 1, 1}, color = {0.2, 0.27, 0.29}, scale = buttonScale})
+drawSlotBase(marker, slot)
 slot.guid = marker.getGUID()
 remaining = remaining - 1
 if remaining == 0 then
@@ -1285,6 +1865,7 @@ local weapons, selectionError = selectedLoadoutWeapons(data, slot.choices, slot.
 if not weapons then return nil, "Slot ".. index .. ": ".. selectionError end
 data.weapons = weapons
 end
+for key, value in pairs(slot.overrides or {}) do data.stats[key] = value end
 local rule = currentTeam.counterRule
 if currentTeam.useSpecialRules and rule and rule.options then
 local applies = not rule.applies_to

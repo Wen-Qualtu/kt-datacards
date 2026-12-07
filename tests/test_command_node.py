@@ -210,9 +210,9 @@ def test_custom_team_builder_saves_and_reloads_custom_operatives():
     from pipeline.utils.tts_saved_objects import compose_command_node_static
 
     node = compose_command_node_static(CONFIG)["node.lua"]
-    module = (CONFIG / "defaults" / "tts-script" / "command-node-custom.lua").read_text(encoding="utf-8")
     rules = json.loads((CONFIG / "weapon_rules.json").read_text(encoding="utf-8"))
     lua = r'''
+load, loadstring = nil, nil -- TTS has neither
 local persisted, ui = nil, ""
 local loader = "function rebuildDescription() end\nKTUI_MODELSCRIPT = ''\n"
     .. "function diffAndApply(model, data, playerColor, force, replaceScript, modelScript) end"
@@ -230,8 +230,6 @@ WebRequest = {get = function(url, callback)
         callback({text = "team-index", response_code = 200})
     elseif url:find("command-node-loader.lua", 1, true) then
         callback({text = loader, response_code = 200})
-    elseif url:find("command-node-custom.lua", 1, true) then
-        callback({text = CUSTOM_TEAM_BUILDER_SOURCE, response_code = 200})
     elseif url:find("weapon_rules.json", 1, true) then
         callback({text = "weapon-rules", response_code = 200})
     else
@@ -312,8 +310,7 @@ print("custom team save passed")
 '''
     result = subprocess.run(
         [shutil.which("npx"), "--yes", "--package=fengari-node-cli", "fengari", "-"],
-        input="CUSTOM_TEAM_BUILDER_SOURCE = " + lua_literal(module) + "\n"
-            + "COMMAND_NODE_WEAPON_RULES = " + lua_literal(rules) + "\n" + node + "\n" + lua,
+        input="COMMAND_NODE_WEAPON_RULES = " + lua_literal(rules) + "\n" + node + "\n" + lua,
         cwd=ROOT, capture_output=True, text=True,
         encoding="utf-8", check=True,
     )
@@ -672,7 +669,8 @@ def test_builder_can_target_a_feature_branch_without_embedded_data(tmp_path):
     assert "MOVE_TOOL_CODE =" not in node
     assert "SPRINT_TOOL_CODE =" not in node
     assert "function ktCommandNodeAddCounters" not in node
-    assert len(node.encode("utf-8")) < 64_000
+    # Guards against team data being embedded again; the node logic alone is ~70 KB.
+    assert len(node.encode("utf-8")) < 96_000
 
 
 def test_shared_helper_includes_composed_model_and_card_loader():

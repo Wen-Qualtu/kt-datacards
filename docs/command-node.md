@@ -27,6 +27,18 @@ one model on each named outline and confirm. The node validates placements befor
 applying stats, and reports a slot if it needs attention. Already-applied slots
 are skipped on retry after an error.
 
+Each tile shows the operative's base (circle or oval, long side along the front)
+with a chevron at its front: Confirm sets every model's front (`state.kt_front`)
+to the node's heading, the way the node's own arrow points. Line the model's
+sculpt up with the chevron. **Change stats** (on the tile and in the slot list)
+opens fields for Base (`32` or `60x35`, mm), Wounds, Move, APL and Save, filled
+with the card's values, for stand-in models on another base. Apply stores only
+the changed values on that slot (`slot.overrides`); the outline turns orange and
+redraws at the new size, and Confirm writes them over the team data, so the
+card loader resizes the base ring (`state.base`) and resets wounds to the new
+value. **Card values** puts the card's values back. Models, cards and the
+Extender are unchanged.
+
 ## Custom teams
 
 Choose **Custom teams** below the official team list to create a team not yet in
@@ -38,7 +50,10 @@ When the team is saved, it is added to the roster flow immediately and stored in
 the Command Node's saved state, so it remains available after saving/reloading
 the TTS table. The node stores up to 20 custom teams, each with up to 24
 operatives. Custom teams have no cardbox, card images, faction rules, or
-generated output assets.
+generated output assets. The builder's source is
+`config/defaults/tts-script/command-node-custom.lua`; TTS has no `load()`, so
+`generate_tts` / the node builder put it into `node.lua` as the
+`KT_CUSTOM_TEAM_BUILDER` function instead of the node downloading it.
 
 Export/import and editing saved teams are future work. Custom-team creation and
 reload persistence are covered by automated Lua integration tests; the new flow

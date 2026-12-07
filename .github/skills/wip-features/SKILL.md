@@ -418,10 +418,12 @@ abilities, and actions; saved definitions persist in the node's TTS save state
 and can be selected again after reload. Custom teams enter the existing roster
 placement flow but have no cardbox, faction rules, or generated assets.
 
-The separately downloaded wizard module (`config/defaults/tts-script/command-node-custom.lua`)
-keeps the node script below TTS's 64 KB limit. `pipeline/utils/lua_minify.py` now
-supports opt-in literal-safe indentation compaction for the published node; the
-generated script is ~56 KB.
+The wizard source is `config/defaults/tts-script/command-node-custom.lua`. TTS has no
+`load()` (first in-game test: "attempt to pcall a non-function"), so the composer
+(`compose_command_node_static`) puts it into the published `node.lua` as the
+`KT_CUSTOM_TEAM_BUILDER` function. `lua_minify.py` has opt-in literal-safe
+indentation compaction for the node; the published node is ~82 KB (test guard 96 KB).
+Merged #113 (`feat/node-slot-stats`: Change stats per slot, base outline) into this branch.
 
 **Files:** `config/defaults/tts-script/command-node.lua`,
 `config/defaults/tts-script/command-node-custom.lua`,
