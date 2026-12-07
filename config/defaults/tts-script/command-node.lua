@@ -637,7 +637,16 @@ end
 
 loadSavedCustomTeam = function(team)
     local cards = {}
-    for _, operative in ipairs(team.operatives) do
+    local teamKeyword = team.name:upper()
+    for _, saved in ipairs(team.operatives) do
+        -- Movement / targeting read the team from the first keyword after
+        -- Operative, so the team name always comes first.
+        local operative, keywords = {}, {teamKeyword}
+        for key, value in pairs(saved) do operative[key] = value end
+        for _, keyword in ipairs(saved.keywords or {}) do
+            if tostring(keyword):upper() ~= teamKeyword then keywords[#keywords + 1] = keyword end
+        end
+        operative.keywords = keywords
         local data, errorMessage = commandNodeModelData(operative)
         if not data then
             notify(sessionColor, "Could not load " .. operative.name .. ": " .. tostring(errorMessage), {1, 0.3, 0.3})

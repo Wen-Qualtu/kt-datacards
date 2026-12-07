@@ -60,10 +60,15 @@ When the team is saved, it is added to the roster flow immediately and stored in
 the Command Node's saved state (`onSave`): it is kept when the table is saved or
 the node is saved as a Saved Object, and lost on a reload without saving. There
 is no central storage. The custom-teams list has **Load**, **Export** and
-**Delete** per team and **Import code**: Export shows a code (`KTCT1:` + base64
-of the team's JSON; published weapon rules are stored by name and get their
-text back from `config/weapon_rules.json`) to copy and paste into **Import code**
-on any node. Imports are validated; a taken name gets ` (2)`. The node stores up to 20 custom teams, each with up to 24
+**Delete** per team and **Import code**: Export shows a code to copy (Ctrl+A,
+Ctrl+C; TTS scripts can't write to the clipboard) and paste into **Import code**
+on any node. The code is `KTCT2:` + LZW-compressed compact JSON (arrays, not
+named fields), 6 bits per character; rule texts, WR text and the editor state are
+rebuilt on import, so only custom rule texts travel (~1-2k characters for a
+10-operative team). Imports are validated; a taken name gets ` (2)`.
+
+When a custom team is loaded, its name (upper case) is stamped as the first
+keyword after `Operative`: movement and targeting read the team from it. The node stores up to 20 custom teams, each with up to 24
 operatives. Custom teams have no cardbox, card images, faction rules, or
 generated output assets. The builder's source is
 `config/defaults/tts-script/command-node-custom.lua`; TTS has no `load()`, so

@@ -232,8 +232,14 @@ JSON = {
         error("unexpected JSON payload " .. tostring(text))
     end,
     encode = function(value)
+        -- A long, varied key: team codes then run LZW on real-sized input.
         encodedCount = encodedCount + 1
-        local key = "json-" .. encodedCount
+        local seed, bytes = encodedCount, {}
+        for index = 1, 6000 do
+            seed = (seed * 1103515245 + 12345) % 2147483648
+            bytes[index] = string.char(index % 7 == 0 and 34 or math.floor(seed / 65536) % 256)
+        end
+        local key = "json-" .. encodedCount .. ":" .. table.concat(bytes) .. ("abcab"):rep(200)
         encoded[key] = copy(value)
         return key
     end,
@@ -350,8 +356,15 @@ dofile("config/defaults/tts-script/command-node.lua")
 onLoad(savedKey)
 commandNodeStart(nil, "White")
 commandNodeShowCustomTeams({color = "White"})
+local modelData, loadedKeywords = commandNodeModelData, nil
+commandNodeModelData = function(operative, rules)
+    loadedKeywords = operative.keywords
+    return modelData(operative, rules)
+end
 commandNodeChooseSavedCustom({color = "White"}, nil, "saved_custom_1")
+commandNodeModelData = modelData
 assert(ui:find("My Kill Team", 1, true), "saved custom team can be selected after reload")
+assert(loadedKeywords[1] == "MY KILL TEAM" and loadedKeywords[2] == "MOUNTED", "team name is the first keyword")
 save()
 assert(#persisted.customTeams == 1, "custom team remains saved")
 
@@ -360,7 +373,7 @@ commandNodeCancel({color = "White"})
 commandNodeStart(nil, "White")
 commandNodeShowCustomTeams({color = "White"})
 commandNodeCustomExport({color = "White"}, nil, "custom_export_1")
-local code = ui:match('id="custom_code_out" onValueChanged="commandNodeCustomInput" text="(KTCT1:[^"]+)"')
+local code = ui:match('id="custom_code_out" onValueChanged="commandNodeCustomInput" text="(KTCT2:[^"]+)"')
 assert(code, "export shows a code")
 commandNodeCustomCodeBack({color = "White"})
 commandNodeCustomDelete({color = "White"}, nil, "custom_delete_1")
@@ -368,7 +381,7 @@ commandNodeCustomDeleteConfirm({color = "White"})
 save()
 assert(#persisted.customTeams == 0, "team deleted")
 commandNodeCustomImport({color = "White"})
-commandNodeCustomInput({color = "White"}, "KTCT1:not-a-code", "custom_code_in")
+commandNodeCustomInput({color = "White"}, "KTCT2:not-a-code", "custom_code_in")
 commandNodeCustomImportCode({color = "White"})
 save()
 assert(#persisted.customTeams == 0, "a damaged code is refused")
@@ -380,6 +393,9 @@ local imported = persisted.customTeams[1].operatives[1].weapons[1]
 assert(persisted.customTeams[1].name == "My Kill Team")
 assert(imported.weapon_rules["Accurate x"] == COMMAND_NODE_WEAPON_RULES["Accurate x"], "known rule text restored")
 assert(imported.weapon_rules.Crushing == "A custom weapon rule.", "custom rule text kept")
+assert(imported.stats.WR == 'Range 8", Accurate 1, Crushing' and imported.stats.DMG == "3/4", "weapon rebuilt")
+assert(imported.builder.rules["Accurate x"] == 1 and imported.builder.range == 8, "editor state rebuilt")
+assert(#persisted.customTeams[1].operatives[1].abilities == 2, "abilities imported")
 commandNodeCustomImport({color = "White"})
 commandNodeCustomInput({color = "White"}, code, "custom_code_in")
 commandNodeCustomImportCode({color = "White"})

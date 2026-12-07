@@ -429,8 +429,11 @@ weapon_rules.json with x values, custom rules; WR text generated, choices kept i
 `weapon.builder`) -> abilities -> unique actions, Back everywhere. Builder screens
 set the node's `panelRender` (`ctx.setRender`) so page buttons work.
 Saved teams live only in the node's script_state (table save / Saved Object); no
-central storage, by design. Export/Import: `KTCT1:` + base64(JSON), known rules by name;
-~14k characters for a 10-operative team (compression is an option). Save/Hit inputs are
+central storage, by design. Export/Import: `KTCT2:` + LZW(compact array JSON), 6-bit
+packed (~1-2k characters for 10 operatives). LZW keys are numbers and input is ASCII
+(`~XXXX` escapes): string keys failed on big inputs in fengari, TTS strings are UTF-16.
+No copy button: TTS has no text-clipboard API. The team name (upper case) is stamped
+as the first keyword (movement/targeting team = first keyword after Operative). Save/Hit inputs are
 the number (`3`; `3+` accepted), damage is Normal + Critical fields. Next: editing saved teams.
 Merged #113 (`feat/node-slot-stats`: Change stats per slot, base outline) into this branch.
 

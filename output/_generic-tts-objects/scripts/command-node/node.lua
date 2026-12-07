@@ -66,111 +66,254 @@ local digit = customTrim(value):match("^(%d)%+?$")
 return wholeNumber(digit, 2, 6)
 end
 local showCustomTeams
-local CODE_PREFIX = "KTCT1:"
-local B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+local function formatRule(name, value)
+local base = name:gsub(" x%+?$", "")
+if base == name then return name end
+if name:match(" x%+$") then return base .. " ".. value .. "+"end
+if DISTANCE_RULES[base] then return base .. " ".. value .. '"'end
+return base .. " ".. value
+end
+local function buildWeapon(spec)
+local parts, rules, builder = {}, {}, {rules = {}, range = spec.range}
+if spec.range then
+parts[1] = 'Range '.. spec.range .. '"'
+rules["Range x"] = KNOWN_WEAPON_RULES["Range x"]
+end
+local sorted = {}
+for _, rule in ipairs(spec.rules) do sorted[#sorted + 1] = rule end
+table.sort(sorted, function(left, right) return left.name:lower() < right.name:lower() end)
+for _, rule in ipairs(sorted) do
+local value = true
+if rule.name:match(" x%+?$") then
+local low, high = 1, 12
+if rule.name:match(" x%+$") then low, high = 2, 6 end
+value = wholeNumber(rule.value, low, high)
+if not value then return nil, rule.name .. " needs a value from ".. low .. " to ".. high .. "."end
+end
+local text = KNOWN_WEAPON_RULES[rule.name] or rule.text
+if type(text) ~= "string"or text == ""then return nil, "Unknown weapon rule: ".. rule.name end
+parts[#parts + 1] = formatRule(rule.name, value)
+rules[rule.name] = text
+builder.rules[rule.name] = value
+end
+return {
+name = spec.name, type = spec.type, weapon_rules = rules, builder = builder,
+stats = {ATK = tostring(spec.attacks), HIT = spec.hit .. "+", DMG = spec.normal .. "/".. spec.critical,
+WR = table.concat(parts, ", ")},
+}
+end
+local CODE_PREFIX = "KTCT2:"
+local B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
 local B64_INDEX = {}
 for index = 1, 64 do B64_INDEX[B64:byte(index)] = index - 1 end
-local function base64Encode(data)
-local out = {}
-for index = 1, #data, 3 do
-local a, b, c = data:byte(index, index + 2)
-local n = a * 65536 + (b or 0) * 256 + (c or 0)
-local d1, d2 = math.floor(n / 262144) % 64, math.floor(n / 4096) % 64
-local d3, d4 = math.floor(n / 64) % 64, n % 64
-out[#out + 1] = B64:sub(d1 + 1, d1 + 1) .. B64:sub(d2 + 1, d2 + 1)
-.. (b and B64:sub(d3 + 1, d3 + 1) or "=") .. (c and B64:sub(d4 + 1, d4 + 1) or "=")
+local LZW_LIMIT = 65536
+local function lzwWidth(size)
+local width = 9
+while size > 2 ^ width and width < 16 do width = width + 1 end
+return width
+end
+local function compress(text)
+local children, nextCode = {}, 256
+local out, bits, count = {}, 0, 0
+local function emit(code, width)
+bits, count = bits * 2 ^ width + code, count + width
+while count >= 6 do
+count = count - 6
+local digit = math.floor(bits / 2 ^ count)
+bits = bits - digit * 2 ^ count
+out[#out + 1] = B64:sub(digit + 1, digit + 1)
+end
+end
+local word = nil
+for index = 1, #text do
+local byte = text:byte(index)
+if word == nil then
+word = byte
+else
+local key = word * 256 + byte
+local child = children[key]
+if child then
+word = child
+else
+emit(word, lzwWidth(nextCode))
+if nextCode < LZW_LIMIT then
+children[key] = nextCode
+nextCode = nextCode + 1
+end
+word = byte
+end
+end
+end
+if word then emit(word, lzwWidth(nextCode)) end
+if count > 0 then
+local digit = bits * 2 ^ (6 - count)
+out[#out + 1] = B64:sub(digit + 1, digit + 1)
 end
 return table.concat(out)
 end
-local function base64Decode(text)
-local digits, padding = {}, 0
-for index = 1, #text do
-local byte = text:byte(index)
-if byte == 61 then
-padding = padding + 1
-digits[#digits + 1] = 0
-elseif B64_INDEX[byte] then
-if padding > 0 then return nil end
-digits[#digits + 1] = B64_INDEX[byte]
+local function decompress(code)
+local dictionary, nextCode = {}, 256
+for value = 0, 255 do dictionary[value] = string.char(value) end
+local bits, count, index = 0, 0, 1
+local function read(width)
+while count < width do
+local byte = code:byte(index)
+if not byte then return nil end
+index = index + 1
+local digit = B64_INDEX[byte]
+if digit then
+bits, count = bits * 64 + digit, count + 6
 elseif byte ~= 32 and byte ~= 9 and byte ~= 10 and byte ~= 13 then
-return nil
-end
-end
-if #digits == 0 or #digits % 4 ~= 0 or padding > 2 then return nil end
-local out = {}
-for index = 1, #digits, 4 do
-local n = ((digits[index] * 64 + digits[index + 1]) * 64 + digits[index + 2]) * 64 + digits[index + 3]
-out[#out + 1] = string.char(math.floor(n / 65536) % 256, math.floor(n / 256) % 256, n % 256)
-end
-local data = table.concat(out)
-return data:sub(1, #data - padding)
-end
-local function copyTable(value)
-if type(value) ~= "table"then return value end
-local copy = {}
-for key, item in pairs(value) do copy[key] = copyTable(item) end
-return copy
-end
-local function exportCode(team)
-local compact = copyTable(team)
-for _, operative in ipairs(compact.operatives) do
-for _, weapon in ipairs(operative.weapons) do
-for rule, description in pairs(weapon.weapon_rules or {}) do
-if KNOWN_WEAPON_RULES[rule] == description then weapon.weapon_rules[rule] = true end
-end
-end
-end
-return CODE_PREFIX .. base64Encode(JSON.encode({v = 1, team = compact}))
-end
-local function shortString(value, limit, allowEmpty)
-return type(value) == "string"and #value <= limit and (allowEmpty or value ~= "")
-end
-local function validEntries(list)
-if type(list) ~= "table"or #list > 20 then return false end
-for _, entry in ipairs(list) do
-if type(entry) ~= "table"or not shortString(entry.name, 60) or not shortString(entry.text, 500) then
 return false
 end
 end
-return true
+count = count - width
+local value = math.floor(bits / 2 ^ count)
+bits = bits - value * 2 ^ count
+return value
+end
+local first = read(9)
+if not first or not dictionary[first] then return nil end
+local out, word = {dictionary[first]}, dictionary[first]
+while true do
+local value = read(lzwWidth(nextCode + 1))
+if value == false then return nil end
+if value == nil then break end
+local entry = dictionary[value]
+if not entry then
+if value ~= nextCode then return nil end
+entry = word .. word:sub(1, 1)
+end
+out[#out + 1] = entry
+if nextCode < LZW_LIMIT then
+dictionary[nextCode] = word .. entry:sub(1, 1)
+nextCode = nextCode + 1
+end
+word = entry
+end
+return table.concat(out)
+end
+local function toAscii(text)
+local out = {}
+for index = 1, #text do
+local byte = text:byte(index)
+if byte >= 128 or byte == 126 then
+out[#out + 1] = string.format("~%04x", byte)
+else
+out[#out + 1] = text:sub(index, index)
+end
+end
+return table.concat(out)
+end
+local function fromAscii(text)
+local out, index = {}, 1
+while index <= #text do
+local char = text:sub(index, index)
+if char == "~"then
+local code = tonumber(text:sub(index + 1, index + 4), 16)
+if not code then return nil end
+out[#out + 1] = string.char(code)
+index = index + 5
+else
+out[#out + 1] = char
+index = index + 1
+end
+end
+return table.concat(out)
+end
+local function exportCode(team)
+local operatives = {}
+for _, operative in ipairs(team.operatives) do
+local weapons, abilities, actions = {}, {}, {}
+for _, weapon in ipairs(operative.weapons) do
+local builder, rules = weapon.builder or {}, {}
+for name, value in pairs(builder.rules or {}) do
+local rule = {name, value == true and 0 or value}
+if not KNOWN_WEAPON_RULES[name] then rule[3] = weapon.weapon_rules[name] end
+rules[#rules + 1] = rule
+end
+local normal, critical = weapon.stats.DMG:match("^(%d+)/(%d+)$")
+weapons[#weapons + 1] = {weapon.name, weapon.type == "melee"and 1 or 0, tonumber(weapon.stats.ATK),
+tonumber((weapon.stats.HIT:gsub("%+", ""))), tonumber(normal), tonumber(critical),
+builder.range or 0, rules}
+end
+for _, entry in ipairs(operative.abilities) do abilities[#abilities + 1] = {entry.name, entry.text} end
+for _, entry in ipairs(operative.actions) do actions[#actions + 1] = {entry.name, entry.text} end
+local stats = operative.stats
+operatives[#operatives + 1] = {operative.name, stats.APL, stats.Move, stats.Save, stats.Wounds, stats.Base,
+operative.keywords, weapons, abilities, actions}
+end
+return CODE_PREFIX .. compress(toAscii(JSON.encode({2, team.name, operatives})))
+end
+local function shortString(value, limit)
+return type(value) == "string"and value ~= ""and #value <= limit
+end
+local function importEntries(list)
+if type(list) ~= "table"or #list > 20 then return nil end
+local entries = {}
+for _, entry in ipairs(list) do
+if type(entry) ~= "table"or not shortString(entry[1], 60) or not shortString(entry[2], 500) then return nil end
+entries[#entries + 1] = {name = entry[1], text = entry[2]}
+end
+return entries
+end
+local function importWeapon(data)
+if type(data) ~= "table"or not shortString(data[1], 60) or (data[2] ~= 0 and data[2] ~= 1)
+or type(data[8]) ~= "table"or #data[8] > 20 then return nil end
+local ranged = data[2] == 0
+local spec = {name = data[1], type = ranged and "ranged"or "melee", attacks = wholeNumber(data[3], 1, 20),
+hit = wholeNumber(data[4], 2, 6), normal = wholeNumber(data[5], 0, 20), critical = wholeNumber(data[6], 0, 20),
+rules = {}}
+local range = data[7] == 0 and 0 or wholeNumber(data[7], 1, 36)
+if not spec.attacks or not spec.hit or not spec.normal or not spec.critical or not range
+or (range > 0 and not ranged) then return nil end
+spec.range = range > 0 and range or nil
+for _, rule in ipairs(data[8]) do
+if type(rule) ~= "table"or not shortString(rule[1], 60) or type(rule[2]) ~= "number"
+or (rule[3] ~= nil and not shortString(rule[3], 500)) or rule[1] == "Range x"then return nil end
+spec.rules[#spec.rules + 1] = {name = rule[1], value = rule[2], text = rule[3]}
+end
+return buildWeapon(spec)
 end
 local function importCode(code)
 code = customTrim(code)
-if code:sub(1, #CODE_PREFIX) ~= CODE_PREFIX then return nil, "That is not a custom-team code (it starts with KTCT1:)."end
+if code:sub(1, #CODE_PREFIX) ~= CODE_PREFIX then return nil, "That is not a custom-team code (it starts with KTCT2:)."end
 if #code > 60000 then return nil, "That code is too long."end
-local data = base64Decode(code:sub(#CODE_PREFIX + 1))
-if not data then return nil, "The code is damaged; copy it again."end
+local data = decompress(code:sub(#CODE_PREFIX + 1))
+data = data and fromAscii(data)
 local ok, payload = pcall(function() return JSON.decode(data) end)
-local team = ok and type(payload) == "table"and payload.v == 1 and payload.team
-if type(team) ~= "table"or not validSavedCustomTeam(team) then return nil, "The code is damaged; copy it again."end
-for _, operative in ipairs(team.operatives) do
-if not shortString(operative.name, 50) or #operative.keywords > 12
-or not validEntries(operative.abilities) or not validEntries(operative.actions)
-or #operative.weapons > 20 then
+if not data or not ok or type(payload) ~= "table"or payload[1] ~= 2 or not shortString(payload[2], 40)
+or type(payload[3]) ~= "table"then
+return nil, "The code is damaged; copy it again."
+end
+local team = {name = payload[2], operatives = {}}
+for _, op in ipairs(payload[3]) do
+if type(op) ~= "table"or not shortString(op[1], 50) or type(op[7]) ~= "table"or #op[7] > 12
+or type(op[8]) ~= "table"or #op[8] > 20 then
 return nil, "The code has invalid operative data."
 end
-for _, keyword in ipairs(operative.keywords) do
+local move = tonumber(op[3])
+local operative = {name = op[1], keywords = {}, weapons = {},
+stats = {APL = wholeNumber(op[2], 1, 6), Move = move, Save = wholeNumber(op[4], 2, 6),
+Wounds = wholeNumber(op[5], 1, 50), Base = op[6]},
+abilities = importEntries(op[9]), actions = importEntries(op[10])}
+if not operative.stats.APL or not move or move <= 0 or move > 12 or not operative.stats.Save
+or not operative.stats.Wounds or not shortString(op[6], 20)
+or not operative.abilities or not operative.actions then
+return nil, "The code has invalid operative data."
+end
+for _, keyword in ipairs(op[7]) do
 if not shortString(keyword, 30) then return nil, "The code has invalid keywords."end
+operative.keywords[#operative.keywords + 1] = keyword
 end
-for _, weapon in ipairs(operative.weapons) do
-local stats = type(weapon) == "table"and weapon.stats
-if not stats or not shortString(weapon.name, 60)
-or (weapon.type ~= "ranged"and weapon.type ~= "melee") or type(stats) ~= "table"
-or not shortString(stats.ATK, 20) or not shortString(stats.HIT, 20)
-or not shortString(stats.DMG, 30) or not shortString(stats.WR, 300, true)
-or type(weapon.weapon_rules) ~= "table"then
-return nil, "The code has invalid weapon data."
+for _, weaponData in ipairs(op[8]) do
+local weapon = importWeapon(weaponData)
+if not weapon then return nil, "The code has invalid weapon data."end
+operative.weapons[#operative.weapons + 1] = weapon
 end
-for rule, description in pairs(weapon.weapon_rules) do
-if description == true then description = KNOWN_WEAPON_RULES[rule] end
-if not shortString(rule, 60) or not shortString(description, 1000) then
-return nil, "The code uses an unknown weapon rule: ".. tostring(rule)
+team.operatives[#team.operatives + 1] = operative
 end
-weapon.weapon_rules[rule] = description
-end
-if type(weapon.builder) ~= "table"then weapon.builder = nil end
-end
-end
+if not validSavedCustomTeam(team) then return nil, "The code is damaged; copy it again."end
 return team
 end
 local function renderCustomTeams()
@@ -195,7 +338,7 @@ return index and savedCustomTeams[index] and index
 end
 local function codeBox(id, text)
 return '<InputField id="'.. id .. '" onValueChanged="commandNodeCustomInput" text="'.. xmlEscape(text or "")
-.. '" placeholder="Paste a KTCT1: code here" lineType="MultiLineNewline" characterLimit="0" '
+.. '" placeholder="Paste a KTCT2: code here" lineType="MultiLineNewline" characterLimit="0" '
 .. 'preferredHeight="170" flexibleHeight="0" fontSize="13"></InputField>'
 end
 local showExport, showImport, showDelete
@@ -514,13 +657,6 @@ for _, rule in ipairs(customDraft.customRules) do
 if rule.name == name then return rule.text end
 end
 end
-local function formatRule(name, value)
-local base = name:gsub(" x%+?$", "")
-if base == name then return name end
-if name:match(" x%+$") then return base .. " ".. value .. "+"end
-if DISTANCE_RULES[base] then return base .. " ".. value .. '"'end
-return base .. " ".. value
-end
 local function sortedSelectedRules(editor)
 local names = {}
 for name, selected in pairs(editor.rules) do
@@ -588,31 +724,14 @@ if not normal or not critical then notify("Enter normal and critical damage as w
 if editor.type == "ranged"and rangeText ~= ""and not range then
 notify("Range limit must be a whole number of inches from 1 to 36, or empty."); return
 end
-local parts, rules, builder = {}, {}, {rules = {}, range = range or nil}
-if range then
-parts[1] = 'Range '.. range .. '"'
-rules["Range x"] = KNOWN_WEAPON_RULES["Range x"]
-end
+local spec = {name = name, type = editor.type, attacks = attacks, hit = hit, normal = normal,
+critical = critical, range = range or nil, rules = {}}
 for _, ruleName in ipairs(sortedSelectedRules(editor)) do
-local value = true
-if ruleName:match(" x%+?$") then
-local low, high = 1, 12
-if ruleName:match(" x%+$") then low, high = 2, 6 end
-value = wholeNumber(editor.values[ruleName], low, high)
-if not value then
-notify(ruleName .. " needs a value from ".. low .. " to ".. high .. " (Choose rules).")
-return
+spec.rules[#spec.rules + 1] = {name = ruleName, value = editor.values[ruleName],
+text = customRuleText(ruleName)}
 end
-end
-parts[#parts + 1] = formatRule(ruleName, value)
-rules[ruleName] = KNOWN_WEAPON_RULES[ruleName] or customRuleText(ruleName)
-builder.rules[ruleName] = value
-end
-local weapon = {
-name = name, type = editor.type, weapon_rules = rules, builder = builder,
-stats = {ATK = tostring(attacks), HIT = hit .. "+", DMG = normal .. "/".. critical,
-WR = table.concat(parts, ", ")},
-}
+local weapon, reason = buildWeapon(spec)
+if not weapon then notify(reason .. " (Choose rules)"); return end
 local weapons = currentOperative().weapons
 weapons[editor.index or #weapons + 1] = weapon
 customDraft.editor = nil
@@ -1401,7 +1520,14 @@ end
 end
 loadSavedCustomTeam = function(team)
 local cards = {}
-for _, operative in ipairs(team.operatives) do
+local teamKeyword = team.name:upper()
+for _, saved in ipairs(team.operatives) do
+local operative, keywords = {}, {teamKeyword}
+for key, value in pairs(saved) do operative[key] = value end
+for _, keyword in ipairs(saved.keywords or {}) do
+if tostring(keyword):upper() ~= teamKeyword then keywords[#keywords + 1] = keyword end
+end
+operative.keywords = keywords
 local data, errorMessage = commandNodeModelData(operative)
 if not data then
 notify(sessionColor, "Could not load ".. operative.name .. ": ".. tostring(errorMessage), {1, 0.3, 0.3})
