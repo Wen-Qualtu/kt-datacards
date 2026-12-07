@@ -13,6 +13,7 @@ from pathlib import Path
 
 from .ktui_model_script import EXTENDER_STATIC_DIR, compose_extender_static, extender_board_header
 from . import shared_tools
+from .lua_minify import read_lua
 
 EXTENDER_NAME = "UI Extender + Tools (KT Datacards)"
 EXTENDER_FILE = "KT UI Extender.json"
@@ -101,8 +102,8 @@ def command_node_header(branch: str, version: str) -> str:
 def compose_command_node_static(config_dir: Path) -> dict[str, str]:
     """Files published in output/_generic-tts-objects/scripts/command-node:
     manifest.json and node.lua (the node's logic)."""
-    node = (config_dir / "defaults" / "tts-script" / "command-node.lua").read_text(encoding="utf-8")
-    node = node.replace("\r\n", "\n")
+    node = read_lua(config_dir / "defaults" / "tts-script" / "command-node.lua", compact_indentation=True)
+    node = 'local NODE_LOGIC_MARKER = "KT_NODE_LOGIC"\n' + node
     manifest = {"schema": 1, "node": {"file": "node.lua", "version": hashlib.sha1(node.encode("utf-8")).hexdigest()[:12]}}
     return {"manifest.json": json.dumps(manifest, indent=1) + "\n", "node.lua": node}
 

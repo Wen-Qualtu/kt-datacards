@@ -405,6 +405,40 @@ time on top of the shared-tools work (`origin/feat/self-updating-shared-tools`).
 
 ---
 
+## Feature F — Command Node custom-team builder
+
+**Issue:** #114. **Branch:** `feat/custom-team-builder` (based on `origin/main`).
+
+**Goal.** Let players create and save a custom team from the Command Node without
+waiting for its data to be added to the published team index.
+
+**Status:** Initial build-and-save flow implemented. The wizard captures team and
+operative profiles, bases/keywords, weapons, known or custom weapon rules,
+abilities, and actions; saved definitions persist in the node's TTS save state
+and can be selected again after reload. Custom teams enter the existing roster
+placement flow but have no cardbox, faction rules, or generated assets.
+
+The separately downloaded wizard module (`config/defaults/tts-script/command-node-custom.lua`)
+keeps the node script below TTS's 64 KB limit. `pipeline/utils/lua_minify.py` now
+supports opt-in literal-safe indentation compaction for the published node; the
+generated script is ~56 KB.
+
+**Files:** `config/defaults/tts-script/command-node.lua`,
+`config/defaults/tts-script/command-node-custom.lua`,
+`pipeline/utils/tts_saved_objects.py`, `pipeline/utils/lua_minify.py`,
+`tests/test_command_node.py`, `tests/test_lua_minify.py`, `docs/command-node.md`.
+
+**Verified:** `$env:PYTHONPATH="."; .venv\Scripts\python.exe -m pytest tests/test_command_node.py tests/test_lua_minify.py -q`
+(99 passed). The new flow still needs in-game TTS validation. Export/import and
+editing saved teams are future work. No commit, push, or PR yet; wait for the user
+to validate before any GitHub release steps.
+
+At the start of this work, issue #113 (base/stats) was still open and its branch
+was not an ancestor of `origin/main`; this builder was implemented on `main`
+without merging that branch.
+
+---
+
 ## Cross-cutting reminders
 - **RESUME (2026-12-05): two-step release (#110).**
   Step 2 now also carries xSpaghettyx's Move/Attack buttons (`KT_ACTION_BUTTONS`), select-first

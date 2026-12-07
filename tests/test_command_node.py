@@ -205,6 +205,122 @@ def test_saved_object_embeds_current_node_script():
     assert "NODE_APPLY_SCRIPT" not in script
 
 
+@pytest.mark.skipif(not shutil.which("npx"), reason="npx is required for Lua integration")
+def test_custom_team_builder_saves_and_reloads_custom_operatives():
+    from pipeline.utils.tts_saved_objects import compose_command_node_static
+
+    node = compose_command_node_static(CONFIG)["node.lua"]
+    module = (CONFIG / "defaults" / "tts-script" / "command-node-custom.lua").read_text(encoding="utf-8")
+    rules = json.loads((CONFIG / "weapon_rules.json").read_text(encoding="utf-8"))
+    lua = r'''
+local persisted, ui = nil, ""
+local loader = "function rebuildDescription() end\nKTUI_MODELSCRIPT = ''\n"
+    .. "function diffAndApply(model, data, playerColor, force, replaceScript, modelScript) end"
+JSON = {
+    decode = function(text)
+        if text == "team-index" then return {test = {team_url = "unused"}} end
+        if text == "weapon-rules" then return COMMAND_NODE_WEAPON_RULES end
+        if text == "saved-state" then return persisted end
+        error("unexpected JSON payload " .. tostring(text))
+    end,
+    encode = function(value) persisted = value; return "saved-state" end,
+}
+WebRequest = {get = function(url, callback)
+    if url:find("team-urls.json", 1, true) then
+        callback({text = "team-index", response_code = 200})
+    elseif url:find("command-node-loader.lua", 1, true) then
+        callback({text = loader, response_code = 200})
+    elseif url:find("command-node-custom.lua", 1, true) then
+        callback({text = CUSTOM_TEAM_BUILDER_SOURCE, response_code = 200})
+    elseif url:find("weapon_rules.json", 1, true) then
+        callback({text = "weapon-rules", response_code = 200})
+    else
+        error("unexpected request " .. url)
+    end
+end}
+Wait = {frames = function(fn) fn() end}
+function broadcastToColor() end
+self = {
+    setName = function() end,
+    getScale = function() return {x = 1, y = 1, z = 1} end,
+    getBoundsNormalized = function() return {size = {x = 1, y = 0.2, z = 1}} end,
+    setVectorLines = function() end,
+    createButton = function() end,
+    editButton = function() end,
+    getGUID = function() return "node" end,
+    UI = {setXml = function(xml) ui = xml end},
+}
+function getObjectsWithTag() return {} end
+dofile("config/defaults/tts-script/command-node.lua")
+onLoad("")
+commandNodeStart(nil, "White")
+commandNodeShowCustomTeams({color = "White"})
+commandNodeCustomNew({color = "White"})
+local function set(id, value)
+    commandNodeCustomInput({color = "White"}, value, id)
+end
+set("custom_team_name", "My Kill Team")
+set("custom_team_count", "1")
+commandNodeCustomBegin({color = "White"})
+set("custom_op_name", "Test operative")
+set("custom_apl", "2")
+set("custom_move", "6")
+set("custom_save", "4")
+set("custom_wounds", "8")
+set("custom_base", "60x35")
+set("custom_keywords", "MOUNTED, Test")
+commandNodeCustomProfileNext({color = "White"})
+commandNodeCustomShowRules({color = "White"})
+commandNodeCustomToggleRule({color = "White"}, nil, "custom_rule_1")
+set("custom_rule_name", "Crushing")
+set("custom_rule_text", "A custom weapon rule.")
+commandNodeCustomAddRule({color = "White"})
+commandNodeCustomRulesDone({color = "White"})
+set("custom_weapon_name", "Test weapon")
+set("custom_weapon_atk", "4")
+set("custom_weapon_hit", "3+")
+set("custom_weapon_dmg", "3/4")
+set("custom_weapon_wr", "Accurate 1")
+commandNodeCustomAddWeapon({color = "White"})
+commandNodeCustomWeaponsDone({color = "White"})
+set("custom_ability_name", "Test ability")
+set("custom_ability_text", "An ability.")
+commandNodeCustomAddAbility({color = "White"})
+set("custom_action_name", "Test action")
+set("custom_action_text", "An action.")
+commandNodeCustomAddAction({color = "White"})
+commandNodeCustomFinishOperative({color = "White"})
+commandNodeCustomFinishOperative({color = "White"})
+assert(onSave() == "saved-state", "serialize the custom team")
+assert(#persisted.customTeams == 1, "saved custom team")
+local saved = persisted.customTeams[1]
+local operative = saved.operatives[1]
+assert(saved.name == "My Kill Team" and operative.stats.Base == "60x35")
+assert(operative.weapons[1].weapon_rules["Accurate x"] == COMMAND_NODE_WEAPON_RULES["Accurate x"])
+assert(operative.weapons[1].weapon_rules.Crushing == "A custom weapon rule.")
+assert(#operative.abilities == 1 and #operative.actions == 1)
+assert(ui:find("My Kill Team", 1, true), "custom roster opens after saving")
+
+dofile("config/defaults/tts-script/command-node.lua")
+onLoad("saved-state")
+commandNodeStart(nil, "White")
+commandNodeShowCustomTeams({color = "White"})
+commandNodeChooseSavedCustom({color = "White"}, nil, "saved_custom_1")
+assert(ui:find("My Kill Team", 1, true), "saved custom team can be selected after reload")
+assert(onSave() == "saved-state" and #persisted.customTeams == 1, "custom team remains saved")
+print("custom team save passed")
+'''
+    result = subprocess.run(
+        [shutil.which("npx"), "--yes", "--package=fengari-node-cli", "fengari", "-"],
+        input="CUSTOM_TEAM_BUILDER_SOURCE = " + lua_literal(module) + "\n"
+            + "COMMAND_NODE_WEAPON_RULES = " + lua_literal(rules) + "\n" + node + "\n" + lua,
+        cwd=ROOT, capture_output=True, text=True,
+        encoding="utf-8", check=True,
+    )
+    assert result.stdout.strip() == "custom team save passed", result.stderr
+    assert not result.stderr
+
+
 def test_existing_card_loadouts_are_preserved():
     path = ROOT / "output" / "angels-of-death" / "tts_objects" / "Angels Of Death.json"
     box = json.loads(path.read_text(encoding="utf-8"))

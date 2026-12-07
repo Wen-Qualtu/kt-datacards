@@ -27,6 +27,23 @@ one model on each named outline and confirm. The node validates placements befor
 applying stats, and reports a slot if it needs attention. Already-applied slots
 are skipped on retry after an error.
 
+## Custom teams
+
+Choose **Custom teams** below the official team list to create a team not yet in
+the published data. Enter the team name and operative count, then build each
+operative's profile (APL, Move, Save, Wounds, base in mm, and keywords), weapons,
+weapon rules, abilities, and actions. Weapon-rule choices are published from
+`config/weapon_rules.json`; custom weapon rules can be added with their text.
+When the team is saved, it is added to the roster flow immediately and stored in
+the Command Node's saved state, so it remains available after saving/reloading
+the TTS table. The node stores up to 20 custom teams, each with up to 24
+operatives. Custom teams have no cardbox, card images, faction rules, or
+generated output assets.
+
+Export/import and editing saved teams are future work. Custom-team creation and
+reload persistence are covered by automated Lua integration tests; the new flow
+still needs in-game TTS validation.
+
 This is a prototype, not yet fully validated in Tabletop Simulator. The node
 fetches the team index, selected team's object URL metadata and team data live,
 then fetches the shared model loader when confirming. Team data is not embedded
@@ -44,9 +61,10 @@ does not download the full box. Card boxes keep their existing data path and do 
 use the new fields yet. Old `*-node-data.json` files from earlier prototype runs
 are no longer generated or used.
 
-Roster legality, faction choices, counters, movement actions, and roster saving
-are not included. Selection choices default to the first option in each active
-group. Slot and helper visuals, timing, and model detection need in-game testing.
+Roster legality, faction choices, counters, movement actions, and saving an
+official roster are not included. Selection choices default to the first option
+in each active group. Slot and helper visuals, timing, and model detection need
+in-game testing.
 
 Run the isolated tests from the repository root:
 

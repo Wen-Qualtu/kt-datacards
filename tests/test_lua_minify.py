@@ -27,6 +27,23 @@ def test_strips_comments_but_keeps_strings_and_long_brackets():
     )
 
 
+def test_compacts_code_indentation_without_changing_literals():
+    src = (
+        '    local a = "  keep  "\n'
+        "    local b = [[\n"
+        "  keep\n"
+        "]]\n"
+        "    return a .. b\n"
+    )
+    assert strip_lua_comments(src, compact_indentation=True) == (
+        'local a = "  keep  "\n'
+        "local b = [[\n"
+        "  keep\n"
+        "]]\n"
+        "return a .. b\n"
+    )
+
+
 @pytest.mark.skipif(not shutil.which("npx"), reason="npx is required to compile Lua")
 def test_stripped_production_scripts_still_compile():
     names = ["move-tool.lua", "sprint-movement-tool.lua", "ktui-target-cone.lua", "datacard-load-stats.lua"]

@@ -169,9 +169,13 @@ end
 local REPO_BASE_URL = NODE_REPO_BASE_URL or "https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main"
 local TEAM_INDEX_URL = REPO_BASE_URL .. "/output/team-urls.json"
 local NODE_LOADER_URL = REPO_BASE_URL .. "/output/_generic-tts-objects/command-node-loader.lua"
+local CUSTOM_TEAM_BUILDER_URL = REPO_BASE_URL .. "/config/defaults/tts-script/command-node-custom.lua"
+local WEAPON_RULES_URL = REPO_BASE_URL .. "/config/weapon_rules.json"
 local teams = {}
 local operatives = {}
 local counts = {}
+local savedCustomTeams = {}
+local customBuilder = nil
 local slots = {}
 local sessionColor = nil
 local sessionVersion = 0
@@ -185,6 +189,7 @@ local panelPage = 1
 local panelRender = nil
 local PANEL_MAX_HEIGHT = 560
 local TITLE_HEIGHT = 48
+local validSavedCustomTeam
 
 local MODEL_TYPES = {
     Custom_Model = true,
@@ -405,7 +410,7 @@ local function showTeams()
     local columns, cellWidth, cellHeight, spacing = 3, 290, 36, 6
     local rowCount = math.ceil(#teams / columns)
     local gridHeight = rowCount * cellHeight + math.max(0, rowCount - 1) * spacing
-    local panelHeight = 28 + 48 + 8 + 40 + 8 + gridHeight
+    local panelHeight = 28 + 48 + 8 + 40 + 8 + gridHeight + 8 + 40
     local panelWidth = columns * cellWidth + (columns - 1) * spacing + 28
     local nodeScale = self.getScale()
     local scaleX, scaleY = 0.8 / nodeScale.x, 0.8 / nodeScale.z
@@ -424,6 +429,12 @@ local function showTeams()
     </HorizontalLayout>
     <GridLayout cellSize="%d %d" spacing="%d %d" constraint="FixedColumnCount" constraintCount="%d"
                 preferredHeight="%d" flexibleHeight="0">%s</GridLayout>
+    <HorizontalLayout preferredHeight="40" flexibleHeight="0" childForceExpandWidth="false"
+                      childForceExpandHeight="false" childAlignment="MiddleCenter">
+      <Button id="custom_teams" onClick="commandNodeShowCustomTeams" preferredWidth="240" flexibleWidth="0"
+              preferredHeight="40" fontSize="17" colors="#237A60|#56686D|#293336|#333333"
+              textColor="#FFFFFF">Custom teams</Button>
+    </HorizontalLayout>
   </VerticalLayout>
 </Panel>]], panelWidth, panelHeight, position, scaleX, scaleY,
         cellWidth, cellHeight, spacing, spacing, columns, gridHeight, table.concat(buttons)))
@@ -568,6 +579,85 @@ function commandNodeSubmit(player, value)
     end
 end
 
+local loadSavedCustomTeam
+
+function commandNodeShowCustomTeams(player)
+    if not isSessionPlayer(player) or panelRender ~= showTeams then return end
+    panelRender = nil
+    if customBuilder then customBuilder.showTeams(); return end
+    local version = sessionVersion
+    panel("Loading custom-team builder...", {}, button("cancel", "commandNodeCancel", "Cancel"))
+    requestText(CUSTOM_TEAM_BUILDER_URL .. "?v=" .. tostring(os.time()), function(source, errorMessage)
+        if version ~= sessionVersion then return end
+        if not source then
+            notify(sessionColor, errorMessage, {1, 0.3, 0.3})
+            showTeams()
+            return
+        end
+        local compiled, chunk, compileError = pcall(load, source)
+        if not compiled or type(chunk) ~= "function" then
+            notify(sessionColor, "Custom-team builder could not be compiled: " .. tostring(compileError or chunk), {1, 0.3, 0.3})
+            showTeams()
+            return
+        end
+        local executed, factory = pcall(chunk)
+        if not executed or type(factory) ~= "function" then
+            notify(sessionColor, "Custom-team builder could not be initialized: " .. tostring(factory), {1, 0.3, 0.3})
+            showTeams()
+            return
+        end
+        local configured, builder = pcall(factory, {
+            panel = panel, button = button, xmlEscape = xmlEscape, showTeams = showTeams,
+            isSessionPlayer = isSessionPlayer, validSavedCustomTeam = validSavedCustomTeam,
+            savedCustomTeams = savedCustomTeams, requestText = requestText, requestJson = requestJson,
+            loaderUrl = NODE_LOADER_URL .. "?v=" .. tostring(os.time()),
+            rulesUrl = WEAPON_RULES_URL .. "?v=" .. tostring(os.time()),
+            compatibleLoader = compatibleLoader,
+            getLoaderScript = function() return loaderScript end,
+            setLoaderScript = function(script) loaderScript = script end,
+            notify = function(message, tint) notify(sessionColor, message, tint) end,
+            saveTeam = function(team)
+                if #savedCustomTeams >= 20 then return false, "This node can store up to 20 custom teams." end
+                for _, existing in ipairs(savedCustomTeams) do
+                    if existing.name:lower() == team.name:lower() then
+                        return false, "A saved custom team already uses that name."
+                    end
+                end
+                if not validSavedCustomTeam(team) then return false, "Custom-team data is incomplete." end
+                savedCustomTeams[#savedCustomTeams + 1] = team
+                return true
+            end,
+            enterRoster = loadSavedCustomTeam,
+        })
+        if not configured or type(builder) ~= "table" or type(builder.cancel) ~= "function"
+            or type(builder.showTeams) ~= "function" then
+            notify(sessionColor, "Custom-team builder did not initialize correctly.", {1, 0.3, 0.3})
+            showTeams()
+            return
+        end
+        customBuilder = builder
+        customBuilder.showTeams()
+    end)
+end
+
+loadSavedCustomTeam = function(team)
+    local cards = {}
+    for _, operative in ipairs(team.operatives) do
+        local data, errorMessage = commandNodeModelData(operative)
+        if not data then
+            notify(sessionColor, "Could not load " .. operative.name .. ": " .. tostring(errorMessage), {1, 0.3, 0.3})
+            showTeams()
+            return
+        end
+        cards[#cards + 1] = {name = data.name, data = data}
+    end
+    operatives = cards
+    currentTeam = {name = team.name, useCardbox = false, useSpecialRules = false}
+    counts = {}
+    panelPage = 1
+    showRoster()
+end
+
 -- The node does nothing on load: the first click on Start checks for an update
 -- and opens the team list; after that the button reads New team.
 local started = false
@@ -577,6 +667,27 @@ local resumeColor = nil -- set just before a self-update reload, read back in on
 local function setStartVisible(visible)
     self.editButton({index = 0, label = visible and (started and "New team" or "Start") or "",
         width = visible and 900 or 0, height = visible and 320 or 0})
+end
+
+validSavedCustomTeam = function(team)
+    if type(team) ~= "table" or type(team.name) ~= "string" or team.name == ""
+        or #team.name > 40 or type(team.operatives) ~= "table"
+        or #team.operatives < 1 or #team.operatives > 24 then
+        return false
+    end
+    for _, operative in ipairs(team.operatives) do
+        if type(operative) ~= "table" then return false end
+        local stats = operative.stats
+        if type(operative.name) ~= "string" or operative.name == ""
+            or type(stats) ~= "table" or not tonumber(stats.APL)
+            or not tonumber(stats.Move) or not tonumber(stats.Save)
+            or not tonumber(stats.Wounds) or type(stats.Base) ~= "string"
+            or type(operative.weapons) ~= "table" or type(operative.abilities) ~= "table"
+            or type(operative.actions) ~= "table" or type(operative.keywords) ~= "table" then
+            return false
+        end
+    end
+    return true
 end
 
 -- Self-updating: the saved node keeps three lines in front of this logic,
@@ -614,8 +725,13 @@ local function updateNode(playerColor, continue)
 end
 
 function onSave()
-    if not resumeColor then return "" end
-    return JSON.encode({resume = resumeColor, at = os.time()})
+    if not resumeColor and #savedCustomTeams == 0 then return "" end
+    local state = {customTeams = savedCustomTeams}
+    if resumeColor then
+        state.resume = resumeColor
+        state.at = os.time()
+    end
+    return JSON.encode(state)
 end
 
 function onLoad(savedState)
@@ -643,11 +759,20 @@ function onLoad(savedState)
     if type(savedState) == "string" and savedState ~= "" then
         ok, saved = pcall(function() return JSON.decode(savedState) end)
     end
-    if ok and type(saved) == "table" and type(saved.resume) == "string"
-        and tonumber(saved.at) and math.abs(os.time() - tonumber(saved.at)) < 60 then
-        started = true
-        setStartVisible(false)
-        Wait.frames(function() commandNodeStart(nil, saved.resume) end, 5)
+    if ok and type(saved) == "table" then
+        for _, team in ipairs(type(saved.customTeams) == "table" and saved.customTeams or {}) do
+            if validSavedCustomTeam(team) and #savedCustomTeams < 20 then
+                savedCustomTeams[#savedCustomTeams + 1] = team
+            else
+                print("Command Node: ignored an invalid or excess saved custom team.")
+            end
+        end
+        if type(saved.resume) == "string" and tonumber(saved.at)
+            and math.abs(os.time() - tonumber(saved.at)) < 60 then
+            started = true
+            setStartVisible(false)
+            Wait.frames(function() commandNodeStart(nil, saved.resume) end, 5)
+        end
     end
 end
 
@@ -1183,6 +1308,7 @@ function commandNodeCancel(player)
     if player and not isSessionPlayer(player) then return end
     sessionVersion = sessionVersion + 1
     clearSlots()
+    if customBuilder then customBuilder.cancel() end
     sessionColor = nil
     self.UI.setXml("")
     setStartVisible(true)
