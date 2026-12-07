@@ -78,7 +78,22 @@ generated output assets. The builder's source is
 `generate_tts` / the node builder put it into `node.lua` as the
 `KT_CUSTOM_TEAM_BUILDER` function instead of the node downloading it.
 
-Editing saved teams is future work. Custom-team creation and
+## Edit a model
+
+**Edit a model** (below the team list, next to Custom teams) changes one operative
+that already has stats: from a datacard, a team or a custom team. The node puts a
+tile in front of it; place the model on it and press **Read model**. The model's
+stats, base, keywords, weapons, abilities and actions (its KTUI `script_state`)
+open in the same profile / weapons / abilities / actions steps as the custom-team
+builder, and **Apply to model** re-stamps it through the same apply path as a
+placement slot, keeping the model's facing (`state.kt_front`). Wounds reset to the
+(new) maximum. Weapons that aren't edited keep their stats and rule texts exactly;
+an edited weapon's WR text is generated from its rules. WR parts that aren't in
+the published rule list (e.g. `Heavy (Dash only)`) are kept as custom rules with
+the model's rule text. This is also how players change a saved custom team's
+operatives once they are on the table.
+
+Editing saved custom teams in the list is future work. Custom-team creation and
 reload persistence are covered by automated Lua integration tests; the new flow
 still needs in-game TTS validation.
 

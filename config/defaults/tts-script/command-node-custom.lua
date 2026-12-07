@@ -501,8 +501,8 @@ local function loadWeaponRules(done)
     end)
 end
 
-showCustomTeams = function()
-    panelRender = showCustomTeams
+-- Downloads the model loader and the weapon rules once, then calls done().
+local function ensureTools(done)
     ctx.resetPage()
     panel("Loading custom-team tools...", {}, button("cancel", "commandNodeCancel", "Cancel"))
     local function finish(errorMessage)
@@ -511,7 +511,7 @@ showCustomTeams = function()
             ctx.showTeams()
             return
         end
-        renderCustomTeams()
+        done()
     end
     if ctx.getLoaderScript() then
         loadWeaponRules(finish)
@@ -525,6 +525,11 @@ showCustomTeams = function()
         ctx.setLoaderScript(loader)
         loadWeaponRules(finish)
     end)
+end
+
+showCustomTeams = function()
+    panelRender = showCustomTeams
+    ensureTools(renderCustomTeams)
 end
 
 function commandNodeChooseSavedCustom(player, _, id)
@@ -551,7 +556,7 @@ local function showCustomTeamSetup()
 end
 
 local showCustomProfile, showCustomWeapons, showWeaponEditor, showWeaponRules
-local showAbilities, showActions
+local showAbilities, showActions, showEditTile
 local ruleFits
 
 function commandNodeCustomNew(player)
@@ -609,8 +614,9 @@ end
 
 showCustomProfile = function()
     panelRender = showCustomProfile
-    local first = customDraft.current == 1
-    panel("Operative " .. customDraft.current .. " of " .. customDraft.count .. ": profile", {
+    local first, editing = customDraft.current == 1, customDraft.editModel ~= nil
+    panel(editing and "Edit model: profile"
+        or "Operative " .. customDraft.current .. " of " .. customDraft.count .. ": profile", {
         customInput("custom_op_name", "Operative name", "Name shown on the model"),
         customInput("custom_apl", "APL", "For example: 2"),
         customInput("custom_move", "Move (inches)", "For example: 6"),
@@ -618,13 +624,15 @@ showCustomProfile = function()
         customInput("custom_wounds", "Wounds", "For example: 8"),
         customInput("custom_base", "Base (mm)", "32 or 60x35"),
         customInput("custom_keywords", "Keywords", "Comma-separated; e.g. MOUNTED"),
-    }, button("custom_profile_back", "commandNodeCustomProfileBack", first and "Team" or "Previous operative")
+    }, button("custom_profile_back", "commandNodeCustomProfileBack",
+            editing and "Back" or (first and "Team" or "Previous operative"))
         .. button("custom_profile_next", "commandNodeCustomProfileNext", "Next: weapons", GREEN)
         .. button("custom_cancel", "commandNodeCancel", "Cancel"))
 end
 
 function commandNodeCustomProfileBack(player)
     if not isSessionPlayer(player) or panelRender ~= showCustomProfile then return end
+    if customDraft.editModel then go(showEditTile); return end
     if customDraft.current == 1 then go(showCustomTeamSetup); return end
     customDraft.current = customDraft.current - 1
     loadProfile(currentOperative())
@@ -1010,7 +1018,7 @@ showActions = function()
     panel("Unique actions: " .. currentOperative().name, entryRows("action"),
         button("custom_actions_back", "commandNodeCustomActionsBack", "Abilities")
         .. button("custom_details_next", "commandNodeCustomFinishOperative",
-            last and "Save custom team" or "Next operative", GREEN)
+            customDraft.editModel and "Apply to model" or (last and "Save custom team" or "Next operative"), GREEN)
         .. button("custom_cancel", "commandNodeCancel", "Cancel"))
 end
 
@@ -1055,6 +1063,12 @@ end
 function commandNodeCustomFinishOperative(player)
     if not isSessionPlayer(player) or panelRender ~= showActions then return end
     if not addEntry("action") then return end
+    if customDraft.editModel then
+        local applied, reason = ctx.applyEdit(currentOperative(), customDraft.editModel)
+        if not applied then notify(reason or "Could not apply the changes.", {1, 0.3, 0.3}); return end
+        customDraft, panelRender = nil, nil
+        return
+    end
     if customDraft.current < customDraft.count then
         customDraft.current = customDraft.current + 1
         loadProfile(currentOperative())
@@ -1074,11 +1088,162 @@ function commandNodeCustomFinishOperative(player)
     ctx.enterRoster(team)
 end
 
+-- ── Edit a model ─────────────────────────────────────────────────────────
+-- Reads an operative's KTUI state (from a datacard, a team or a custom team)
+-- into the builder screens; Apply re-stamps the model through the node.
+-- Weapons that aren't edited keep their stats and rule texts as read.
+
+local function stripColors(text)
+    return (tostring(text or ""):gsub("%[%x%x%x%x%x%x%]", ""):gsub("%[%-%]", ""))
+end
+
+-- WR text can end in the inch mark U+2033, which breaks TTS's Lua patterns
+-- (see leadingNumber in command-node.lua): split, trim and read numbers by bytes.
+local function splitParts(text)
+    local parts, start = {}, 1
+    while start <= #text + 1 do
+        local comma = text:find(",", start, true) or (#text + 1)
+        local first, last = start, comma - 1
+        while first <= last and text:byte(first) <= 32 do first = first + 1 end
+        while last >= first and text:byte(last) <= 32 do last = last - 1 end
+        if last >= first then parts[#parts + 1] = text:sub(first, last) end
+        start = comma + 1
+    end
+    return parts
+end
+
+-- Leading digits of text from index (and the index after them).
+local function digitsAt(text, index)
+    local stop = index
+    while stop <= #text and text:byte(stop) >= 48 and text:byte(stop) <= 57 do stop = stop + 1 end
+    return tonumber(text:sub(index, stop - 1)), stop
+end
+
+-- "Accurate 1" -> "Accurate x", 1; "Lethal 5+" -> "Lethal x+", 5; "Range 8"" -> "Range x", 8;
+-- "Silent" -> "Silent", true. A value may be followed by at most an inch mark or "+".
+local function knownRule(part)
+    local lower = part:lower()
+    for name in pairs(KNOWN_WEAPON_RULES) do
+        local base = name:lower()
+        if base:sub(-2) == " x" or base:sub(-3) == " x+" then
+            base = base:sub(-2) == " x" and base:sub(1, -3) or base:sub(1, -4)
+            if lower:sub(1, #base + 1) == base .. " " then
+                local value, stop = digitsAt(lower, #base + 2)
+                if value and #lower - stop < 3 then return name, value end
+            end
+        elseif lower == base then
+            return name, true
+        end
+    end
+end
+
+-- The rule text the model has for a WR part that isn't a known rule.
+local function modelRuleText(rules, part)
+    if type(rules) ~= "table" then return nil end
+    if type(rules[part]) == "string" then return rules[part] end
+    local lower = part:lower()
+    for name, text in pairs(rules) do
+        local base = tostring(name):gsub(" x%+?$", ""):lower()
+        if type(text) == "string" and lower:find(base, 1, true) then return text end
+    end
+end
+
+local function readOperative(state)
+    local info, stats = state.info, state.stats
+    local customRules, seenCustom = {}, {}
+    local keywords = {}
+    for _, keyword in ipairs(info.categories or {}) do
+        if tostring(keyword):upper() ~= "OPERATIVE" then keywords[#keywords + 1] = tostring(keyword) end
+    end
+    local base = stats.Base ~= nil and tostring(stats.Base) or ""
+    if not validCustomBase(base) and type(state.base) == "table" then
+        local x, z = tonumber(state.base.x), tonumber(state.base.z)
+        if x and z then base = x == z and tostring(x) or (math.max(x, z) .. "x" .. math.min(x, z)) end
+    end
+    local weapons = {}
+    for _, source in ipairs(info.weapons or {}) do
+        local s = source.stats or {}
+        local name = source.plain_name or stripColors(source.name):gsub("^[RM]%s+", "")
+        local weapon = {
+            name = name, type = tostring(source.name or ""):find("[F4641D]M[-]", 1, true) == 1 and "melee" or "ranged",
+            stats = {ATK = tostring(s.ATK or ""), HIT = tostring(s.HIT or ""), DMG = tostring(s.DMG or ""),
+                WR = tostring(s.WR or "")},
+            weapon_rules = {}, builder = {rules = {}},
+        }
+        for _, part in ipairs(splitParts(weapon.stats.WR)) do
+            local rule, value = knownRule(part)
+            if rule then
+                weapon.weapon_rules[rule] = (type(info.rules) == "table" and info.rules[rule]) or KNOWN_WEAPON_RULES[rule]
+                if rule == "Range x" then weapon.builder.range = value else weapon.builder.rules[rule] = value end
+            elseif part ~= "-" then
+                local text = modelRuleText(info.rules, part) or part
+                weapon.weapon_rules[part] = text
+                weapon.builder.rules[part] = true
+                if not seenCustom[part:lower()] then
+                    seenCustom[part:lower()] = true
+                    customRules[#customRules + 1] = {name = part, text = text}
+                end
+            end
+        end
+        weapons[#weapons + 1] = weapon
+    end
+    local function entries(list)
+        local out = {}
+        for _, entry in ipairs(list or {}) do
+            if type(entry) == "table" and entry.name then
+                out[#out + 1] = {name = tostring(entry.name), text = tostring(entry.text or "")}
+            end
+        end
+        return out
+    end
+    local function number(value)
+        if type(value) == "number" then return value end
+        return (digitsAt(tostring(value or ""), 1))
+    end
+    local operative = {
+        name = tostring(info.name or "Operative"),
+        stats = {APL = number(stats.APL), Move = number(stats.Move), Save = number(stats.Save),
+            Wounds = number(stats.Wounds) or number(stats.W), Base = base},
+        keywords = keywords, weapons = weapons, abilities = entries(info.abilities), actions = entries(info.actions),
+    }
+    return operative, customRules
+end
+
+showEditTile = function()
+    panelRender = showEditTile
+    panel("Edit a model", {
+        textRow("Place one operative on the tile in front of the node, then press Read."),
+        textRow("You can change its stats, weapons, abilities and actions, then apply."),
+        textRow("Applying resets its wounds to full and keeps its facing.", "#FFFFFF"),
+    }, button("custom_edit_read", "commandNodeCustomEditRead", "Read model", GREEN)
+        .. button("custom_cancel", "commandNodeCancel", "Cancel"))
+end
+
+local function editModel()
+    customDraft = nil
+    panelRender = showEditTile
+    ensureTools(function()
+        ctx.spawnEditTile()
+        go(showEditTile)
+    end)
+end
+
+function commandNodeCustomEditRead(player)
+    if not isSessionPlayer(player) or panelRender ~= showEditTile then return end
+    local model, state = ctx.readEditModel()
+    if not model then notify(state or "Could not read the model.", {1, 0.3, 0.3}); return end
+    local operative, customRules = readOperative(state)
+    customDraft = {values = {}, operatives = {operative}, customRules = customRules,
+        name = operative.name, count = 1, current = 1, editModel = model.getGUID()}
+    loadProfile(operative)
+    go(showCustomProfile)
+end
 return function(context)
     ctx = context
     savedCustomTeams = context.savedCustomTeams
     return {
         cancel = function() customDraft, panelRender = nil, nil end,
         showTeams = showCustomTeams,
+        editModel = editModel,
     }
 end

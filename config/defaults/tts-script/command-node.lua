@@ -430,10 +430,13 @@ local function showTeams()
     <GridLayout cellSize="%d %d" spacing="%d %d" constraint="FixedColumnCount" constraintCount="%d"
                 preferredHeight="%d" flexibleHeight="0">%s</GridLayout>
     <HorizontalLayout preferredHeight="40" flexibleHeight="0" childForceExpandWidth="false"
-                      childForceExpandHeight="false" childAlignment="MiddleCenter">
+                      childForceExpandHeight="false" childAlignment="MiddleCenter" spacing="10">
       <Button id="custom_teams" onClick="commandNodeShowCustomTeams" preferredWidth="240" flexibleWidth="0"
               preferredHeight="40" fontSize="17" colors="#237A60|#56686D|#293336|#333333"
               textColor="#FFFFFF">Custom teams</Button>
+      <Button id="edit_model" onClick="commandNodeEditModel" preferredWidth="240" flexibleWidth="0"
+              preferredHeight="40" fontSize="17" colors="#34454A|#56686D|#293336|#333333"
+              textColor="#FFFFFF">Edit a model</Button>
     </HorizontalLayout>
   </VerticalLayout>
 </Panel>]], panelWidth, panelHeight, position, scaleX, scaleY,
@@ -581,23 +584,22 @@ end
 
 local loadSavedCustomTeam
 
-function commandNodeShowCustomTeams(player)
-    if not isSessionPlayer(player) or panelRender ~= showTeams then return end
-    panelRender = nil
-    if customBuilder then customBuilder.showTeams(); return end
+local spawnEditTile, readEditModel, applyEdit
+
+-- The custom-team builder / model editor (command-node-custom.lua), created on first use.
+local function getBuilder()
+    if customBuilder then return customBuilder end
     -- TTS has no load(): the published node.lua carries the builder module
     -- (command-node-custom.lua) as this function.
     if type(KT_CUSTOM_TEAM_BUILDER) ~= "function" then
         notify(sessionColor, "This node has no custom-team builder. Update the node.", {1, 0.3, 0.3})
-        showTeams()
-        return
+        return nil
     end
     do
         local executed, factory = pcall(KT_CUSTOM_TEAM_BUILDER)
         if not executed or type(factory) ~= "function" then
             notify(sessionColor, "Custom-team builder could not be initialized: " .. tostring(factory), {1, 0.3, 0.3})
-            showTeams()
-            return
+            return nil
         end
         local configured, builder = pcall(factory, {
             panel = panel, button = button, xmlEscape = xmlEscape, showTeams = showTeams,
@@ -625,16 +627,30 @@ function commandNodeShowCustomTeams(player)
                 return true
             end,
             enterRoster = loadSavedCustomTeam,
+            spawnEditTile = function() return spawnEditTile() end,
+            readEditModel = function() return readEditModel() end,
+            applyEdit = function(operative, guid) return applyEdit(operative, guid) end,
         })
         if not configured or type(builder) ~= "table" or type(builder.cancel) ~= "function"
-            or type(builder.showTeams) ~= "function" then
+            or type(builder.showTeams) ~= "function" or type(builder.editModel) ~= "function" then
             notify(sessionColor, "Custom-team builder did not initialize correctly.", {1, 0.3, 0.3})
-            showTeams()
-            return
+            return nil
         end
         customBuilder = builder
-        customBuilder.showTeams()
+        return builder
     end
+end
+
+function commandNodeShowCustomTeams(player)
+    if not isSessionPlayer(player) or panelRender ~= showTeams then return end
+    local builder = getBuilder()
+    if builder then panelRender = nil; builder.showTeams() end
+end
+
+function commandNodeEditModel(player)
+    if not isSessionPlayer(player) or panelRender ~= showTeams then return end
+    local builder = getBuilder()
+    if builder then panelRender = nil; builder.editModel() end
 end
 
 loadSavedCustomTeam = function(team)
@@ -1634,7 +1650,8 @@ local function applyAll(models)
             else
                 local called, result = pcall(function()
                     return helper.call("ktCommandNodeApply", {
-                        model = target, data = item.data, playerColor = sessionColor, heading = heading,
+                        model = target, data = item.data, playerColor = sessionColor,
+                        heading = item.slot.heading or heading,
                     })
                 end)
                 if not called or type(result) ~= "table" or not result.applied then
@@ -1680,6 +1697,73 @@ local function applyAll(models)
     if not helper then finishApply("Could not create the stats helper.") end
 end
 
+-- Edit a model: one tile in front of the node. Read hands the model's state to
+-- the builder; Apply re-stamps the model through applyAll like a placement slot,
+-- keeping its facing (slot.heading).
+local EDIT_TILE_SIZE = 3
+
+spawnEditTile = function()
+    clearSlots()
+    local nodeScale = self.getScale()
+    local halfDepth = self.getBoundsNormalized().size.z * 0.5
+    local position = self.positionToWorld({0, 0.4 / nodeScale.y,
+        -(halfDepth + EDIT_TILE_SIZE * 0.5 + 0.4) / nodeScale.z})
+    local version = sessionVersion
+    local slot = {operative = 1, choices = {}, selectedSet = 1, width = EDIT_TILE_SIZE, depth = EDIT_TILE_SIZE}
+    slots = {slot}
+    spawnObject({type = "BlockSquare", position = position, scale = {1, 0.08, 1},
+        rotation = self.getRotation(), sound = false, callback_function = function(marker)
+            if version ~= sessionVersion or slots[1] ~= slot then marker.destruct(); return end
+            local bounds = marker.getBoundsNormalized().size
+            local markerScale = marker.getScale()
+            marker.setScale({markerScale.x * EDIT_TILE_SIZE / bounds.x, markerScale.y,
+                markerScale.z * EDIT_TILE_SIZE / bounds.z})
+            markerScale = marker.getScale()
+            marker.setLock(true)
+            marker.tooltip = false
+            marker.setName("Edit a model")
+            marker.setColorTint({0, 0, 0})
+            marker.addTag("KTCommandNodeSlot-" .. self.getGUID())
+            marker.createButton({label = "Place one model here", click_function = "commandNodeSlotLabel",
+                function_owner = self, position = {0, 0.7, -0.35 / markerScale.z}, width = 0, height = 0,
+                font_size = 70, font_color = {1, 1, 1}, scale = {1 / markerScale.x, 12.5, 1 / markerScale.z}})
+            slot.guid = marker.getGUID()
+        end})
+end
+
+-- Returns the model on the edit tile and its KTUI state, or nil and the reason.
+readEditModel = function()
+    local slot = slots[1]
+    if not slot or not slot.guid then return nil, "The edit tile is not ready yet." end
+    local models, errorMessage = findSlotModels(slot)
+    if not models then return nil, errorMessage end
+    if #models ~= 1 then return nil, "Place exactly one model on the tile; found " .. #models .. "." end
+    local ok, state = pcall(function() return JSON.decode(models[1].script_state or "") end)
+    if not ok or type(state) ~= "table" or type(state.stats) ~= "table" or type(state.info) ~= "table" then
+        return nil, "That model has no operative stats yet; load it from a datacard or a team first."
+    end
+    return models[1], state
+end
+
+applyEdit = function(operative, guid)
+    local model = getObjectFromGUID(guid)
+    local slot = slots[1]
+    if not model or not slot then return false, "The model or the edit tile is gone; start again." end
+    if not compatibleLoader(loaderScript) then return false, "The node loader is missing; start again." end
+    local data, errorMessage = commandNodeModelData(operative)
+    if not data then return false, errorMessage end
+    local ok, state = pcall(function() return JSON.decode(model.script_state or "") end)
+    local front = ok and type(state) == "table" and tonumber(state.kt_front) or 0
+    operatives = {{name = data.name, data = data}}
+    currentTeam = {name = data.name, useCardbox = false, useSpecialRules = false}
+    slot.done = false
+    slot.heading = model.getRotation().y + front
+    applying = true
+    self.UI.setXml("")
+    notify(sessionColor, "Applying the changes...", {0.5, 0.8, 1})
+    applyAll({model})
+    return true
+end
 function commandNodeConfirm(player)
     if not isSessionPlayer(player) or applying then return end
     local models, used = {}, {}

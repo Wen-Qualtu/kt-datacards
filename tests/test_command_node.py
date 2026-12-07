@@ -423,6 +423,153 @@ print("custom team save passed")
 
 
 @pytest.mark.skipif(not shutil.which("npx"), reason="npx is required for Lua integration")
+def test_edit_model_reads_and_reapplies_an_operative():
+    from pipeline.utils.tts_saved_objects import compose_command_node_static
+
+    node = compose_command_node_static(CONFIG)["node.lua"]
+    rules = json.loads((CONFIG / "weapon_rules.json").read_text(encoding="utf-8"))
+    rule_types = json.loads((CONFIG / "weapon_rule_types.json").read_text(encoding="utf-8"))
+    lua = r'''
+load, loadstring = nil, nil -- TTS has neither
+local ui = ""
+local loader = "function rebuildDescription() end\nKTUI_MODELSCRIPT = ''\n"
+    .. "function diffAndApply(model, data, playerColor, force, replaceScript, modelScript) end"
+local encoded, encodedCount = {}, 0
+local function copy(value)
+    if type(value) ~= "table" then return value end
+    local result = {}
+    for key, item in pairs(value) do result[key] = copy(item) end
+    return result
+end
+JSON = {
+    decode = function(text)
+        if text == "team-index" then return {test = {team_url = "unused"}} end
+        if text == "weapon-rules" then return COMMAND_NODE_WEAPON_RULES end
+        if text == "weapon-rule-types" then return COMMAND_NODE_WEAPON_RULE_TYPES end
+        if encoded[text] then return copy(encoded[text]) end
+        error("unexpected JSON payload " .. tostring(text))
+    end,
+    encode = function(value)
+        encodedCount = encodedCount + 1
+        local key = "json-" .. encodedCount
+        encoded[key] = copy(value)
+        return key
+    end,
+}
+WebRequest = {get = function(url, callback)
+    if url:find("team-urls.json", 1, true) then
+        callback({text = "team-index", response_code = 200})
+    elseif url:find("command-node-loader.lua", 1, true) then
+        callback({text = loader, response_code = 200})
+    elseif url:find("weapon_rule_types.json", 1, true) then
+        callback({text = "weapon-rule-types", response_code = 200})
+    elseif url:find("weapon_rules.json", 1, true) then
+        callback({text = "weapon-rules", response_code = 200})
+    else
+        error("unexpected request " .. url)
+    end
+end}
+local vector = {}
+vector.__index = vector
+vector.__add = function(a, b) return setmetatable({x = a.x + (b.x or b[1]), y = a.y + (b.y or b[2]), z = a.z + (b.z or b[3])}, vector) end
+function Vector(x, y, z) return setmetatable({x = x, y = y, z = z}, vector) end
+local objects, guidCount, applied, destroyed = {}, 0, nil, {}
+local function object(fields)
+    guidCount = guidCount + 1
+    local obj = {guid = "obj" .. guidCount, script_state = "", type = "BlockSquare"}
+    for key, value in pairs(fields or {}) do obj[key] = value end
+    obj.getGUID = function() return obj.guid end
+    obj.getPosition = function() return Vector(0, 0, 0) end
+    obj.getRotation = function() return obj.rotation or {x = 0, y = 0, z = 0} end
+    obj.getScale = function() return {x = 1, y = 1, z = 1} end
+    obj.getBoundsNormalized = function() return {size = {x = 1, y = 0.1, z = 1}} end
+    for _, name in ipairs({"setScale", "setLock", "setName", "setColorTint", "addTag", "createButton",
+        "setInvisibleTo", "setGMNotes", "setLuaScript", "reload"}) do obj[name] = function() end end
+    obj.destruct = function() destroyed[obj.guid] = true; objects[obj.guid] = nil end
+    obj.getVar = function(name) return name == "KT_NODE_HELPER_READY" or nil end
+    obj.call = function(name, params)
+        if name == "ktCommandNodeApply" then applied = params; return {applied = true, changes = 0} end
+    end
+    objects[obj.guid] = obj
+    return obj
+end
+function getObjectFromGUID(guid) return objects[guid] end
+function spawnObject(params)
+    local spawned = object()
+    params.callback_function(spawned)
+    return spawned
+end
+local model = object({type = "Custom_Model", rotation = {x = 0, y = 10, z = 0}})
+encoded["model-state"] = {kt_front = 90,
+    stats = {APL = 2, Move = 6, Save = 3, Wounds = 12, Base = "32"},
+    info = {name = "Intercessor", categories = {"Operative", "ANGELS OF DEATH", "LEADER"},
+        weapons = {
+            {name = "[1E87FF]R[-] Bolt rifle", plain_name = "Bolt rifle",
+                stats = {ATK = "4", HIT = "3+", DMG = "3/4", WR = "Range 8\226\128\179, Piercing 1, Heavy (Dash only)"}},
+            {name = "[F4641D]M[-] Fists", plain_name = "Fists", stats = {ATK = "3", HIT = "3+", DMG = "3/4", WR = ""}},
+        },
+        rules = {["Range x"] = "range text", ["Piercing x"] = "piercing text", Heavy = "heavy text"},
+        abilities = {{name = "Ability", text = "Ability text"}}, actions = {}}}
+model.script_state = "model-state"
+Physics = {cast = function() return {{hit_object = model}} end}
+Wait = {frames = function(fn) fn() end, condition = function(fn) fn() end, time = function(fn) fn() end}
+function broadcastToColor() end
+self = {
+    setName = function() end,
+    getScale = function() return {x = 1, y = 1, z = 1} end,
+    getBoundsNormalized = function() return {size = {x = 1, y = 0.2, z = 1}} end,
+    getRotation = function() return {x = 0, y = 0, z = 0} end,
+    getPosition = function() return Vector(0, 0, 0) end,
+    positionToWorld = function(position) return position end,
+    setVectorLines = function() end,
+    createButton = function() end,
+    editButton = function() end,
+    getGUID = function() return "node" end,
+    UI = {setXml = function(xml) ui = xml end},
+}
+function getObjectsWithTag() return {} end
+dofile("config/defaults/tts-script/command-node.lua")
+onLoad("")
+commandNodeStart(nil, "White")
+commandNodeEditModel({color = "White"})
+assert(ui:find("Read model", 1, true), "edit tile screen")
+commandNodeCustomEditRead({color = "White"})
+assert(ui:find("Edit model: profile", 1, true) and ui:find('text="Intercessor"', 1, true), "profile read")
+assert(ui:find('text="ANGELS OF DEATH, LEADER"', 1, true), "keywords read without Operative")
+commandNodeCustomInput({color = "White"}, "14", "custom_wounds")
+commandNodeCustomProfileNext({color = "White"})
+assert(ui:find("Range 8\226\128\179, Piercing 1, Heavy (Dash only)", 1, true), "unedited weapon kept as read")
+commandNodeCustomEditWeapon({color = "White"}, nil, "custom_wedit_1")
+assert(ui:find('id="custom_weapon_range" onValueChanged="commandNodeCustomInput" text="8"', 1, true), "range read")
+commandNodeCustomSaveWeapon({color = "White"})
+commandNodeCustomWeaponsDone({color = "White"})
+commandNodeCustomAbilitiesNext({color = "White"})
+assert(ui:find("Apply to model", 1, true), "apply button")
+commandNodeCustomFinishOperative({color = "White"})
+assert(applied and applied.model == model, "applied to the read model")
+local data = applied.data
+assert(data.stats.Wounds == 14 and data.stats.Save == 3 and data.stats.Base == "32", "stats")
+assert(data.keywords[1] == "Operative" and data.keywords[2] == "ANGELS OF DEATH", "keywords")
+assert(data.weapons[1].stats.WR == 'Range 8", Heavy (Dash only), Piercing 1', data.weapons[1].stats.WR)
+assert(data.weapon_rules["Heavy (Dash only)"] == "heavy text" and data.weapon_rules["Piercing x"], "rule texts")
+assert(data.weapons[2].name == "[F4641D]M[-] Fists" and data.weapons[2].stats.WR == "", "melee weapon kept")
+assert(#data.abilities == 1 and data.abilities[1].name == "Ability", "abilities kept")
+assert(applied.heading == 100, "facing kept: " .. tostring(applied.heading))
+local tiles = 0
+for _, obj in pairs(objects) do if obj ~= model then tiles = tiles + 1 end end
+assert(tiles == 0, "tile and helper removed")
+print("edit model passed")
+'''
+    result = subprocess.run(
+        [shutil.which("npx"), "--yes", "--package=fengari-node-cli", "fengari", "-"],
+        input="COMMAND_NODE_WEAPON_RULES = " + lua_literal(rules) + "\n"
+            + "COMMAND_NODE_WEAPON_RULE_TYPES = " + lua_literal(rule_types) + "\n" + node + "\n" + lua,
+        cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=True,
+    )
+    assert result.stdout.strip() == "edit model passed", result.stderr
+
+
+@pytest.mark.skipif(not shutil.which("npx"), reason="npx is required for Lua integration")
 @pytest.mark.parametrize("shared", [False, True], ids=["full-script", "shared-nodes"])
 def test_custom_operatives_apply_in_both_stamping_modes(shared):
     source = (CONFIG / "defaults" / "tts-script" / "command-node.lua").read_text(encoding="utf-8")

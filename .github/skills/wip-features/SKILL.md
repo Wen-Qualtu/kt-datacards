@@ -436,7 +436,10 @@ Weapon rules: one page (3-column grid in the panel's controls area), filtered by
 from `config/weapon_rule_types.json` (`python -m tools.build_weapon_rule_types`; Brutal/Shock
 melee only, Accurate/Blast/Hot/Punishing/Silent/Torrent ranged only). Code size floor with the
 current format: ~180 chars for 1 operative without ability text, ~1.4k for 10 with short
-abilities; ~100 is not reachable without central storage. No copy button: TTS has no text-clipboard API. The team name (upper case) is stamped
+abilities; ~100 is not reachable without central storage. No copy button: TTS has no text-clipboard API.
+Edit a model (2026-12-07): team list -> one tile (`spawnEditTile`), Read parses the model's
+KTUI state into the builder (`readOperative`; WR split by bytes: U+2033 breaks patterns),
+Apply = `applyEdit` -> `applyAll` with `slot.heading` = model yaw + kt_front. The team name (upper case) is stamped
 as the first keyword (movement/targeting team = first keyword after Operative). Save/Hit inputs are
 the number (`3`; `3+` accepted), damage is Normal + Critical fields. Next: editing saved teams.
 Merged #113 (`feat/node-slot-stats`: Change stats per slot, base outline) into this branch.

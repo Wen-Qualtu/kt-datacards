@@ -445,8 +445,7 @@ done()
 end)
 end)
 end
-showCustomTeams = function()
-panelRender = showCustomTeams
+local function ensureTools(done)
 ctx.resetPage()
 panel("Loading custom-team tools...", {}, button("cancel", "commandNodeCancel", "Cancel"))
 local function finish(errorMessage)
@@ -455,7 +454,7 @@ notify(errorMessage, {1, 0.3, 0.3})
 ctx.showTeams()
 return
 end
-renderCustomTeams()
+done()
 end
 if ctx.getLoaderScript() then
 loadWeaponRules(finish)
@@ -469,6 +468,10 @@ end
 ctx.setLoaderScript(loader)
 loadWeaponRules(finish)
 end)
+end
+showCustomTeams = function()
+panelRender = showCustomTeams
+ensureTools(renderCustomTeams)
 end
 function commandNodeChooseSavedCustom(player, _, id)
 if not isSessionPlayer(player) or panelRender ~= renderCustomTeams then return end
@@ -491,7 +494,7 @@ customInput("custom_team_count", "Operatives", "1-24"),
 .. button("custom_cancel", "commandNodeCancel", "Cancel"))
 end
 local showCustomProfile, showCustomWeapons, showWeaponEditor, showWeaponRules
-local showAbilities, showActions
+local showAbilities, showActions, showEditTile
 local ruleFits
 function commandNodeCustomNew(player)
 if not isSessionPlayer(player) or panelRender ~= renderCustomTeams then return end
@@ -540,8 +543,9 @@ values.custom_base, values.custom_keywords = stats.Base, table.concat(operative.
 end
 showCustomProfile = function()
 panelRender = showCustomProfile
-local first = customDraft.current == 1
-panel("Operative ".. customDraft.current .. " of ".. customDraft.count .. ": profile", {
+local first, editing = customDraft.current == 1, customDraft.editModel ~= nil
+panel(editing and "Edit model: profile"
+or "Operative ".. customDraft.current .. " of ".. customDraft.count .. ": profile", {
 customInput("custom_op_name", "Operative name", "Name shown on the model"),
 customInput("custom_apl", "APL", "For example: 2"),
 customInput("custom_move", "Move (inches)", "For example: 6"),
@@ -549,12 +553,14 @@ customInput("custom_save", "Save", "For example: 3 (for 3+)"),
 customInput("custom_wounds", "Wounds", "For example: 8"),
 customInput("custom_base", "Base (mm)", "32 or 60x35"),
 customInput("custom_keywords", "Keywords", "Comma-separated; e.g. MOUNTED"),
-}, button("custom_profile_back", "commandNodeCustomProfileBack", first and "Team"or "Previous operative")
+}, button("custom_profile_back", "commandNodeCustomProfileBack",
+editing and "Back"or (first and "Team"or "Previous operative"))
 .. button("custom_profile_next", "commandNodeCustomProfileNext", "Next: weapons", GREEN)
 .. button("custom_cancel", "commandNodeCancel", "Cancel"))
 end
 function commandNodeCustomProfileBack(player)
 if not isSessionPlayer(player) or panelRender ~= showCustomProfile then return end
+if customDraft.editModel then go(showEditTile); return end
 if customDraft.current == 1 then go(showCustomTeamSetup); return end
 customDraft.current = customDraft.current - 1
 loadProfile(currentOperative())
@@ -897,7 +903,7 @@ local last = customDraft.current == customDraft.count
 panel("Unique actions: ".. currentOperative().name, entryRows("action"),
 button("custom_actions_back", "commandNodeCustomActionsBack", "Abilities")
 .. button("custom_details_next", "commandNodeCustomFinishOperative",
-last and "Save custom team"or "Next operative", GREEN)
+customDraft.editModel and "Apply to model"or (last and "Save custom team"or "Next operative"), GREEN)
 .. button("custom_cancel", "commandNodeCancel", "Cancel"))
 end
 local function entryKindForScreen()
@@ -935,6 +941,12 @@ end
 function commandNodeCustomFinishOperative(player)
 if not isSessionPlayer(player) or panelRender ~= showActions then return end
 if not addEntry("action") then return end
+if customDraft.editModel then
+local applied, reason = ctx.applyEdit(currentOperative(), customDraft.editModel)
+if not applied then notify(reason or "Could not apply the changes.", {1, 0.3, 0.3}); return end
+customDraft, panelRender = nil, nil
+return
+end
 if customDraft.current < customDraft.count then
 customDraft.current = customDraft.current + 1
 loadProfile(currentOperative())
@@ -953,12 +965,144 @@ customDraft, panelRender = nil, nil
 notify("Custom team saved on this node.", {0.3, 1, 0.5})
 ctx.enterRoster(team)
 end
+local function stripColors(text)
+return (tostring(text or ""):gsub("%[%x%x%x%x%x%x%]", ""):gsub("%[%-%]", ""))
+end
+local function splitParts(text)
+local parts, start = {}, 1
+while start <= #text + 1 do
+local comma = text:find(",", start, true) or (#text + 1)
+local first, last = start, comma - 1
+while first <= last and text:byte(first) <= 32 do first = first + 1 end
+while last >= first and text:byte(last) <= 32 do last = last - 1 end
+if last >= first then parts[#parts + 1] = text:sub(first, last) end
+start = comma + 1
+end
+return parts
+end
+local function digitsAt(text, index)
+local stop = index
+while stop <= #text and text:byte(stop) >= 48 and text:byte(stop) <= 57 do stop = stop + 1 end
+return tonumber(text:sub(index, stop - 1)), stop
+end
+local function knownRule(part)
+local lower = part:lower()
+for name in pairs(KNOWN_WEAPON_RULES) do
+local base = name:lower()
+if base:sub(-2) == " x"or base:sub(-3) == " x+"then
+base = base:sub(-2) == " x"and base:sub(1, -3) or base:sub(1, -4)
+if lower:sub(1, #base + 1) == base .. " "then
+local value, stop = digitsAt(lower, #base + 2)
+if value and #lower - stop < 3 then return name, value end
+end
+elseif lower == base then
+return name, true
+end
+end
+end
+local function modelRuleText(rules, part)
+if type(rules) ~= "table"then return nil end
+if type(rules[part]) == "string"then return rules[part] end
+local lower = part:lower()
+for name, text in pairs(rules) do
+local base = tostring(name):gsub(" x%+?$", ""):lower()
+if type(text) == "string"and lower:find(base, 1, true) then return text end
+end
+end
+local function readOperative(state)
+local info, stats = state.info, state.stats
+local customRules, seenCustom = {}, {}
+local keywords = {}
+for _, keyword in ipairs(info.categories or {}) do
+if tostring(keyword):upper() ~= "OPERATIVE"then keywords[#keywords + 1] = tostring(keyword) end
+end
+local base = stats.Base ~= nil and tostring(stats.Base) or ""
+if not validCustomBase(base) and type(state.base) == "table"then
+local x, z = tonumber(state.base.x), tonumber(state.base.z)
+if x and z then base = x == z and tostring(x) or (math.max(x, z) .. "x".. math.min(x, z)) end
+end
+local weapons = {}
+for _, source in ipairs(info.weapons or {}) do
+local s = source.stats or {}
+local name = source.plain_name or stripColors(source.name):gsub("^[RM]%s+", "")
+local weapon = {
+name = name, type = tostring(source.name or ""):find("[F4641D]M[-]", 1, true) == 1 and "melee"or "ranged",
+stats = {ATK = tostring(s.ATK or ""), HIT = tostring(s.HIT or ""), DMG = tostring(s.DMG or ""),
+WR = tostring(s.WR or "")},
+weapon_rules = {}, builder = {rules = {}},
+}
+for _, part in ipairs(splitParts(weapon.stats.WR)) do
+local rule, value = knownRule(part)
+if rule then
+weapon.weapon_rules[rule] = (type(info.rules) == "table"and info.rules[rule]) or KNOWN_WEAPON_RULES[rule]
+if rule == "Range x"then weapon.builder.range = value else weapon.builder.rules[rule] = value end
+elseif part ~= "-"then
+local text = modelRuleText(info.rules, part) or part
+weapon.weapon_rules[part] = text
+weapon.builder.rules[part] = true
+if not seenCustom[part:lower()] then
+seenCustom[part:lower()] = true
+customRules[#customRules + 1] = {name = part, text = text}
+end
+end
+end
+weapons[#weapons + 1] = weapon
+end
+local function entries(list)
+local out = {}
+for _, entry in ipairs(list or {}) do
+if type(entry) == "table"and entry.name then
+out[#out + 1] = {name = tostring(entry.name), text = tostring(entry.text or "")}
+end
+end
+return out
+end
+local function number(value)
+if type(value) == "number"then return value end
+return (digitsAt(tostring(value or ""), 1))
+end
+local operative = {
+name = tostring(info.name or "Operative"),
+stats = {APL = number(stats.APL), Move = number(stats.Move), Save = number(stats.Save),
+Wounds = number(stats.Wounds) or number(stats.W), Base = base},
+keywords = keywords, weapons = weapons, abilities = entries(info.abilities), actions = entries(info.actions),
+}
+return operative, customRules
+end
+showEditTile = function()
+panelRender = showEditTile
+panel("Edit a model", {
+textRow("Place one operative on the tile in front of the node, then press Read."),
+textRow("You can change its stats, weapons, abilities and actions, then apply."),
+textRow("Applying resets its wounds to full and keeps its facing.", "#FFFFFF"),
+}, button("custom_edit_read", "commandNodeCustomEditRead", "Read model", GREEN)
+.. button("custom_cancel", "commandNodeCancel", "Cancel"))
+end
+local function editModel()
+customDraft = nil
+panelRender = showEditTile
+ensureTools(function()
+ctx.spawnEditTile()
+go(showEditTile)
+end)
+end
+function commandNodeCustomEditRead(player)
+if not isSessionPlayer(player) or panelRender ~= showEditTile then return end
+local model, state = ctx.readEditModel()
+if not model then notify(state or "Could not read the model.", {1, 0.3, 0.3}); return end
+local operative, customRules = readOperative(state)
+customDraft = {values = {}, operatives = {operative}, customRules = customRules,
+name = operative.name, count = 1, current = 1, editModel = model.getGUID()}
+loadProfile(operative)
+go(showCustomProfile)
+end
 return function(context)
 ctx = context
 savedCustomTeams = context.savedCustomTeams
 return {
 cancel = function() customDraft, panelRender = nil, nil end,
 showTeams = showCustomTeams,
+editModel = editModel,
 }
 end
 end
@@ -1370,10 +1514,13 @@ self.UI.setXml(string.format([[
     <GridLayout cellSize="%d %d" spacing="%d %d" constraint="FixedColumnCount" constraintCount="%d"
                 preferredHeight="%d" flexibleHeight="0">%s</GridLayout>
     <HorizontalLayout preferredHeight="40" flexibleHeight="0" childForceExpandWidth="false"
-                      childForceExpandHeight="false" childAlignment="MiddleCenter">
+                      childForceExpandHeight="false" childAlignment="MiddleCenter" spacing="10">
       <Button id="custom_teams" onClick="commandNodeShowCustomTeams" preferredWidth="240" flexibleWidth="0"
               preferredHeight="40" fontSize="17" colors="#237A60|#56686D|#293336|#333333"
               textColor="#FFFFFF">Custom teams</Button>
+      <Button id="edit_model" onClick="commandNodeEditModel" preferredWidth="240" flexibleWidth="0"
+              preferredHeight="40" fontSize="17" colors="#34454A|#56686D|#293336|#333333"
+              textColor="#FFFFFF">Edit a model</Button>
     </HorizontalLayout>
   </VerticalLayout>
 </Panel>]], panelWidth, panelHeight, position, scaleX, scaleY,
@@ -1505,21 +1652,18 @@ or count .. " teams match; type more or click one.")
 end
 end
 local loadSavedCustomTeam
-function commandNodeShowCustomTeams(player)
-if not isSessionPlayer(player) or panelRender ~= showTeams then return end
-panelRender = nil
-if customBuilder then customBuilder.showTeams(); return end
+local spawnEditTile, readEditModel, applyEdit
+local function getBuilder()
+if customBuilder then return customBuilder end
 if type(KT_CUSTOM_TEAM_BUILDER) ~= "function"then
 notify(sessionColor, "This node has no custom-team builder. Update the node.", {1, 0.3, 0.3})
-showTeams()
-return
+return nil
 end
 do
 local executed, factory = pcall(KT_CUSTOM_TEAM_BUILDER)
 if not executed or type(factory) ~= "function"then
 notify(sessionColor, "Custom-team builder could not be initialized: ".. tostring(factory), {1, 0.3, 0.3})
-showTeams()
-return
+return nil
 end
 local configured, builder = pcall(factory, {
 panel = panel, button = button, xmlEscape = xmlEscape, showTeams = showTeams,
@@ -1546,16 +1690,28 @@ savedCustomTeams[#savedCustomTeams + 1] = team
 return true
 end,
 enterRoster = loadSavedCustomTeam,
+spawnEditTile = function() return spawnEditTile() end,
+readEditModel = function() return readEditModel() end,
+applyEdit = function(operative, guid) return applyEdit(operative, guid) end,
 })
 if not configured or type(builder) ~= "table"or type(builder.cancel) ~= "function"
-or type(builder.showTeams) ~= "function"then
+or type(builder.showTeams) ~= "function"or type(builder.editModel) ~= "function"then
 notify(sessionColor, "Custom-team builder did not initialize correctly.", {1, 0.3, 0.3})
-showTeams()
-return
+return nil
 end
 customBuilder = builder
-customBuilder.showTeams()
+return builder
 end
+end
+function commandNodeShowCustomTeams(player)
+if not isSessionPlayer(player) or panelRender ~= showTeams then return end
+local builder = getBuilder()
+if builder then panelRender = nil; builder.showTeams() end
+end
+function commandNodeEditModel(player)
+if not isSessionPlayer(player) or panelRender ~= showTeams then return end
+local builder = getBuilder()
+if builder then panelRender = nil; builder.editModel() end
 end
 loadSavedCustomTeam = function(team)
 local cards = {}
@@ -2478,7 +2634,8 @@ fail(item, "model is no longer available.")
 else
 local called, result = pcall(function()
 return helper.call("ktCommandNodeApply", {
-model = target, data = item.data, playerColor = sessionColor, heading = heading,
+model = target, data = item.data, playerColor = sessionColor,
+heading = item.slot.heading or heading,
 })
 end)
 if not called or type(result) ~= "table"or not result.applied then
@@ -2521,6 +2678,66 @@ return loaded ~= nil and loaded.getVar("KT_NODE_HELPER_READY") == true
 end, 15, function() finishApply("The stats helper did not load; please try again.") end)
 end})
 if not helper then finishApply("Could not create the stats helper.") end
+end
+local EDIT_TILE_SIZE = 3
+spawnEditTile = function()
+clearSlots()
+local nodeScale = self.getScale()
+local halfDepth = self.getBoundsNormalized().size.z * 0.5
+local position = self.positionToWorld({0, 0.4 / nodeScale.y,
+-(halfDepth + EDIT_TILE_SIZE * 0.5 + 0.4) / nodeScale.z})
+local version = sessionVersion
+local slot = {operative = 1, choices = {}, selectedSet = 1, width = EDIT_TILE_SIZE, depth = EDIT_TILE_SIZE}
+slots = {slot}
+spawnObject({type = "BlockSquare", position = position, scale = {1, 0.08, 1},
+rotation = self.getRotation(), sound = false, callback_function = function(marker)
+if version ~= sessionVersion or slots[1] ~= slot then marker.destruct(); return end
+local bounds = marker.getBoundsNormalized().size
+local markerScale = marker.getScale()
+marker.setScale({markerScale.x * EDIT_TILE_SIZE / bounds.x, markerScale.y,
+markerScale.z * EDIT_TILE_SIZE / bounds.z})
+markerScale = marker.getScale()
+marker.setLock(true)
+marker.tooltip = false
+marker.setName("Edit a model")
+marker.setColorTint({0, 0, 0})
+marker.addTag("KTCommandNodeSlot-".. self.getGUID())
+marker.createButton({label = "Place one model here", click_function = "commandNodeSlotLabel",
+function_owner = self, position = {0, 0.7, -0.35 / markerScale.z}, width = 0, height = 0,
+font_size = 70, font_color = {1, 1, 1}, scale = {1 / markerScale.x, 12.5, 1 / markerScale.z}})
+slot.guid = marker.getGUID()
+end})
+end
+readEditModel = function()
+local slot = slots[1]
+if not slot or not slot.guid then return nil, "The edit tile is not ready yet."end
+local models, errorMessage = findSlotModels(slot)
+if not models then return nil, errorMessage end
+if #models ~= 1 then return nil, "Place exactly one model on the tile; found ".. #models .. "."end
+local ok, state = pcall(function() return JSON.decode(models[1].script_state or "") end)
+if not ok or type(state) ~= "table"or type(state.stats) ~= "table"or type(state.info) ~= "table"then
+return nil, "That model has no operative stats yet; load it from a datacard or a team first."
+end
+return models[1], state
+end
+applyEdit = function(operative, guid)
+local model = getObjectFromGUID(guid)
+local slot = slots[1]
+if not model or not slot then return false, "The model or the edit tile is gone; start again."end
+if not compatibleLoader(loaderScript) then return false, "The node loader is missing; start again."end
+local data, errorMessage = commandNodeModelData(operative)
+if not data then return false, errorMessage end
+local ok, state = pcall(function() return JSON.decode(model.script_state or "") end)
+local front = ok and type(state) == "table"and tonumber(state.kt_front) or 0
+operatives = {{name = data.name, data = data}}
+currentTeam = {name = data.name, useCardbox = false, useSpecialRules = false}
+slot.done = false
+slot.heading = model.getRotation().y + front
+applying = true
+self.UI.setXml("")
+notify(sessionColor, "Applying the changes...", {0.5, 0.8, 1})
+applyAll({model})
+return true
 end
 function commandNodeConfirm(player)
 if not isSessionPlayer(player) or applying then return end
