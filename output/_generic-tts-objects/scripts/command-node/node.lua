@@ -5,9 +5,9 @@ local panelRender
 local GREEN = "#237A60"
 local ROW_HEIGHT = 40
 local DISTANCE_RULES = {Blast = true, Torrent = true, Range = true}
-local function panel(title, rows, footer, rowGroups)
+local function panel(title, rows, footer, rowGroups, controls, controlsHeight)
 ctx.setRender(panelRender)
-return ctx.panel(title, rows, footer, ROW_HEIGHT, rowGroups)
+return ctx.panel(title, rows, footer, ROW_HEIGHT, rowGroups, controls, controlsHeight)
 end
 local function button(...) return ctx.button(...) end
 local function xmlEscape(...) return ctx.xmlEscape(...) end
@@ -66,17 +66,214 @@ local digit = customTrim(value):match("^(%d)%+?$")
 return wholeNumber(digit, 2, 6)
 end
 local showCustomTeams
+local CODE_PREFIX = "KTCT1:"
+local B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+local B64_INDEX = {}
+for index = 1, 64 do B64_INDEX[B64:byte(index)] = index - 1 end
+local function base64Encode(data)
+local out = {}
+for index = 1, #data, 3 do
+local a, b, c = data:byte(index, index + 2)
+local n = a * 65536 + (b or 0) * 256 + (c or 0)
+local d1, d2 = math.floor(n / 262144) % 64, math.floor(n / 4096) % 64
+local d3, d4 = math.floor(n / 64) % 64, n % 64
+out[#out + 1] = B64:sub(d1 + 1, d1 + 1) .. B64:sub(d2 + 1, d2 + 1)
+.. (b and B64:sub(d3 + 1, d3 + 1) or "=") .. (c and B64:sub(d4 + 1, d4 + 1) or "=")
+end
+return table.concat(out)
+end
+local function base64Decode(text)
+local digits, padding = {}, 0
+for index = 1, #text do
+local byte = text:byte(index)
+if byte == 61 then
+padding = padding + 1
+digits[#digits + 1] = 0
+elseif B64_INDEX[byte] then
+if padding > 0 then return nil end
+digits[#digits + 1] = B64_INDEX[byte]
+elseif byte ~= 32 and byte ~= 9 and byte ~= 10 and byte ~= 13 then
+return nil
+end
+end
+if #digits == 0 or #digits % 4 ~= 0 or padding > 2 then return nil end
+local out = {}
+for index = 1, #digits, 4 do
+local n = ((digits[index] * 64 + digits[index + 1]) * 64 + digits[index + 2]) * 64 + digits[index + 3]
+out[#out + 1] = string.char(math.floor(n / 65536) % 256, math.floor(n / 256) % 256, n % 256)
+end
+local data = table.concat(out)
+return data:sub(1, #data - padding)
+end
+local function copyTable(value)
+if type(value) ~= "table"then return value end
+local copy = {}
+for key, item in pairs(value) do copy[key] = copyTable(item) end
+return copy
+end
+local function exportCode(team)
+local compact = copyTable(team)
+for _, operative in ipairs(compact.operatives) do
+for _, weapon in ipairs(operative.weapons) do
+for rule, description in pairs(weapon.weapon_rules or {}) do
+if KNOWN_WEAPON_RULES[rule] == description then weapon.weapon_rules[rule] = true end
+end
+end
+end
+return CODE_PREFIX .. base64Encode(JSON.encode({v = 1, team = compact}))
+end
+local function shortString(value, limit, allowEmpty)
+return type(value) == "string"and #value <= limit and (allowEmpty or value ~= "")
+end
+local function validEntries(list)
+if type(list) ~= "table"or #list > 20 then return false end
+for _, entry in ipairs(list) do
+if type(entry) ~= "table"or not shortString(entry.name, 60) or not shortString(entry.text, 500) then
+return false
+end
+end
+return true
+end
+local function importCode(code)
+code = customTrim(code)
+if code:sub(1, #CODE_PREFIX) ~= CODE_PREFIX then return nil, "That is not a custom-team code (it starts with KTCT1:)."end
+if #code > 60000 then return nil, "That code is too long."end
+local data = base64Decode(code:sub(#CODE_PREFIX + 1))
+if not data then return nil, "The code is damaged; copy it again."end
+local ok, payload = pcall(function() return JSON.decode(data) end)
+local team = ok and type(payload) == "table"and payload.v == 1 and payload.team
+if type(team) ~= "table"or not validSavedCustomTeam(team) then return nil, "The code is damaged; copy it again."end
+for _, operative in ipairs(team.operatives) do
+if not shortString(operative.name, 50) or #operative.keywords > 12
+or not validEntries(operative.abilities) or not validEntries(operative.actions)
+or #operative.weapons > 20 then
+return nil, "The code has invalid operative data."
+end
+for _, keyword in ipairs(operative.keywords) do
+if not shortString(keyword, 30) then return nil, "The code has invalid keywords."end
+end
+for _, weapon in ipairs(operative.weapons) do
+local stats = type(weapon) == "table"and weapon.stats
+if not stats or not shortString(weapon.name, 60)
+or (weapon.type ~= "ranged"and weapon.type ~= "melee") or type(stats) ~= "table"
+or not shortString(stats.ATK, 20) or not shortString(stats.HIT, 20)
+or not shortString(stats.DMG, 30) or not shortString(stats.WR, 300, true)
+or type(weapon.weapon_rules) ~= "table"then
+return nil, "The code has invalid weapon data."
+end
+for rule, description in pairs(weapon.weapon_rules) do
+if description == true then description = KNOWN_WEAPON_RULES[rule] end
+if not shortString(rule, 60) or not shortString(description, 1000) then
+return nil, "The code uses an unknown weapon rule: ".. tostring(rule)
+end
+weapon.weapon_rules[rule] = description
+end
+if type(weapon.builder) ~= "table"then weapon.builder = nil end
+end
+end
+return team
+end
 local function renderCustomTeams()
-panelRender = showCustomTeams
+panelRender = renderCustomTeams
 local rows = {}
 for index, team in ipairs(savedCustomTeams) do
-rows[#rows + 1] = button("saved_custom_".. index, "commandNodeChooseSavedCustom", team.name)
+rows[#rows + 1] = itemRow(short(team.name, 40) .. "  (".. #team.operatives .. " operatives)",
+smallButton("saved_custom_".. index, "commandNodeChooseSavedCustom", "Load", 80, GREEN)
+.. smallButton("custom_export_".. index, "commandNodeCustomExport", "Export", 90)
+.. smallButton("custom_delete_".. index, "commandNodeCustomDelete", "Delete", 90))
 end
 if #rows == 0 then rows[1] = textRow("No custom teams saved on this node yet.") end
 panel("Custom teams", rows,
-button("custom_new", "commandNodeCustomNew", "Create custom team", GREEN)
+button("custom_new", "commandNodeCustomNew", "Create team", GREEN)
+.. button("custom_import", "commandNodeCustomImport", "Import code")
 .. button("custom_back", "commandNodeCustomBack", "Teams")
 .. button("custom_cancel", "commandNodeCancel", "Cancel"))
+end
+local function teamIndex(id, prefix)
+local index = tonumber(tostring(id):match("^".. prefix .. "(%d+)$"))
+return index and savedCustomTeams[index] and index
+end
+local function codeBox(id, text)
+return '<InputField id="'.. id .. '" onValueChanged="commandNodeCustomInput" text="'.. xmlEscape(text or "")
+.. '" placeholder="Paste a KTCT1: code here" lineType="MultiLineNewline" characterLimit="0" '
+.. 'preferredHeight="170" flexibleHeight="0" fontSize="13"></InputField>'
+end
+local showExport, showImport, showDelete
+function commandNodeCustomExport(player, _, id)
+if not isSessionPlayer(player) or panelRender ~= renderCustomTeams then return end
+local index = teamIndex(id, "custom_export_")
+if not index then return end
+customDraft = {values = {}, operatives = {}, customRules = {}, code = exportCode(savedCustomTeams[index]),
+teamName = savedCustomTeams[index].name}
+go(showExport)
+end
+showExport = function()
+panelRender = showExport
+panel("Export: ".. customDraft.teamName, {
+textRow("Click the code, press Ctrl+A then Ctrl+C, and keep it somewhere safe."),
+textRow("Import it on any Command Node to get this team back.", "#FFFFFF"),
+}, button("custom_code_back", "commandNodeCustomCodeBack", "Back"), nil,
+codeBox("custom_code_out", customDraft.code), 170)
+end
+function commandNodeCustomImport(player)
+if not isSessionPlayer(player) or panelRender ~= renderCustomTeams then return end
+customDraft = {values = {}, operatives = {}, customRules = {}}
+go(showImport)
+end
+showImport = function()
+panelRender = showImport
+panel("Import custom team", {
+textRow("Paste a team code (Ctrl+V) and press Import."),
+}, button("custom_code_import", "commandNodeCustomImportCode", "Import", GREEN)
+.. button("custom_code_back", "commandNodeCustomCodeBack", "Back"), nil,
+codeBox("custom_code_in", customValue("custom_code_in")), 170)
+end
+function commandNodeCustomImportCode(player)
+if not isSessionPlayer(player) or panelRender ~= showImport then return end
+if #savedCustomTeams >= 20 then notify("This node can store up to 20 custom teams."); return end
+local team, reason = importCode(customValue("custom_code_in"))
+if not team then notify(reason, {1, 0.3, 0.3}); return end
+local base, suffix = team.name, 1
+local function taken(name)
+for _, existing in ipairs(savedCustomTeams) do
+if existing.name:lower() == name:lower() then return true end
+end
+end
+while taken(team.name) do
+suffix = suffix + 1
+team.name = base:sub(1, 34) .. " (".. suffix .. ")"
+end
+local saved, errorMessage = ctx.saveTeam(team)
+if not saved then notify(errorMessage or "Could not import this team.", {1, 0.3, 0.3}); return end
+customDraft = nil
+notify("Imported ".. team.name .. ".", {0.3, 1, 0.5})
+go(renderCustomTeams)
+end
+function commandNodeCustomDelete(player, _, id)
+if not isSessionPlayer(player) or panelRender ~= renderCustomTeams then return end
+local index = teamIndex(id, "custom_delete_")
+if not index then return end
+customDraft = {values = {}, operatives = {}, customRules = {}, deleteIndex = index}
+go(showDelete)
+end
+showDelete = function()
+panelRender = showDelete
+panel("Delete ".. savedCustomTeams[customDraft.deleteIndex].name .. "?", {
+textRow("This removes the team from this node. Export it first to keep a copy."),
+}, button("custom_delete_yes", "commandNodeCustomDeleteConfirm", "Delete", "#8A2E2E")
+.. button("custom_code_back", "commandNodeCustomCodeBack", "Back"))
+end
+function commandNodeCustomDeleteConfirm(player)
+if not isSessionPlayer(player) or panelRender ~= showDelete then return end
+table.remove(savedCustomTeams, customDraft.deleteIndex)
+customDraft = nil
+go(renderCustomTeams)
+end
+function commandNodeCustomCodeBack(player)
+if not isSessionPlayer(player) then return end
+if panelRender ~= showExport and panelRender ~= showImport and panelRender ~= showDelete then return end
+customDraft = nil
+go(renderCustomTeams)
 end
 local rulesLoaded = false
 local function loadWeaponRules(done)
@@ -120,7 +317,7 @@ loadWeaponRules(finish)
 end)
 end
 function commandNodeChooseSavedCustom(player, _, id)
-if not isSessionPlayer(player) or panelRender ~= showCustomTeams then return end
+if not isSessionPlayer(player) or panelRender ~= renderCustomTeams then return end
 local index = tonumber(id:match("^saved_custom_(%d+)$"))
 local team = index and savedCustomTeams[index]
 if team and validSavedCustomTeam(team) then ctx.enterRoster(team) end
@@ -142,7 +339,7 @@ end
 local showCustomProfile, showCustomWeapons, showWeaponEditor, showWeaponRules
 local showAbilities, showActions
 function commandNodeCustomNew(player)
-if not isSessionPlayer(player) or panelRender ~= showCustomTeams then return end
+if not isSessionPlayer(player) or panelRender ~= renderCustomTeams then return end
 customDraft = {values = {}, operatives = {}, customRules = {}}
 go(showCustomTeamSetup)
 end
@@ -183,7 +380,7 @@ if not operative then return end
 local values, stats = customDraft.values, operative.stats
 values.custom_op_name = operative.name
 values.custom_apl, values.custom_move = tostring(stats.APL), tostring(stats.Move)
-values.custom_save, values.custom_wounds = stats.Save .. "+", tostring(stats.Wounds)
+values.custom_save, values.custom_wounds = tostring(stats.Save), tostring(stats.Wounds)
 values.custom_base, values.custom_keywords = stats.Base, table.concat(operative.keywords, ", ")
 end
 showCustomProfile = function()
@@ -193,7 +390,7 @@ panel("Operative ".. customDraft.current .. " of ".. customDraft.count .. ": pro
 customInput("custom_op_name", "Operative name", "Name shown on the model"),
 customInput("custom_apl", "APL", "For example: 2"),
 customInput("custom_move", "Move (inches)", "For example: 6"),
-customInput("custom_save", "Save", "For example: 3+"),
+customInput("custom_save", "Save", "For example: 3 (for 3+)"),
 customInput("custom_wounds", "Wounds", "For example: 8"),
 customInput("custom_base", "Base (mm)", "32 or 60x35"),
 customInput("custom_keywords", "Keywords", "Comma-separated; e.g. MOUNTED"),
@@ -224,7 +421,7 @@ local base = customTrim(values.custom_base)
 if name == ""or #name > 50 then notify("Enter an operative name of 1-50 characters."); return end
 if not apl then notify("APL must be a whole number from 1 to 6."); return end
 if not move or move <= 0 or move > 12 then notify("Move must be greater than 0 and no more than 12 inches."); return end
-if not save then notify("Save must be 2+ to 6+ (for example 3+)."); return end
+if not save then notify("Save must be 2 to 6 (for example 3 for 3+)."); return end
 if not wounds then notify("Wounds must be a whole number from 1 to 50."); return end
 if not validCustomBase(base) then notify("Base must be 10-120 mm (for example 32 or 60x35)."); return end
 local keywords, seen = {}, {}
@@ -248,7 +445,7 @@ abilities = previous and previous.abilities or {}, actions = previous and previo
 go(showCustomWeapons)
 end
 local WEAPON_FIELDS = {"custom_weapon_name", "custom_weapon_range", "custom_weapon_atk",
-"custom_weapon_hit", "custom_weapon_dmg", "custom_rule_name", "custom_rule_text"}
+"custom_weapon_hit", "custom_weapon_normal", "custom_weapon_crit", "custom_rule_name", "custom_rule_text"}
 local function weaponLine(weapon)
 local stats = weapon.stats
 return (weapon.type == "melee"and "[M] "or "[R] ") .. short(weapon.name, 30) .. "   ATK ".. stats.ATK
@@ -285,7 +482,8 @@ clearValues(WEAPON_FIELDS)
 if weapon then
 local values = customDraft.values
 values.custom_weapon_name, values.custom_weapon_atk = weapon.name, weapon.stats.ATK
-values.custom_weapon_hit, values.custom_weapon_dmg = weapon.stats.HIT, weapon.stats.DMG
+values.custom_weapon_hit = (weapon.stats.HIT:gsub("%+", ""))
+values.custom_weapon_normal, values.custom_weapon_crit = weapon.stats.DMG:match("^(%d+)/(%d+)$")
 values.custom_weapon_range = builder.range and tostring(builder.range) or ""
 for name, value in pairs(builder.rules or {}) do
 customDraft.editor.rules[name] = true
@@ -355,8 +553,9 @@ if ranged then
 rows[#rows + 1] = customInput("custom_weapon_range", "Range limit (in)", 'Optional; 8 adds Range 8"')
 end
 rows[#rows + 1] = customInput("custom_weapon_atk", "Attacks", "For example: 4")
-rows[#rows + 1] = customInput("custom_weapon_hit", "Hit", "For example: 3+")
-rows[#rows + 1] = customInput("custom_weapon_dmg", "Damage", "For example: 3/4")
+rows[#rows + 1] = customInput("custom_weapon_hit", "Hit", "For example: 3 (for 3+)")
+rows[#rows + 1] = customInput("custom_weapon_normal", "Normal damage", "For example: 3")
+rows[#rows + 1] = customInput("custom_weapon_crit", "Critical damage", "For example: 4")
 rows[#rows + 1] = itemRow(short("Weapon rules: ".. rulesSummary(editor), 58),
 smallButton("custom_wrules", "commandNodeCustomShowRules", "Choose rules", 140))
 panel(editor.index and "Edit weapon"or "Add weapon", rows,
@@ -379,13 +578,13 @@ local values, editor = customDraft.values, customDraft.editor
 local name = customTrim(values.custom_weapon_name)
 local attacks = wholeNumber(values.custom_weapon_atk, 1, 20)
 local hit = diceTarget(values.custom_weapon_hit)
-local normal, critical = customTrim(values.custom_weapon_dmg):match("^(%d+)%s*/%s*(%d+)$")
+local normal, critical = wholeNumber(values.custom_weapon_normal, 0, 20), wholeNumber(values.custom_weapon_crit, 0, 20)
 local rangeText = customTrim(values.custom_weapon_range)
 local range = editor.type == "ranged"and rangeText ~= ""and wholeNumber(rangeText, 1, 36)
 if name == ""or #name > 60 then notify("Enter a weapon name of 1-60 characters."); return end
 if not attacks then notify("Attacks must be a whole number from 1 to 20."); return end
-if not hit then notify("Hit must be 2+ to 6+ (for example 3+)."); return end
-if not normal then notify("Damage must be normal/critical, for example 3/4."); return end
+if not hit then notify("Hit must be 2 to 6 (for example 3 for 3+)."); return end
+if not normal or not critical then notify("Enter normal and critical damage as whole numbers (0-20)."); return end
 if editor.type == "ranged"and rangeText ~= ""and not range then
 notify("Range limit must be a whole number of inches from 1 to 36, or empty."); return
 end

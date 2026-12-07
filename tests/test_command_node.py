@@ -216,15 +216,33 @@ load, loadstring = nil, nil -- TTS has neither
 local persisted, ui = nil, ""
 local loader = "function rebuildDescription() end\nKTUI_MODELSCRIPT = ''\n"
     .. "function diffAndApply(model, data, playerColor, force, replaceScript, modelScript) end"
+-- Encoded values are kept by key and copied both ways, like real serialisation.
+local encoded, encodedCount = {}, 0
+local function copy(value)
+    if type(value) ~= "table" then return value end
+    local result = {}
+    for key, item in pairs(value) do result[key] = copy(item) end
+    return result
+end
 JSON = {
     decode = function(text)
         if text == "team-index" then return {test = {team_url = "unused"}} end
         if text == "weapon-rules" then return COMMAND_NODE_WEAPON_RULES end
-        if text == "saved-state" then return persisted end
+        if encoded[text] then return copy(encoded[text]) end
         error("unexpected JSON payload " .. tostring(text))
     end,
-    encode = function(value) persisted = value; return "saved-state" end,
+    encode = function(value)
+        encodedCount = encodedCount + 1
+        local key = "json-" .. encodedCount
+        encoded[key] = copy(value)
+        return key
+    end,
 }
+local function save()
+    local key = onSave()
+    persisted = key == "" and {customTeams = {}} or JSON.decode(key)
+    return key
+end
 WebRequest = {get = function(url, callback)
     if url:find("team-urls.json", 1, true) then
         callback({text = "team-index", response_code = 200})
@@ -263,7 +281,7 @@ commandNodeCustomBegin({color = "White"})
 set("custom_op_name", "Test operative")
 set("custom_apl", "2")
 set("custom_move", "6")
-set("custom_save", "3+")
+set("custom_save", "3")
 set("custom_wounds", "8")
 set("custom_base", "60x35")
 set("custom_keywords", "MOUNTED, Test")
@@ -273,7 +291,8 @@ set("custom_weapon_name", "Test weapon")
 set("custom_weapon_range", "8")
 set("custom_weapon_atk", "4")
 set("custom_weapon_hit", "3")
-set("custom_weapon_dmg", "3/4")
+set("custom_weapon_normal", "3")
+set("custom_weapon_crit", "4")
 commandNodeCustomShowRules({color = "White"})
 assert(ui:find("page_next", 1, true), "the rule list pages")
 commandNodePage({color = "White"}, nil, "page_next")
@@ -288,13 +307,15 @@ commandNodeCustomSaveWeapon({color = "White"})
 assert(ui:find('Range 8&quot;, Accurate 1, Crushing', 1, true), "weapon list shows the added weapon and its rules")
 commandNodeCustomEditWeapon({color = "White"}, nil, "custom_wedit_1")
 assert(ui:find("Edit weapon", 1, true) and ui:find("Accurate 1", 1, true), "editing loads the weapon")
+assert(ui:find('id="custom_weapon_crit" onValueChanged="commandNodeCustomInput" text="4"', 1, true), "damage is split")
 commandNodeCustomSaveWeapon({color = "White"})
 commandNodeCustomNewWeapon({color = "White"})
 commandNodeCustomWeaponType({color = "White"}, nil, "custom_wtype_melee")
 set("custom_weapon_name", "Knife")
 set("custom_weapon_atk", "3")
 set("custom_weapon_hit", "4+")
-set("custom_weapon_dmg", "3/4")
+set("custom_weapon_normal", "2")
+set("custom_weapon_crit", "3")
 commandNodeCustomSaveWeapon({color = "White"})
 assert(ui:find("[M] Knife", 1, true), "melee weapon listed")
 commandNodeCustomRemoveWeapon({color = "White"}, nil, "custom_wdel_2")
@@ -311,13 +332,13 @@ assert(ui:find("Unique actions", 1, true), "actions are their own step")
 set("custom_action_name", "Test action")
 set("custom_action_text", "An action.")
 commandNodeCustomFinishOperative({color = "White"})
-assert(onSave() == "saved-state", "serialize the custom team")
+local savedKey = save()
 assert(#persisted.customTeams == 1, "saved custom team")
 local saved = persisted.customTeams[1]
 local operative = saved.operatives[1]
 local weapon = operative.weapons[1]
 assert(saved.name == "My Kill Team" and operative.stats.Base == "60x35" and operative.stats.Save == 3)
-assert(#operative.weapons == 1 and weapon.type == "ranged" and weapon.stats.HIT == "3+")
+assert(#operative.weapons == 1 and weapon.type == "ranged" and weapon.stats.HIT == "3+" and weapon.stats.DMG == "3/4")
 assert(weapon.stats.WR == 'Range 8", Accurate 1, Crushing', weapon.stats.WR)
 assert(weapon.weapon_rules["Accurate x"] == COMMAND_NODE_WEAPON_RULES["Accurate x"])
 assert(weapon.weapon_rules["Range x"] == COMMAND_NODE_WEAPON_RULES["Range x"])
@@ -326,12 +347,44 @@ assert(#operative.abilities == 2 and #operative.actions == 1, "typed entries are
 assert(ui:find("My Kill Team", 1, true), "custom roster opens after saving")
 
 dofile("config/defaults/tts-script/command-node.lua")
-onLoad("saved-state")
+onLoad(savedKey)
 commandNodeStart(nil, "White")
 commandNodeShowCustomTeams({color = "White"})
 commandNodeChooseSavedCustom({color = "White"}, nil, "saved_custom_1")
 assert(ui:find("My Kill Team", 1, true), "saved custom team can be selected after reload")
-assert(onSave() == "saved-state" and #persisted.customTeams == 1, "custom team remains saved")
+save()
+assert(#persisted.customTeams == 1, "custom team remains saved")
+
+-- Export, delete, import the code again.
+commandNodeCancel({color = "White"})
+commandNodeStart(nil, "White")
+commandNodeShowCustomTeams({color = "White"})
+commandNodeCustomExport({color = "White"}, nil, "custom_export_1")
+local code = ui:match('id="custom_code_out" onValueChanged="commandNodeCustomInput" text="(KTCT1:[^"]+)"')
+assert(code, "export shows a code")
+commandNodeCustomCodeBack({color = "White"})
+commandNodeCustomDelete({color = "White"}, nil, "custom_delete_1")
+commandNodeCustomDeleteConfirm({color = "White"})
+save()
+assert(#persisted.customTeams == 0, "team deleted")
+commandNodeCustomImport({color = "White"})
+commandNodeCustomInput({color = "White"}, "KTCT1:not-a-code", "custom_code_in")
+commandNodeCustomImportCode({color = "White"})
+save()
+assert(#persisted.customTeams == 0, "a damaged code is refused")
+commandNodeCustomInput({color = "White"}, "  " .. code .. "\n", "custom_code_in")
+commandNodeCustomImportCode({color = "White"})
+save()
+assert(#persisted.customTeams == 1, "code imported")
+local imported = persisted.customTeams[1].operatives[1].weapons[1]
+assert(persisted.customTeams[1].name == "My Kill Team")
+assert(imported.weapon_rules["Accurate x"] == COMMAND_NODE_WEAPON_RULES["Accurate x"], "known rule text restored")
+assert(imported.weapon_rules.Crushing == "A custom weapon rule.", "custom rule text kept")
+commandNodeCustomImport({color = "White"})
+commandNodeCustomInput({color = "White"}, code, "custom_code_in")
+commandNodeCustomImportCode({color = "White"})
+save()
+assert(persisted.customTeams[2].name == "My Kill Team (2)", "an import with a taken name is renamed")
 print("custom team save passed")
 '''
     result = subprocess.run(
@@ -695,8 +748,9 @@ def test_builder_can_target_a_feature_branch_without_embedded_data(tmp_path):
     assert "MOVE_TOOL_CODE =" not in node
     assert "SPRINT_TOOL_CODE =" not in node
     assert "function ktCommandNodeAddCounters" not in node
-    # Guards against team data being embedded again; the node logic alone is ~70 KB.
-    assert len(node.encode("utf-8")) < 96_000
+    # Guards against team data being embedded again (hundreds of KB); the node logic
+    # plus the custom-team builder is ~100 KB. Not a TTS limit.
+    assert len(node.encode("utf-8")) < 128_000
 
 
 def test_shared_helper_includes_composed_model_and_card_loader():

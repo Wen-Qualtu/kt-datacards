@@ -45,25 +45,32 @@ Choose **Custom teams** below the official team list to create a team not yet in
 the published data. Enter the team name and operative count, then build each
 operative in four steps, each with Back:
 
-1. **Profile**: name, APL, Move, Save (`3+`), Wounds, base in mm, keywords.
+1. **Profile**: name, APL, Move, Save (the number: `3` for 3+; `3+` also works), Wounds,
+   base in mm, keywords.
 2. **Weapons**: the list of added weapons (name, ATK / HIT / DMG and rules) with
    Edit and Remove, and **Add weapon**. A weapon is Ranged or Melee; ranged
    weapons take an optional range limit that adds `Range X"`. Rules are picked
    from `config/weapon_rules.json` (a value box for `x` rules: `Accurate 1`,
    `Lethal 5+`, `Torrent 2"`), plus custom rules with their text; the WR text is
-   generated from them. Hit accepts `3` or `3+`.
+   generated from them. Hit is the number (`3`, or `3+`); damage has Normal and
+   Critical fields, stored as `3/4`.
 3. **Abilities** and 4. **Unique actions**: the added entries with Remove, and
    name/text fields. Text still typed in the fields is added on Next.
 When the team is saved, it is added to the roster flow immediately and stored in
-the Command Node's saved state, so it remains available after saving/reloading
-the TTS table. The node stores up to 20 custom teams, each with up to 24
+the Command Node's saved state (`onSave`): it is kept when the table is saved or
+the node is saved as a Saved Object, and lost on a reload without saving. There
+is no central storage. The custom-teams list has **Load**, **Export** and
+**Delete** per team and **Import code**: Export shows a code (`KTCT1:` + base64
+of the team's JSON; published weapon rules are stored by name and get their
+text back from `config/weapon_rules.json`) to copy and paste into **Import code**
+on any node. Imports are validated; a taken name gets ` (2)`. The node stores up to 20 custom teams, each with up to 24
 operatives. Custom teams have no cardbox, card images, faction rules, or
 generated output assets. The builder's source is
 `config/defaults/tts-script/command-node-custom.lua`; TTS has no `load()`, so
 `generate_tts` / the node builder put it into `node.lua` as the
 `KT_CUSTOM_TEAM_BUILDER` function instead of the node downloading it.
 
-Export/import and editing saved teams are future work. Custom-team creation and
+Editing saved teams is future work. Custom-team creation and
 reload persistence are covered by automated Lua integration tests; the new flow
 still needs in-game TTS validation.
 
