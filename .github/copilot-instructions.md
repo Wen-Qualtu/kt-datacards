@@ -108,8 +108,10 @@ Order prefix (`[FF5500]E[-]`) + wounds (`{8/8}`) + operative name
   per-player object XML UI (`visibility` = driver) on a tiny hidden, non-interactable helper
   object (tag `KTMoveCatcher`), so opponents click through it (`CATCHER_MODE = "button"` is the
   legacy shared-button fallback); `sprint-movement-tool.lua` (Sprint/Turn/Leap, MOUNTED only) keeps the model
-  put until the action finishes (ghost-only preview, so it can pivot "through" models) and places
-  its catcher at the committed sprint point via `positionToLocal`. Sprint enforces the errata
+  put until the action finishes (ghost-only preview, so it can pivot "through" models) and catches
+  clicks like Move: a round per-player catch area on a hidden helper (tag `KTSprintCatcher`;
+  `KTSharedMoveCatcher` in the Move node's session) centred on the committed sprint point, plus a
+  cursor-following button on the model. Sprint enforces the errata
   direction lock: the first moving leg fixes forward-only or backward-only for the rest.
   Move/Dash colours corridor lines orange where they run into terrain at foot level and
   auto-charges each crossed obstacle's climb (ceil, min 2"; pieces within 1" are ONE climb, and so
@@ -314,7 +316,7 @@ block (min/max + a background image); the pipeline renders one numbered token pe
 - The **dispenser scan is non-recursive** (`tokens_dir.glob('*.obj')`), so the `counters/`
   subfolder is auto-excluded — generated counters are art-only, no box token bags.
 - TTS: `tts_impl._build_operative_counters_lua` positions the panels; Exodite MOUNTED riders
-  get a Movement Remaining 0-12 counter (starts at 12) beside Speed + Remaining Actions. (PR #69)
+  get a Movement Remaining 0-12 counter (starts at 12) beside Speed + Remaining Actions (0-4). (PR #69)
 
 ### Metadata JSON
 - `extraction_metadata.json` per team — some teams have malformed JSON (battleclade, deathwatch, exaction-squad), always wrap in try/except

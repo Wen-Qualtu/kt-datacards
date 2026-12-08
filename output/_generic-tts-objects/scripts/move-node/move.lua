@@ -150,9 +150,18 @@ local MAX_INCHES     = 9
 local MAX_PIVOT_DEG  = 45
 local MAX_BACK_INCHES = 3
 local UNITS_PER_INCH = 1
-local CATCHER_MARGIN_IN    = 2
-local CATCHER_SIDE_MARGIN_IN = 2.5
+local CATCHER = { tag = "KTSharedMoveCatcher", owner = bridge.host, click = "KTSharedMoveUIClick", id = "ktShared_" .. bridge.token .. "_", pending = bridge.pending }
+local CATCHER_MARGIN_IN    = 1
+local CATCHER_MIN_REACH_IN = 4
+local CATCHER_LIFT_IN      = 0.6
+local CATCHER_STRIPS       = 12
+local CATCHER_HELPER_SCALE = 0.4
+local CATCHER_HELPER_SINK_IN = 6.0
+local CATCHER_UI_UNITS_PER_IN = 100
 local CATCHER_UNITS_PER_IN = 450
+local CURSOR_CATCHER_IN   = 2.0
+local CURSOR_RECENTER_IN  = 0.6
+local CURSOR_MIN_INTERVAL = 0.1
 local MAX_LEAP_INCHES   = 1
 local LEAP_ROT_STEP     = 5
 local LEAP_STEPS        = 32
@@ -208,7 +217,10 @@ local lastReport    = nil
 local catcherActive = false
 local catcherTooltip = nil
 local lastCatcherKey = nil
+local catcherHelper = nil
+local catcherSpawning = false
 local syncCatcher
+local followCursor
 local applyToModel
 local function toUnits(inches) return inches * UNITS_PER_INCH end
 local function toInches(units) return units / UNITS_PER_INCH end
@@ -600,6 +612,7 @@ local function tick()
 	local pointer = Player[controlColor].getPointerPosition()
 	if not pointer then return end
 	syncCatcher()
+	followCursor(pointer)
 	local active = {}
 	local endPos, endHeading
 	readoutText, readoutPos = nil, nil
@@ -670,79 +683,97 @@ local function clearCatcherButtons()
 	table.sort(idx, function(a, b) return a > b end)
 	for _, i in ipairs(idx) do self.removeButton(i) end
 end
-local function catcherReach()
-	local fwd  = fwdAvail() + CATCHER_MARGIN_IN
-	local back = backAvail() + CATCHER_MARGIN_IN
-	if fwd  < 3 then fwd  = 3 end
-	if back < 2 then back = 2 end
-	return fwd, back
-end
-local function catcherIsPivot()
-	if phase == PHASE_PIVOT then return true end
-	if phase == PHASE_S1 and s1Mode ~= "straight" then return true end
-	return false
-end
-local function catcherPivotReach()
-	local r = math.max(fwdAvail(), backAvail()) + CATCHER_MARGIN_IN + toInches(halfLong())
-	return (r < 4) and 4 or r
+local function catcherReachIn()
+	local r
+	if phase == PHASE_LEAP then
+		r = MAX_LEAP_INCHES + toInches(2 * halfLong())
+	else
+		r = math.max(fwdAvail(), backAvail()) + toInches(halfLong())
+	end
+	r = r + CATCHER_MARGIN_IN
+	return (r < CATCHER_MIN_REACH_IN) and CATCHER_MIN_REACH_IN or r
 end
 local function catcherAnchor()
-	if phase == PHASE_LEAP then return startPos.x, startPos.z, startHeading end
-	return curPos.x, curPos.z, curHeading
-end
-local function toButtonFrame(wx, wz, heading)
-	local sc = self.getScale()
-	local d  = dirFromHeading(heading)
-	local lp = self.positionToLocal(Vector(wx, startY, wz))
-	local lq = self.positionToLocal(Vector(wx + d.x, startY, wz + d.z))
-	local dx = (lq.x - lp.x) * sc.x
-	local dz = (lq.z - lp.z) * sc.z
-	return lp, headingOf(dx, dz)
-end
-local function placeCatcher()
-	clearCatcherButtons()
-	local sc     = self.getScale()
-	local sx     = (sc.x ~= 0 and sc.x or 1)
-	local sy     = (sc.y ~= 0 and sc.y or 1)
-	local sz     = (sc.z ~= 0 and sc.z or 1)
-	local uPerIn = CATCHER_UNITS_PER_IN
-	local ax, az, heading = catcherAnchor()
-	local widthIn, depthIn, offIn
-	if catcherIsPivot() then
-		local r = catcherPivotReach()
-		widthIn, depthIn, offIn = 2 * r, 2 * r, 0
-	else
-		local fwd, back = catcherReach()
-		widthIn = 2 * halfWide() + 2 * CATCHER_SIDE_MARGIN_IN
-		depthIn = fwd + back
-		offIn   = (fwd - back) * 0.5
-	end
-	local fdir = dirFromHeading(heading)
-	local lp, rotY = toButtonFrame(ax + fdir.x * toUnits(offIn), az + fdir.z * toUnits(offIn), heading)
-	self.createButton({
-		click_function = "KTSharedMoveCatcherClick",
-		function_owner = bridge.host,
-		label          = "",
-		position       = { lp.x, 0.6 / sy, lp.z },
-		rotation       = { 0, rotY, 0 },
-		width          = (widthIn * uPerIn) / sx,
-		height         = (depthIn * uPerIn) / sz,
-		font_size      = 100,
-		color          = { 0, 0, 0, 0 },
-		tooltip        = catcherTooltip,
-	})
+	if phase == PHASE_LEAP then return startPos.x, startPos.z end
+	return curPos.x, curPos.z
 end
 local function catcherKey()
-	local fwd, back = catcherReach()
-	local ax, az, heading = catcherAnchor()
-	return string.format("%s|%.3f|%.3f|%.3f|%.3f|%.2f",
-		tostring(catcherIsPivot()), fwd, back, ax, az, heading)
+	local ax, az = catcherAnchor()
+	return string.format("%.3f|%.3f|%.2f", ax, az, catcherReachIn())
+end
+local function helperMemo()
+	return (CATCHER.owner and (CATCHER.owner.getGUID() .. ":") or "") .. self.getGUID()
+end
+local function catcherUiXml()
+	local inv, u, r = 1 / CATCHER_HELPER_SCALE, CATCHER_UI_UNITS_PER_IN, catcherReachIn()
+	local lift = -toUnits(CATCHER_HELPER_SINK_IN + CATCHER_LIFT_IN) * u * inv
+	local n, h, parts = CATCHER_STRIPS, 2 * r / CATCHER_STRIPS, {}
+	local tip = (tostring(catcherTooltip or ""):gsub('"', "&quot;"))
+	for i = 0, n - 1 do
+		local y0, y1 = -r + i * h, -r + (i + 1) * h
+		local ym = (y0 <= 0 and y1 >= 0) and 0 or math.min(math.abs(y0), math.abs(y1))
+		parts[#parts + 1] = string.format(
+			'<Panel id="%s%d" visibility="%s" color="#00000001" raycastTarget="true" '
+			.. 'width="%d" height="%d" position="0 %.1f %.1f" rotation="0 0 0" scale="%.4f %.4f %.4f" '
+			.. 'onClick="%s/%s" tooltip="%s"></Panel>',
+			CATCHER.id, i + 1, controlColor or "",
+			math.floor(toUnits(2 * math.sqrt(math.max(0, r * r - ym * ym))) * u + 0.5),
+			math.floor(toUnits(h * 1.04) * u + 0.5),
+			toUnits((y0 + y1) / 2) * u * inv, lift, inv, inv, inv,
+			(CATCHER.owner or self).getGUID(), CATCHER.click, tip)
+	end
+	return table.concat(parts)
+end
+local function destroyOwnHelpers()
+	local ok, list = pcall(getObjectsWithTag, CATCHER.tag)
+	if not ok or type(list) ~= "table" then return end
+	local memo = helperMemo()
+	for _, o in ipairs(list) do
+		if o ~= nil and o ~= catcherHelper and o.getMemo() == memo then o.destruct() end
+	end
+end
+local function helperSpot()
+	local ax, az = catcherAnchor()
+	return { ax, startY - toUnits(CATCHER_HELPER_SINK_IN), az }
+end
+local function placeCatcher()
+	if catcherHelper ~= nil then
+		catcherHelper.setPosition(helperSpot())
+		catcherHelper.UI.setXml(catcherUiXml())
+		return
+	end
+	if catcherSpawning then return end
+	catcherSpawning = true
+	if CATCHER.pending then CATCHER.pending(true) end
+	local s, pos, memo = CATCHER_HELPER_SCALE, helperSpot(), helperMemo()
+	spawnObjectData({
+		data = {
+			Name = "BlockSquare", Nickname = "KT sprint catcher", Memo = memo, Tags = { CATCHER.tag },
+			Transform = { posX = pos[1], posY = pos[2], posZ = pos[3], rotX = 0, rotY = 0, rotZ = 0,
+			              scaleX = s, scaleY = s, scaleZ = s },
+			Locked = true, Tooltip = false, DragSelectable = false,
+		},
+		callback_function = function(o)
+			catcherSpawning = false
+			if CATCHER.pending then CATCHER.pending(false) end
+			if not catcherActive or not curPos then o.destruct(); return end
+			o.setLock(true)
+			o.interactable = false
+			o.setColorTint({ 0, 0, 0, 0 })
+			o.setMemo(memo)
+			catcherHelper = o
+			o.setPosition(helperSpot())
+			o.UI.setXml(catcherUiXml())
+		end,
+	})
 end
 local function createCatcher(tooltip)
 	if catcherActive then return end
 	catcherTooltip = tooltip or "Left: apply   Right: back   1/2/3/4: mode   9: finish   0: cancel"
-	placeCatcher()
 	catcherActive  = true
+	clearCatcherButtons()
+	destroyOwnHelpers()
+	placeCatcher()
 	lastCatcherKey = catcherKey()
 end
 syncCatcher = function()
@@ -752,10 +783,48 @@ syncCatcher = function()
 	lastCatcherKey = key
 	placeCatcher()
 end
+local followerAt, followerTime = nil, -1
+followCursor = function(pointer)
+	if not catcherActive or not pointer then return end
+	if followerAt then
+		local dx, dz = pointer.x - followerAt.x, pointer.z - followerAt.z
+		if dx * dx + dz * dz < toUnits(CURSOR_RECENTER_IN) ^ 2 then return end
+		if os.clock() - followerTime < CURSOR_MIN_INTERVAL then return end
+	end
+	followerTime = os.clock()
+	followerAt   = { x = pointer.x, z = pointer.z }
+	local lp  = self.positionToLocal({ pointer.x, pointer.y + toUnits(CATCHER_LIFT_IN + 0.1), pointer.z })
+	local pos = { -lp.x, lp.y, lp.z }
+	for _, b in ipairs(self.getButtons() or {}) do
+		if b.click_function == "KTSharedMoveCatcherClick" then
+			self.editButton({ index = b.index, position = pos, tooltip = catcherTooltip })
+			return
+		end
+	end
+	local sc   = self.getScale()
+	local span = CURSOR_CATCHER_IN * CATCHER_UNITS_PER_IN
+	self.createButton({
+		click_function = "KTSharedMoveCatcherClick",
+		function_owner = bridge.host,
+		label          = "",
+		position       = pos,
+		rotation       = { 0, 0, 0 },
+		width          = span / ((sc.x ~= 0) and sc.x or 1),
+		height         = span / ((sc.z ~= 0) and sc.z or 1),
+		font_size      = 100,
+		color          = { 0, 0, 0, 0 },
+		hover_color    = { 0, 0, 0, 0 },
+		press_color    = { 0, 0, 0, 0 },
+		tooltip        = catcherTooltip,
+	})
+end
 local function removeCatcher()
 	if not catcherActive then return end
-	clearCatcherButtons()
 	catcherActive = false
+	followerAt = nil
+	clearCatcherButtons()
+	if catcherHelper ~= nil then catcherHelper.destruct() end
+	catcherHelper = nil
 end
 local function pushHistory()
 	table.insert(history, {
@@ -1131,7 +1200,7 @@ local OPENING_NAMES   = { "open door", "breached wall", "open hatchway" }
 local WALL_NAMES      = { "closed door", "breachable wall", "closed hatchway", "hatchway closed" }
 local PATH_IGNORE_TYPES = { Scripting = true, Surface = true, Hand = true, Card = true, Deck = true,
                             Dice = true, Tile = true }
-local PATH_IGNORE_TAGS  = { "KTUIMini", "KTUI_ToolActive", "KT24Token", "KT_Objective", "KTMoveCatcher", "KTSharedMoveCatcher" }
+local PATH_IGNORE_TAGS  = { "KTUIMini", "KTUI_ToolActive", "KT24Token", "KT_Objective", "KTMoveCatcher", "KTSprintCatcher", "KTSharedMoveCatcher" }
 local PATH_BOARD_MIN_SIDE = 12
 local CLICK_DEBOUNCE_SEC = 0.2
 local FINISH_EPS_IN = 0.05

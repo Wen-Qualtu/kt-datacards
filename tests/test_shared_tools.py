@@ -652,6 +652,60 @@ print("fallback ok")
     run_lua(script, "fallback ok")
 
 
+
+def test_own_sprint_tool_catches_clicks_like_the_move_tool():
+    sprint = (CONFIG / "defaults" / "tts-script" / "sprint-movement-tool.lua").read_text(encoding="utf-8")
+    script = r"""
+math.atan2 = math.atan2 or function(y, x) return math.atan(y, x) end
+vars, waits, spawns, buttons = {}, {}, {}, {}
+Global = {getVar = function(k) return vars[k] end, setVar = function(k, v) vars[k] = v end,
+    setVectorLines = function() end,
+    UI = {getXml = function() return "" end, setXml = function() end, setAttribute = function() end, setValue = function() end}}
+pointer = {x = 0, y = 1, z = 2}
+local clock = 0
+os.clock = function() clock = clock + 1; return clock end
+Player = {Red = {getPointerPosition = function() return pointer end, broadcast = function() end}}
+Wait = {time = function(fn, _, repetitions) if repetitions == -1 then waits[#waits + 1] = fn end return #waits end,
+    stop = function() end, frames = function() end}
+JSON = {decode = function() return {base = {x = 42, z = 75}} end}
+function Vector(x, y, z) return {x = x, y = y, z = z} end
+function getObjectsWithTag() return {} end
+function spawnObjectData(p) spawns[#spawns + 1] = p end
+function addHotkey() end
+self = {script_state = "s", getGUID = function() return "rider" end, getPosition = function() return {x = 0, y = 1, z = 0} end,
+    getTransformForward = function() return {x = 0, y = 0, z = 1} end, getGMNotes = function() return "" end,
+    getBoundsNormalized = function() return {size = {x = 1, y = 1, z = 1}} end,
+    getScale = function() return {x = 1, y = 1, z = 1} end, getRotation = function() return {x = 0, y = 0, z = 0} end,
+    positionToLocal = function(p) return {x = p[1], y = p[2], z = p[3]} end,
+    setPosition = function() end, setRotation = function() end, addContextMenuItem = function() end,
+    createButton = function(b) buttons[#buttons + 1] = b end,
+    editButton = function(b) buttons[b.index + 1].position = b.position end,
+    removeButton = function(i) table.remove(buttons, i + 1) end}
+self.getButtons = function()
+    local out = {}
+    for i, b in ipairs(buttons) do out[i] = {index = i - 1, click_function = b.click_function} end
+    return out
+end
+""" + f"assert(load({lua_long(sprint)}))()\n" + r"""
+KT_MOVE_START("Red", "Sprint")
+waits[#waits]()
+assert(#buttons == 1 and buttons[1].click_function == "sprintCatcherClick" and buttons[1].position[3] > 1,
+    "a button under the cursor")
+pointer = {x = 0, y = 1, z = 5}
+waits[#waits]()
+assert(#buttons == 1 and buttons[1].position[3] > 4, "it follows the cursor")
+local xml, gone = nil, 0
+assert(#spawns == 1 and spawns[1].data.Tags[1] == "KTSprintCatcher" and spawns[1].data.Memo == "rider")
+spawns[1].callback_function({setLock = function() end, setColorTint = function() end, setMemo = function() end,
+    setPosition = function() end, destruct = function() gone = gone + 1 end, UI = {setXml = function(x) xml = x end}})
+assert(xml:find('id="ktSprintCatcher_1"', 1, true) and xml:find('visibility="Red"', 1, true)
+    and xml:find('onClick="rider/sprintCatcherUIClick"', 1, true) and not xml:find("rotation=\"0 [^0]"), xml)
+sprintCatcherUIClick({color = "Red"}, "-2", "ktSprintCatcher_1")
+assert(vars.KT_SPRINT_ACTIVE_Red == "" and #buttons == 0 and gone == 1, "right click at the first step cancels")
+print("sprint catcher ok")
+"""
+    run_lua(script, "sprint catcher ok")
+
 def test_move_node_runs_sessions_per_player():
     script = r'''
 math.atan2 = math.atan2 or function(y, x) return math.atan(y, x) end
@@ -727,28 +781,52 @@ models.m3.getButtons = function()
     return out
 end
 models.m3.removeButton = function(i) table.remove(buttons, i + 1) end
+models.m3.editButton = function() end
 models.m3.setPosition = function() end
 models.m3.setRotation = function() end
+pendingHelpers = {}
+local helperXml, helpersGone = nil, 0
+local function completeHelpers()
+    local list = pendingHelpers
+    pendingHelpers = {}
+    for _, complete in ipairs(list) do
+        complete({setLock = function() end, setColorTint = function() end, setMemo = function() end,
+            setPosition = function() end, destruct = function() helpersGone = helpersGone + 1 end,
+            UI = {setXml = function(xml) helperXml = xml end}})
+    end
+end
 assert(sharedStartMove({guid = "m3", color = "Red", action = "sprint"}))
 assert(vars.KT_SPRINT_ACTIVE_Red == "m3", "the extender sees the sprint")
-assert(buttons[1] and buttons[1].click_function == "KTSharedMoveCatcherClick" and buttons[1].function_owner == self,
-    "the catcher on the model calls the node")
 waits[#waits]()
+assert(buttons[1] and buttons[1].click_function == "KTSharedMoveCatcherClick" and buttons[1].function_owner == self,
+    "the cursor follower on the model calls the node")
+completeHelpers()
+local catchId = helperXml and helperXml:match('id="(ktShared_%d+_)1"')
+assert(catchId and helperXml:find('onClick="host/KTSharedMoveUIClick"', 1, true)
+    and helperXml:find('visibility="Red"', 1, true), "the catch area is the driver's, routed to the node: " .. tostring(helperXml))
 assert(#errors == 0, table.concat(errors, "; "))
 assert(hud.ktmove_txt_Red and hud.ktmove_txt_Red:find('"', 1, true), "sprint readout: " .. tostring(hud.ktmove_txt_Red))
 assert(not sharedStartMove({guid = "m1", color = "Red", action = "move"}), "one action per player")
 assert(not sharedModelEvent({guid = "m3", color = "Red", event = "toggle"}), "Move-only keys are ignored")
+KTSharedMoveUIClick({color = "Red"}, "-2", catchId .. "1")
+assert(vars.KT_SPRINT_ACTIVE_Red == "" and #buttons == 0 and helpersGone == 1,
+    "a right click on the catch area at the first step cancels and removes the catcher")
+assert(sharedStartMove({guid = "m3", color = "Red", action = "sprint"}))
+waits[#waits]()
 assert(sharedModelEvent({guid = "m3", color = "Red", event = "number", number = 0}), "0 cancels")
+completeHelpers()
 assert(vars.KT_SPRINT_ACTIVE_Red == "" and #buttons == 0, "cancel frees the model and removes the catcher")
 for _, action in ipairs({"turn", "leap"}) do
     assert(sharedStartMove({guid = "m3", color = "Red", action = action}), action)
     waits[#waits]()
     assert(#errors == 0, table.concat(errors, "; "))
     onObjectPickUp("Red", models.m3)
+    completeHelpers()
     assert(vars.KT_SPRINT_ACTIVE_Red == "" and #buttons == 0, action .. ": a pickup ends it quietly")
 end
 assert(sharedStartMove({guid = "m3", color = "Red", action = "sprint"}))
 assert(sharedModelEvent({guid = "m3", color = "Red", event = "number", number = 9}), "9 finishes")
+completeHelpers()
 assert(vars.KT_SPRINT_ACTIVE_Red == "" and not sharedToolsBusy(), "finishing frees the session")
 assert(#errors == 0, table.concat(errors, "; "))
 -- The Move node tells each model its actions: MOUNTED Sprint / Turn / Leap with our icons.

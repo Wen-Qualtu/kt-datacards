@@ -24,8 +24,8 @@
     * NUMPAD - TTS "scripting buttons" (which default to the numpad); these
       fire anywhere, even while aiming at the table.
     * Number ROW - via onNumberTyped, which fires while your pointer is over
-      the model. During a sprint the invisible click catcher covers the travel
-      corridor, so the row registers anywhere the model could move.
+      the model. During a sprint an invisible button follows your cursor on
+      the model, so the row registers wherever you aim.
   While a sprint is active, for the driving player:
     1 = straight move            (first step only)
     2 = pivot from FRONT of base
@@ -35,7 +35,7 @@
     0 = cancel the whole sprint  (any step)
   (9 and 0 are used for finish/cancel - kept apart from the 1-4 mode keys so
    they aren't hit by accident, matching the standard move tool.)
-  Mouse (via an invisible click catcher pinned to the model):
+  Mouse (via an invisible click catcher over the reach, like the Move tool):
     LEFT-click  = apply / commit the current step (and advance)
     RIGHT-click = step back one (undo), or cancel from the first step
   You aim with your pointer the whole time; the click is captured at your
@@ -80,11 +80,11 @@
       (host runs first).
     * It never WRITES self.script_state, so saved state (wounds, roles, base,
       etc.) is untouched. It only READS script_state to size the base ghost.
-    * The click catcher is a transparent button pinned to the model, sized to
-      just past the reach (not the whole table), and removed by its own
-      click_function so it never calls clearButtons().
+    * The click catcher is a round per-player catch area on a tiny hidden
+      helper object plus a transparent cursor-following button on the model,
+      removed by its own click_function so it never calls clearButtons().
     * Globals it adds are uniquely named (setupSprintTool, sprintOnPickUp,
-      sprintCatcherClick, sprintScriptingButton + chained handlers).
+      sprintCatcherClick, sprintCatcherUIClick, sprintScriptingButton + chained handlers).
 
   Assumes 1 TTS unit = 1 inch (KT-UI table convention). Change UNITS_PER_INCH
   if your table scale differs. POC: uses Global vector lines, so run one sprint
@@ -97,21 +97,29 @@ local MAX_PIVOT_DEG  = 45       -- max single turn, left or right
 local MAX_BACK_INCHES = 3       -- total BACKWARD straight distance cap
 local UNITS_PER_INCH = 1        -- world units per inch (KT-UI table = 1)
 
--- Click-catcher: a transparent button pinned to the model, covering ONLY the area
--- the model can actually travel this step -- a NARROW rectangle aligned to the
--- model's facing that runs the forward budget (+ margin) ahead and the backward
--- budget (+ margin) behind, base-width wide, centred on the committed sprint
--- point (the model itself stays put until the end). Because it is a button ON
--- the model, hovering it counts as hovering the model, so the number ROW
--- (onNumberTyped) works across the reach with NO key binding. It locks only
--- this slim corridor, not a big disc over the whole table. It is rebuilt ONLY
--- when the reach/committed point changes (a leg is committed or a step-back
--- happens), NOT every frame -- so no lag.
-local CATCHER_MARGIN_IN    = 2           -- inches of catch area past the reach (~1" felt short at 1)
-local CATCHER_SIDE_MARGIN_IN = 2.5       -- inches of catch area either side of the base (corridor width)
--- button-units per inch. TUNING KNOB: raise = bigger catcher, lower = smaller.
--- (14000/9 rendered ~2-3x too wide -- 30" for a ~10" reach; ~450 targets it.)
+-- Click-catcher, the same as the Move tool's: a round catch area over the step's
+-- reach, object XML UI on a tiny hidden helper (only the driving player sees and
+-- clicks it; opponents click through), plus a small transparent button on the
+-- model that follows the cursor (hovering it = hovering the model, so the number
+-- ROW works and the key help pops up). Both are placed in world space, so they
+-- can't come out rotated/mirrored against the reach.
+-- CATCHER: helper tag, UI owner (nil = this model), UI click handler, panel id
+-- prefix, pending hook. The Move node's Sprint session swaps this line.
+local CATCHER = { tag = "KTSprintCatcher", owner = nil, click = "sprintCatcherUIClick", id = "ktSprintCatcher_", pending = nil }
+local CATCHER_MARGIN_IN    = 1           -- inches of catch area past the reach
+local CATCHER_MIN_REACH_IN = 4           -- smallest catch radius
+local CATCHER_LIFT_IN      = 0.6         -- catch area height above the committed point
+local CATCHER_STRIPS       = 12          -- round area = this many horizontal panels
+local CATCHER_HELPER_SCALE = 0.4
+local CATCHER_HELPER_SINK_IN = 6.0       -- helper sits this far below the surface
+local CATCHER_UI_UNITS_PER_IN = 100
+-- button-units per inch (follower button size).
 local CATCHER_UNITS_PER_IN = 450
+-- Cursor follower: a CURSOR_CATCHER_IN square, re-placed when the cursor drifts
+-- CURSOR_RECENTER_IN from its centre, at most every CURSOR_MIN_INTERVAL s.
+local CURSOR_CATCHER_IN   = 2.0
+local CURSOR_RECENTER_IN  = 0.6
+local CURSOR_MIN_INTERVAL = 0.1
 
 -- Leap (Exodite special move): reposition the base freely by aiming, with FREE
 -- 360 rotation, clamped so ANY part of the base stays within MAX_LEAP_INCHES of
@@ -214,7 +222,10 @@ local lastReport    = nil
 local catcherActive = false
 local catcherTooltip = nil       -- tooltip for the current catcher (varies by Sprint/Turn/Leap)
 local lastCatcherKey = nil       -- guard: only rebuild the catcher when its shape/placement changes
+local catcherHelper = nil        -- the spawned helper carrying the catch area
+local catcherSpawning = false    -- helper spawn in flight (spawnObjectData is async)
 local syncCatcher                -- fwd decl; defined with the catcher, called from tick()
+local followCursor               -- fwd decl; cursor-following button, called from tick()
 local applyToModel               -- fwd decl; places the model at the final sprint result
 
 -- --------------------------------------------------------------- utilities ---
@@ -753,6 +764,7 @@ local function tick()
 	local pointer = Player[controlColor].getPointerPosition()
 	if not pointer then return end
 	syncCatcher()   -- match the catch area to the current step's reach (no-op unless it changed)
+	followCursor(pointer)
 
 	local active = {}
 	local endPos, endHeading
@@ -836,24 +848,12 @@ local function stopLoop()
 end
 
 -- --------------------------------------------------------- click catcher ----
--- A static transparent RECTANGLE button on the model, aligned to the sprint's
--- CURRENT heading and sized to the area the base can actually travel THIS step:
--- the forward budget (+ margin) ahead and the backward budget (+ margin) behind,
--- only a base-width-ish corridor wide (pivot steps use a square over the swing).
--- LEFT-click = apply, RIGHT-click = back. Because it is a button ON the model,
--- hovering it counts as hovering the model, so the number ROW works with no
--- binding. It is rebuilt only when the reach or the sprint's committed position/
--- heading changes (a leg commits / step-back), never per frame -- so no lag.
---
--- The model itself stays put until the sprint finishes (so it can "pivot
--- through" other models/terrain mid-sprint). The button therefore can't simply
--- ride along at the model's origin: it is placed at the committed sprint point
--- (curPos/curHeading) via TTS's own positionToLocal, and its rotation is derived
--- from the SAME conversion, so position and rotation always agree on the local
--- frame (no hand-rolled axis math that can come out mirrored).
+-- LEFT-click = apply, RIGHT-click = back, anywhere in the catch area or on the
+-- cursor follower. The model stays put until the sprint finishes, so the area is
+-- centred on the committed sprint point (Leap: the original footprint) and
+-- rebuilt only when that point or the reach changes, never per frame.
 
--- Remove every catcher button currently on the model (high->low: removeButton
--- reshuffles indices, so removing while iterating by index can skip one).
+-- Remove the cursor follower (high->low: removeButton reshuffles indices).
 local function clearCatcherButtons()
 	local idx = {}
 	for _, b in ipairs(self.getButtons() or {}) do
@@ -863,125 +863,117 @@ local function clearCatcherButtons()
 	for _, i in ipairs(idx) do self.removeButton(i) end
 end
 
--- Forward / backward reach (inches) of the catch rectangle for a STRAIGHT step:
--- the remaining forward / backward budget (honouring the direction lock) +
--- margin, each floored so a nearly-spent sprint still has a clickable area.
-local function catcherReach()
-	local fwd  = fwdAvail() + CATCHER_MARGIN_IN
-	local back = backAvail() + CATCHER_MARGIN_IN
-	if fwd  < 3 then fwd  = 3 end
-	if back < 2 then back = 2 end
-	return fwd, back
-end
-
--- Does the CURRENT step aim a PIVOT (needs the wide +/-45 front/rear swing area)
--- rather than a straight leg (narrow forward/back corridor)? True for the pivot
--- step and for step 1 when its mode is a pivot.
-local function catcherIsPivot()
-	if phase == PHASE_PIVOT then return true end
-	if phase == PHASE_S1 and s1Mode ~= "straight" then return true end
-	return false
-end
-
--- Half-span (inches) of the centred square used while aiming a pivot: the
--- larger remaining budget (+ margin) plus a base half-length, so the +/-45 cones
--- and the base tips all stay inside the clickable area. Floored so a spent
--- sprint still has room to click.
-local function catcherPivotReach()
-	local r = math.max(fwdAvail(), backAvail()) + CATCHER_MARGIN_IN + toInches(halfLong())
-	return (r < 4) and 4 or r
-end
-
--- The world point / heading the catcher is centred on. Leap keeps the catcher
--- on the original footprint (its aim is relative to that, and rotate taps must
--- not rebuild it); Sprint/Turn use the committed sprint point.
-local function catcherAnchor()
-	if phase == PHASE_LEAP then return startPos.x, startPos.z, startHeading end
-	return curPos.x, curPos.z, curHeading
-end
-
--- Convert a world point + heading into the model's LOCAL button frame. The
--- rotation is measured by converting a second point one inch along the heading,
--- so it is expressed in exactly the same (possibly mirrored) frame as the
--- position. Scale is multiplied back out of the direction so a non-unit model
--- scale doesn't skew the angle.
-local function toButtonFrame(wx, wz, heading)
-	local sc = self.getScale()
-	local d  = dirFromHeading(heading)
-	local lp = self.positionToLocal(Vector(wx, startY, wz))
-	local lq = self.positionToLocal(Vector(wx + d.x, startY, wz + d.z))
-	local dx = (lq.x - lp.x) * sc.x
-	local dz = (lq.z - lp.z) * sc.z
-	return lp, headingOf(dx, dz)
-end
-
--- (Re)create the catcher as a FRESH button sized to the CURRENT step:
---   * straight leg -> a NARROW rectangle aligned to the sprint's current heading,
---     shifted so it runs `fwd` inches ahead and `back` inches behind the
---     committed point -- covering only the travel corridor.
---   * pivot/turn   -> a square centred on the committed point covering the full
---     +/-45 swing, so you can click anywhere in the front OR rear cone.
--- remove+recreate because editing a button does not reliably rebuild its
--- invisible click hitbox in TTS.
-local function placeCatcher()
-	clearCatcherButtons()
-	local sc     = self.getScale()
-	local sx     = (sc.x ~= 0 and sc.x or 1)
-	local sy     = (sc.y ~= 0 and sc.y or 1)
-	local sz     = (sc.z ~= 0 and sc.z or 1)
-	local uPerIn = CATCHER_UNITS_PER_IN
-	local ax, az, heading = catcherAnchor()
-	local widthIn, depthIn, offIn
-	if catcherIsPivot() then
-		local r = catcherPivotReach()
-		widthIn, depthIn, offIn = 2 * r, 2 * r, 0
+-- Radius (inches) of the round catch area: the larger remaining budget plus a
+-- base half-length (Leap: the 1" gap plus a whole base length) plus a margin.
+local function catcherReachIn()
+	local r
+	if phase == PHASE_LEAP then
+		r = MAX_LEAP_INCHES + toInches(2 * halfLong())
 	else
-		local fwd, back = catcherReach()
-		widthIn = 2 * halfWide() + 2 * CATCHER_SIDE_MARGIN_IN   -- side-to-side corridor
-		depthIn = fwd + back                                    -- front-to-back run
-		offIn   = (fwd - back) * 0.5                            -- shift forward of centre
+		r = math.max(fwdAvail(), backAvail()) + toInches(halfLong())
 	end
-	-- Centre of the hitbox in WORLD space, then into the model's local frame.
-	-- NB: button POSITION is in the object's local units (positionToLocal already
-	-- divides out scale), but WIDTH/HEIGHT use a separate UI scale (hence
-	-- CATCHER_UNITS_PER_IN), so the shift must NOT be multiplied by uPerIn.
-	local fdir = dirFromHeading(heading)
-	local lp, rotY = toButtonFrame(ax + fdir.x * toUnits(offIn), az + fdir.z * toUnits(offIn), heading)
-	self.createButton({
-		click_function = "sprintCatcherClick",
-		function_owner = self,
-		label          = "",
-		position       = { lp.x, 0.6 / sy, lp.z },
-		rotation       = { 0, rotY, 0 },
-		width          = (widthIn * uPerIn) / sx,
-		height         = (depthIn * uPerIn) / sz,
-		font_size      = 100,
-		color          = { 0, 0, 0, 0 },
-		tooltip        = catcherTooltip,
-	})
+	r = r + CATCHER_MARGIN_IN
+	return (r < CATCHER_MIN_REACH_IN) and CATCHER_MIN_REACH_IN or r
 end
 
--- Signature of everything the catcher's shape/placement depends on; the catcher
--- is only rebuilt when this changes.
+local function catcherAnchor()
+	if phase == PHASE_LEAP then return startPos.x, startPos.z end
+	return curPos.x, curPos.z
+end
+
 local function catcherKey()
-	local fwd, back = catcherReach()
-	local ax, az, heading = catcherAnchor()
-	return string.format("%s|%.3f|%.3f|%.3f|%.3f|%.2f",
-		tostring(catcherIsPivot()), fwd, back, ax, az, heading)
+	local ax, az = catcherAnchor()
+	return string.format("%.3f|%.3f|%.2f", ax, az, catcherReachIn())
+end
+
+local function helperMemo()
+	return (CATCHER.owner and (CATCHER.owner.getGUID() .. ":") or "") .. self.getGUID()
+end
+
+-- The round area as CATCHER_STRIPS horizontal panels, each as wide as the
+-- circle at its widest point in the strip (they overlap a little: no gaps).
+-- visibility = the driving player: inactive (no raycast) for everyone else.
+local function catcherUiXml()
+	local inv, u, r = 1 / CATCHER_HELPER_SCALE, CATCHER_UI_UNITS_PER_IN, catcherReachIn()
+	local lift = -toUnits(CATCHER_HELPER_SINK_IN + CATCHER_LIFT_IN) * u * inv
+	local n, h, parts = CATCHER_STRIPS, 2 * r / CATCHER_STRIPS, {}
+	local tip = (tostring(catcherTooltip or ""):gsub('"', "&quot;"))
+	for i = 0, n - 1 do
+		local y0, y1 = -r + i * h, -r + (i + 1) * h
+		local ym = (y0 <= 0 and y1 >= 0) and 0 or math.min(math.abs(y0), math.abs(y1))
+		parts[#parts + 1] = string.format(
+			'<Panel id="%s%d" visibility="%s" color="#00000001" raycastTarget="true" '
+			.. 'width="%d" height="%d" position="0 %.1f %.1f" rotation="0 0 0" scale="%.4f %.4f %.4f" '
+			.. 'onClick="%s/%s" tooltip="%s"></Panel>',
+			CATCHER.id, i + 1, controlColor or "",
+			math.floor(toUnits(2 * math.sqrt(math.max(0, r * r - ym * ym))) * u + 0.5),
+			math.floor(toUnits(h * 1.04) * u + 0.5),
+			toUnits((y0 + y1) / 2) * u * inv, lift, inv, inv, inv,
+			(CATCHER.owner or self).getGUID(), CATCHER.click, tip)
+	end
+	return table.concat(parts)
+end
+
+-- Destroy this model's leftover helpers (save/reload mid-sprint).
+local function destroyOwnHelpers()
+	local ok, list = pcall(getObjectsWithTag, CATCHER.tag)
+	if not ok or type(list) ~= "table" then return end
+	local memo = helperMemo()
+	for _, o in ipairs(list) do
+		if o ~= nil and o ~= catcherHelper and o.getMemo() == memo then o.destruct() end
+	end
+end
+
+local function helperSpot()
+	local ax, az = catcherAnchor()
+	return { ax, startY - toUnits(CATCHER_HELPER_SINK_IN), az }
+end
+
+local function placeCatcher()
+	if catcherHelper ~= nil then
+		catcherHelper.setPosition(helperSpot())
+		catcherHelper.UI.setXml(catcherUiXml())
+		return
+	end
+	if catcherSpawning then return end
+	catcherSpawning = true
+	if CATCHER.pending then CATCHER.pending(true) end
+	local s, pos, memo = CATCHER_HELPER_SCALE, helperSpot(), helperMemo()
+	spawnObjectData({
+		data = {
+			Name = "BlockSquare", Nickname = "KT sprint catcher", Memo = memo, Tags = { CATCHER.tag },
+			Transform = { posX = pos[1], posY = pos[2], posZ = pos[3], rotX = 0, rotY = 0, rotZ = 0,
+			              scaleX = s, scaleY = s, scaleZ = s },
+			Locked = true, Tooltip = false, DragSelectable = false,
+		},
+		callback_function = function(o)
+			catcherSpawning = false
+			if CATCHER.pending then CATCHER.pending(false) end
+			-- The sprint ended while the spawn was in flight: don't leave it behind.
+			if not catcherActive or not curPos then o.destruct(); return end
+			o.setLock(true)
+			o.interactable = false
+			o.setColorTint({ 0, 0, 0, 0 })
+			o.setMemo(memo)
+			catcherHelper = o
+			o.setPosition(helperSpot())
+			o.UI.setXml(catcherUiXml())
+		end,
+	})
 end
 
 local function createCatcher(tooltip)
 	if catcherActive then return end
 	catcherTooltip = tooltip or "Left: apply   Right: back   1/2/3/4: mode   9: finish   0: cancel"
-	placeCatcher()
 	catcherActive  = true
+	clearCatcherButtons()
+	destroyOwnHelpers()
+	placeCatcher()
 	lastCatcherKey = catcherKey()
 end
 
--- Resize/reshape/re-place the catcher for the current step. Guarded so it only
--- rebuilds when the reach, the shape (straight corridor vs pivot swing) or the
--- committed sprint point actually changes -- e.g. a leg commits, a step-back,
--- or switching to/from a pivot mode -- never per frame, so there is no lag.
+-- Re-place / resize the catch area when the committed point or reach changes
+-- (a leg commits, a step-back, a mode change).
 syncCatcher = function()
 	if not catcherActive then return end
 	local key = catcherKey()
@@ -990,10 +982,52 @@ syncCatcher = function()
 	placeCatcher()
 end
 
+-- Cursor follower: created once per sprint, then only MOVED with editButton
+-- (remove + recreate left stale buttons for the other players).
+local followerAt, followerTime = nil, -1
+followCursor = function(pointer)
+	if not catcherActive or not pointer then return end
+	if followerAt then
+		local dx, dz = pointer.x - followerAt.x, pointer.z - followerAt.z
+		if dx * dx + dz * dz < toUnits(CURSOR_RECENTER_IN) ^ 2 then return end
+		if os.clock() - followerTime < CURSOR_MIN_INTERVAL then return end
+	end
+	followerTime = os.clock()
+	followerAt   = { x = pointer.x, z = pointer.z }
+	local lp  = self.positionToLocal({ pointer.x, pointer.y + toUnits(CATCHER_LIFT_IN + 0.1), pointer.z })
+	-- Button positions use a MIRRORED x axis vs positionToLocal.
+	local pos = { -lp.x, lp.y, lp.z }
+	for _, b in ipairs(self.getButtons() or {}) do
+		if b.click_function == "sprintCatcherClick" then
+			self.editButton({ index = b.index, position = pos, tooltip = catcherTooltip })
+			return
+		end
+	end
+	local sc   = self.getScale()
+	local span = CURSOR_CATCHER_IN * CATCHER_UNITS_PER_IN
+	self.createButton({
+		click_function = "sprintCatcherClick",
+		function_owner = self,
+		label          = "",
+		position       = pos,
+		rotation       = { 0, 0, 0 },
+		width          = span / ((sc.x ~= 0) and sc.x or 1),
+		height         = span / ((sc.z ~= 0) and sc.z or 1),
+		font_size      = 100,
+		color          = { 0, 0, 0, 0 },
+		hover_color    = { 0, 0, 0, 0 },
+		press_color    = { 0, 0, 0, 0 },
+		tooltip        = catcherTooltip,
+	})
+end
+
 local function removeCatcher()
 	if not catcherActive then return end
-	clearCatcherButtons()
 	catcherActive = false
+	followerAt = nil
+	clearCatcherButtons()
+	if catcherHelper ~= nil then catcherHelper.destruct() end
+	catcherHelper = nil
 end
 
 -- ------------------------------------------------------------ history/undo ---
@@ -1329,6 +1363,12 @@ function sprintCatcherClick(_, playerColor, altClick)
 	if altClick then stepBack(playerColor) else advance(playerColor) end
 end
 
+-- Catch-area (helper XML UI) handler: "-1" = left, "-2" = right click.
+function sprintCatcherUIClick(player, mouseButton, _id)
+	if mouseButton ~= "-1" and mouseButton ~= "-2" then return end
+	sprintCatcherClick(nil, player and player.color, mouseButton == "-2")
+end
+
 -- TTS scripting buttons = the NUMPAD by default (index 10 == the "0" key). No
 -- hover needed, so this works while aiming at the table. Every digit (incl. the
 -- Leap 1/2 rotate) is a discrete TAP routed straight to handleDigit -- there is
@@ -1566,10 +1606,9 @@ function onScriptingButtonUp(...)
 	sprintScriptingButtonUp(...)
 end
 
--- Number ROW typed while hovering the model (no binding needed). The catcher is
--- a transparent button pinned to the model sized to the reach, so hovering
--- anywhere in it counts as hovering the model and the number ROW works across
--- the whole reach. We consume the row here and return true so the host's default
+-- Number ROW typed while hovering the model (no binding needed). The cursor
+-- follower is a transparent button on the model under the cursor, so the number
+-- ROW works wherever the player aims. We consume the row here and return true so the host's default
 -- (e.g. setting wounds) is suppressed; when idle we defer to the host.
 local _sprint_prev_onNumberTyped = onNumberTyped
 function onNumberTyped(playerColor, number, alt)

@@ -179,7 +179,13 @@ def compose_sprint_session(config_dir: Path) -> str:
     core = _replace(core, "Global.setVectorLines({})", "bridge.lines({})")
     core = _replace(core, 'click_function = "sprintCatcherClick",', 'click_function = "KTSharedMoveCatcherClick",')
     core = _replace(core, "function_owner = self,", "function_owner = bridge.host,")
-    core = _replace(core, 'b.click_function == "sprintCatcherClick"', 'b.click_function == "KTSharedMoveCatcherClick"')
+    core = _replace(core, 'b.click_function == "sprintCatcherClick"', 'b.click_function == "KTSharedMoveCatcherClick"',
+                    count=2)
+    # The catch area's helper / UI clicks belong to the node, like its own Move session.
+    core = _replace(core, 'local CATCHER = { tag = "KTSprintCatcher", owner = nil, click = "sprintCatcherUIClick", '
+                          'id = "ktSprintCatcher_", pending = nil }',
+                    'local CATCHER = { tag = "KTSharedMoveCatcher", owner = bridge.host, click = "KTSharedMoveUIClick", '
+                    'id = "ktShared_" .. bridge.token .. "_", pending = bridge.pending }')
     core = _replace(core, "KT_SPRINT_NOTICE", "bridge.notice", count=core.count("KT_SPRINT_NOTICE") or 1)
     # Ending the sprint (finish, cancel, abort) frees the session on the node.
     core = _replace(core, "local function setActiveSprint(pc, on)\n\tif not pc then return end\n",

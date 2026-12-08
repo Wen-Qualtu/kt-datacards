@@ -79,6 +79,18 @@ if name:match(" x%+$") then return base .. " ".. value .. "+"end
 if DISTANCE_RULES[base] then return base .. " ".. value .. '"'end
 return base .. " ".. value
 end
+local function splitWeaponName(raw)
+local name, kind = customTrim(raw), nil
+while true do
+local letter, rest = name:match("^%[%x%x%x%x%x%x%]([RrMm])%[%-%]%s*(.*)$")
+if not letter then letter, rest = name:match("^%(%s*([RrMm])%s*%)%s*(.*)$") end
+if not letter then letter, rest = name:match("^%[([RrMm])%]%s*(.*)$") end
+if not letter then break end
+kind = letter:upper() == "M"and "melee"or "ranged"
+name = rest
+end
+return name, kind
+end
 local function buildWeapon(spec)
 local parts, rules, builder = {}, {}, {rules = {}, range = spec.range}
 if spec.range then
@@ -103,7 +115,7 @@ rules[rule.name] = text
 builder.rules[rule.name] = value
 end
 return {
-name = spec.name, type = spec.type, weapon_rules = rules, builder = builder,
+name = (splitWeaponName(spec.name)), type = spec.type, weapon_rules = rules, builder = builder,
 stats = {ATK = tostring(spec.attacks), HIT = spec.hit .. "+", DMG = spec.normal .. "/".. spec.critical,
 WR = table.concat(parts, ", ")},
 }
@@ -1097,9 +1109,12 @@ end
 local weapons = {}
 for _, source in ipairs(info.weapons or {}) do
 local s = source.stats or {}
-local name = source.plain_name or stripColors(source.name):gsub("^[RM]%s+", "")
+local name, kind = splitWeaponName(source.name)
+local plainName, plainKind = splitWeaponName(source.plain_name)
+if plainName ~= ""then name, kind = plainName, plainKind or kind end
+if name == ""then name = stripColors(source.name) end
 local weapon = {
-name = name, type = tostring(source.name or ""):find("[F4641D]M[-]", 1, true) == 1 and "melee"or "ranged",
+name = name, type = kind or "ranged",
 stats = {ATK = tostring(s.ATK or ""), HIT = tostring(s.HIT or ""), DMG = tostring(s.DMG or ""),
 WR = tostring(s.WR or "")},
 weapon_rules = {}, builder = {rules = {}},
