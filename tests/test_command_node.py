@@ -1,4 +1,4 @@
-﻿import hashlib
+import hashlib
 import json
 import os
 import re
@@ -203,6 +203,448 @@ def test_saved_object_embeds_current_node_script():
     assert "function commandNodeConfirm" in script
     assert "NODE_TEAM_DATA" not in script
     assert "NODE_APPLY_SCRIPT" not in script
+
+
+@pytest.mark.skipif(not shutil.which("npx"), reason="npx is required for Lua integration")
+def test_custom_team_builder_saves_and_reloads_custom_operatives():
+    from pipeline.utils.tts_saved_objects import compose_command_node_static
+
+    node = compose_command_node_static(CONFIG)["node.lua"]
+    rules = json.loads((CONFIG / "weapon_rules.json").read_text(encoding="utf-8"))
+    rule_types = json.loads((CONFIG / "weapon_rule_types.json").read_text(encoding="utf-8"))
+    lua = r'''
+load, loadstring = nil, nil -- TTS has neither
+local persisted, ui = nil, ""
+local loader = "function rebuildDescription() end\nKTUI_MODELSCRIPT = ''\n"
+    .. "function diffAndApply(model, data, playerColor, force, replaceScript, modelScript) end"
+-- Encoded values are kept by key and copied both ways, like real serialisation.
+local encoded, encodedCount = {}, 0
+local function copy(value)
+    if type(value) ~= "table" then return value end
+    local result = {}
+    for key, item in pairs(value) do result[key] = copy(item) end
+    return result
+end
+JSON = {
+    decode = function(text)
+        if text == "team-index" then return {test = {team_url = "unused"}} end
+        if text == "weapon-rules" then return COMMAND_NODE_WEAPON_RULES end
+        if text == "weapon-rule-types" then return COMMAND_NODE_WEAPON_RULE_TYPES end
+        if encoded[text] then return copy(encoded[text]) end
+        error("unexpected JSON payload " .. tostring(text))
+    end,
+    encode = function(value)
+        -- A long, varied key: team codes then run LZW on real-sized input.
+        encodedCount = encodedCount + 1
+        local seed, bytes = encodedCount, {}
+        for index = 1, 6000 do
+            seed = (seed * 1103515245 + 12345) % 2147483648
+            bytes[index] = string.char(index % 7 == 0 and 34 or math.floor(seed / 65536) % 256)
+        end
+        local key = "json-" .. encodedCount .. ":" .. table.concat(bytes) .. ("abcab"):rep(200)
+        encoded[key] = copy(value)
+        return key
+    end,
+}
+local function save()
+    local key = onSave()
+    persisted = key == "" and {customTeams = {}} or JSON.decode(key)
+    return key
+end
+WebRequest = {get = function(url, callback)
+    if url:find("team-urls.json", 1, true) then
+        callback({text = "team-index", response_code = 200})
+    elseif url:find("command-node-loader.lua", 1, true) then
+        callback({text = loader, response_code = 200})
+    elseif url:find("weapon_rule_types.json", 1, true) then
+        callback({text = "weapon-rule-types", response_code = 200})
+    elseif url:find("weapon_rules.json", 1, true) then
+        callback({text = "weapon-rules", response_code = 200})
+    else
+        error("unexpected request " .. url)
+    end
+end}
+Wait = {frames = function(fn) fn() end}
+function broadcastToColor() end
+self = {
+    setName = function() end,
+    getScale = function() return {x = 1, y = 1, z = 1} end,
+    getBoundsNormalized = function() return {size = {x = 1, y = 0.2, z = 1}} end,
+    setVectorLines = function() end,
+    createButton = function() end,
+    editButton = function() end,
+    getGUID = function() return "node" end,
+    UI = {setXml = function(xml) ui = xml end},
+}
+function getObjectsWithTag() return {} end
+dofile("config/defaults/tts-script/command-node.lua")
+onLoad("")
+commandNodeStart(nil, "White")
+commandNodeShowCustomTeams({color = "White"})
+commandNodeCustomNew({color = "White"})
+local function set(id, value)
+    commandNodeCustomInput({color = "White"}, value, id)
+end
+set("custom_team_name", "My Kill Team")
+set("custom_team_count", "1")
+commandNodeCustomBegin({color = "White"})
+set("custom_op_name", "Test operative")
+set("custom_apl", "2")
+set("custom_move", "6")
+set("custom_save", "3")
+set("custom_wounds", "8")
+set("custom_base", "60x35")
+set("custom_keywords", "MOUNTED, Test")
+commandNodeCustomProfileNext({color = "White"})
+commandNodeCustomNewWeapon({color = "White"})
+set("custom_weapon_name", "Test weapon")
+set("custom_weapon_range", "8")
+set("custom_weapon_atk", "4")
+set("custom_weapon_hit", "3")
+set("custom_weapon_normal", "3")
+set("custom_weapon_crit", "4")
+commandNodeCustomShowRules({color = "White"})
+assert(not ui:find("page_next", 1, true), "all rules fit on one page")
+assert(ui:find(">Silent<", 1, true) and not ui:find(">Brutal<", 1, true), "ranged rules only")
+commandNodeCustomToggleRule({color = "White"}, nil, "custom_rule_1") -- Accurate x
+set("custom_rx_1", "1")
+commandNodeCustomNewRule({color = "White"})
+set("custom_rule_name", "Crushing")
+set("custom_rule_text", "A custom weapon rule.")
+commandNodeCustomAddRule({color = "White"})
+assert(ui:find(">Crushing<", 1, true), "custom rule listed and back on the rules")
+commandNodeCustomRulesDone({color = "White"})
+commandNodeCustomSaveWeapon({color = "White"})
+assert(ui:find('Range 8&quot;, Accurate 1, Crushing', 1, true), "weapon list shows the added weapon and its rules")
+commandNodeCustomEditWeapon({color = "White"}, nil, "custom_wedit_1")
+assert(ui:find("Edit weapon", 1, true) and ui:find("Accurate 1", 1, true), "editing loads the weapon")
+assert(ui:find('id="custom_weapon_crit" onValueChanged="commandNodeCustomInput" text="4"', 1, true), "damage is split")
+commandNodeCustomSaveWeapon({color = "White"})
+commandNodeCustomNewWeapon({color = "White"})
+commandNodeCustomWeaponType({color = "White"}, nil, "custom_wtype_melee")
+commandNodeCustomShowRules({color = "White"})
+assert(ui:find(">Brutal<", 1, true) and not ui:find(">Accurate<", 1, true) and not ui:find(">Silent<", 1, true), "melee rules only")
+commandNodeCustomRulesDone({color = "White"})
+set("custom_weapon_name", "Knife")
+set("custom_weapon_atk", "3")
+set("custom_weapon_hit", "4+")
+set("custom_weapon_normal", "2")
+set("custom_weapon_crit", "3")
+commandNodeCustomSaveWeapon({color = "White"})
+assert(ui:find("[M] Knife", 1, true), "melee weapon listed")
+commandNodeCustomRemoveWeapon({color = "White"}, nil, "custom_wdel_2")
+assert(not ui:find("Knife", 1, true), "removed weapon is gone")
+assert(ui:find(">Abilities<", 1, true) and ui:find(">Unique actions<", 1, true), "one loadout page with all sections")
+commandNodeCustomNewEntry({color = "White"}, nil, "custom_ability_new")
+set("custom_ability_name", "Test ability")
+set("custom_ability_text", "An ability.")
+commandNodeCustomSaveEntry({color = "White"})
+assert(ui:find("Test ability\nAn ability.", 1, true) and ui:find("[R] Test weapon", 1, true), "back on the loadout overview")
+commandNodeCustomNewEntry({color = "White"}, nil, "custom_ability_new")
+set("custom_ability_name", "Second ability")
+set("custom_ability_text", "Another ability.")
+commandNodeCustomSaveEntry({color = "White"})
+commandNodeCustomNewEntry({color = "White"}, nil, "custom_action_new")
+set("custom_action_name", "Fast action")
+set("custom_action_ap", "0")
+set("custom_action_text", "A free action.")
+commandNodeCustomSaveEntry({color = "White"})
+assert(ui:find("Fast action (0AP)", 1, true), "AP override becomes the (xAP) suffix")
+commandNodeCustomEditEntry({color = "White"}, nil, "custom_action_edit_1")
+assert(ui:find('id="custom_action_name" onValueChanged="commandNodeCustomInput" text="Fast action"', 1, true)
+    and ui:find('id="custom_action_ap" onValueChanged="commandNodeCustomInput" text="0"', 1, true), "AP split out for editing")
+commandNodeCustomEntryBack({color = "White"})
+commandNodeCustomNewEntry({color = "White"}, nil, "custom_action_new")
+set("custom_action_name", "Test action")
+set("custom_action_text", "An action.")
+commandNodeCustomSaveEntry({color = "White"})
+for i = 1, 10 do
+    commandNodeCustomNewEntry({color = "White"}, nil, "custom_ability_new")
+    set("custom_ability_name", "Extra " .. i)
+    set("custom_ability_text", "Filler.")
+    commandNodeCustomSaveEntry({color = "White"})
+end
+assert(ui:find("Extra 10", 1, true) and not ui:find("page_next", 1, true), "loadout extends instead of paging")
+for i = 1, 10 do commandNodeCustomRemoveEntry({color = "White"}, nil, "custom_ability_del_3") end
+commandNodeCustomDraftExport({color = "White"})
+assert(ui:find('id="custom_code_out" onValueChanged="commandNodeCustomInput" text="KTCT2:', 1, true), "draft exports before saving")
+commandNodeCustomDraftExportBack({color = "White"})
+assert(ui:find("Save custom team", 1, true), "back on the last loadout page")
+commandNodeCustomFinishOperative({color = "White"})
+local savedKey = save()
+assert(#persisted.customTeams == 1, "saved custom team")
+local saved = persisted.customTeams[1]
+local operative = saved.operatives[1]
+local weapon = operative.weapons[1]
+assert(saved.name == "My Kill Team" and operative.stats.Base == "60x35" and operative.stats.Save == 3)
+assert(#operative.weapons == 1 and weapon.type == "ranged" and weapon.stats.HIT == "3+" and weapon.stats.DMG == "3/4")
+assert(weapon.stats.WR == 'Range 8", Accurate 1, Crushing', weapon.stats.WR)
+assert(weapon.weapon_rules["Accurate x"] == COMMAND_NODE_WEAPON_RULES["Accurate x"])
+assert(weapon.weapon_rules["Range x"] == COMMAND_NODE_WEAPON_RULES["Range x"])
+assert(weapon.weapon_rules.Crushing == "A custom weapon rule.")
+assert(#operative.abilities == 2 and #operative.actions == 2, "entries saved")
+assert(operative.actions[1].name == "Fast action (0AP)" and operative.actions[2].name == "Test action (1AP)", "AP default is 1")
+assert(ui:find("My Kill Team", 1, true), "custom roster opens after saving")
+assert(not ui:find("setup_cardbox", 1, true), "no cardbox for custom teams")
+
+dofile("config/defaults/tts-script/command-node.lua")
+onLoad(savedKey)
+commandNodeStart(nil, "White")
+commandNodeShowCustomTeams({color = "White"})
+local modelData, loadedKeywords = commandNodeModelData, nil
+commandNodeModelData = function(operative, rules)
+    loadedKeywords = operative.keywords
+    return modelData(operative, rules)
+end
+commandNodeChooseSavedCustom({color = "White"}, nil, "saved_custom_1")
+commandNodeModelData = modelData
+assert(ui:find("My Kill Team", 1, true), "saved custom team can be selected after reload")
+assert(loadedKeywords[1] == "MY KILL TEAM" and loadedKeywords[2] == "MOUNTED", "team name is the first keyword")
+save()
+assert(#persisted.customTeams == 1, "custom team remains saved")
+
+-- Export, delete, import the code again.
+commandNodeCancel({color = "White"})
+commandNodeStart(nil, "White")
+commandNodeShowCustomTeams({color = "White"})
+commandNodeCustomExport({color = "White"}, nil, "custom_export_1")
+local code = ui:match('id="custom_code_out" onValueChanged="commandNodeCustomInput" text="(KTCT2:[^"]+)"')
+assert(code, "export shows a code")
+commandNodeCustomCodeBack({color = "White"})
+commandNodeCustomDelete({color = "White"}, nil, "custom_delete_1")
+commandNodeCustomDeleteConfirm({color = "White"})
+save()
+assert(#persisted.customTeams == 0, "team deleted")
+commandNodeCustomImport({color = "White"})
+commandNodeCustomInput({color = "White"}, "KTCT2:not-a-code", "custom_code_in")
+commandNodeCustomImportCode({color = "White"})
+save()
+assert(#persisted.customTeams == 0, "a damaged code is refused")
+commandNodeCustomInput({color = "White"}, "  " .. code .. "\n", "custom_code_in")
+commandNodeCustomImportCode({color = "White"})
+save()
+assert(#persisted.customTeams == 1, "code imported")
+local imported = persisted.customTeams[1].operatives[1].weapons[1]
+assert(persisted.customTeams[1].name == "My Kill Team")
+assert(imported.weapon_rules["Accurate x"] == COMMAND_NODE_WEAPON_RULES["Accurate x"], "known rule text restored")
+assert(imported.weapon_rules.Crushing == "A custom weapon rule.", "custom rule text kept")
+assert(imported.stats.WR == 'Range 8", Accurate 1, Crushing' and imported.stats.DMG == "3/4", "weapon rebuilt")
+assert(imported.builder.rules["Accurate x"] == 1 and imported.builder.range == 8, "editor state rebuilt")
+assert(#persisted.customTeams[1].operatives[1].abilities == 2, "abilities imported")
+commandNodeCustomImport({color = "White"})
+commandNodeCustomInput({color = "White"}, code, "custom_code_in")
+commandNodeCustomImportCode({color = "White"})
+save()
+assert(persisted.customTeams[2].name == "My Kill Team (2)", "an import with a taken name is renamed")
+print("custom team save passed")
+'''
+    result = subprocess.run(
+        [shutil.which("npx"), "--yes", "--package=fengari-node-cli", "fengari", "-"],
+        input="COMMAND_NODE_WEAPON_RULES = " + lua_literal(rules) + "\n"
+            + "COMMAND_NODE_WEAPON_RULE_TYPES = " + lua_literal(rule_types) + "\n" + node + "\n" + lua,
+        cwd=ROOT, capture_output=True, text=True,
+        encoding="utf-8", check=True,
+    )
+    assert result.stdout.strip() == "custom team save passed", result.stderr
+    assert not result.stderr
+
+
+@pytest.mark.skipif(not shutil.which("npx"), reason="npx is required for Lua integration")
+def test_edit_model_reads_and_reapplies_an_operative():
+    from pipeline.utils.tts_saved_objects import compose_command_node_static
+
+    node = compose_command_node_static(CONFIG)["node.lua"]
+    rules = json.loads((CONFIG / "weapon_rules.json").read_text(encoding="utf-8"))
+    rule_types = json.loads((CONFIG / "weapon_rule_types.json").read_text(encoding="utf-8"))
+    lua = r'''
+load, loadstring = nil, nil -- TTS has neither
+local ui = ""
+local loader = "function rebuildDescription() end\nKTUI_MODELSCRIPT = ''\n"
+    .. "function diffAndApply(model, data, playerColor, force, replaceScript, modelScript) end"
+local encoded, encodedCount = {}, 0
+local function copy(value)
+    if type(value) ~= "table" then return value end
+    local result = {}
+    for key, item in pairs(value) do result[key] = copy(item) end
+    return result
+end
+JSON = {
+    decode = function(text)
+        if text == "team-index" then return {test = {team_url = "unused"}} end
+        if text == "weapon-rules" then return COMMAND_NODE_WEAPON_RULES end
+        if text == "weapon-rule-types" then return COMMAND_NODE_WEAPON_RULE_TYPES end
+        if encoded[text] then return copy(encoded[text]) end
+        error("unexpected JSON payload " .. tostring(text))
+    end,
+    encode = function(value)
+        encodedCount = encodedCount + 1
+        local key = "json-" .. encodedCount
+        encoded[key] = copy(value)
+        return key
+    end,
+}
+WebRequest = {get = function(url, callback)
+    if url:find("team-urls.json", 1, true) then
+        callback({text = "team-index", response_code = 200})
+    elseif url:find("command-node-loader.lua", 1, true) then
+        callback({text = loader, response_code = 200})
+    elseif url:find("weapon_rule_types.json", 1, true) then
+        callback({text = "weapon-rule-types", response_code = 200})
+    elseif url:find("weapon_rules.json", 1, true) then
+        callback({text = "weapon-rules", response_code = 200})
+    else
+        error("unexpected request " .. url)
+    end
+end}
+local vector = {}
+vector.__index = vector
+vector.__add = function(a, b) return setmetatable({x = a.x + (b.x or b[1]), y = a.y + (b.y or b[2]), z = a.z + (b.z or b[3])}, vector) end
+function Vector(x, y, z) return setmetatable({x = x, y = y, z = z}, vector) end
+local objects, guidCount, applied, destroyed = {}, 0, nil, {}
+local function object(fields)
+    guidCount = guidCount + 1
+    local obj = {guid = "obj" .. guidCount, script_state = "", type = "BlockSquare"}
+    for key, value in pairs(fields or {}) do obj[key] = value end
+    obj.getGUID = function() return obj.guid end
+    obj.getPosition = function() return Vector(0, 0, 0) end
+    obj.getRotation = function() return obj.rotation or {x = 0, y = 0, z = 0} end
+    obj.getScale = function() return {x = 1, y = 1, z = 1} end
+    obj.getBoundsNormalized = function() return {size = {x = 1, y = 0.1, z = 1}} end
+    for _, name in ipairs({"setScale", "setLock", "setName", "setColorTint", "addTag", "createButton",
+        "setInvisibleTo", "setGMNotes", "setLuaScript", "reload"}) do obj[name] = function() end end
+    obj.destruct = function() destroyed[obj.guid] = true; objects[obj.guid] = nil end
+    obj.getVar = function(name) return name == "KT_NODE_HELPER_READY" or nil end
+    obj.call = function(name, params)
+        if name == "ktCommandNodeApply" then applied = params; return {applied = true, changes = 0} end
+    end
+    objects[obj.guid] = obj
+    return obj
+end
+function getObjectFromGUID(guid) return objects[guid] end
+function spawnObject(params)
+    local spawned = object()
+    params.callback_function(spawned)
+    return spawned
+end
+local model = object({type = "Custom_Model", rotation = {x = 0, y = 10, z = 0}})
+encoded["model-state"] = {kt_front = 90,
+    stats = {APL = 2, Move = 6, Save = 3, Wounds = 12, Base = "32"},
+    info = {name = "Intercessor", categories = {"Operative", "ANGELS OF DEATH", "LEADER"},
+        weapons = {
+            {name = "[1E87FF]R[-] Bolt rifle", plain_name = "Bolt rifle",
+                stats = {ATK = "4", HIT = "3+", DMG = "3/4", WR = "Range 8\226\128\179, Piercing 1, Heavy (Dash only)"}},
+            {name = "[F4641D]M[-] Fists", plain_name = "Fists", stats = {ATK = "3", HIT = "3+", DMG = "3/4", WR = ""}},
+        },
+        rules = {["Range x"] = "range text", ["Piercing x"] = "piercing text", Heavy = "heavy text"},
+        abilities = {{name = "Ability", text = "Ability text"}}, actions = {}}}
+model.script_state = "model-state"
+Physics = {cast = function() return {{hit_object = model}} end}
+Wait = {frames = function(fn) fn() end, condition = function(fn) fn() end, time = function(fn) fn() end}
+function broadcastToColor() end
+self = {
+    setName = function() end,
+    getScale = function() return {x = 1, y = 1, z = 1} end,
+    getBoundsNormalized = function() return {size = {x = 1, y = 0.2, z = 1}} end,
+    getRotation = function() return {x = 0, y = 0, z = 0} end,
+    getPosition = function() return Vector(0, 0, 0) end,
+    positionToWorld = function(position) return position end,
+    setVectorLines = function() end,
+    createButton = function() end,
+    editButton = function() end,
+    getGUID = function() return "node" end,
+    UI = {setXml = function(xml) ui = xml end},
+}
+function getObjectsWithTag() return {} end
+dofile("config/defaults/tts-script/command-node.lua")
+onLoad("")
+commandNodeStart(nil, "White")
+commandNodeEditModel({color = "White"})
+assert(ui:find("Read model", 1, true), "edit tile screen")
+commandNodeCustomEditRead({color = "White"})
+assert(ui:find("Edit model: profile", 1, true) and ui:find('text="Intercessor"', 1, true), "profile read")
+assert(ui:find('text="ANGELS OF DEATH, LEADER"', 1, true), "keywords read without Operative")
+commandNodeCustomInput({color = "White"}, "14", "custom_wounds")
+commandNodeCustomProfileNext({color = "White"})
+assert(ui:find("Range 8\226\128\179, Piercing 1, Heavy (Dash only)", 1, true), "unedited weapon kept as read")
+commandNodeCustomEditWeapon({color = "White"}, nil, "custom_wedit_1")
+assert(ui:find('id="custom_weapon_range" onValueChanged="commandNodeCustomInput" text="8"', 1, true), "range read")
+commandNodeCustomSaveWeapon({color = "White"})
+commandNodeCustomEditEntry({color = "White"}, nil, "custom_ability_edit_1")
+assert(ui:find('id="custom_ability_text" onValueChanged="commandNodeCustomInput" text="', 1, true)
+    and ui:find("Edit ability", 1, true), "ability loaded for editing")
+commandNodeCustomInput({color = "White"}, "Reworded text.", "custom_ability_text")
+commandNodeCustomSaveEntry({color = "White"})
+assert(ui:find("Ability\nReworded text.", 1, true) and ui:find("+ Add ability", 1, true), "ability edited in place")
+assert(ui:find("Apply to model", 1, true), "apply button")
+commandNodeCustomFinishOperative({color = "White"})
+assert(applied and applied.model == model, "applied to the read model")
+local data = applied.data
+assert(data.stats.Wounds == 14 and data.stats.Save == 3 and data.stats.Base == "32", "stats")
+assert(data.keywords[1] == "Operative" and data.keywords[2] == "ANGELS OF DEATH", "keywords")
+assert(data.weapons[1].stats.WR == 'Range 8", Heavy (Dash only), Piercing 1', data.weapons[1].stats.WR)
+assert(data.weapon_rules["Heavy (Dash only)"] == "heavy text" and data.weapon_rules["Piercing x"], "rule texts")
+assert(data.weapons[2].name == "[F4641D]M[-] Fists" and data.weapons[2].stats.WR == "", "melee weapon kept")
+assert(#data.abilities == 1 and data.abilities[1].name == "Ability"
+    and data.abilities[1].text == "Reworded text.", "ability edited, not duplicated")
+assert(applied.heading == 100, "facing kept: " .. tostring(applied.heading))
+local tiles = 0
+for _, obj in pairs(objects) do if obj ~= model then tiles = tiles + 1 end end
+assert(tiles == 0, "tile and helper removed")
+print("edit model passed")
+'''
+    result = subprocess.run(
+        [shutil.which("npx"), "--yes", "--package=fengari-node-cli", "fengari", "-"],
+        input="COMMAND_NODE_WEAPON_RULES = " + lua_literal(rules) + "\n"
+            + "COMMAND_NODE_WEAPON_RULE_TYPES = " + lua_literal(rule_types) + "\n" + node + "\n" + lua,
+        cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=True,
+    )
+    assert result.stdout.strip() == "edit model passed", result.stderr
+
+
+@pytest.mark.skipif(not shutil.which("npx"), reason="npx is required for Lua integration")
+@pytest.mark.parametrize("shared", [False, True], ids=["full-script", "shared-nodes"])
+def test_custom_operatives_apply_in_both_stamping_modes(shared):
+    source = (CONFIG / "defaults" / "tts-script" / "command-node.lua").read_text(encoding="utf-8")
+    adapter = re.search(r"local APPLY_ADAPTER = \[\[\n(.*?)\n\]\]", source, re.S).group(1)
+    loader = ("KTUI_MODELSCRIPT = 'FULL_BASE'\nMOVE_TOOL_CODE = 'FULL_MOVE'\nSPRINT_TOOL_CODE = 'FULL_SPRINT'\n"
+              + ("KT_NODE_MODEL = 'NODE_BASE'\nKT_NODE_MOVE = 'NODE_MOVE'\nKT_NODE_SPRINT = 'NODE_SPRINT'\n"
+                 if shared else ""))
+    lua = r'''
+dofile("config/defaults/tts-script/command-node.lua")
+JSON = {decode = function() return {} end, encode = function() return "{}" end}
+function rebuildDescription() return "" end
+local stamped = {}
+function diffAndApply(model, data, color, force, modelScript) stamped[data.name] = modelScript; return {} end
+assert(load(LOADER))()
+assert(load(ADAPTER))()
+local function model()
+    return {getRotation = function() return {y = 0} end, clearButtons = function() end,
+        clearInputs = function() end, UI = {setXml = function() end}}
+end
+for _, operative in ipairs({
+    {name = "Rider", keywords = {"Custom", "MOUNTED"}},
+    {name = "Trooper", keywords = {"Custom"}},
+}) do
+    operative.stats = {APL = 2, Move = 6, Save = 4, Wounds = 8, Base = "32"}
+    operative.weapons = {{name = "Gun", type = "ranged", stats = {ATK = 4, HIT = "3+", DMG = "3/4", WR = "-"},
+        weapon_rules = {}}}
+    operative.abilities, operative.actions = {}, {}
+    local data = assert(commandNodeModelData(operative))
+    assert(ktCommandNodeApply({model = model(), data = data, playerColor = "White", heading = 0}).applied)
+end
+print(stamped.Rider .. "|" .. stamped.Trooper)
+'''
+    result = subprocess.run(
+        [shutil.which("npx"), "--yes", "--package=fengari-node-cli", "fengari", "-"],
+        input=f"LOADER = {lua_literal(loader)}\nADAPTER = {lua_literal(adapter)}\n{lua}",
+        cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=True,
+    )
+    rider, trooper = result.stdout.strip().split("|")
+    if shared:
+        assert (rider, trooper) == ("NODE_BASE\n\nNODE_SPRINT", "NODE_BASE\n\nNODE_MOVE")
+    else:
+        assert rider.startswith("FULL_BASE") and "KT_SPRINT_TOOL" in rider and "FULL_SPRINT" in rider
+        assert trooper.startswith("FULL_BASE") and "KT_MOVE_TOOL" in trooper and "FULL_MOVE" in trooper
 
 
 def test_existing_card_loadouts_are_preserved():
@@ -510,7 +952,9 @@ def test_builder_can_target_a_feature_branch_without_embedded_data(tmp_path):
     assert "MOVE_TOOL_CODE =" not in node
     assert "SPRINT_TOOL_CODE =" not in node
     assert "function ktCommandNodeAddCounters" not in node
-    assert len(node.encode("utf-8")) < 64_000
+    # Guards against team data being embedded again (hundreds of KB); the node logic
+    # plus the custom-team builder is ~100 KB. Not a TTS limit.
+    assert len(node.encode("utf-8")) < 128_000
 
 
 def test_shared_helper_includes_composed_model_and_card_loader():

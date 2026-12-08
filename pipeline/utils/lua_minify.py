@@ -5,7 +5,8 @@ loader, so their (heavy) comments are repeated hundreds of times in the team
 boxes and the manager bag (which must stay under GitHub's 100 MB file limit).
 Strings and long brackets are lexed properly, so ``--`` inside them is kept
 and their text is never changed. A removed comment leaves its newline; outside
-string literals, trailing whitespace and blank lines are then dropped.
+string literals, trailing whitespace and blank lines are then dropped. An
+optional indentation-compaction mode removes leading whitespace from code lines.
 """
 
 from pathlib import Path
@@ -16,16 +17,17 @@ _TRAILING = re.compile(r"[ \t]+(?=\n)")
 _BLANK_LINES = re.compile(r"\n(?:[ \t]*\n)+")
 
 
-def _tidy(code: str) -> str:
-    return _BLANK_LINES.sub("\n", _TRAILING.sub("", code))
+def _tidy(code: str, compact_indentation: bool = False) -> str:
+    code = _BLANK_LINES.sub("\n", _TRAILING.sub("", code))
+    return re.sub(r"(?m)^[ \t]+", "", code) if compact_indentation else code
 
 
-def strip_lua_comments(src: str) -> str:
+def strip_lua_comments(src: str, compact_indentation: bool = False) -> str:
     src = src.replace("\r\n", "\n")
     out, code = [], []
 
     def literal(text: str) -> None:
-        out.append(_tidy("".join(code)))
+        out.append(_tidy("".join(code), compact_indentation))
         code.clear()
         out.append(text)
 
@@ -61,10 +63,10 @@ def strip_lua_comments(src: str) -> str:
                 continue
         code.append(c)
         i += 1
-    out.append(_tidy("".join(code)))
+    out.append(_tidy("".join(code), compact_indentation))
     return "".join(out).strip("\n") + "\n"
 
 
-def read_lua(path: Path) -> str:
+def read_lua(path: Path, compact_indentation: bool = False) -> str:
     """Read a Lua file and strip its comments (see module docstring)."""
-    return strip_lua_comments(Path(path).read_text(encoding="utf-8"))
+    return strip_lua_comments(Path(path).read_text(encoding="utf-8"), compact_indentation)

@@ -405,6 +405,61 @@ time on top of the shared-tools work (`origin/feat/self-updating-shared-tools`).
 
 ---
 
+## Feature F — Command Node custom-team builder
+
+**Issue:** #114. **Branch:** `feat/custom-team-builder` (based on `origin/main`).
+
+**Goal.** Let players create and save a custom team from the Command Node without
+waiting for its data to be added to the published team index.
+
+**Status:** Initial build-and-save flow implemented. The wizard captures team and
+operative profiles, bases/keywords, weapons, known or custom weapon rules,
+abilities, and actions; saved definitions persist in the node's TTS save state
+and can be selected again after reload. Custom teams enter the existing roster
+placement flow but have no cardbox, faction rules, or generated assets.
+
+The wizard source is `config/defaults/tts-script/command-node-custom.lua`. TTS has no
+`load()` (first in-game test: "attempt to pcall a non-function"), so the composer
+(`compose_command_node_static`) puts it into the published `node.lua` as the
+`KT_CUSTOM_TEAM_BUILDER` function. `lua_minify.py` has opt-in literal-safe
+indentation compaction for the node; the published node is ~100 KB (test guard 128 KB; it only catches embedded team data).
+Builder flow (2026-12-07, after the user's first TTS test): profile -> weapons list
+(Edit/Remove, editor: Ranged/Melee, optional range -> `Range X"`, rules picked from
+weapon_rules.json with x values, custom rules; WR text generated, choices kept in
+`weapon.builder`) -> abilities -> unique actions, Back everywhere. Builder screens
+set the node's `panelRender` (`ctx.setRender`) so page buttons work.
+Saved teams live only in the node's script_state (table save / Saved Object); no
+central storage, by design. Export/Import: `KTCT2:` + LZW(compact array JSON), 6-bit
+packed (~1-2k characters for 10 operatives). LZW keys are numbers and input is ASCII
+(`~XXXX` escapes): string keys failed on big inputs in fengari, TTS strings are UTF-16.
+Weapon rules: one page (3-column grid in the panel's controls area), filtered by weapon type
+from `config/weapon_rule_types.json` (`python -m tools.build_weapon_rule_types`; Brutal/Shock
+melee only, Accurate/Blast/Hot/Punishing/Silent/Torrent ranged only). Code size floor with the
+current format: ~180 chars for 1 operative without ability text, ~1.4k for 10 with short
+abilities; ~100 is not reachable without central storage. No copy button: TTS has no text-clipboard API.
+Edit a model (2026-12-07): team list -> one tile (`spawnEditTile`), Read parses the model's
+KTUI state into the builder (`readOperative`; WR split by bytes: U+2033 breaks patterns),
+Apply = `applyEdit` -> `applyAll` with `slot.heading` = model yaw + kt_front. The team name (upper case) is stamped
+as the first keyword (movement/targeting team = first keyword after Operative). Save/Hit inputs are
+the number (`3`; `3+` accepted), damage is Normal + Critical fields. Next: editing saved teams.
+Merged #113 (`feat/node-slot-stats`: Change stats per slot, base outline) into this branch.
+
+**Files:** `config/defaults/tts-script/command-node.lua`,
+`config/defaults/tts-script/command-node-custom.lua`,
+`pipeline/utils/tts_saved_objects.py`, `pipeline/utils/lua_minify.py`,
+`tests/test_command_node.py`, `tests/test_lua_minify.py`, `docs/command-node.md`.
+
+**Verified:** `$env:PYTHONPATH="."; .venv\Scripts\python.exe -m pytest tests/test_command_node.py tests/test_lua_minify.py -q`
+(99 passed). The new flow still needs in-game TTS validation. Export/import and
+editing saved teams are future work. No commit, push, or PR yet; wait for the user
+to validate before any GitHub release steps.
+
+At the start of this work, issue #113 (base/stats) was still open and its branch
+was not an ancestor of `origin/main`; this builder was implemented on `main`
+without merging that branch.
+
+---
+
 ## Cross-cutting reminders
 - **RESUME (2026-12-05): two-step release (#110).**
   Step 2 now also carries xSpaghettyx's Move/Attack buttons (`KT_ACTION_BUTTONS`), select-first

@@ -14,7 +14,7 @@ object keeps three lines in front of its logic (`NODE_REPO_BASE_URL`,
 (`{schema, node: {file, version}}`, written by `generate_tts` next to `node.lua`).
 When that lists another version, it swaps in that logic and reloads, then opens
 the team list for the same player (a short-lived resume state in `onSave`).
-After that the button reads **New team**. A failed download keeps the current
+The button always reads **Start**. A failed download keeps the current
 logic and carries on. Keep that path, the manifest fields and the `KT_NODE_LOGIC`
 marker: saved nodes depend on them. The Kill Team Spawner works the same way: it
 updates itself from `scripts/team-spawner/` on the first Spawn Team click, then
@@ -26,6 +26,80 @@ Choose quantities, then create the placement slots. Select each slot in the pane
 one model on each named outline and confirm. The node validates placements before
 applying stats, and reports a slot if it needs attention. Already-applied slots
 are skipped on retry after an error.
+
+Each tile shows the operative's base (circle or oval, long side along the front)
+with a chevron at its front: Confirm sets every model's front (`state.kt_front`)
+to the node's heading, the way the node's own arrow points. Line the model's
+sculpt up with the chevron. **Change stats** (on the tile and in the slot list)
+opens fields for Base (`32` or `60x35`, mm), Wounds, Move, APL and Save, filled
+with the card's values, for stand-in models on another base. Apply stores only
+the changed values on that slot (`slot.overrides`); the outline turns orange and
+redraws at the new size, and Confirm writes them over the team data, so the
+card loader resizes the base ring (`state.base`) and resets wounds to the new
+value. **Card values** puts the card's values back. Models, cards and the
+Extender are unchanged.
+
+## Custom teams
+
+Choose **Custom teams** below the official team list to create a team not yet in
+the published data. Enter the team name and operative count, then build each
+operative on two pages, each with Back:
+
+1. **Profile**: name, APL, Move, Save (the number: `3` for 3+; `3+` also works), Wounds,
+   base in mm, keywords.
+2. **Loadout**: one overview page with a section each for **Weapons**,
+   **Abilities** and **Unique actions**: the added entries with Edit and Remove,
+   and an add button per section. Add / Edit opens the full form; saving it (or
+   Back) returns to the overview on the same page. A weapon is Ranged or Melee; ranged
+   weapons take an optional range limit that adds `Range X"`. Rules are picked
+   on one page (a 3-column grid) from `config/weapon_rules.json`, with a value box
+   for `x` rules (`Accurate 1`, `Lethal 5+`, `Torrent 2"`). Only the rules used
+   on that weapon type in the official data are shown (`config/weapon_rule_types.json`,
+   written by `python -m tools.build_weapon_rule_types`; re-run it after adding teams).
+   **+ Custom rule** adds a rule with its text (up to 9 per team). The WR text is
+   generated from the picks. Hit is the number (`3`, or `3+`); damage has Normal and
+   Critical fields, stored as `3/4`.
+   Abilities and actions have a name and text; unique actions also have an
+   **AP cost** field (empty = 1), written as the `(xAP)` suffix on the action name,
+   which the HUD shows. The loadout's green button finishes the operative; on the
+   last operative an **Export** button shows the team's code before it is saved.
+When the team is saved, it is added to the roster flow immediately and stored in
+the Command Node's saved state (`onSave`): it is kept when the table is saved or
+the node is saved as a Saved Object, and lost on a reload without saving. There
+is no central storage. The custom-teams list has **Load**, **Export** and
+**Delete** per team and **Import code**: Export shows a code to copy (Ctrl+A,
+Ctrl+C; TTS scripts can't write to the clipboard) and paste into **Import code**
+on any node. The code is `KTCT2:` + LZW-compressed compact JSON (arrays, not
+named fields), 6 bits per character; rule texts, WR text and the editor state are
+rebuilt on import, so only custom rule texts travel (~1-2k characters for a
+10-operative team). Imports are validated; a taken name gets ` (2)`.
+
+When a custom team is loaded, its name (upper case) is stamped as the first
+keyword after `Operative`: movement and targeting read the team from it. The node stores up to 20 custom teams, each with up to 24
+operatives. Custom teams have no cardbox, card images, faction rules, or
+generated output assets. The builder's source is
+`config/defaults/tts-script/command-node-custom.lua`; TTS has no `load()`, so
+`generate_tts` / the node builder put it into `node.lua` as the
+`KT_CUSTOM_TEAM_BUILDER` function instead of the node downloading it.
+
+## Edit a model
+
+**Edit a model** (below the team list, next to Custom teams) changes one operative
+that already has stats: from a datacard, a team or a custom team. The node puts a
+tile in front of it; place the model on it and press **Read model**. The model's
+stats, base, keywords, weapons, abilities and actions (its KTUI `script_state`)
+open in the same profile and loadout pages as the custom-team
+builder, and **Apply to model** re-stamps it through the same apply path as a
+placement slot, keeping the model's facing (`state.kt_front`). Wounds reset to the
+(new) maximum. Weapons that aren't edited keep their stats and rule texts exactly;
+an edited weapon's WR text is generated from its rules. WR parts that aren't in
+the published rule list (e.g. `Heavy (Dash only)`) are kept as custom rules with
+the model's rule text. This is also how players change a saved custom team's
+operatives once they are on the table.
+
+Editing saved custom teams in the list is future work. Custom-team creation and
+reload persistence are covered by automated Lua integration tests; the new flow
+still needs in-game TTS validation.
 
 This is a prototype, not yet fully validated in Tabletop Simulator. The node
 fetches the team index, selected team's object URL metadata and team data live,
@@ -44,9 +118,10 @@ does not download the full box. Card boxes keep their existing data path and do 
 use the new fields yet. Old `*-node-data.json` files from earlier prototype runs
 are no longer generated or used.
 
-Roster legality, faction choices, counters, movement actions, and roster saving
-are not included. Selection choices default to the first option in each active
-group. Slot and helper visuals, timing, and model detection need in-game testing.
+Roster legality, faction choices, counters, movement actions, and saving an
+official roster are not included. Selection choices default to the first option
+in each active group. Slot and helper visuals, timing, and model detection need
+in-game testing.
 
 Run the isolated tests from the repository root:
 

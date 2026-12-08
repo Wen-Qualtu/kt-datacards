@@ -169,9 +169,13 @@ end
 local REPO_BASE_URL = NODE_REPO_BASE_URL or "https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main"
 local TEAM_INDEX_URL = REPO_BASE_URL .. "/output/team-urls.json"
 local NODE_LOADER_URL = REPO_BASE_URL .. "/output/_generic-tts-objects/command-node-loader.lua"
+local WEAPON_RULES_URL = REPO_BASE_URL .. "/config/weapon_rules.json"
+local WEAPON_RULE_TYPES_URL = REPO_BASE_URL .. "/config/weapon_rule_types.json"
 local teams = {}
 local operatives = {}
 local counts = {}
+local savedCustomTeams = {}
+local customBuilder = nil
 local slots = {}
 local sessionColor = nil
 local sessionVersion = 0
@@ -185,6 +189,7 @@ local panelPage = 1
 local panelRender = nil
 local PANEL_MAX_HEIGHT = 560
 local TITLE_HEIGHT = 48
+local validSavedCustomTeam
 
 local MODEL_TYPES = {
     Custom_Model = true,
@@ -323,13 +328,14 @@ local function isBareObjectText(text)
     return firstKey ~= "SaveName" and firstKey ~= "ObjectStates"
 end
 
-local function panel(title, rows, footer, rowHeight, rowGroups, controls, controlsHeight)
+-- extend: grow to fit every row instead of splitting into pages.
+local function panel(title, rows, footer, rowHeight, rowGroups, controls, controlsHeight, extend)
     rowHeight = rowHeight or 34
     local spacing = 6
     local fixedHeight = 28 + TITLE_HEIGHT + 42 + spacing + (controls and (controlsHeight or 34) + spacing or 0)
     local navigationHeight = 28 + spacing
     local rowsPerPage = math.max(1, #rows)
-    if fixedHeight + #rows * (rowHeight + spacing) > PANEL_MAX_HEIGHT then
+    if not extend and fixedHeight + #rows * (rowHeight + spacing) > PANEL_MAX_HEIGHT then
         rowsPerPage = math.max(1, math.floor(
             (PANEL_MAX_HEIGHT - fixedHeight - navigationHeight) / (rowHeight + spacing)))
     end
@@ -405,7 +411,7 @@ local function showTeams()
     local columns, cellWidth, cellHeight, spacing = 3, 290, 36, 6
     local rowCount = math.ceil(#teams / columns)
     local gridHeight = rowCount * cellHeight + math.max(0, rowCount - 1) * spacing
-    local panelHeight = 28 + 48 + 8 + 40 + 8 + gridHeight
+    local panelHeight = 28 + 48 + 8 + 40 + 8 + gridHeight + 8 + 40
     local panelWidth = columns * cellWidth + (columns - 1) * spacing + 28
     local nodeScale = self.getScale()
     local scaleX, scaleY = 0.8 / nodeScale.x, 0.8 / nodeScale.z
@@ -424,6 +430,15 @@ local function showTeams()
     </HorizontalLayout>
     <GridLayout cellSize="%d %d" spacing="%d %d" constraint="FixedColumnCount" constraintCount="%d"
                 preferredHeight="%d" flexibleHeight="0">%s</GridLayout>
+    <HorizontalLayout preferredHeight="40" flexibleHeight="0" childForceExpandWidth="false"
+                      childForceExpandHeight="false" childAlignment="MiddleCenter" spacing="10">
+      <Button id="custom_teams" onClick="commandNodeShowCustomTeams" preferredWidth="240" flexibleWidth="0"
+              preferredHeight="40" fontSize="17" colors="#237A60|#56686D|#293336|#333333"
+              textColor="#FFFFFF">Custom teams</Button>
+      <Button id="edit_model" onClick="commandNodeEditModel" preferredWidth="240" flexibleWidth="0"
+              preferredHeight="40" fontSize="17" colors="#237A60|#56686D|#293336|#333333"
+              textColor="#FFFFFF">Edit a model</Button>
+    </HorizontalLayout>
   </VerticalLayout>
 </Panel>]], panelWidth, panelHeight, position, scaleX, scaleY,
         cellWidth, cellHeight, spacing, spacing, columns, gridHeight, table.concat(buttons)))
@@ -440,23 +455,27 @@ local function showRoster()
             .. '<Button id="plus_%d" onClick="commandNodeChangeCount" preferredWidth="58" flexibleWidth="0" preferredHeight="36" fontSize="20">+</Button>',
             xmlEscape(operative.name), index, counts[index] or 0, index))
     end
-    local controlsHeight = currentTeam.counterRule and 74 or 34
-    local controls = '<VerticalLayout preferredHeight="' .. controlsHeight .. '" flexibleHeight="0" spacing="6" childForceExpandHeight="false">'
-        .. button("setup_cardbox", "commandNodeToggleCardbox",
-            currentTeam.useCardbox and "Cardbox added (tokens + dice)" or "Add cardbox (tokens + dice)",
-            currentTeam.useCardbox and "#237A60" or nil)
-    if currentTeam.counterRule then
-        local name = currentTeam.counterRule.name
-        controls = controls .. '<HorizontalLayout preferredHeight="34" flexibleHeight="0" spacing="6" childForceExpandHeight="false">'
-            .. button("setup_rules", "commandNodeToggleRules",
-                currentTeam.useSpecialRules and name .. " added" or "Add " .. name,
-                currentTeam.useSpecialRules and "#237A60" or nil)
-        if currentTeam.counterRule.options and currentTeam.useSpecialRules then
-            controls = controls .. button("choose_rules", "commandNodeChooseRules", "Select " .. name)
+    -- Custom teams have no published cards, tokens or dice: no cardbox to add.
+    local controls, controlsHeight
+    if not currentTeam.custom then
+        controlsHeight = currentTeam.counterRule and 74 or 34
+        controls = '<VerticalLayout preferredHeight="' .. controlsHeight .. '" flexibleHeight="0" spacing="6" childForceExpandHeight="false">'
+            .. button("setup_cardbox", "commandNodeToggleCardbox",
+                currentTeam.useCardbox and "Cardbox added (tokens + dice)" or "Add cardbox (tokens + dice)",
+                currentTeam.useCardbox and "#237A60" or nil)
+        if currentTeam.counterRule then
+            local name = currentTeam.counterRule.name
+            controls = controls .. '<HorizontalLayout preferredHeight="34" flexibleHeight="0" spacing="6" childForceExpandHeight="false">'
+                .. button("setup_rules", "commandNodeToggleRules",
+                    currentTeam.useSpecialRules and name .. " added" or "Add " .. name,
+                    currentTeam.useSpecialRules and "#237A60" or nil)
+            if currentTeam.counterRule.options and currentTeam.useSpecialRules then
+                controls = controls .. button("choose_rules", "commandNodeChooseRules", "Select " .. name)
+            end
+            controls = controls .. '</HorizontalLayout>'
         end
-        controls = controls .. '</HorizontalLayout>'
+        controls = controls .. '</VerticalLayout>'
     end
-    controls = controls .. '</VerticalLayout>'
     panel(currentTeam.name, rows,
         button("back", "commandNodeBackToTeams", "Teams")
         .. button("next", "commandNodeNext", "Next", "#237A60")
@@ -568,15 +587,136 @@ function commandNodeSubmit(player, value)
     end
 end
 
+local loadSavedCustomTeam
+
+local spawnEditTile, readEditModel, applyEdit
+
+-- The custom-team builder / model editor (command-node-custom.lua), created on first use.
+local function getBuilder()
+    if customBuilder then return customBuilder end
+    -- TTS has no load(): the published node.lua carries the builder module
+    -- (command-node-custom.lua) as this function.
+    if type(KT_CUSTOM_TEAM_BUILDER) ~= "function" then
+        notify(sessionColor, "This node has no custom-team builder. Update the node.", {1, 0.3, 0.3})
+        return nil
+    end
+    do
+        local executed, factory = pcall(KT_CUSTOM_TEAM_BUILDER)
+        if not executed or type(factory) ~= "function" then
+            notify(sessionColor, "Custom-team builder could not be initialized: " .. tostring(factory), {1, 0.3, 0.3})
+            return nil
+        end
+        local configured, builder = pcall(factory, {
+            panel = panel, button = button, xmlEscape = xmlEscape, showTeams = showTeams,
+            -- Page buttons call panelRender: point it at the builder's current screen.
+            setRender = function(render) panelRender = render end,
+            resetPage = function() panelPage = 1 end,
+            getPage = function() return panelPage end,
+            setPage = function(page) panelPage = page end,
+            isSessionPlayer = isSessionPlayer, validSavedCustomTeam = validSavedCustomTeam,
+            savedCustomTeams = savedCustomTeams, requestText = requestText, requestJson = requestJson,
+            loaderUrl = NODE_LOADER_URL .. "?v=" .. tostring(os.time()),
+            rulesUrl = WEAPON_RULES_URL .. "?v=" .. tostring(os.time()),
+            ruleTypesUrl = WEAPON_RULE_TYPES_URL .. "?v=" .. tostring(os.time()),
+            compatibleLoader = compatibleLoader,
+            getLoaderScript = function() return loaderScript end,
+            setLoaderScript = function(script) loaderScript = script end,
+            notify = function(message, tint) notify(sessionColor, message, tint) end,
+            saveTeam = function(team)
+                if #savedCustomTeams >= 20 then return false, "This node can store up to 20 custom teams." end
+                for _, existing in ipairs(savedCustomTeams) do
+                    if existing.name:lower() == team.name:lower() then
+                        return false, "A saved custom team already uses that name."
+                    end
+                end
+                if not validSavedCustomTeam(team) then return false, "Custom-team data is incomplete." end
+                savedCustomTeams[#savedCustomTeams + 1] = team
+                return true
+            end,
+            enterRoster = loadSavedCustomTeam,
+            spawnEditTile = function() return spawnEditTile() end,
+            readEditModel = function() return readEditModel() end,
+            applyEdit = function(operative, guid) return applyEdit(operative, guid) end,
+        })
+        if not configured or type(builder) ~= "table" or type(builder.cancel) ~= "function"
+            or type(builder.showTeams) ~= "function" or type(builder.editModel) ~= "function" then
+            notify(sessionColor, "Custom-team builder did not initialize correctly.", {1, 0.3, 0.3})
+            return nil
+        end
+        customBuilder = builder
+        return builder
+    end
+end
+
+function commandNodeShowCustomTeams(player)
+    if not isSessionPlayer(player) or panelRender ~= showTeams then return end
+    local builder = getBuilder()
+    if builder then panelRender = nil; builder.showTeams() end
+end
+
+function commandNodeEditModel(player)
+    if not isSessionPlayer(player) or panelRender ~= showTeams then return end
+    local builder = getBuilder()
+    if builder then panelRender = nil; builder.editModel() end
+end
+
+loadSavedCustomTeam = function(team)
+    local cards = {}
+    local teamKeyword = team.name:upper()
+    for _, saved in ipairs(team.operatives) do
+        -- Movement / targeting read the team from the first keyword after
+        -- Operative, so the team name always comes first.
+        local operative, keywords = {}, {teamKeyword}
+        for key, value in pairs(saved) do operative[key] = value end
+        for _, keyword in ipairs(saved.keywords or {}) do
+            if tostring(keyword):upper() ~= teamKeyword then keywords[#keywords + 1] = keyword end
+        end
+        operative.keywords = keywords
+        local data, errorMessage = commandNodeModelData(operative)
+        if not data then
+            notify(sessionColor, "Could not load " .. operative.name .. ": " .. tostring(errorMessage), {1, 0.3, 0.3})
+            showTeams()
+            return
+        end
+        cards[#cards + 1] = {name = data.name, data = data}
+    end
+    operatives = cards
+    currentTeam = {name = team.name, useCardbox = false, useSpecialRules = false, custom = true}
+    counts = {}
+    panelPage = 1
+    showRoster()
+end
+
 -- The node does nothing on load: the first click on Start checks for an update
--- and opens the team list; after that the button reads New team.
+-- and opens the menu (teams, custom teams, edit a model).
 local started = false
 local checkingUpdate = false
 local resumeColor = nil -- set just before a self-update reload, read back in onLoad
 
 local function setStartVisible(visible)
-    self.editButton({index = 0, label = visible and (started and "New team" or "Start") or "",
+    self.editButton({index = 0, label = visible and "Start" or "",
         width = visible and 900 or 0, height = visible and 320 or 0})
+end
+
+validSavedCustomTeam = function(team)
+    if type(team) ~= "table" or type(team.name) ~= "string" or team.name == ""
+        or #team.name > 40 or type(team.operatives) ~= "table"
+        or #team.operatives < 1 or #team.operatives > 24 then
+        return false
+    end
+    for _, operative in ipairs(team.operatives) do
+        if type(operative) ~= "table" then return false end
+        local stats = operative.stats
+        if type(operative.name) ~= "string" or operative.name == ""
+            or type(stats) ~= "table" or not tonumber(stats.APL)
+            or not tonumber(stats.Move) or not tonumber(stats.Save)
+            or not tonumber(stats.Wounds) or type(stats.Base) ~= "string"
+            or type(operative.weapons) ~= "table" or type(operative.abilities) ~= "table"
+            or type(operative.actions) ~= "table" or type(operative.keywords) ~= "table" then
+            return false
+        end
+    end
+    return true
 end
 
 -- Self-updating: the saved node keeps three lines in front of this logic,
@@ -614,8 +754,13 @@ local function updateNode(playerColor, continue)
 end
 
 function onSave()
-    if not resumeColor then return "" end
-    return JSON.encode({resume = resumeColor, at = os.time()})
+    if not resumeColor and #savedCustomTeams == 0 then return "" end
+    local state = {customTeams = savedCustomTeams}
+    if resumeColor then
+        state.resume = resumeColor
+        state.at = os.time()
+    end
+    return JSON.encode(state)
 end
 
 function onLoad(savedState)
@@ -643,11 +788,20 @@ function onLoad(savedState)
     if type(savedState) == "string" and savedState ~= "" then
         ok, saved = pcall(function() return JSON.decode(savedState) end)
     end
-    if ok and type(saved) == "table" and type(saved.resume) == "string"
-        and tonumber(saved.at) and math.abs(os.time() - tonumber(saved.at)) < 60 then
-        started = true
-        setStartVisible(false)
-        Wait.frames(function() commandNodeStart(nil, saved.resume) end, 5)
+    if ok and type(saved) == "table" then
+        for _, team in ipairs(type(saved.customTeams) == "table" and saved.customTeams or {}) do
+            if validSavedCustomTeam(team) and #savedCustomTeams < 20 then
+                savedCustomTeams[#savedCustomTeams + 1] = team
+            else
+                print("Command Node: ignored an invalid or excess saved custom team.")
+            end
+        end
+        if type(saved.resume) == "string" and tonumber(saved.at)
+            and math.abs(os.time() - tonumber(saved.at)) < 60 then
+            started = true
+            setStartVisible(false)
+            Wait.frames(function() commandNodeStart(nil, saved.resume) end, 5)
+        end
     end
 end
 
@@ -881,22 +1035,56 @@ local function clearSlots()
     slots = {}
 end
 
+-- Base size in inches: width across, depth along the front. Ovals keep the long
+-- side along the front, as the card loader stores state.base.
+local slotColumnSpacing, slotRowSpacing = 0, 0
+
 local function baseDimensions(raw)
     local width, depth = tostring(raw or ""):match("(%d+%.?%d*)%s*[xX]%s*(%d+%.?%d*)")
     if not width then width = tostring(raw or ""):match("(%d+%.?%d*)") end
     width = tonumber(width) or 32
     depth = tonumber(depth) or width
-    return width / 25.4, depth / 25.4
+    return math.min(width, depth) / 25.4, math.max(width, depth) / 25.4
 end
 
-local function slotDimensions(operative)
+local function slotStat(slot, key)
+    local overrides = slot and slot.overrides
+    if overrides and overrides[key] ~= nil then return overrides[key] end
+    return operatives[slot.operative].data.stats[key]
+end
+
+local function slotDimensions(operative, base)
     local mounted = false
     for _, keyword in ipairs(operative.data.keywords or {}) do
         if tostring(keyword):upper() == "MOUNTED" then mounted = true end
     end
-    local width, depth = baseDimensions(operative.data.stats.Base)
-    if mounted then width, depth = math.min(width, depth), math.max(width, depth) end
+    local width, depth = baseDimensions(base or operative.data.stats.Base)
     return 60 / 25.4, (mounted and 70 or 60) / 25.4, width, depth
+end
+
+-- The base outline on a slot tile with a chevron at its front: Confirm turns
+-- every model's front (state.kt_front) to the node's heading, the tile's +z.
+local function drawSlotBase(marker, slot)
+    local width, depth = baseDimensions(slotStat(slot, "Base"))
+    local scale = marker.getScale()
+    local height = marker.getBoundsNormalized().size.y * 0.5 / scale.y + 0.05 / scale.y
+    local radiusX, radiusZ = width * 0.5, depth * 0.5
+    local ring = {}
+    for step = 0, 48 do
+        local angle = step / 48 * math.pi * 2
+        ring[#ring + 1] = {math.sin(angle) * radiusX / scale.x, height, math.cos(angle) * radiusZ / scale.z}
+    end
+    local arm = math.min(radiusX, radiusZ) * 0.4
+    local tip = radiusZ - 0.08
+    local color = slot.overrides and {1, 0.75, 0.3} or {0.85, 1, 0.9}
+    marker.setVectorLines({
+        {points = ring, color = color, thickness = 0.03},
+        {points = {
+            {-arm / scale.x, height, (tip - arm) / scale.z},
+            {0, height, tip / scale.z},
+            {arm / scale.x, height, (tip - arm) / scale.z},
+        }, color = color, thickness = 0.05},
+    })
 end
 
 local function hasLoadout(slot)
@@ -933,13 +1121,31 @@ local function loadoutSummary(slot)
     return table.concat(lines, "\n"), math.min(50, math.floor(1000 / longest))
 end
 
+local function statsButtonLabel(slot)
+    return slot.overrides and "Stats changed" or "Change stats"
+end
+
+-- The area Confirm searches for the slot's model: the tile or the base, but not
+-- past the neighbouring slots.
+local function updateSlotArea(slot)
+    local tileWidth, tileDepth, width, depth = slotDimensions(operatives[slot.operative], slotStat(slot, "Base"))
+    slot.width = math.min(math.max(tileWidth, width), slotColumnSpacing)
+    slot.depth = math.min(math.max(tileDepth, depth), slotRowSpacing)
+end
+
 local function refreshSlotTile(slot)
     local marker = getObjectFromGUID(slot.guid)
     if not marker then return end
-    local summary, fontSize = "All weapons", 50
-    if slot.loadoutChosen then summary, fontSize = loadoutSummary(slot) end
-    marker.editButton({index = 1, label = loadoutButtonLabel(slot)})
-    marker.editButton({index = 2, label = summary, font_size = fontSize})
+    if hasLoadout(slot) then
+        local summary, fontSize = "All weapons", 50
+        if slot.loadoutChosen then summary, fontSize = loadoutSummary(slot) end
+        marker.editButton({index = 1, label = loadoutButtonLabel(slot)})
+        marker.editButton({index = 2, label = summary, font_size = fontSize})
+    end
+    marker.editButton({index = slot.statsButton, label = statsButtonLabel(slot),
+        color = slot.overrides and {0.6, 0.4, 0.1} or {0.2, 0.27, 0.29}})
+    drawSlotBase(marker, slot)
+    updateSlotArea(slot)
 end
 
 local function showSlots()
@@ -952,14 +1158,138 @@ local function showSlots()
             loadout = button("slot_" .. index, "commandNodeSelectSlot", loadoutButtonLabel(slot))
                 :gsub('preferredHeight=', 'preferredWidth="170" flexibleWidth="0" preferredHeight=', 1)
         end
+        local stats = button("stats_" .. index, "commandNodeEditStats", statsButtonLabel(slot),
+            slot.overrides and "#99661A" or nil)
+            :gsub('preferredHeight=', 'preferredWidth="150" flexibleWidth="0" preferredHeight=', 1)
         rows[#rows + 1] = listRow(index, string.format(
-            '<Text flexibleWidth="1" fontSize="16" color="#FFFFFF" alignment="MiddleLeft" horizontalOverflow="Truncate">%s</Text>%s',
-            xmlEscape(index .. ". " .. operative.name), loadout))
+            '<Text flexibleWidth="1" fontSize="16" color="#FFFFFF" alignment="MiddleLeft" horizontalOverflow="Truncate">%s</Text>%s%s',
+            xmlEscape(index .. ". " .. operative.name), stats, loadout))
     end
     panel("Place models on tiles: " .. currentTeam.name, rows,
         button("slots_back", "commandNodeSlotsBack", "Back")
         .. button("confirm", "commandNodeConfirm", "Confirm", "#237A60")
         .. button("cancel", "commandNodeCancel", "Cancel"), 42)
+end
+
+-- Change base / stats per slot, e.g. for a stand-in model on another base.
+-- The values only change that slot's data on Confirm.
+local STAT_FIELDS = {
+    {key = "Base", label = "Base (mm, 32 or 60x35)"},
+    {key = "Wounds", label = "Wounds", min = 1, max = 99},
+    {key = "Move", label = "Move (inches)", min = 1, max = 20},
+    {key = "APL", label = "APL", min = 1, max = 6},
+    {key = "Save", label = "Save (3 = 3+)", min = 2, max = 6},
+}
+local statsDraft = {}
+
+local function statText(key, value)
+    if value == nil then return "" end
+    if key == "Save" then return tostring(value) .. "+" end
+    return tostring(value)
+end
+
+local function parseBase(text)
+    text = tostring(text or ""):lower():gsub("mm", ""):gsub("%s", "")
+    local first, second = text:match("^(%d+%.?%d*)x(%d+%.?%d*)$")
+    first = tonumber(first or text:match("^(%d+%.?%d*)$"))
+    second = tonumber(second) or first
+    if not first or first < 20 or first > 200 or second < 20 or second > 200 then return nil end
+    if first == second then return first end
+    return string.format("%gx%g", math.max(first, second), math.min(first, second))
+end
+
+-- Draft texts -> the slot's overrides (only values that differ), or an error.
+function commandNodeParseStats(draft, original)
+    local overrides = {}
+    for _, field in ipairs(STAT_FIELDS) do
+        local text = tostring(draft[field.key] or "")
+        local value
+        if field.key == "Base" then
+            value = parseBase(text)
+            if not value then return nil, "Base must be a size in mm between 20 and 200, like 32 or 60x35." end
+        else
+            value = tonumber((text:gsub('[%s"+]', ""):gsub("\226\128\179", "")))
+            if not value or value % 1 ~= 0 or value < field.min or value > field.max then
+                return nil, field.label .. " must be a whole number from " .. field.min .. " to " .. field.max .. "."
+            end
+        end
+        if tostring(value) ~= tostring(original[field.key]) then overrides[field.key] = value end
+    end
+    return next(overrides) and overrides or nil
+end
+
+local function showSlotStats()
+    panelRender = showSlotStats
+    local slot = slots[selectedSlot]
+    local rows = {}
+    for _, field in ipairs(STAT_FIELDS) do
+        rows[#rows + 1] = string.format('<HorizontalLayout preferredHeight="34" flexibleHeight="0" spacing="8" '
+            .. 'childForceExpandWidth="false" childForceExpandHeight="false" childAlignment="MiddleLeft">'
+            .. '<Text preferredWidth="260" flexibleWidth="0" fontSize="16" color="#FFFFFF" alignment="MiddleLeft">%s</Text>'
+            .. '<InputField id="stat_%s" onValueChanged="commandNodeStatInput" flexibleWidth="1" preferredHeight="34" '
+            .. 'fontSize="18" characterLimit="12">%s</InputField></HorizontalLayout>',
+            xmlEscape(field.label), field.key, xmlEscape(statsDraft[field.key]))
+    end
+    panel(selectedSlot .. ". " .. operatives[slot.operative].name .. ": stats", rows,
+        button("stats_reset", "commandNodeStatsReset", "Card values")
+        .. button("stats_back", "commandNodeStatsBack", "Back")
+        .. button("stats_done", "commandNodeStatsDone", "Apply", "#237A60"))
+end
+
+local function openSlotStats(index)
+    local slot = slots[index]
+    if not slot then return end
+    selectedSlot = index
+    statsDraft = {}
+    for _, field in ipairs(STAT_FIELDS) do statsDraft[field.key] = statText(field.key, slotStat(slot, field.key)) end
+    panelPage = 1
+    showSlotStats()
+end
+
+function commandNodeEditStats(player, _, id)
+    if not isSessionPlayer(player) or applying or building then return end
+    openSlotStats(tonumber(tostring(id):match("^stats_(%d+)$")))
+end
+
+function commandNodeSlotStats(marker, color)
+    for index, slot in ipairs(slots) do
+        if slot.guid == marker.getGUID() then
+            commandNodeEditStats({color = color}, nil, "stats_" .. index)
+            return
+        end
+    end
+end
+
+function commandNodeStatInput(player, value, id)
+    if not isSessionPlayer(player) or panelRender ~= showSlotStats then return end
+    local key = tostring(id):match("^stat_(%a+)$")
+    if key and statsDraft[key] ~= nil then statsDraft[key] = value or "" end
+end
+
+function commandNodeStatsReset(player)
+    if not isSessionPlayer(player) or panelRender ~= showSlotStats then return end
+    local slot = slots[selectedSlot]
+    for _, field in ipairs(STAT_FIELDS) do
+        statsDraft[field.key] = statText(field.key, operatives[slot.operative].data.stats[field.key])
+    end
+    showSlotStats()
+end
+
+function commandNodeStatsBack(player)
+    if not isSessionPlayer(player) or panelRender ~= showSlotStats then return end
+    panelPage = 1
+    showSlots()
+end
+
+function commandNodeStatsDone(player)
+    if not isSessionPlayer(player) or panelRender ~= showSlotStats then return end
+    local slot = slots[selectedSlot]
+    local overrides, errorMessage = commandNodeParseStats(statsDraft, operatives[slot.operative].data.stats)
+    if errorMessage then notify(sessionColor, errorMessage, {1, 0.3, 0.3}); return end
+    slot.overrides = overrides
+    refreshSlotTile(slot)
+    panelPage = 1
+    showSlots()
 end
 
 local function showSlotLoadout()
@@ -1018,6 +1348,7 @@ function commandNodeCreateSlots(player)
         end
     end
     columnSpacing, rowSpacing = columnSpacing + 10 / 25.4, rowSpacing + 10 / 25.4
+    slotColumnSpacing, slotRowSpacing = columnSpacing, rowSpacing
     clearSlots()
     building = true
     self.UI.setXml("")
@@ -1080,6 +1411,12 @@ function commandNodeCreateSlots(player)
                             position = {0, 0.7, 0.25 / markerScale.z}, width = 0, height = 0, font_size = 50,
                             font_color = {0.66, 0.75, 0.72}, scale = buttonScale})
                     end
+                    slot.statsButton = loadout and 3 or 1
+                    marker.createButton({label = statsButtonLabel(slot),
+                        click_function = "commandNodeSlotStats", function_owner = self,
+                        position = {0, 0.8, -0.92 / markerScale.z}, width = 800, height = 200, font_size = 90,
+                        font_color = {1, 1, 1}, color = {0.2, 0.27, 0.29}, scale = buttonScale})
+                    drawSlotBase(marker, slot)
                     slot.guid = marker.getGUID()
                     remaining = remaining - 1
                     if remaining == 0 then
@@ -1183,6 +1520,7 @@ function commandNodeCancel(player)
     if player and not isSessionPlayer(player) then return end
     sessionVersion = sessionVersion + 1
     clearSlots()
+    if customBuilder then customBuilder.cancel() end
     sessionColor = nil
     self.UI.setXml("")
     setStartVisible(true)
@@ -1245,6 +1583,7 @@ local function prepareSlotData(index, slot)
         if not weapons then return nil, "Slot " .. index .. ": " .. selectionError end
         data.weapons = weapons
     end
+    for key, value in pairs(slot.overrides or {}) do data.stats[key] = value end
     local rule = currentTeam.counterRule
     if currentTeam.useSpecialRules and rule and rule.options then
         local applies = not rule.applies_to
@@ -1318,7 +1657,8 @@ local function applyAll(models)
             else
                 local called, result = pcall(function()
                     return helper.call("ktCommandNodeApply", {
-                        model = target, data = item.data, playerColor = sessionColor, heading = heading,
+                        model = target, data = item.data, playerColor = sessionColor,
+                        heading = item.slot.heading or heading,
                     })
                 end)
                 if not called or type(result) ~= "table" or not result.applied then
@@ -1364,6 +1704,73 @@ local function applyAll(models)
     if not helper then finishApply("Could not create the stats helper.") end
 end
 
+-- Edit a model: one tile in front of the node. Read hands the model's state to
+-- the builder; Apply re-stamps the model through applyAll like a placement slot,
+-- keeping its facing (slot.heading).
+local EDIT_TILE_SIZE = 3
+
+spawnEditTile = function()
+    clearSlots()
+    local nodeScale = self.getScale()
+    local halfDepth = self.getBoundsNormalized().size.z * 0.5
+    local position = self.positionToWorld({0, 0.4 / nodeScale.y,
+        -(halfDepth + EDIT_TILE_SIZE * 0.5 + 0.4) / nodeScale.z})
+    local version = sessionVersion
+    local slot = {operative = 1, choices = {}, selectedSet = 1, width = EDIT_TILE_SIZE, depth = EDIT_TILE_SIZE}
+    slots = {slot}
+    spawnObject({type = "BlockSquare", position = position, scale = {1, 0.08, 1},
+        rotation = self.getRotation(), sound = false, callback_function = function(marker)
+            if version ~= sessionVersion or slots[1] ~= slot then marker.destruct(); return end
+            local bounds = marker.getBoundsNormalized().size
+            local markerScale = marker.getScale()
+            marker.setScale({markerScale.x * EDIT_TILE_SIZE / bounds.x, markerScale.y,
+                markerScale.z * EDIT_TILE_SIZE / bounds.z})
+            markerScale = marker.getScale()
+            marker.setLock(true)
+            marker.tooltip = false
+            marker.setName("Edit a model")
+            marker.setColorTint({0, 0, 0})
+            marker.addTag("KTCommandNodeSlot-" .. self.getGUID())
+            marker.createButton({label = "Place one model here", click_function = "commandNodeSlotLabel",
+                function_owner = self, position = {0, 0.7, -0.35 / markerScale.z}, width = 0, height = 0,
+                font_size = 70, font_color = {1, 1, 1}, scale = {1 / markerScale.x, 12.5, 1 / markerScale.z}})
+            slot.guid = marker.getGUID()
+        end})
+end
+
+-- Returns the model on the edit tile and its KTUI state, or nil and the reason.
+readEditModel = function()
+    local slot = slots[1]
+    if not slot or not slot.guid then return nil, "The edit tile is not ready yet." end
+    local models, errorMessage = findSlotModels(slot)
+    if not models then return nil, errorMessage end
+    if #models ~= 1 then return nil, "Place exactly one model on the tile; found " .. #models .. "." end
+    local ok, state = pcall(function() return JSON.decode(models[1].script_state or "") end)
+    if not ok or type(state) ~= "table" or type(state.stats) ~= "table" or type(state.info) ~= "table" then
+        return nil, "That model has no operative stats yet; load it from a datacard or a team first."
+    end
+    return models[1], state
+end
+
+applyEdit = function(operative, guid)
+    local model = getObjectFromGUID(guid)
+    local slot = slots[1]
+    if not model or not slot then return false, "The model or the edit tile is gone; start again." end
+    if not compatibleLoader(loaderScript) then return false, "The node loader is missing; start again." end
+    local data, errorMessage = commandNodeModelData(operative)
+    if not data then return false, errorMessage end
+    local ok, state = pcall(function() return JSON.decode(model.script_state or "") end)
+    local front = ok and type(state) == "table" and tonumber(state.kt_front) or 0
+    operatives = {{name = data.name, data = data}}
+    currentTeam = {name = data.name, useCardbox = false, useSpecialRules = false}
+    slot.done = false
+    slot.heading = model.getRotation().y + front
+    applying = true
+    self.UI.setXml("")
+    notify(sessionColor, "Applying the changes...", {0.5, 0.8, 1})
+    applyAll({model})
+    return true
+end
 function commandNodeConfirm(player)
     if not isSessionPlayer(player) or applying then return end
     local models, used = {}, {}
