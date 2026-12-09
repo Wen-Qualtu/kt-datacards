@@ -1,4 +1,4 @@
-﻿"""KT Move / KT Targeting nodes, their self-updater, the KT_TOOLS model parts and
+"""KT Move / KT Targeting nodes, their self-updater, the KT_TOOLS model parts and
 the extender board's embedded shared-tools fallback (Lua run with fengari)."""
 import json
 import shutil
@@ -121,7 +121,7 @@ def test_shared_model_parts():
         run_lua(f"assert(load({lua_long(text.replace('!=', '~='))}))\nprint('{key} ok')", f"{key} ok")
 
 
-def test_card_boxes_stamp_the_shared_parts(tmp_path):
+def test_cards_download_the_tools_they_stamp(tmp_path):
     slug = "kasrkin"
     data = ROOT / "output" / slug / "data" / f"{slug}-team-data.json"
     (tmp_path / slug / "data").mkdir(parents=True)
@@ -130,30 +130,49 @@ def test_card_boxes_stamp_the_shared_parts(tmp_path):
     bag = {"ContainedObjects": [{"CardID": 100, "Nickname": operative}]}
     assert tts_impl.embed_datacard_stats(bag, slug, tmp_path, CONFIG)
     script = bag["ContainedObjects"][0]["LuaScript"]
-    connector = shared_tools.compose_shared_model_parts(CONFIG)["move"]
-    assert "MOVE_TOOL_CODE = [" in script and connector in script
-    assert "-- START KT_MOVE_TOOL --" not in script and "-- START KT_TARGETING_LINES --" not in script
-    assert "-- START KT_MODEL_FACING --" in script, "cards set the front, so they stamp the facing block"
-    assert len(script) < len(compose_ktui_model_script(CONFIG)), "far smaller than the own tools"
-    # "Add Move Action" on a model with the old own Move tool swaps it for the connector, once.
+    assert f'KT_CARD_TOOLS_URL = "{shared_tools.CARD_TOOLS_URL}"' in script
+    for embedded in ("KTUI_MODELSCRIPT = [", "MOVE_TOOL_CODE = [", "SPRINT_TOOL_CODE = ["):
+        assert embedded not in script, "cards download the tools, they don't embed them"
+    # Own tools for now: the same model script + Move tool the extender's old bundle stamps.
+    tools = shared_tools.compose_card_tools(CONFIG)
+    bundle = compose_extender_static(CONFIG)["model-scripts.json"]
+    assert json.loads(bundle)["model"] == tools["model.lua"] and tools["move.lua"].startswith("-- START KT_MOVE_TOOL --")
+    # Two cards: the first downloads model + move, the second reuses them through Global.
     loader = (CONFIG / "defaults" / "tts-script" / "datacard-load-stats.lua").read_text(encoding="utf-8")
+    move = "-- START KT_MOVE_TOOL --\nnew\n-- END KT_MOVE_TOOL --"
     run_lua(f"""
-MOVE_TOOL_CODE = {lua_long(chr(10) + connector)}
+local files = {{["model.lua"] = 'KT_MODELSCRIPT_VERSION = "abc123"\\n\\nmodel', ["move.lua"] = {lua_long(move)}}}
+local requests, globals = {{}}, {{}}
+WebRequest = {{get = function(url, callback)
+    local file = url:match("([%w]+%.lua)%?t=")
+    requests[#requests + 1] = file
+    callback({{is_error = false, response_code = 200, text = files[file]}})
+end}}
+Global = {{getVar = function(k) return globals[k] end, setVar = function(k, v) globals[k] = v end}}
 Wait = {{frames = function() end}}
 Color = {{}}
 function broadcastToColor() end
+local loaderCode = {lua_long(loader.replace('!=', '~='))}
+local function card()
+    local env = setmetatable({{KT_CARD_TOOLS_URL = "https://x/card-tools/",
+        self = {{getGMNotes = function() return '{{"keywords":["KASRKIN"]}}' end}}}}, {{__index = _G}})
+    assert(load(loaderCode, "card", "t", env))()
+    return env
+end
 local model = {{script = "base\\n\\n-- START KT_MOVE_TOOL --\\nold\\n-- END KT_MOVE_TOOL --\\n"}}
 function model.getLuaScript() return model.script end
 function model.setLuaScript(s) model.script = s end
-assert(load({lua_long(loader.replace('!=', '~='))}))()
-function findModelOnCard() return model end
-addMoveAction("White")
-addMoveAction("White")
-local _, count = model.script:gsub("%-%- START KT_TOOLS", "")
-assert(count == 1 and not model.script:find("KT_MOVE_TOOL", 1, true), model.script)
+for i = 1, 2 do
+    local env = card()
+    env.findModelOnCard = function() return model end
+    env.withCardTools("White", env.addMoveAction)
+    assert(env.KTUI_MODELSCRIPT_VERSION == "abc123", tostring(env.KTUI_MODELSCRIPT_VERSION))
+end
+assert(#requests == 2 and requests[1] == "model.lua" and requests[2] == "move.lua", table.concat(requests, ","))
+local _, count = model.script:gsub("%-%- START KT_MOVE_TOOL", "")
+assert(count == 1 and model.script:find("\\nnew\\n", 1, true), model.script)
 print("card ok")
 """, "card ok")
-
 
 def test_clean_model_base_builds_the_operative_ui():
     from pipeline.utils.lua_minify import read_lua

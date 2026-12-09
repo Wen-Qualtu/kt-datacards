@@ -12,7 +12,8 @@ carry these shared parts: our UI Extender board only goes on tables together wit
 both nodes. COMMAND_NODE_SHARED_TOOLS does the same for the Command Node's loader;
 it stays off, because every Command Node (in any mod) downloads that loader from
 main. CARD_SHARED_TOOLS makes the card boxes stamp the clean model base + the
-KT_TOOLS connector too (much smaller boxes; tables need both nodes). The saved board always embeds the
+KT_TOOLS connector too (tables need both nodes); cards download what they stamp
+from scripts/card-tools, so switching it needs no new boxes. The saved board always embeds the
 shared parts as its fallback, used only when the manifest can't be read.
 """
 from __future__ import annotations
@@ -29,7 +30,7 @@ from .lua_minify import read_lua, strip_lua_comments
 TOOLS_TAG = "KT_TOOLS"
 SHARED_TOOLS_PUBLISHED = True
 COMMAND_NODE_SHARED_TOOLS = False
-CARD_SHARED_TOOLS = True
+CARD_SHARED_TOOLS = False
 NODE_ROLES = ("move", "targeting")
 NODE_TAGS = {"move": "KTMoveNode", "targeting": "KTTargetingNode"}
 NODE_NAMES = {"move": "KT Move Node", "targeting": "KT Targeting Node"}
@@ -115,6 +116,23 @@ def compose_shared_model_parts(config_dir: Path) -> dict[str, str]:
     model = f'KT_MODELSCRIPT_VERSION = "{_version(model)}"\n\n' + model
     tools = _connector(config_dir)
     return {"model": model, "move": tools, "sprint": tools}
+
+
+CARD_TOOLS_STATIC_DIR = Path("_generic-tts-objects") / "scripts" / "card-tools"
+CARD_TOOLS_URL = GENERIC_URL + "scripts/card-tools/"
+
+
+def compose_card_tools(config_dir: Path) -> dict[str, str]:
+    """Files in output/_generic-tts-objects/scripts/card-tools: model.lua, move.lua,
+    sprint.lua -- what a card's Load stats / Add Move Action stamps. Cards download
+    them on first use instead of embedding ~150 KB each (the table must stay under
+    the Workshop upload limit). Own tools, or with CARD_SHARED_TOOLS the shared parts."""
+    if not CARD_SHARED_TOOLS:
+        bundle = compose_model_scripts_bundle(config_dir)
+        return {"model.lua": bundle["model"], "move.lua": bundle["move"], "sprint.lua": bundle["sprint"]}
+    model, tools = compose_card_shared_parts(config_dir)
+    model = f'KT_MODELSCRIPT_VERSION = "{_version(model)}"\n\n' + model
+    return {"model.lua": model, "move.lua": tools, "sprint.lua": tools}
 
 
 def compose_card_shared_parts(config_dir: Path) -> tuple[str, str]:

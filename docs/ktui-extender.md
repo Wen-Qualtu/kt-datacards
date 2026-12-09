@@ -82,7 +82,7 @@ Thin objects: they download their logic, so they only change when the object its
 does (buttons, image, URLs). `python -m tools.build_generic_objects [--branch X]`
 (default `main`) rewrites them and the scripts / icons they download. Use it, not
 `generate_tts`, for shared-tool changes: `generate_tts` hashes every `tts-script` file and
-would re-run all teams (card boxes stamp the shared parts too, `CARD_SHARED_TOOLS`):
+would re-run all teams (cards download what they stamp from `scripts/card-tools/`, which it also writes):
 
 | File | Object |
 |---|---|

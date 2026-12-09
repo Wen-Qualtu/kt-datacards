@@ -1723,14 +1723,6 @@ def rebuild_kill_team_card_boxes_example(output_dir: Path) -> tuple[int, Optiona
     return len(team_box_objects), manager_output_path
 
 
-def _lua_long_string(text: str) -> str:
-    level = 0
-    while ("]" + "=" * level + "]") in text:
-        level += 1
-    eq = "=" * level
-    return f"[{eq}[\n{text}\n]{eq}]"
-
-
 def embed_datacard_stats(bag_obj: dict, team_name: str, output_dir: Path, config_dir: Path, single_object_updater_script: str = "") -> bool:
     """
     Embed operative stats into datacards within the TTS bag object.
@@ -1770,75 +1762,10 @@ def embed_datacard_stats(bag_obj: dict, team_name: str, output_dir: Path, config
     lua_script_path = config_dir / "defaults" / "tts-script" / "datacard-load-stats.lua"
     datacard_lua_script = read_lua(lua_script_path)
 
-    # Compose the KTUI model script (real extender + our extension, patched) and
-    # expose it to the datacard Lua as KTUI_MODELSCRIPT. "Load stats to model"
-    # stamps it so a plain model becomes the full KTUI mini on the fly. With
-    # CARD_SHARED_TOOLS the cards stamp the clean model base + the small KT_TOOLS
-    # connector instead (movement and targeting run on the shared nodes).
-    shared_connector = ""
-    ktui_modelscript_prefix = ""
-    if shared_tools.CARD_SHARED_TOOLS:
-        modelscript_text, shared_connector = shared_tools.compose_card_shared_parts(config_dir)
-    else:
-        modelscript_text = compose_ktui_model_script(config_dir)
-    if modelscript_text:
-        # Version = content hash, exposed both INSIDE the model script (global
-        # KT_MODELSCRIPT_VERSION, read via getVar) and card-side
-        # (KTUI_MODELSCRIPT_VERSION), so "Load stats" can re-stamp OUR OWN minis
-        # carrying an older version -- real extender minis are left alone.
-        ktui_version = hashlib.sha1(modelscript_text.encode("utf-8")).hexdigest()[:12]
-        modelscript_text = f'KT_MODELSCRIPT_VERSION = "{ktui_version}"\n\n' + modelscript_text
-        # Wrap in a Lua long-bracket whose level cannot appear in the body.
-        level = 0
-        while ("]" + "=" * level + "]") in modelscript_text:
-            level += 1
-        eq = "=" * level
-        ktui_modelscript_prefix = (
-            f'KTUI_MODELSCRIPT_VERSION = "{ktui_version}"\n\n'
-            f"KTUI_MODELSCRIPT = [{eq}[\n{modelscript_text}\n]{eq}]\n\n"
-        )
-    else:
-        logger.warning("  KTUI extender source not found; plain models won't be auto-scripted")
-
-    # Load the Sprint/Turn movement tool. It's embedded as SPRINT_TOOL_CODE only
-    # on MOUNTED operative cards (which expose an "Add sprint action" item that
-    # injects it onto the model on top). Keeps non-mounted cards lean.
-    sprint_tool_prefix = ""
-    sprint_tool_path = config_dir / "defaults" / "tts-script" / "sprint-movement-tool.lua"
-    if shared_connector:
-        sprint_tool_prefix = f"SPRINT_TOOL_CODE = {_lua_long_string(shared_connector)}\n\n"
-    elif sprint_tool_path.exists():
-        sprint_tool_text = read_lua(sprint_tool_path)
-        level = 0
-        while ("]" + "=" * level + "]") in sprint_tool_text:
-            level += 1
-        eq = "=" * level
-        # Wrap in START/END markers so addSprintAction -> injectBlock can find and
-        # REPLACE an existing block in place (update) instead of appending a copy.
-        sprint_tool_prefix = (
-            f"SPRINT_TOOL_CODE = [{eq}[\n{tagged_block(SPRINT_TOOL_TAG, sprint_tool_text)}\n]{eq}]\n\n"
-        )
-    else:
-        logger.warning(f"  Sprint tool not found at {sprint_tool_path}; mounted operatives won't get the sprint action")
-
-    # Load the plain Move tool. It's embedded as MOVE_TOOL_CODE only on
-    # NON-mounted operative cards (which expose an "Add Move Action" item that
-    # injects it onto the model on top). Mounted operatives use the sprint tool.
-    move_tool_prefix = ""
-    move_tool_path = config_dir / "defaults" / "tts-script" / "move-tool.lua"
-    if shared_connector:
-        move_tool_prefix = f"MOVE_TOOL_CODE = {_lua_long_string(shared_connector)}\n\n"
-    elif move_tool_path.exists():
-        move_tool_text = read_lua(move_tool_path)
-        level = 0
-        while ("]" + "=" * level + "]") in move_tool_text:
-            level += 1
-        eq = "=" * level
-        move_tool_prefix = (
-            f"MOVE_TOOL_CODE = [{eq}[\n{tagged_block(MOVE_TOOL_TAG, move_tool_text)}\n]{eq}]\n\n"
-        )
-    else:
-        logger.warning(f"  Move tool not found at {move_tool_path}; non-mounted operatives won't get the move action")
+    # The model script and movement tools a card stamps are NOT embedded: cards
+    # download them from scripts/card-tools on first use (embedded they were
+    # ~150 KB per card and a full table went over the Workshop upload limit).
+    card_tools_prefix = f'KT_CARD_TOOLS_URL = "{shared_tools.CARD_TOOLS_URL}"\n\n'
 
     # Find all datacard objects in the bag
     datacards = _find_datacards(bag_obj)
@@ -1876,13 +1803,7 @@ def embed_datacard_stats(bag_obj: dict, team_name: str, output_dir: Path, config
             
             # Get faction rule code if applicable
             faction_rule_code = _get_faction_rule_code(team_name, team_data, operative, team_config)
-            # Embed the movement tool matching the operative: MOUNTED -> sprint,
-            # everyone else -> the plain move tool.
-            op_keywords = [str(k).upper() for k in operative.get('keywords', [])]
-            is_mounted = "MOUNTED" in op_keywords
-            sprint_prefix = sprint_tool_prefix if (is_mounted and sprint_tool_prefix) else ""
-            move_prefix = move_tool_prefix if (not is_mounted and move_tool_prefix) else ""
-            lua_script = ktui_modelscript_prefix + sprint_prefix + move_prefix + datacard_lua_script + "\n\n" + faction_rule_code + "\n\n" + (single_object_updater_script or "")
+            lua_script = card_tools_prefix + datacard_lua_script + "\n\n" + faction_rule_code + "\n\n" + (single_object_updater_script or "")
             
             # Set GMNotes and Lua script
             card["GMNotes"] = gm_notes_json
@@ -1954,8 +1875,8 @@ def write_ktui_model_scripts(config_dir: Path, output_dir: Path) -> Path:
 
 def write_ktui_extender_static(config_dir: Path, output_dir: Path) -> Path:
     """Publish the self-updating extender board's manifest, logic and model scripts,
-    the self-updating command node's and team spawner's manifest + logic, and the
-    KT Move / KT Targeting nodes' manifests + logic."""
+    the self-updating command node's and team spawner's manifest + logic, the
+    KT Move / KT Targeting nodes' manifests + logic, and the card tools."""
     files = {output_dir / EXTENDER_STATIC_DIR / name: text
              for name, text in compose_extender_static(config_dir).items()}
     files.update({output_dir / tts_saved_objects.NODE_STATIC_DIR / name: text
@@ -1965,6 +1886,8 @@ def write_ktui_extender_static(config_dir: Path, output_dir: Path) -> Path:
     for role in shared_tools.NODE_ROLES:
         files.update({output_dir / shared_tools.node_static_dir(role) / name: text
                       for name, text in shared_tools.compose_node_static(config_dir, role).items()})
+    files.update({output_dir / shared_tools.CARD_TOOLS_STATIC_DIR / name: text
+                  for name, text in shared_tools.compose_card_tools(config_dir).items()})
     for relative, source in shared_tools.published_assets(config_dir).items():
         target = output_dir / relative
         target.parent.mkdir(parents=True, exist_ok=True)
