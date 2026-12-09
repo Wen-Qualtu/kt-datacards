@@ -91,6 +91,22 @@ local function formatRule(name, value)
     return base .. " " .. value
 end
 
+-- "[1E87FF]R[-] Gun" / "(M) Gun" / "[R] Gun" -> "Gun", "ranged" / "melee" (nil when unmarked).
+-- Names never keep the prefix: it is added from the weapon type when applied.
+-- Repeated prefixes (from older edits) are all removed; the innermost one is the original type.
+local function splitWeaponName(raw)
+    local name, kind = customTrim(raw), nil
+    while true do
+        local letter, rest = name:match("^%[%x%x%x%x%x%x%]([RrMm])%[%-%]%s*(.*)$")
+        if not letter then letter, rest = name:match("^%(%s*([RrMm])%s*%)%s*(.*)$") end
+        if not letter then letter, rest = name:match("^%[([RrMm])%]%s*(.*)$") end
+        if not letter then break end
+        kind = letter:upper() == "M" and "melee" or "ranged"
+        name = rest
+    end
+    return name, kind
+end
+
 -- spec: name, type, attacks, hit, normal, critical, range (or nil),
 -- rules = {{name, value (number for "x" rules), text (custom rules)}}.
 -- Returns the weapon, or nil and the reason.
@@ -118,7 +134,7 @@ local function buildWeapon(spec)
         builder.rules[rule.name] = value
     end
     return {
-        name = spec.name, type = spec.type, weapon_rules = rules, builder = builder,
+        name = (splitWeaponName(spec.name)), type = spec.type, weapon_rules = rules, builder = builder,
         stats = {ATK = tostring(spec.attacks), HIT = spec.hit .. "+", DMG = spec.normal .. "/" .. spec.critical,
             WR = table.concat(parts, ", ")},
     }
@@ -1247,9 +1263,12 @@ local function readOperative(state)
     local weapons = {}
     for _, source in ipairs(info.weapons or {}) do
         local s = source.stats or {}
-        local name = source.plain_name or stripColors(source.name):gsub("^[RM]%s+", "")
+        local name, kind = splitWeaponName(source.name)
+        local plainName, plainKind = splitWeaponName(source.plain_name)
+        if plainName ~= "" then name, kind = plainName, plainKind or kind end
+        if name == "" then name = stripColors(source.name) end
         local weapon = {
-            name = name, type = tostring(source.name or ""):find("[F4641D]M[-]", 1, true) == 1 and "melee" or "ranged",
+            name = name, type = kind or "ranged",
             stats = {ATK = tostring(s.ATK or ""), HIT = tostring(s.HIT or ""), DMG = tostring(s.DMG or ""),
                 WR = tostring(s.WR or "")},
             weapon_rules = {}, builder = {rules = {}},

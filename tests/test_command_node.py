@@ -538,6 +538,8 @@ encoded["model-state"] = {kt_front = 90,
             {name = "[1E87FF]R[-] Bolt rifle", plain_name = "Bolt rifle",
                 stats = {ATK = "4", HIT = "3+", DMG = "3/4", WR = "Range 8\226\128\179, Piercing 1, Heavy (Dash only)"}},
             {name = "[F4641D]M[-] Fists", plain_name = "Fists", stats = {ATK = "3", HIT = "3+", DMG = "3/4", WR = ""}},
+            {name = "(M) Gun butt", stats = {ATK = "3", HIT = "4+", DMG = "2/3", WR = ""}},
+            {name = "[1E87FF]R[-] (R) Plasma", plain_name = "(R) Plasma", stats = {ATK = "4", HIT = "3+", DMG = "4/6", WR = ""}},
         },
         rules = {["Range x"] = "range text", ["Piercing x"] = "piercing text", Heavy = "heavy text"},
         abilities = {{name = "Ability", text = "Ability text"}}, actions = {}}}
@@ -588,6 +590,8 @@ assert(data.keywords[1] == "Operative" and data.keywords[2] == "ANGELS OF DEATH"
 assert(data.weapons[1].stats.WR == 'Range 8", Heavy (Dash only), Piercing 1', data.weapons[1].stats.WR)
 assert(data.weapon_rules["Heavy (Dash only)"] == "heavy text" and data.weapon_rules["Piercing x"], "rule texts")
 assert(data.weapons[2].name == "[F4641D]M[-] Fists" and data.weapons[2].stats.WR == "", "melee weapon kept")
+assert(data.weapons[3].name == "[F4641D]M[-] Gun butt" and data.weapons[3].plain_name == "Gun butt", data.weapons[3].name)
+assert(data.weapons[4].name == "[1E87FF]R[-] Plasma" and data.weapons[4].plain_name == "Plasma", data.weapons[4].name)
 assert(#data.abilities == 1 and data.abilities[1].name == "Ability"
     and data.abilities[1].text == "Reworded text.", "ability edited, not duplicated")
 assert(applied.heading == 100, "facing kept: " .. tostring(applied.heading))
