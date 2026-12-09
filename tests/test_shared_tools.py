@@ -133,10 +133,11 @@ def test_cards_download_the_tools_they_stamp(tmp_path):
     assert f'KT_CARD_TOOLS_URL = "{shared_tools.CARD_TOOLS_URL}"' in script
     for embedded in ("KTUI_MODELSCRIPT = [", "MOVE_TOOL_CODE = [", "SPRINT_TOOL_CODE = ["):
         assert embedded not in script, "cards download the tools, they don't embed them"
-    # Own tools for now: the same model script + Move tool the extender's old bundle stamps.
+    # Pinned to the release the base table runs: its model script has no Move/Attack buttons.
     tools = shared_tools.compose_card_tools(CONFIG)
-    bundle = compose_extender_static(CONFIG)["model-scripts.json"]
-    assert json.loads(bundle)["model"] == tools["model.lua"] and tools["move.lua"].startswith("-- START KT_MOVE_TOOL --")
+    assert tools["model.lua"].startswith('KT_MODELSCRIPT_VERSION = "7ec7e3e41bd1"')
+    assert "KT_ACTION_BUTTONS" not in tools["model.lua"] and tools["move.lua"].startswith("-- START KT_MOVE_TOOL --")
+    assert tools["sprint.lua"].startswith("-- START KT_SPRINT_TOOL --")
     # Two cards: the first downloads model + move, the second reuses them through Global.
     loader = (CONFIG / "defaults" / "tts-script" / "datacard-load-stats.lua").read_text(encoding="utf-8")
     move = "-- START KT_MOVE_TOOL --\nnew\n-- END KT_MOVE_TOOL --"

@@ -120,13 +120,23 @@ def compose_shared_model_parts(config_dir: Path) -> dict[str, str]:
 
 CARD_TOOLS_STATIC_DIR = Path("_generic-tts-objects") / "scripts" / "card-tools"
 CARD_TOOLS_URL = GENERIC_URL + "scripts/card-tools/"
+# The scripts the cards stamp while the base table runs the last release: copied
+# verbatim from the card boxes built at release ecd745b99 (model script version
+# 7ec7e3e41bd1: no Move/Attack buttons). Delete the folder to stamp the current
+# sources again.
+CARD_TOOLS_RELEASE_DIR = Path("defaults") / "card-tools-release"
 
 
 def compose_card_tools(config_dir: Path) -> dict[str, str]:
     """Files in output/_generic-tts-objects/scripts/card-tools: model.lua, move.lua,
     sprint.lua -- what a card's Load stats / Add Move Action stamps. Cards download
     them on first use instead of embedding ~150 KB each (the table must stay under
-    the Workshop upload limit). Own tools, or with CARD_SHARED_TOOLS the shared parts."""
+    the Workshop upload limit). The pinned release scripts, else the own tools, or
+    with CARD_SHARED_TOOLS the shared parts."""
+    pinned = config_dir / CARD_TOOLS_RELEASE_DIR
+    if not CARD_SHARED_TOOLS and pinned.is_dir():
+        return {name: (pinned / name).read_text(encoding="utf-8").replace("\r\n", "\n")
+                for name in ("model.lua", "move.lua", "sprint.lua")}
     if not CARD_SHARED_TOOLS:
         bundle = compose_model_scripts_bundle(config_dir)
         return {"model.lua": bundle["model"], "move.lua": bundle["move"], "sprint.lua": bundle["sprint"]}

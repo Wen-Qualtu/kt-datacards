@@ -1,4 +1,4 @@
-KT_MODELSCRIPT_VERSION = "90e0606ba681"
+KT_MODELSCRIPT_VERSION = "7ec7e3e41bd1"
 
 -- START KTUI_EXTENDER_BASE --
 self.clearContextMenu()
@@ -3058,13 +3058,7 @@ local function hudApply(color, text)
 		Global.UI.setValue("ktmove_txt_" .. color, text)
 	end)
 end
-local function hudSet(color, text, notes)
-	if ktHud then
-		if hudColor and (color ~= hudColor or not text) then ktHudHide(hudColor, true) end
-		hudColor = text and color or nil
-		if color and text then ktHud(color, { type = "Shoot", text = text, notes = notes, shared = true }) end
-		return
-	end
+local function hudSet(color, text)
 	if hudColor and (color ~= hudColor or not text) then
 		local old = hudColor
 		pcall(function()
@@ -3199,11 +3193,7 @@ function refrescaVectores(forceAnalysis)
 	dragFrames = pickedUp and dragFrames + 1 or 0
 	if forceAnalysis or dragFrames % ANALYSE_EVERY == 0 then
 		analyseTerrain(target, sp)
-		if ktHud then
-			hudSet(activeColor, stateText(false), restrictedBy and { { text = "- Not a valid target", color = "FF9F1A" } })
-		else
-			hudSet(activeColor, stateText(true))
-		end
+		hudSet(activeColor, stateText(true))
 		refrescaTextoRango()
 	end
 	local lineColor = colorLinea
@@ -3226,10 +3216,14 @@ end
 function onNumberTyped( pc, n )
 	if n == 1 then
 		estado_cono = 1
-		hudSet(pc, "Select a target: pick up the operative to shoot")
+		broadcastToColor("Select Target", pc, {r=1, g=1, b=1})
 	elseif n == 2 then
 		lockEnabled = not lockEnabled
-		hudSet(pc, lockEnabled and "Targeting tool locked to base" or "Targeting tool unlocked")
+		if lockEnabled then
+			broadcastToColor("Targeting Tool locked to base", pc, {1,1,1})
+		else
+			broadcastToColor("Targeting Tool unlocked", pc, {1,1,1})
+		end
 	elseif n == 3 then
 		hudSet(nil)
 		self.destruct()
@@ -3255,15 +3249,7 @@ function onLoad(ls)
 	self.createButton(rango)
 	self.setVectorLines(nil)
 	self.setTags({"KTUI_ToolActive"})
-	if type(KT_TARGET_GUID) == "string" then
-		local target = getObjectFromGUID(KT_TARGET_GUID)
-		if target then
-			ObjMiniTarget = target
-			activeColor = KT_TARGET_COLOR
-			estado_cono = 2
-		end
-	end
-	posicionLock(estado_cono == 2)
+	posicionLock()
 end
 function refrescaTextoRango()
 	local target = baseEllipse(ObjMiniTarget)
@@ -3283,11 +3269,6 @@ function refrescaTextoRango()
 end
 function onObjectPickUp(selfpc, targetObj)
 	if estado_cono == 1 then
-		if targetObj == self then return end
-		if targetObj.getGUID() == GUIDModel then
-			hudSet(selfpc, "Can't target yourself: pick up another operative")
-			return
-		end
 		ObjMiniTarget = targetObj
 		activeColor = selfpc
 		estado_cono = 2
@@ -3300,12 +3281,6 @@ end
 
 function ktLocalScript(code, callback)
     Wait.frames(function() callback({text = code}) end, 1)
-end
-
--- The Attack button (KT_ACTION_BUTTONS) starts the model's own cone.
-KT_ATTACK_START = function(color)
-    agregaCono()
-    if ktHudNotice then ktHudNotice(color, "Hover the cone and press 1, then pick up the target", 6) end
 end
 -- END KT_TARGETING_LINES --
 
@@ -3358,238 +3333,3 @@ function getUIPosition()
 end
 -- END KT_MODEL_FACING --
 
--- START KT_ACTION_BUTTONS --
-do
-local KT_HUD_VERSION = "ktmove_hud_v3"
-local KT_TIP_VERSION = "kttip_hud_v2"
-local KT_HUD_COLORS = { "White", "Brown", "Red", "Orange", "Yellow",
-                        "Green", "Teal", "Blue", "Purple", "Pink" }
-local function ktHudXml()
-	local rows = ""
-	for _, c in ipairs(KT_HUD_COLORS) do
-		local col = Color.fromString(c)
-		local hex = col and ("#" .. col:lerp(Color.White, 0.25):toHex(false)) or "#FFFFFF"
-		rows = rows .. string.format(
-			'<Text id="ktmove_txt_%s" active="false" color="%s" fontSize="26" '
-			.. 'horizontalOverflow="Wrap" verticalOverflow="Overflow" '
-			.. 'fontStyle="Bold" alignment="UpperCenter" preferredHeight="130" '
-			.. 'outline="#000000" outlineSize="2 -2" raycastTarget="false"> </Text>', c, hex)
-	end
-	return '<Panel id="ktmove_hud" class="' .. KT_HUD_VERSION .. '" active="true" rectAlignment="UpperCenter" '
-		.. 'width="1000" height="260" offsetXY="0 -80" color="#00000000" raycastTarget="false">'
-		.. '<VerticalLayout childAlignment="UpperCenter" childForceExpandWidth="true" '
-		.. 'childForceExpandHeight="false" spacing="2" raycastTarget="false">'
-		.. rows .. '</VerticalLayout></Panel>'
-end
-local function ktHudEnsure()
-	local cur = ""
-	pcall(function() cur = Global.UI.getXml() or "" end)
-	if type(cur) ~= "string" then cur = "" end
-	if cur:find(KT_HUD_VERSION, 1, true) then return false end
-	local s = cur:find('<Panel id="ktmove_hud"', 1, true)
-	if s then
-		local e = cur:find("</VerticalLayout></Panel>", s, true)
-		cur = cur:sub(1, s - 1) .. (e and cur:sub(e + #"</VerticalLayout></Panel>") or "")
-	end
-	pcall(function() Global.UI.setXml(cur .. ktHudXml()) end)
-	return true
-end
-local function ktTipXml()
-	local rows = ""
-	for _, c in ipairs(KT_HUD_COLORS) do
-		local col = Color.fromString(c)
-		local hex = col and ("#" .. col:lerp(Color.White, 0.25):toHex(false)) or "#FFFFFF"
-		rows = rows .. string.format(
-			'<Text id="kttip_txt_%s" visibility="%s" active="false" color="%s" fontSize="26" '
-			.. 'horizontalOverflow="Wrap" verticalOverflow="Overflow" '
-			.. 'fontStyle="Bold" alignment="UpperCenter" preferredHeight="130" '
-			.. 'outline="#000000" outlineSize="2 -2" raycastTarget="false"> </Text>', c, c, hex)
-	end
-	return '<Panel id="kttip_hud" class="' .. KT_TIP_VERSION .. '" active="true" rectAlignment="UpperCenter" '
-		.. 'width="1000" height="260" offsetXY="0 -80" color="#00000000" raycastTarget="false">'
-		.. '<VerticalLayout childAlignment="UpperCenter" childForceExpandWidth="true" '
-		.. 'childForceExpandHeight="false" spacing="2" raycastTarget="false">'
-		.. rows .. '</VerticalLayout></Panel>'
-end
-local function ktTipEnsure()
-	local cur = ""
-	pcall(function() cur = Global.UI.getXml() or "" end)
-	if type(cur) ~= "string" then cur = "" end
-	if cur:find(KT_TIP_VERSION, 1, true) then return false end
-	local s = cur:find('<Panel id="kttip_hud"', 1, true)
-	if s then
-		local _, e = cur:find("</Panel>", s, true)
-		cur = cur:sub(1, s - 1) .. (e and cur:sub(e + 1) or "")
-	end
-	pcall(function() Global.UI.setXml(cur .. ktTipXml()) end)
-	return true
-end
-local function ktHudSet(id, text)
-	pcall(function()
-		Global.UI.setAttribute(id, "active", "true")
-		Global.UI.setValue(id, text)
-	end)
-end
-local function ktHudRow(color, shared)
-	return (shared and "ktmove_txt_" or "kttip_txt_") .. color
-end
-local ktHudReady = {}
-local ktHudSent = {}
-function ktHudFormat(color, kind, text, notes)
-	local lines = {}
-	if type(kind) == "string" and kind ~= "" then
-		local col = type(color) == "string" and Color.fromString(color) or nil
-		local hex = col and col:lerp(Color.White, 0.25):toHex(false) or "FFFFFF"
-		lines[#lines + 1] = "<color=#" .. hex .. ">" .. kind .. "</color>"
-	end
-	if type(text) == "string" and text ~= "" then
-		lines[#lines + 1] = "<color=#FFFFFF>" .. text .. "</color>"
-	end
-	for _, note in ipairs(type(notes) == "table" and notes or {}) do
-		if type(note) == "table" and type(note.text) == "string" then
-			lines[#lines + 1] = "<color=#" .. (note.color or "FFFFFF") .. ">" .. note.text .. "</color>"
-		elseif type(note) == "string" and note ~= "" then
-			lines[#lines + 1] = "<color=#FFFFFF>" .. note .. "</color>"
-		end
-	end
-	return table.concat(lines, "\n")
-end
-function ktHudHide(color, shared)
-	if type(color) ~= "string" then return end
-	local id = ktHudRow(color, shared)
-	ktHudSent[id] = nil
-	pcall(function()
-		Global.UI.setAttribute(id, "active", "false")
-		Global.UI.setValue(id, " ")
-	end)
-end
-function ktHud(color, callout)
-	if type(color) ~= "string" or not Player[color] then return end
-	if type(callout) == "string" then callout = {text = callout} end
-	if type(callout) ~= "table" then return end
-	local shared = callout.shared == true
-	local id = ktHudRow(color, shared)
-	local text = ktHudFormat(color, callout.type, callout.text, callout.notes)
-	local created = false
-	if not ktHudReady[shared] then
-		if shared then created = ktHudEnsure() else created = ktTipEnsure() end
-		ktHudReady[shared] = true
-	end
-	if callout.seconds or ktHudSent[id] ~= text then
-		ktHudSent[id] = text
-		ktHudSet(id, text)
-		if created then
-			Wait.frames(function() if ktHudSent[id] == text then ktHudSet(id, text) end end, 5)
-		end
-	end
-	if callout.seconds then
-		Wait.time(function()
-			local ok, shown = pcall(function() return Global.UI.getValue(id) end)
-			if ok and shown == text then ktHudHide(color, shared) end
-		end, callout.seconds)
-	end
-end
-function ktHudNotice(color, text, seconds, shared)
-	local callout = type(text) == "table" and text or {text = text}
-	callout.seconds = seconds or callout.seconds or 4
-	if shared ~= nil then callout.shared = shared end
-	ktHud(color, callout)
-end
-function ktHudClear(color)
-	ktHudHide(color, false)
-end
-end
-
-;(function()
-local ICONS = {
-	{ name = "Reposition_Icon", url = "https://steamusercontent-a.akamaihd.net/ugc/16924048628317169513/5A78504032E1BA5E570142E53B1168F432447284/" },
-	{ name = "Dash_Icon", url = "https://steamusercontent-a.akamaihd.net/ugc/13995815929575892894/D1CDD6F6D84F5E6D36D7DAC59170B27D00D21409/" },
-	{ name = "Charge_Icon", url = "https://steamusercontent-a.akamaihd.net/ugc/10255277010602814740/07CC8B238EC9FA56D3D283E5B583F65C53B3F7F2/" },
-	{ name = "Attack_Icon", url = "https://steamusercontent-a.akamaihd.net/ugc/13622127832795148321/A5A0CAE8D79017D07CC67DA8C227D86ABF050BC3/" },
-}
-local TABLE_MANAGER = "efa3fe"
-local function modes()
-	return type(KT_MOVE_MODES) == "table" and #KT_MOVE_MODES > 0 and KT_MOVE_MODES or nil
-end
-local function currentMode()
-	local list = modes()
-	if not list then return nil end
-	for _, mode in ipairs(list) do
-		if state and mode.name == state.move_action then return mode end
-	end
-	return list[1]
-end
-local function setMode(mode)
-	if not mode or not state then return end
-	state.move_action = mode.name
-	pcall(function() self.UI.setAttribute("ktcnid-move_action", "image", mode.icon or "Reposition_Icon") end)
-end
-function getCurrentMoveAction()
-	local mode = currentMode()
-	return mode and mode.icon or "Reposition_Icon"
-end
-local function addButtons(xml)
-	local s = xml:find('<Image id="ktcnid-status-injured"', 1, true)
-	local e = s and xml:find("/>", s, true)
-	if not e then return xml end
-	local panel = '<Image id="ktcnid-status-injured" width="0" height="0" active="false" />'
-		.. '<Panel id="ktcnid-status-actions" width="50" height="26" rectAlignment="MiddleLeft" offsetXY="-57 1.2">'
-		.. '<Image id="ktcnid-move_action" image="' .. getCurrentMoveAction() .. '" width="26" height="26" '
-		.. 'offsetXY="-14.5 0" rectAlignment="MiddleCenter" onClick="MoveActionClick" />'
-		.. '<Image id="ktcnid-attack_action" image="Attack_Icon" width="26" height="26" '
-		.. 'offsetXY="14.5 0" rectAlignment="MiddleCenter" onClick="AttackActionClick" />'
-		.. '</Panel>'
-	return xml:sub(1, s - 1) .. panel .. xml:sub(e + 2)
-end
-if type(KT_UI_PARTS) == "table" then
-	table.insert(KT_UI_PARTS, { xml = addButtons, assets = ICONS })
-end
-function MoveActionClick(player, value)
-	local color = player and player.color
-	local list = modes()
-	if not list then
-		ktHud(color, {type = "Move", text = "This operative has no movement actions.", seconds = 4})
-		return
-	end
-	local mode = currentMode()
-	if value == "-2" then
-		local nextMode = list[1]
-		for i, m in ipairs(list) do
-			if m == mode then nextMode = list[i % #list + 1] end
-		end
-		setMode(nextMode)
-		ktHud(color, {type = nextMode.label or nextMode.name, seconds = 3})
-		return
-	end
-	if type(KT_MOVE_START) ~= "function" then
-		ktHud(color, {type = "Move", text = "This operative has no movement actions.", seconds = 4})
-		return
-	end
-	KT_MOVE_START(color, mode.name)
-	setMode(list[1])
-end
-function AttackActionClick(player, value)
-	local color = player and player.color
-	if value == "-2" then
-		local manager = getObjectFromGUID(TABLE_MANAGER)
-		if not manager then
-			ktHud(color, {type = "Attack", text = "No datacard manager on this table.", seconds = 4})
-			return false
-		end
-		manager.call("onOperativeRandomize", { self, color })
-		ktHud(color, {type = "Attack", text = "Select a weapon from the datacard to prepare attack dice", seconds = 6})
-		return false
-	end
-	if type(KT_ATTACK_START) == "function" then
-		KT_ATTACK_START(color)
-	end
-end
-local actionButtonsLoad = onLoad
-function onLoad(...)
-	if actionButtonsLoad then actionButtonsLoad(...) end
-	if state then state.move_action = nil end
-	Wait.frames(function() if refreshUI then refreshUI() end end, 3)
-	Wait.time(function() if refreshUI then refreshUI() end end, 2)
-end
-end)()
--- END KT_ACTION_BUTTONS --
