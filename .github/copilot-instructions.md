@@ -231,8 +231,11 @@ Order prefix (`[FF5500]E[-]`) + wounds (`{8/8}`) + operative name
   `KT_MOVE_TOOL` / `KT_SPRINT_TOOL` (the board warns on Extend when a node
   is missing). `COMMAND_NODE_SHARED_TOOLS = False`: every Command Node downloads its loader
   (`KT_NODE_MODEL/MOVE/SPRINT` when on) from main, so it keeps the own tools until tables have
-  the nodes. Card boxes (Load stats) still stamp the own tools, and so do boards from
-  before the part split (`model-scripts.json`). Targeting is select-first: Attack / "Targeting
+  the nodes. `CARD_SHARED_TOOLS = True`: card boxes (Load stats / Add Move Action) stamp the
+  clean model base + `KT_MODEL_FACING` + the connector (`compose_card_shared_parts`; the card
+  finds the movement block by the tag of its embedded code), so they need both nodes on the
+  table. Boards from
+  before the part split (`model-scripts.json`) still stamp the own tools. Targeting is select-first: Attack / "Targeting
   lines" puts the player in "select a target" (HUD); the player clicks the target (`onObjectPickUp`; the pick is put
   straight back; TTS errors on `onPlayerAction` in object scripts), refuses the shooter ("Can't target yourself"),
   then spawns ONE cone per player with `KT_TARGET_GUID` / `KT_TARGET_COLOR` so it draws at once.
@@ -242,8 +245,8 @@ Order prefix (`[FF5500]E[-]`) + wounds (`{8/8}`) + operative name
   the Command Node / cards add it and the board keeps it; "Change UI
   position" adds auto height `state.uiAutoHeight` = first `uiHeight`×20 step 0.25" above the
   model top (visual bounds or highest child transform: skinned bones / attachments); all UI
-  heights are divided by the model scale (world inches), index left at 1 so old scripts don't crash); cards and the
-  Command Node keep the vendored, patched `ktui-extender-modelscript.lua` until they use the nodes.
+  heights are divided by the model scale (world inches), index left at 1 so old scripts don't crash); the
+  Command Node keeps the vendored, patched `ktui-extender-modelscript.lua` until it uses the nodes.
 
 ## Key Conventions
 

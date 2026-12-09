@@ -1,7 +1,7 @@
 {
   "team": "nemesis-claw",
   "pipeline_version": "2.0",
-  "last_updated": "2026-12-05T08:00:41.440533+00:00",
+  "last_updated": "2026-12-09T17:41:49.381901+00:00",
   "steps": {
     "content_analysis": {
       "outputs": {
@@ -543,19 +543,19 @@
       "outputs": {
         "tts_objects/Nemesis Claw.json": {
           "path": "output/nemesis-claw/tts_objects/Nemesis Claw.json",
-          "hash": "a1f67cee493bab2ae68b9bb0f4a55cad62bca228c9bb7b424b90c3a421c64e07",
-          "modified": "2026-12-05T08:00:41.375996+00:00"
+          "hash": "911adf4d16946dc36f2243f2fb71952ee96ae51a9556994079550f28b0d935d1",
+          "modified": "2026-12-09T17:41:49.132211+00:00"
         },
         "tts_objects/nemesis-claw-token-bag.json": {
           "path": "output/nemesis-claw/tts_objects/nemesis-claw-token-bag.json",
-          "hash": "3beee0029aa0f3a509cf71ca9f1f3e7b3e0ad0d862de3ff11abf6ce42e4c5dfa",
-          "modified": "2026-12-05T08:00:41.404877+00:00"
+          "hash": "15378355892ecd3b5ac7f2db595d57a14db90ec795a4eed3c5e143cb83e8909d",
+          "modified": "2026-12-09T17:41:49.175131+00:00"
         }
       },
-      "completed": "2026-12-05T08:00:41.440533+00:00",
+      "completed": "2026-12-09T17:41:49.381901+00:00",
       "inputs": {
-        "config/team-config.yaml": "b1b298df3441797113db36d9524566fa76c836df085b140b54eaac01e26fd9f9",
-        "config/team-guids.json": "906473ddbf256345a4150df497def05ec513f95948b27d6fc98fa6dba00bb7d0",
+        "config/team-config.yaml": "44c03aee7031fbc1ddc525f17a7c4e5b1cef0c0e6a1b1b873c2e541adbddbc8f",
+        "config/team-guids.json": "740d5c6c3dc465f79d52338ac56237ce19a1b44e134d5194ec00d69e4dacae9e",
         "output/nemesis-claw/cards/datacards/night-lord-fearmonger-back.jpg": "3b75e9b808733b35d6eb5677463d31f76f15d75754b208691b9f82b32428b29d",
         "output/nemesis-claw/cards/datacards/night-lord-fearmonger-front.jpg": "58d1f1bd67f00dd2a3d968aef42785a46efb83b48cc12c2798e0d90f92601602",
         "output/nemesis-claw/cards/datacards/night-lord-gunner-back.jpg": "016b69cf309da6be099f1d5f608947b4f00f105729ae14cbc6f4871104dd6e52",
@@ -627,20 +627,24 @@
         "output/nemesis-claw/dice/nemesis-claw-dice-team.jpg": "9ebeb11e950f59d759a96a6656fb768afcfe3f1a6c3e5b31859de5f3aad1776b",
         "output/nemesis-claw/data/nemesis-claw-team-data.json": "afd54fed44f254a9a34810d970a2dbc9d5aeffaba8145846f366b0cf966fd4ea",
         "config/defaults/tts-script/bag-of-bags-reload-script.lua": "0568079805699a7d3b5f6e93807c0420a7c9fe2c3b297f2273f4dcc4e2aea2b0",
-        "config/defaults/tts-script/datacard-load-stats.lua": "af991de51aaf8353bc09d8f6df548118e427b330d787e6635908d58d305f0891",
-        "config/defaults/tts-script/display-table-manager-script.lua": "846de299f8e2c925e63cc77c4991fedd07ae75e9bde375f3b3c991c8730b891b",
+        "config/defaults/tts-script/command-node-custom.lua": "6fd6ffff1ee16c058bc4eccf41f6f2932e2286cd70f2ba281083e62846e03679",
+        "config/defaults/tts-script/datacard-load-stats.lua": "60180e7d6f5c81aa3f396377172244224bd00f8269758fdf69645d26645dc255",
+        "config/defaults/tts-script/display-table-manager-script.lua": "4a2db35e0276b038baa740a9ee8b7ba84d9d551fdfaa0b8d5fcf08eb4da36dd3",
         "config/defaults/tts-script/intermediate-updater.lua": "1a2d6dbc1a8c9c57ba6a3e7a3d4bc4b7a38a6c242a93f6ef3dae698123384d35",
-        "config/defaults/tts-script/kt-tools-connector.lua": "66c5420747e59e09c6e74f6300182afd1a53b42d4dc8da024358c861546347cd",
-        "config/defaults/tts-script/ktui-extender-board.lua": "936486d366125be194a97ec31f4e3d71e2affee9e1e86a2b8b209112e87c9bb6",
+        "config/defaults/tts-script/kt-hud.lua": "ac0b8c532ce88f24714eabc3c0869350b4345ce93d82be5de4886d287116fda1",
+        "config/defaults/tts-script/kt-model-base.lua": "44d4ceff189c204a0dfd91f84cce0ff922bc0f6446d0f9f39cdb51fafb5900b3",
+        "config/defaults/tts-script/kt-tools-connector.lua": "15df037ac5ab6c9ffbeeb90ee08ca3781d103167bfb15bbdfcaf5c0aa7194076",
+        "config/defaults/tts-script/ktui-action-buttons.lua": "7509ca09ee5ff33dcc9ae05b4c93d579eda3dbd68965f51965cdbbe6bc46bc53",
+        "config/defaults/tts-script/ktui-extender-board.lua": "d2f5a70fc9fdb36921256aabd69f53143c0f309a1f55ad7934c38a030f4c46e7",
         "config/defaults/tts-script/ktui-extender-modelscript.lua": "efaa258acaadc765e64e274a97c327161d6d9f3f1068582b8e097bdbb87318f7",
-        "config/defaults/tts-script/ktui-target-cone.lua": "ff4d29e7f91e2ef65054df196a159e7a0be81f6ee9d449feec73f840c241dc51",
+        "config/defaults/tts-script/ktui-target-cone.lua": "0e2f287351bec2e8703cdfd0f201a86121eaf92332e1b5c2459e9b0578112f33",
         "config/defaults/tts-script/model-facing.lua": "371932a2ab90adce6672c746affe7955c955eed9351882f87782351db5930f8e",
-        "config/defaults/tts-script/move-tool.lua": "07a2c8adcd20dab1ad264635fa63b66d8f117391aa6250fd4e5af28d3cc23a84",
-        "config/defaults/tts-script/shared-move-node.lua": "f78a2506011d630775ece5741cd676358720f42cf2b38254f3a9705499913bda",
+        "config/defaults/tts-script/move-tool.lua": "59c2fd5a27244a4a126d2a742b055336b303fb126b519788404304b91557ecd8",
+        "config/defaults/tts-script/shared-move-node.lua": "47d2910c25ac0f32e4b8328df12ef5dee01ccb48986b3ee63e3f60cf4a810e3c",
         "config/defaults/tts-script/shared-node-updater.lua": "2354e4d22b4b308946d5a03da953ac578cf987ba107b8023199002be422cd542",
-        "config/defaults/tts-script/shared-targeting-node.lua": "5054805a8ca795a65bd722fbe0949113032747d8c0afe7782fda4352b68a6807",
+        "config/defaults/tts-script/shared-targeting-node.lua": "e2d3e0e804cdb4430700a3a125d70499c9929c9438d0cafbc29f2f3c89877f1d",
         "config/defaults/tts-script/single-object-updater.lua": "3613b85169e986a8e50ebe221482079e27c18037e3f48920aa0f7e138c0ccacc",
-        "config/defaults/tts-script/sprint-movement-tool.lua": "d811775a36e54566288b3cee0a30d02e749289fd28fed0e1a2048b53272b1a4d",
+        "config/defaults/tts-script/sprint-movement-tool.lua": "a9b27fbfe4b05d478d7213b0ea93f1370e10bd683218f6a4ef9fcb738500c2c8",
         "config/defaults/tts-script/team-spawner-clean-script.lua": "fc47265c188ae8a9819560dbd8cb96604d8d8f2d2da6ba2c0d85fa38952c9904",
         "config/defaults/tts-script/team-spawner-script.lua": "a51ff45c8622923db909fb465781801511f235412f099f83dff728d4027650db",
         "config/defaults/tts-script/tts-update-rules-in-box-script.lua": "84f7f9b260f4e4968d208953b534bdbb7ab0b2f475e13264a2407f6c4d4d2b03",

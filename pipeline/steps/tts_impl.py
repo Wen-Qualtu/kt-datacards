@@ -1723,6 +1723,14 @@ def rebuild_kill_team_card_boxes_example(output_dir: Path) -> tuple[int, Optiona
     return len(team_box_objects), manager_output_path
 
 
+def _lua_long_string(text: str) -> str:
+    level = 0
+    while ("]" + "=" * level + "]") in text:
+        level += 1
+    eq = "=" * level
+    return f"[{eq}[\n{text}\n]{eq}]"
+
+
 def embed_datacard_stats(bag_obj: dict, team_name: str, output_dir: Path, config_dir: Path, single_object_updater_script: str = "") -> bool:
     """
     Embed operative stats into datacards within the TTS bag object.
@@ -1764,9 +1772,15 @@ def embed_datacard_stats(bag_obj: dict, team_name: str, output_dir: Path, config
 
     # Compose the KTUI model script (real extender + our extension, patched) and
     # expose it to the datacard Lua as KTUI_MODELSCRIPT. "Load stats to model"
-    # stamps it so a plain model becomes the full KTUI mini on the fly.
+    # stamps it so a plain model becomes the full KTUI mini on the fly. With
+    # CARD_SHARED_TOOLS the cards stamp the clean model base + the small KT_TOOLS
+    # connector instead (movement and targeting run on the shared nodes).
+    shared_connector = ""
     ktui_modelscript_prefix = ""
-    modelscript_text = compose_ktui_model_script(config_dir)
+    if shared_tools.CARD_SHARED_TOOLS:
+        modelscript_text, shared_connector = shared_tools.compose_card_shared_parts(config_dir)
+    else:
+        modelscript_text = compose_ktui_model_script(config_dir)
     if modelscript_text:
         # Version = content hash, exposed both INSIDE the model script (global
         # KT_MODELSCRIPT_VERSION, read via getVar) and card-side
@@ -1791,7 +1805,9 @@ def embed_datacard_stats(bag_obj: dict, team_name: str, output_dir: Path, config
     # injects it onto the model on top). Keeps non-mounted cards lean.
     sprint_tool_prefix = ""
     sprint_tool_path = config_dir / "defaults" / "tts-script" / "sprint-movement-tool.lua"
-    if sprint_tool_path.exists():
+    if shared_connector:
+        sprint_tool_prefix = f"SPRINT_TOOL_CODE = {_lua_long_string(shared_connector)}\n\n"
+    elif sprint_tool_path.exists():
         sprint_tool_text = read_lua(sprint_tool_path)
         level = 0
         while ("]" + "=" * level + "]") in sprint_tool_text:
@@ -1810,7 +1826,9 @@ def embed_datacard_stats(bag_obj: dict, team_name: str, output_dir: Path, config
     # injects it onto the model on top). Mounted operatives use the sprint tool.
     move_tool_prefix = ""
     move_tool_path = config_dir / "defaults" / "tts-script" / "move-tool.lua"
-    if move_tool_path.exists():
+    if shared_connector:
+        move_tool_prefix = f"MOVE_TOOL_CODE = {_lua_long_string(shared_connector)}\n\n"
+    elif move_tool_path.exists():
         move_tool_text = read_lua(move_tool_path)
         level = 0
         while ("]" + "=" * level + "]") in move_tool_text:

@@ -11,7 +11,8 @@ With SHARED_TOOLS_PUBLISHED on, the board's published parts (scripts/ktui-extend
 carry these shared parts: our UI Extender board only goes on tables together with
 both nodes. COMMAND_NODE_SHARED_TOOLS does the same for the Command Node's loader;
 it stays off, because every Command Node (in any mod) downloads that loader from
-main. Card boxes stamp the operatives' own tools. The saved board always embeds the
+main. CARD_SHARED_TOOLS makes the card boxes stamp the clean model base + the
+KT_TOOLS connector too (much smaller boxes; tables need both nodes). The saved board always embeds the
 shared parts as its fallback, used only when the manifest can't be read.
 """
 from __future__ import annotations
@@ -21,13 +22,14 @@ import json
 import re
 from pathlib import Path
 
-from .ktui_model_script import (EXTENDER_BASE_TAG, compose_action_buttons,
+from .ktui_model_script import (EXTENDER_BASE_TAG, MODEL_FACING_TAG, compose_action_buttons,
                                 compose_model_scripts_bundle, tagged_block)
 from .lua_minify import read_lua, strip_lua_comments
 
 TOOLS_TAG = "KT_TOOLS"
 SHARED_TOOLS_PUBLISHED = True
 COMMAND_NODE_SHARED_TOOLS = False
+CARD_SHARED_TOOLS = True
 NODE_ROLES = ("move", "targeting")
 NODE_TAGS = {"move": "KTMoveNode", "targeting": "KTTargetingNode"}
 NODE_NAMES = {"move": "KT Move Node", "targeting": "KT Targeting Node"}
@@ -95,20 +97,36 @@ def _long_string(text: str) -> str:
 
 
 
+def _connector(config_dir: Path) -> str:
+    return tagged_block(TOOLS_TAG, read_lua(config_dir / "defaults" / "tts-script" / "kt-tools-connector.lua"))
+
+
 def compose_shared_model_parts(config_dir: Path) -> dict[str, str]:
     """{model, move, sprint} in the board's manifest format: our clean model base
     (kt-model-base.lua) + action buttons; move = sprint = the KT_TOOLS connector,
     the same on every model: it asks the Move node for the model's actions
     (MOUNTED: Sprint / Turn / Leap). Model facing is not stamped:
     the Command Node / cards add KT_MODEL_FACING with the front they set, and the
-    board keeps it. The cards and the Command Node keep the vendored extender
-    script until they use the nodes."""
+    board keeps it. The Command Node keeps the vendored extender script until it
+    uses the nodes."""
     tdir = config_dir / "defaults" / "tts-script"
     model = "\n\n".join([tagged_block(EXTENDER_BASE_TAG, read_lua(tdir / "kt-model-base.lua")),
                          compose_action_buttons(config_dir)]) + "\n"
     model = f'KT_MODELSCRIPT_VERSION = "{_version(model)}"\n\n' + model
-    tools = tagged_block(TOOLS_TAG, read_lua(tdir / "kt-tools-connector.lua"))
+    tools = _connector(config_dir)
     return {"model": model, "move": tools, "sprint": tools}
+
+
+def compose_card_shared_parts(config_dir: Path) -> tuple[str, str]:
+    """(model script, movement block) the card boxes embed with CARD_SHARED_TOOLS:
+    the clean model base + KT_MODEL_FACING (cards set the front) + action buttons,
+    and the KT_TOOLS connector. The model script has no version line: the card
+    embedding adds it."""
+    tdir = config_dir / "defaults" / "tts-script"
+    model = "\n\n".join([tagged_block(EXTENDER_BASE_TAG, read_lua(tdir / "kt-model-base.lua")),
+                         tagged_block(MODEL_FACING_TAG, read_lua(tdir / "model-facing.lua")),
+                         compose_action_buttons(config_dir)]) + "\n"
+    return model, _connector(config_dir)
 
 
 def _replace(text: str, old: str, new: str, count: int = 1) -> str:
