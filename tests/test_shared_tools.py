@@ -533,7 +533,19 @@ assert(rows.kttip_txt_Red:find("Can't target yourself", 1, true))
 pick(crate)
 assert(#spawned == 0, "other objects are not targets")
 assert(globalXml:find('id="kttip_txt_Red_1" class="ktHudLine" visibility="Red"', 1, true), "the tip row is only visible to its player")
+-- The pick lifts the target: it goes back to where it was picked up, and only
+-- then the cone (and its lines) is made.
+target.getPosition = function() return {x = 3, y = 3.5, z = 4} end
+target.pick_up_position = {x = 3, y = 1, z = 4}
+local placedAt
+target.setPosition = function(p) placedAt = p end
+local frameQueue = {}
+Wait.frames = function(fn) frameQueue[#frameQueue + 1] = fn end
 pick(target)
+assert(#spawned == 0, "no cone while the target is still lifted")
+while #frameQueue > 0 do table.remove(frameQueue, 1)() end
+Wait.frames = function(fn) fn() end
+assert(placedAt and placedAt.y == 1, "put back where it was picked up")
 assert(#spawned == 1, "the target is selected")
 assert(rows.kttip_txt_Red == " " and rows.ktmove_txt_Red:find("Target: target", 1, true),
     "the hint is cleared; the chosen target is shown to everyone")

@@ -66,8 +66,8 @@ local function pickTarget(color, obj)
     end
     ktHudHide(color)
     ktHud(color, shoot("Target: " .. tostring(obj.getName() or "operative"), 2, true))
-    spawnCone(model, obj, color)
-    return true
+    -- The cone draws from where the target stands: spawn it once it is put back.
+    return true, function() spawnCone(model, obj, color) end
 end
 
 function sharedStartTargeting(params)
@@ -88,10 +88,13 @@ function sharedStartTargeting(params)
     ktHud(color, shoot(SELECT_TEXT, 30))
 end
 
--- Clicking the target selects it: the pick is put straight back where it was,
--- so the target (or the refused shooter) doesn't move.
-local function putBack(obj)
-    local p, r = obj.getPosition(), obj.getRotation()
+-- Clicking the target selects it: the pick is put straight back where it was
+-- picked up from (pick_up_position: the object is already lifted when this
+-- runs), so the target (or the refused shooter) doesn't move. `after` runs once
+-- it is back.
+local function putBack(obj, after)
+    local p, r = obj.pick_up_position, obj.pick_up_rotation
+    if not p then p, r = obj.getPosition(), obj.getRotation() end
     pcall(function() obj.drop() end)
     Wait.frames(function()
         if obj ~= nil then
@@ -100,9 +103,11 @@ local function putBack(obj)
             obj.setVelocity({0, 0, 0})
             obj.setAngularVelocity({0, 0, 0})
         end
+        if after then Wait.frames(after, 2) end
     end, 1)
 end
 
 function onObjectPickUp(color, obj)
-    if pickTarget(color, obj) then putBack(obj) end
+    local picked, after = pickTarget(color, obj)
+    if picked then putBack(obj, after) end
 end
