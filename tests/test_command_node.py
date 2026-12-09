@@ -138,8 +138,8 @@ def test_canoptek_warrior_and_crawler_loadout_options_are_precomputed():
 
 def test_all_prepared_team_data_preserves_exact_serialized_gmnotes():
     expected = json.loads(BASELINE.read_text(encoding="utf-8"))
-    assert len(expected["teams"]) == 48
-    assert sum(map(len, expected["teams"].values())) == 453
+    assert len(expected["teams"]) == 50
+    assert sum(map(len, expected["teams"].values())) == 468
     assert gmnotes_manifest(prepared=True) == expected
 
 

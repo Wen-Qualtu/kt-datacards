@@ -1,0 +1,875 @@
+{
+  "team": "legion-of-the-damned",
+  "pipeline_version": "2.0",
+  "last_updated": "2026-12-09T14:56:30.670898+00:00",
+  "steps": {
+    "front_end": {
+      "outputs": {},
+      "sources": {
+        "faction-rules": {
+          "hash": "4200353f670ffe0bb4e18eec7aea74b9b2e8e786b6a9e7e7592f61fd792bdd36",
+          "outputs": [
+            "layers/kt-app/extracted/legion-of-the-damned/cards/faction-rules/legion-of-the-damned-faction-rules-page_0.pdf",
+            "layers/kt-app/extracted/legion-of-the-damned/cards/faction-rules/legion-of-the-damned-faction-rules-page_1.pdf",
+            "layers/kt-app/extracted/legion-of-the-damned/cards/faction-rules/legion-of-the-damned-faction-rules-page_2.pdf",
+            "layers/kt-app/extracted/legion-of-the-damned/cards/faction-rules/legion-of-the-damned-faction-rules-page_3.pdf",
+            "layers/kt-app/extracted/legion-of-the-damned/cards/faction-rules/legion-of-the-damned-faction-rules-page_4.pdf"
+          ],
+          "modified": "2026-12-09T14:44:13.464950+00:00"
+        },
+        "strategy-ploys": {
+          "hash": "cc38f2b258402a7a3e5e8bc124191c830a6698771adef8b0b7af17f924d5726c",
+          "outputs": [
+            "layers/kt-app/extracted/legion-of-the-damned/cards/strategy-ploys/legion-of-the-damned-strategy-ploys-page_0.pdf",
+            "layers/kt-app/extracted/legion-of-the-damned/cards/strategy-ploys/legion-of-the-damned-strategy-ploys-page_1.pdf",
+            "layers/kt-app/extracted/legion-of-the-damned/cards/strategy-ploys/legion-of-the-damned-strategy-ploys-page_2.pdf",
+            "layers/kt-app/extracted/legion-of-the-damned/cards/strategy-ploys/legion-of-the-damned-strategy-ploys-page_3.pdf"
+          ],
+          "modified": "2026-12-09T14:44:13.489235+00:00"
+        },
+        "firefight-ploys": {
+          "hash": "71ef6d73733dc4a5dd7d5ed5bb1d554b1bc691c2b11712b9884199f1e411fa01",
+          "outputs": [
+            "layers/kt-app/extracted/legion-of-the-damned/cards/firefight-ploys/legion-of-the-damned-firefight-ploys-page_0.pdf",
+            "layers/kt-app/extracted/legion-of-the-damned/cards/firefight-ploys/legion-of-the-damned-firefight-ploys-page_1.pdf",
+            "layers/kt-app/extracted/legion-of-the-damned/cards/firefight-ploys/legion-of-the-damned-firefight-ploys-page_2.pdf",
+            "layers/kt-app/extracted/legion-of-the-damned/cards/firefight-ploys/legion-of-the-damned-firefight-ploys-page_3.pdf"
+          ],
+          "modified": "2026-12-09T14:44:13.561089+00:00"
+        },
+        "operatives-selection": {
+          "hash": "88f755fb0a7f4245b53acb9f49b33f177be7ef7643f289efdfc6d37399fb5707",
+          "outputs": [
+            "layers/kt-app/extracted/legion-of-the-damned/cards/operatives-selection/legion-of-the-damned-operatives-selection-page_0.pdf"
+          ],
+          "modified": "2026-12-09T14:44:13.570345+00:00"
+        },
+        "equipment": {
+          "hash": "6ad1803d06c6b3d2af6ec81cb03291a11817cf0b2e420785e74dc3b2b2b81719",
+          "outputs": [
+            "layers/kt-app/extracted/legion-of-the-damned/cards/equipment/legion-of-the-damned-equipment-page_0.pdf",
+            "layers/kt-app/extracted/legion-of-the-damned/cards/equipment/legion-of-the-damned-equipment-page_1.pdf",
+            "layers/kt-app/extracted/legion-of-the-damned/cards/equipment/legion-of-the-damned-equipment-page_2.pdf",
+            "layers/kt-app/extracted/legion-of-the-damned/cards/equipment/legion-of-the-damned-equipment-page_3.pdf"
+          ],
+          "modified": "2026-12-09T14:44:13.596500+00:00"
+        },
+        "datacards": {
+          "hash": "566d0118861e4b4177e0210d5fedea65af774afb7357a667443dfdcdeea408ca",
+          "outputs": [
+            "layers/kt-app/extracted/legion-of-the-damned/cards/datacards/legion-of-the-damned-datacards-page_0.pdf",
+            "layers/kt-app/extracted/legion-of-the-damned/cards/datacards/legion-of-the-damned-datacards-page_1.pdf",
+            "layers/kt-app/extracted/legion-of-the-damned/cards/datacards/legion-of-the-damned-datacards-page_2.pdf",
+            "layers/kt-app/extracted/legion-of-the-damned/cards/datacards/legion-of-the-damned-datacards-page_3.pdf",
+            "layers/kt-app/extracted/legion-of-the-damned/cards/datacards/legion-of-the-damned-datacards-page_4.pdf"
+          ],
+          "modified": "2026-12-09T14:44:13.632601+00:00"
+        }
+      },
+      "completed": "2026-12-09T14:44:13.639804+00:00"
+    },
+    "build_structure": {
+      "outputs": {
+        "structure": {
+          "path": "layers/kt-app/structure/legion-of-the-damned-structure.json",
+          "hash": "9dba0ff11fe25ec3730262d4eb434fc216ae9cf08e526fdfaba270745b54151d",
+          "modified": "2026-12-09T14:44:19.085480+00:00"
+        }
+      },
+      "inputs": {
+        "layers/kt-app/extracted/legion-of-the-damned/cards/datacards/legion-of-the-damned-datacards-page_0.pdf": "9486dcb6a943586f45a730bafb6176dcafa2b48a1cd6ffaaadef7934d34a8d7e",
+        "layers/kt-app/extracted/legion-of-the-damned/cards/datacards/legion-of-the-damned-datacards-page_1.pdf": "756a189b4baabbf6ad751b70e7a4e1d48545c67abc8672bfbb143e86f6ef3204",
+        "layers/kt-app/extracted/legion-of-the-damned/cards/datacards/legion-of-the-damned-datacards-page_2.pdf": "eb2b9439d87a6c6fda8edd893fb55d2c918b3426b36ea34f2a662de7e5fdcb4d",
+        "layers/kt-app/extracted/legion-of-the-damned/cards/datacards/legion-of-the-damned-datacards-page_3.pdf": "f77839feace28f5a6f762408d7a081c894502a6bc4e72d9f60b901fcd5decd6e",
+        "layers/kt-app/extracted/legion-of-the-damned/cards/datacards/legion-of-the-damned-datacards-page_4.pdf": "46521b4865e1dcfd772dd1399e7ca5357e345b9ed97e1865279a805fe80f0004",
+        "layers/kt-app/extracted/legion-of-the-damned/cards/equipment/legion-of-the-damned-equipment-page_0.pdf": "6b3f1ad12186837fcb13ec626603af0df7e135b7d7952547536670220fe62014",
+        "layers/kt-app/extracted/legion-of-the-damned/cards/equipment/legion-of-the-damned-equipment-page_1.pdf": "b511367d9d1c7648141196720bb26b315273f9f945f376c9c09e88697cac6b7b",
+        "layers/kt-app/extracted/legion-of-the-damned/cards/equipment/legion-of-the-damned-equipment-page_2.pdf": "0f660db5ed3d1a3e408c178a36ba488417836c9d5d2e4e67de3f8d95be31b01f",
+        "layers/kt-app/extracted/legion-of-the-damned/cards/equipment/legion-of-the-damned-equipment-page_3.pdf": "f5fb28701a5ce17e7ca8e74775e50298c0f0060d997a4f5bc3c36ab73f959799",
+        "layers/kt-app/extracted/legion-of-the-damned/cards/faction-rules/legion-of-the-damned-faction-rules-page_0.pdf": "941207ac8910361fdc9c9866cd4e1a6ab7323d76e37e953b48344c3a3cfb9f30",
+        "layers/kt-app/extracted/legion-of-the-damned/cards/faction-rules/legion-of-the-damned-faction-rules-page_1.pdf": "ba3fb41cb1cb28e891c5f21011f60f02a11f0595ce64eff7a84e14f408e08ddd",
+        "layers/kt-app/extracted/legion-of-the-damned/cards/faction-rules/legion-of-the-damned-faction-rules-page_2.pdf": "570b4bad8a22d8ccc131cbdd2ca4021e2836f00fb21e92da5d0699bb8d1cd91c",
+        "layers/kt-app/extracted/legion-of-the-damned/cards/faction-rules/legion-of-the-damned-faction-rules-page_3.pdf": "50d1e26df2a3a016686a0413bb017c4e5738d8031374458e6821ff766c22ffea",
+        "layers/kt-app/extracted/legion-of-the-damned/cards/faction-rules/legion-of-the-damned-faction-rules-page_4.pdf": "12b85d6f7610eeaf9abc416dd6dfd48e0739f6987e60af1cffde18074e306ec3",
+        "layers/kt-app/extracted/legion-of-the-damned/cards/firefight-ploys/legion-of-the-damned-firefight-ploys-page_0.pdf": "3f9e55ced5178317b1024013b0a5d44f0d536535dd69bd975bd447258c983190",
+        "layers/kt-app/extracted/legion-of-the-damned/cards/firefight-ploys/legion-of-the-damned-firefight-ploys-page_1.pdf": "3707001d792a514998fb512bae175723c47556dfdaa7804dcbfc88a1a1fe0b20",
+        "layers/kt-app/extracted/legion-of-the-damned/cards/firefight-ploys/legion-of-the-damned-firefight-ploys-page_2.pdf": "d03b426341d79df1a1c801db974668aa7cf41df09e236c58b8689d7d040fd6a1",
+        "layers/kt-app/extracted/legion-of-the-damned/cards/firefight-ploys/legion-of-the-damned-firefight-ploys-page_3.pdf": "4fa0b22ddc97caccbe977252d5bc40f5c40d4e5605d732e58ca0c65e592b3deb",
+        "layers/kt-app/extracted/legion-of-the-damned/cards/operatives-selection/legion-of-the-damned-operatives-selection-page_0.pdf": "a844e7a69f612a9b1385868a95c7ee8c8bc44abeea4e0d10abc16bcc3498637c",
+        "layers/kt-app/extracted/legion-of-the-damned/cards/strategy-ploys/legion-of-the-damned-strategy-ploys-page_0.pdf": "11773042feac7befac8b4acc1d37c5d0ef998aab6982eb86bcd6245630e37148",
+        "layers/kt-app/extracted/legion-of-the-damned/cards/strategy-ploys/legion-of-the-damned-strategy-ploys-page_1.pdf": "68a489c897f2bb313f2d4fa95dd2e0a2b75ad8b28710c4f884879c72908eb306",
+        "layers/kt-app/extracted/legion-of-the-damned/cards/strategy-ploys/legion-of-the-damned-strategy-ploys-page_2.pdf": "0dc51e6b70a51eb156a5cae730a6136a0c8cf74706d14b451a19dcb3e9dfd5cd",
+        "layers/kt-app/extracted/legion-of-the-damned/cards/strategy-ploys/legion-of-the-damned-strategy-ploys-page_3.pdf": "4e57a6958acac1bce38c6421fdf07613ab561f7cee7da6087954a44deb00ab00"
+      },
+      "completed": "2026-12-09T14:44:19.591181+00:00"
+    },
+    "integrate_classified": {
+      "outputs": {
+        "manifest.json": {
+          "path": "layers/integration/legion-of-the-damned/manifest.json",
+          "hash": "9dba0ff11fe25ec3730262d4eb434fc216ae9cf08e526fdfaba270745b54151d",
+          "modified": "2026-12-09T14:44:20.349030+00:00"
+        },
+        "legion-of-the-damned-datacard-legionnaire-sergeant.pdf": {
+          "path": "layers/integration/legion-of-the-damned/legion-of-the-damned-datacard-legionnaire-sergeant.pdf",
+          "hash": "9486dcb6a943586f45a730bafb6176dcafa2b48a1cd6ffaaadef7934d34a8d7e",
+          "modified": "2026-12-09T14:44:20.387951+00:00"
+        },
+        "legion-of-the-damned-datacard-legionnaire-ancient.pdf": {
+          "path": "layers/integration/legion-of-the-damned/legion-of-the-damned-datacard-legionnaire-ancient.pdf",
+          "hash": "756a189b4baabbf6ad751b70e7a4e1d48545c67abc8672bfbb143e86f6ef3204",
+          "modified": "2026-12-09T14:44:20.411403+00:00"
+        },
+        "legion-of-the-damned-datacard-legionnaire-gunner.pdf": {
+          "path": "layers/integration/legion-of-the-damned/legion-of-the-damned-datacard-legionnaire-gunner.pdf",
+          "hash": "eb2b9439d87a6c6fda8edd893fb55d2c918b3426b36ea34f2a662de7e5fdcb4d",
+          "modified": "2026-12-09T14:44:20.429929+00:00"
+        },
+        "legion-of-the-damned-datacard-legionnaire-incinerator.pdf": {
+          "path": "layers/integration/legion-of-the-damned/legion-of-the-damned-datacard-legionnaire-incinerator.pdf",
+          "hash": "f77839feace28f5a6f762408d7a081c894502a6bc4e72d9f60b901fcd5decd6e",
+          "modified": "2026-12-09T14:44:20.450325+00:00"
+        },
+        "legion-of-the-damned-datacard-spectral-legionnaire.pdf": {
+          "path": "layers/integration/legion-of-the-damned/legion-of-the-damned-datacard-spectral-legionnaire.pdf",
+          "hash": "46521b4865e1dcfd772dd1399e7ca5357e345b9ed97e1865279a805fe80f0004",
+          "modified": "2026-12-09T14:44:20.463311+00:00"
+        },
+        "legion-of-the-damned-equipment-gheist-shells.pdf": {
+          "path": "layers/integration/legion-of-the-damned/legion-of-the-damned-equipment-gheist-shells.pdf",
+          "hash": "6b3f1ad12186837fcb13ec626603af0df7e135b7d7952547536670220fe62014",
+          "modified": "2026-12-09T14:44:20.482234+00:00"
+        },
+        "legion-of-the-damned-equipment-imperial-tarot-scryer.pdf": {
+          "path": "layers/integration/legion-of-the-damned/legion-of-the-damned-equipment-imperial-tarot-scryer.pdf",
+          "hash": "b511367d9d1c7648141196720bb26b315273f9f945f376c9c09e88697cac6b7b",
+          "modified": "2026-12-09T14:44:20.499830+00:00"
+        },
+        "legion-of-the-damned-equipment-seals-of-execration.pdf": {
+          "path": "layers/integration/legion-of-the-damned/legion-of-the-damned-equipment-seals-of-execration.pdf",
+          "hash": "0f660db5ed3d1a3e408c178a36ba488417836c9d5d2e4e67de3f8d95be31b01f",
+          "modified": "2026-12-09T14:44:20.516854+00:00"
+        },
+        "legion-of-the-damned-equipment-ghostly-flames.pdf": {
+          "path": "layers/integration/legion-of-the-damned/legion-of-the-damned-equipment-ghostly-flames.pdf",
+          "hash": "f5fb28701a5ce17e7ca8e74775e50298c0f0060d997a4f5bc3c36ab73f959799",
+          "modified": "2026-12-09T14:44:20.536561+00:00"
+        },
+        "legion-of-the-damned-faction-rule-arrive-in-time-of-need.pdf": {
+          "path": "layers/integration/legion-of-the-damned/legion-of-the-damned-faction-rule-arrive-in-time-of-need.pdf",
+          "hash": "7e47ba15ebee99b36d8e36a128a501b66e84b9b22afed21e0d1149a41b686814",
+          "modified": "2026-12-09T14:44:20.564217+00:00"
+        },
+        "legion-of-the-damned-faction-rule-pyromortis.pdf": {
+          "path": "layers/integration/legion-of-the-damned/legion-of-the-damned-faction-rule-pyromortis.pdf",
+          "hash": "efd329ef80c61f92929e2dccd34892d5055bc9ecafc1cd522ff4777970647815",
+          "modified": "2026-12-09T14:44:20.582564+00:00"
+        },
+        "legion-of-the-damned-token-guide-token-guide.pdf": {
+          "path": "layers/integration/legion-of-the-damned/legion-of-the-damned-token-guide-token-guide.pdf",
+          "hash": "12b85d6f7610eeaf9abc416dd6dfd48e0739f6987e60af1cffde18074e306ec3",
+          "modified": "2026-12-09T14:44:20.602372+00:00"
+        },
+        "legion-of-the-damned-firefight-ploy-strike-fear.pdf": {
+          "path": "layers/integration/legion-of-the-damned/legion-of-the-damned-firefight-ploy-strike-fear.pdf",
+          "hash": "3f9e55ced5178317b1024013b0a5d44f0d536535dd69bd975bd447258c983190",
+          "modified": "2026-12-09T14:44:20.621595+00:00"
+        },
+        "legion-of-the-damned-firefight-ploy-eternal-martyrs.pdf": {
+          "path": "layers/integration/legion-of-the-damned/legion-of-the-damned-firefight-ploy-eternal-martyrs.pdf",
+          "hash": "3707001d792a514998fb512bae175723c47556dfdaa7804dcbfc88a1a1fe0b20",
+          "modified": "2026-12-09T14:44:20.648599+00:00"
+        },
+        "legion-of-the-damned-firefight-ploy-spectral-forms.pdf": {
+          "path": "layers/integration/legion-of-the-damned/legion-of-the-damned-firefight-ploy-spectral-forms.pdf",
+          "hash": "d03b426341d79df1a1c801db974668aa7cf41df09e236c58b8689d7d040fd6a1",
+          "modified": "2026-12-09T14:44:20.663468+00:00"
+        },
+        "legion-of-the-damned-firefight-ploy-the-emperors-wrath.pdf": {
+          "path": "layers/integration/legion-of-the-damned/legion-of-the-damned-firefight-ploy-the-emperors-wrath.pdf",
+          "hash": "4fa0b22ddc97caccbe977252d5bc40f5c40d4e5605d732e58ca0c65e592b3deb",
+          "modified": "2026-12-09T14:44:20.680849+00:00"
+        },
+        "legion-of-the-damned-operatives-selection-operative-selection.pdf": {
+          "path": "layers/integration/legion-of-the-damned/legion-of-the-damned-operatives-selection-operative-selection.pdf",
+          "hash": "a844e7a69f612a9b1385868a95c7ee8c8bc44abeea4e0d10abc16bcc3498637c",
+          "modified": "2026-12-09T14:44:20.691248+00:00"
+        },
+        "legion-of-the-damned-strategy-ploy-damnation-bolts.pdf": {
+          "path": "layers/integration/legion-of-the-damned/legion-of-the-damned-strategy-ploy-damnation-bolts.pdf",
+          "hash": "11773042feac7befac8b4acc1d37c5d0ef998aab6982eb86bcd6245630e37148",
+          "modified": "2026-12-09T14:44:20.707612+00:00"
+        },
+        "legion-of-the-damned-strategy-ploy-burning-malice.pdf": {
+          "path": "layers/integration/legion-of-the-damned/legion-of-the-damned-strategy-ploy-burning-malice.pdf",
+          "hash": "68a489c897f2bb313f2d4fa95dd2e0a2b75ad8b28710c4f884879c72908eb306",
+          "modified": "2026-12-09T14:44:20.724504+00:00"
+        },
+        "legion-of-the-damned-strategy-ploy-undying-revenants.pdf": {
+          "path": "layers/integration/legion-of-the-damned/legion-of-the-damned-strategy-ploy-undying-revenants.pdf",
+          "hash": "0dc51e6b70a51eb156a5cae730a6136a0c8cf74706d14b451a19dcb3e9dfd5cd",
+          "modified": "2026-12-09T14:44:20.740324+00:00"
+        },
+        "legion-of-the-damned-strategy-ploy-supernatural-might.pdf": {
+          "path": "layers/integration/legion-of-the-damned/legion-of-the-damned-strategy-ploy-supernatural-might.pdf",
+          "hash": "4e57a6958acac1bce38c6421fdf07613ab561f7cee7da6087954a44deb00ab00",
+          "modified": "2026-12-09T14:44:20.749302+00:00"
+        }
+      },
+      "inputs": {
+        "layers/kt-app/structure/legion-of-the-damned-structure.json": "9dba0ff11fe25ec3730262d4eb434fc216ae9cf08e526fdfaba270745b54151d",
+        "layers/kt-app/extracted/legion-of-the-damned/cards/datacards/legion-of-the-damned-datacards-page_0.pdf": "9486dcb6a943586f45a730bafb6176dcafa2b48a1cd6ffaaadef7934d34a8d7e",
+        "layers/kt-app/extracted/legion-of-the-damned/cards/datacards/legion-of-the-damned-datacards-page_1.pdf": "756a189b4baabbf6ad751b70e7a4e1d48545c67abc8672bfbb143e86f6ef3204",
+        "layers/kt-app/extracted/legion-of-the-damned/cards/datacards/legion-of-the-damned-datacards-page_2.pdf": "eb2b9439d87a6c6fda8edd893fb55d2c918b3426b36ea34f2a662de7e5fdcb4d",
+        "layers/kt-app/extracted/legion-of-the-damned/cards/datacards/legion-of-the-damned-datacards-page_3.pdf": "f77839feace28f5a6f762408d7a081c894502a6bc4e72d9f60b901fcd5decd6e",
+        "layers/kt-app/extracted/legion-of-the-damned/cards/datacards/legion-of-the-damned-datacards-page_4.pdf": "46521b4865e1dcfd772dd1399e7ca5357e345b9ed97e1865279a805fe80f0004",
+        "layers/kt-app/extracted/legion-of-the-damned/cards/equipment/legion-of-the-damned-equipment-page_0.pdf": "6b3f1ad12186837fcb13ec626603af0df7e135b7d7952547536670220fe62014",
+        "layers/kt-app/extracted/legion-of-the-damned/cards/equipment/legion-of-the-damned-equipment-page_1.pdf": "b511367d9d1c7648141196720bb26b315273f9f945f376c9c09e88697cac6b7b",
+        "layers/kt-app/extracted/legion-of-the-damned/cards/equipment/legion-of-the-damned-equipment-page_2.pdf": "0f660db5ed3d1a3e408c178a36ba488417836c9d5d2e4e67de3f8d95be31b01f",
+        "layers/kt-app/extracted/legion-of-the-damned/cards/equipment/legion-of-the-damned-equipment-page_3.pdf": "f5fb28701a5ce17e7ca8e74775e50298c0f0060d997a4f5bc3c36ab73f959799",
+        "layers/kt-app/extracted/legion-of-the-damned/cards/faction-rules/legion-of-the-damned-faction-rules-page_0.pdf": "941207ac8910361fdc9c9866cd4e1a6ab7323d76e37e953b48344c3a3cfb9f30",
+        "layers/kt-app/extracted/legion-of-the-damned/cards/faction-rules/legion-of-the-damned-faction-rules-page_1.pdf": "ba3fb41cb1cb28e891c5f21011f60f02a11f0595ce64eff7a84e14f408e08ddd",
+        "layers/kt-app/extracted/legion-of-the-damned/cards/faction-rules/legion-of-the-damned-faction-rules-page_2.pdf": "570b4bad8a22d8ccc131cbdd2ca4021e2836f00fb21e92da5d0699bb8d1cd91c",
+        "layers/kt-app/extracted/legion-of-the-damned/cards/faction-rules/legion-of-the-damned-faction-rules-page_3.pdf": "50d1e26df2a3a016686a0413bb017c4e5738d8031374458e6821ff766c22ffea",
+        "layers/kt-app/extracted/legion-of-the-damned/cards/faction-rules/legion-of-the-damned-faction-rules-page_4.pdf": "12b85d6f7610eeaf9abc416dd6dfd48e0739f6987e60af1cffde18074e306ec3",
+        "layers/kt-app/extracted/legion-of-the-damned/cards/firefight-ploys/legion-of-the-damned-firefight-ploys-page_0.pdf": "3f9e55ced5178317b1024013b0a5d44f0d536535dd69bd975bd447258c983190",
+        "layers/kt-app/extracted/legion-of-the-damned/cards/firefight-ploys/legion-of-the-damned-firefight-ploys-page_1.pdf": "3707001d792a514998fb512bae175723c47556dfdaa7804dcbfc88a1a1fe0b20",
+        "layers/kt-app/extracted/legion-of-the-damned/cards/firefight-ploys/legion-of-the-damned-firefight-ploys-page_2.pdf": "d03b426341d79df1a1c801db974668aa7cf41df09e236c58b8689d7d040fd6a1",
+        "layers/kt-app/extracted/legion-of-the-damned/cards/firefight-ploys/legion-of-the-damned-firefight-ploys-page_3.pdf": "4fa0b22ddc97caccbe977252d5bc40f5c40d4e5605d732e58ca0c65e592b3deb",
+        "layers/kt-app/extracted/legion-of-the-damned/cards/operatives-selection/legion-of-the-damned-operatives-selection-page_0.pdf": "a844e7a69f612a9b1385868a95c7ee8c8bc44abeea4e0d10abc16bcc3498637c",
+        "layers/kt-app/extracted/legion-of-the-damned/cards/strategy-ploys/legion-of-the-damned-strategy-ploys-page_0.pdf": "11773042feac7befac8b4acc1d37c5d0ef998aab6982eb86bcd6245630e37148",
+        "layers/kt-app/extracted/legion-of-the-damned/cards/strategy-ploys/legion-of-the-damned-strategy-ploys-page_1.pdf": "68a489c897f2bb313f2d4fa95dd2e0a2b75ad8b28710c4f884879c72908eb306",
+        "layers/kt-app/extracted/legion-of-the-damned/cards/strategy-ploys/legion-of-the-damned-strategy-ploys-page_2.pdf": "0dc51e6b70a51eb156a5cae730a6136a0c8cf74706d14b451a19dcb3e9dfd5cd",
+        "layers/kt-app/extracted/legion-of-the-damned/cards/strategy-ploys/legion-of-the-damned-strategy-ploys-page_3.pdf": "4e57a6958acac1bce38c6421fdf07613ab561f7cee7da6087954a44deb00ab00"
+      },
+      "completed": "2026-12-09T14:44:20.797618+00:00"
+    },
+    "content_analysis": {
+      "outputs": {
+        "content.json": {
+          "path": "layers/integration/legion-of-the-damned/content/legion-of-the-damned-content.json",
+          "hash": "9b5130cfd392e544e8bc4c3a72d31f66e4d03cc3d68a7ecef8e7abe8fc819d1d",
+          "modified": "2026-12-09T14:55:54.488082+00:00"
+        }
+      },
+      "inputs": {
+        "layers/integration/legion-of-the-damned/manifest.json": "9dba0ff11fe25ec3730262d4eb434fc216ae9cf08e526fdfaba270745b54151d",
+        "config/team-config.yaml": "3d0f56b1176a19e0d3529bdd993c1bc01f53313fa497197c8223f27a66d88161",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-datacard-legionnaire-ancient.pdf": "756a189b4baabbf6ad751b70e7a4e1d48545c67abc8672bfbb143e86f6ef3204",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-datacard-legionnaire-gunner.pdf": "eb2b9439d87a6c6fda8edd893fb55d2c918b3426b36ea34f2a662de7e5fdcb4d",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-datacard-legionnaire-incinerator.pdf": "f77839feace28f5a6f762408d7a081c894502a6bc4e72d9f60b901fcd5decd6e",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-datacard-legionnaire-sergeant.pdf": "9486dcb6a943586f45a730bafb6176dcafa2b48a1cd6ffaaadef7934d34a8d7e",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-datacard-spectral-legionnaire.pdf": "46521b4865e1dcfd772dd1399e7ca5357e345b9ed97e1865279a805fe80f0004",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-equipment-gheist-shells.pdf": "6b3f1ad12186837fcb13ec626603af0df7e135b7d7952547536670220fe62014",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-equipment-ghostly-flames.pdf": "f5fb28701a5ce17e7ca8e74775e50298c0f0060d997a4f5bc3c36ab73f959799",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-equipment-imperial-tarot-scryer.pdf": "b511367d9d1c7648141196720bb26b315273f9f945f376c9c09e88697cac6b7b",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-equipment-seals-of-execration.pdf": "0f660db5ed3d1a3e408c178a36ba488417836c9d5d2e4e67de3f8d95be31b01f",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-faction-rule-arrive-in-time-of-need.pdf": "7e47ba15ebee99b36d8e36a128a501b66e84b9b22afed21e0d1149a41b686814",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-faction-rule-pyromortis.pdf": "efd329ef80c61f92929e2dccd34892d5055bc9ecafc1cd522ff4777970647815",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-firefight-ploy-eternal-martyrs.pdf": "3707001d792a514998fb512bae175723c47556dfdaa7804dcbfc88a1a1fe0b20",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-firefight-ploy-spectral-forms.pdf": "d03b426341d79df1a1c801db974668aa7cf41df09e236c58b8689d7d040fd6a1",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-firefight-ploy-strike-fear.pdf": "3f9e55ced5178317b1024013b0a5d44f0d536535dd69bd975bd447258c983190",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-firefight-ploy-the-emperors-wrath.pdf": "4fa0b22ddc97caccbe977252d5bc40f5c40d4e5605d732e58ca0c65e592b3deb",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-operatives-selection-operative-selection.pdf": "a844e7a69f612a9b1385868a95c7ee8c8bc44abeea4e0d10abc16bcc3498637c",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-strategy-ploy-burning-malice.pdf": "68a489c897f2bb313f2d4fa95dd2e0a2b75ad8b28710c4f884879c72908eb306",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-strategy-ploy-damnation-bolts.pdf": "11773042feac7befac8b4acc1d37c5d0ef998aab6982eb86bcd6245630e37148",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-strategy-ploy-supernatural-might.pdf": "4e57a6958acac1bce38c6421fdf07613ab561f7cee7da6087954a44deb00ab00",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-strategy-ploy-undying-revenants.pdf": "0dc51e6b70a51eb156a5cae730a6136a0c8cf74706d14b451a19dcb3e9dfd5cd",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-token-guide-token-guide.pdf": "12b85d6f7610eeaf9abc416dd6dfd48e0739f6987e60af1cffde18074e306ec3"
+      },
+      "completed": "2026-12-09T14:55:55.588123+00:00"
+    },
+    "extract_backsides": {
+      "outputs": {
+        "backside-landscape.jpg": {
+          "path": "layers/integration/legion-of-the-damned/card-backside/legion-of-the-damned-backside-landscape.jpg",
+          "hash": "df0684b55cd21167706a90cb8894dfbbfe080603813ac42d7e299a8f1bd61290",
+          "modified": "2026-12-09T14:55:56.062659+00:00"
+        },
+        "backside-portrait.jpg": {
+          "path": "layers/integration/legion-of-the-damned/card-backside/legion-of-the-damned-backside-portrait.jpg",
+          "hash": "e7164917fdd96b5ded0e067dc4d9c659e4847085c511a0a1dd9b90416610e61f",
+          "modified": "2026-12-09T14:55:56.062659+00:00"
+        }
+      },
+      "inputs": {
+        "layers/integration/legion-of-the-damned/artwork/icons/legion-of-the-damned-icon-token.jpg": "29a46d1fb4b1b4adac6435f7d25501a44639630629bfe76485aa7d453147c920",
+        "config/defaults/box/card-box-background.jpeg": "2dd1442a7c52ca1d66899333f678d60f48981ce20561ead77c1161d548176036"
+      },
+      "completed": "2026-12-09T14:55:56.072361+00:00"
+    },
+    "extract_tokens": {
+      "outputs": {
+        "tokens/legion-of-the-damned-gheist-shells.png": {
+          "path": "output/legion-of-the-damned/tokens/legion-of-the-damned-gheist-shells.png",
+          "hash": "f82e9b4208b44af8f968f527af2897add1f1abdadf7f76553b4c8104c36f27f2",
+          "modified": "2026-12-09T14:56:01.627996+00:00"
+        },
+        "tokens/legion-of-the-damned-ghostly-flames.png": {
+          "path": "output/legion-of-the-damned/tokens/legion-of-the-damned-ghostly-flames.png",
+          "hash": "e701bf6ad20116731cf314a0130215693f9f54c3c1b94da3e337832024258cbe",
+          "modified": "2026-12-09T14:56:01.636281+00:00"
+        },
+        "tokens/legion-of-the-damned-imperial-tarot-scryer.png": {
+          "path": "output/legion-of-the-damned/tokens/legion-of-the-damned-imperial-tarot-scryer.png",
+          "hash": "eeb17b94052915e24b407aa33317cbfbdcb845597e30f116db933bae0f631cf1",
+          "modified": "2026-12-09T14:56:01.728244+00:00"
+        },
+        "tokens/legion-of-the-damned-iron-halo.png": {
+          "path": "output/legion-of-the-damned/tokens/legion-of-the-damned-iron-halo.png",
+          "hash": "4dfad16cc14b11f7359ad7d02c8798b2ff30baaf7ea3a0a75718c8677b426c98",
+          "modified": "2026-12-09T14:56:01.815395+00:00"
+        },
+        "tokens/legion-of-the-damned-malice-points.png": {
+          "path": "output/legion-of-the-damned/tokens/legion-of-the-damned-malice-points.png",
+          "hash": "3cc8145f0fc7db2a8d9dfd42cc7a53281c5477253debf5e032f4747b9c2f2bab",
+          "modified": "2026-12-09T14:56:01.824959+00:00"
+        },
+        "tokens/legion-of-the-damned-manifestation.png": {
+          "path": "output/legion-of-the-damned/tokens/legion-of-the-damned-manifestation.png",
+          "hash": "15f1bb04e88ddd4fb0a811585b93d2d16a89f74058985c9f219d498351b799f3",
+          "modified": "2026-12-09T14:56:01.836722+00:00"
+        },
+        "tokens/legion-of-the-damned-seals-of-execration.png": {
+          "path": "output/legion-of-the-damned/tokens/legion-of-the-damned-seals-of-execration.png",
+          "hash": "faf9bf5d31fbb7b41005e86081b78765a40365f5f03dd131f9241b8971a9435b",
+          "modified": "2026-12-09T14:56:01.847772+00:00"
+        },
+        "tokens/legion-of-the-damned-vexilla-mortis.png": {
+          "path": "output/legion-of-the-damned/tokens/legion-of-the-damned-vexilla-mortis.png",
+          "hash": "0538c207ef63a45f0ecaf8f22ce9f2d82c85eb9fa08e69c3698f70dcf02080bf",
+          "modified": "2026-12-09T14:56:01.859270+00:00"
+        },
+        "tokens/legion-of-the-damned-gheist-shells.obj": {
+          "path": "output/legion-of-the-damned/tokens/legion-of-the-damned-gheist-shells.obj",
+          "hash": "381bf5e083c56c569ee9eb6d48eb847bf94e4fe338a01afaae8bc8e77144e1cc",
+          "modified": "2026-12-09T14:56:01.861977+00:00"
+        },
+        "tokens/legion-of-the-damned-ghostly-flames.obj": {
+          "path": "output/legion-of-the-damned/tokens/legion-of-the-damned-ghostly-flames.obj",
+          "hash": "381bf5e083c56c569ee9eb6d48eb847bf94e4fe338a01afaae8bc8e77144e1cc",
+          "modified": "2026-12-09T14:56:01.861977+00:00"
+        },
+        "tokens/legion-of-the-damned-imperial-tarot-scryer.obj": {
+          "path": "output/legion-of-the-damned/tokens/legion-of-the-damned-imperial-tarot-scryer.obj",
+          "hash": "381bf5e083c56c569ee9eb6d48eb847bf94e4fe338a01afaae8bc8e77144e1cc",
+          "modified": "2026-12-09T14:56:01.861977+00:00"
+        },
+        "tokens/legion-of-the-damned-iron-halo.obj": {
+          "path": "output/legion-of-the-damned/tokens/legion-of-the-damned-iron-halo.obj",
+          "hash": "381bf5e083c56c569ee9eb6d48eb847bf94e4fe338a01afaae8bc8e77144e1cc",
+          "modified": "2026-12-09T14:56:01.869579+00:00"
+        },
+        "tokens/legion-of-the-damned-malice-points.obj": {
+          "path": "output/legion-of-the-damned/tokens/legion-of-the-damned-malice-points.obj",
+          "hash": "381bf5e083c56c569ee9eb6d48eb847bf94e4fe338a01afaae8bc8e77144e1cc",
+          "modified": "2026-12-09T14:56:01.870800+00:00"
+        },
+        "tokens/legion-of-the-damned-manifestation.obj": {
+          "path": "output/legion-of-the-damned/tokens/legion-of-the-damned-manifestation.obj",
+          "hash": "381bf5e083c56c569ee9eb6d48eb847bf94e4fe338a01afaae8bc8e77144e1cc",
+          "modified": "2026-12-09T14:56:01.873795+00:00"
+        },
+        "tokens/legion-of-the-damned-seals-of-execration.obj": {
+          "path": "output/legion-of-the-damned/tokens/legion-of-the-damned-seals-of-execration.obj",
+          "hash": "381bf5e083c56c569ee9eb6d48eb847bf94e4fe338a01afaae8bc8e77144e1cc",
+          "modified": "2026-12-09T14:56:01.874802+00:00"
+        },
+        "tokens/legion-of-the-damned-vexilla-mortis.obj": {
+          "path": "output/legion-of-the-damned/tokens/legion-of-the-damned-vexilla-mortis.obj",
+          "hash": "381bf5e083c56c569ee9eb6d48eb847bf94e4fe338a01afaae8bc8e77144e1cc",
+          "modified": "2026-12-09T14:56:01.876805+00:00"
+        },
+        "tokens/tokenbag/legion-of-the-damned-token-bag.obj": {
+          "path": "output/legion-of-the-damned/tokens/tokenbag/legion-of-the-damned-token-bag.obj",
+          "hash": "7ac7494c9641babc1f89e53053206d677b0792cbc10b8d960fa89383f44dafeb",
+          "modified": "2026-12-09T14:56:01.901196+00:00"
+        },
+        "tokens/tokenbag/legion-of-the-damned-token-bag-icon.png": {
+          "path": "output/legion-of-the-damned/tokens/tokenbag/legion-of-the-damned-token-bag-icon.png",
+          "hash": "29a46d1fb4b1b4adac6435f7d25501a44639630629bfe76485aa7d453147c920",
+          "modified": "2026-12-09T14:56:01.886295+00:00"
+        }
+      },
+      "inputs": {
+        "layers/integration/legion-of-the-damned/manifest.json": "9dba0ff11fe25ec3730262d4eb434fc216ae9cf08e526fdfaba270745b54151d",
+        "config/team-config.yaml": "3d0f56b1176a19e0d3529bdd993c1bc01f53313fa497197c8223f27a66d88161",
+        "layers/integration/legion-of-the-damned/artwork/icons/legion-of-the-damned-icon-token.jpg": "29a46d1fb4b1b4adac6435f7d25501a44639630629bfe76485aa7d453147c920",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-datacard-legionnaire-ancient.pdf": "756a189b4baabbf6ad751b70e7a4e1d48545c67abc8672bfbb143e86f6ef3204",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-datacard-legionnaire-gunner.pdf": "eb2b9439d87a6c6fda8edd893fb55d2c918b3426b36ea34f2a662de7e5fdcb4d",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-datacard-legionnaire-incinerator.pdf": "f77839feace28f5a6f762408d7a081c894502a6bc4e72d9f60b901fcd5decd6e",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-datacard-legionnaire-sergeant.pdf": "9486dcb6a943586f45a730bafb6176dcafa2b48a1cd6ffaaadef7934d34a8d7e",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-datacard-spectral-legionnaire.pdf": "46521b4865e1dcfd772dd1399e7ca5357e345b9ed97e1865279a805fe80f0004",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-equipment-gheist-shells.pdf": "6b3f1ad12186837fcb13ec626603af0df7e135b7d7952547536670220fe62014",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-equipment-ghostly-flames.pdf": "f5fb28701a5ce17e7ca8e74775e50298c0f0060d997a4f5bc3c36ab73f959799",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-equipment-imperial-tarot-scryer.pdf": "b511367d9d1c7648141196720bb26b315273f9f945f376c9c09e88697cac6b7b",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-equipment-seals-of-execration.pdf": "0f660db5ed3d1a3e408c178a36ba488417836c9d5d2e4e67de3f8d95be31b01f",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-faction-rule-arrive-in-time-of-need.pdf": "7e47ba15ebee99b36d8e36a128a501b66e84b9b22afed21e0d1149a41b686814",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-faction-rule-pyromortis.pdf": "efd329ef80c61f92929e2dccd34892d5055bc9ecafc1cd522ff4777970647815",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-firefight-ploy-eternal-martyrs.pdf": "3707001d792a514998fb512bae175723c47556dfdaa7804dcbfc88a1a1fe0b20",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-firefight-ploy-spectral-forms.pdf": "d03b426341d79df1a1c801db974668aa7cf41df09e236c58b8689d7d040fd6a1",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-firefight-ploy-strike-fear.pdf": "3f9e55ced5178317b1024013b0a5d44f0d536535dd69bd975bd447258c983190",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-firefight-ploy-the-emperors-wrath.pdf": "4fa0b22ddc97caccbe977252d5bc40f5c40d4e5605d732e58ca0c65e592b3deb",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-operatives-selection-operative-selection.pdf": "a844e7a69f612a9b1385868a95c7ee8c8bc44abeea4e0d10abc16bcc3498637c",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-strategy-ploy-burning-malice.pdf": "68a489c897f2bb313f2d4fa95dd2e0a2b75ad8b28710c4f884879c72908eb306",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-strategy-ploy-damnation-bolts.pdf": "11773042feac7befac8b4acc1d37c5d0ef998aab6982eb86bcd6245630e37148",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-strategy-ploy-supernatural-might.pdf": "4e57a6958acac1bce38c6421fdf07613ab561f7cee7da6087954a44deb00ab00",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-strategy-ploy-undying-revenants.pdf": "0dc51e6b70a51eb156a5cae730a6136a0c8cf74706d14b451a19dcb3e9dfd5cd",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-token-guide-token-guide.pdf": "12b85d6f7610eeaf9abc416dd6dfd48e0739f6987e60af1cffde18074e306ec3"
+      },
+      "completed": "2026-12-09T14:56:01.947152+00:00"
+    },
+    "generate_dice": {
+      "outputs": {
+        "dice-light.jpg": {
+          "path": "output/legion-of-the-damned/dice/legion-of-the-damned-dice-light.jpg",
+          "hash": "1af7419678e381756f2a8ce49c329c73e98799ff0ecb1c022844a75234424450",
+          "modified": "2026-12-09T14:56:03.420581+00:00"
+        },
+        "dice-dark.jpg": {
+          "path": "output/legion-of-the-damned/dice/legion-of-the-damned-dice-dark.jpg",
+          "hash": "c36d88335dba5c158b3e5f10c528e331bc82f70f91b8c0dc7a7808c502fa8d5c",
+          "modified": "2026-12-09T14:56:03.423885+00:00"
+        },
+        "dice-team.jpg": {
+          "path": "output/legion-of-the-damned/dice/legion-of-the-damned-dice-team.jpg",
+          "hash": "8589e6f811dc2a968bf39a6df37b1bfaab3def7fedd08e5867736cf2ced318c3",
+          "modified": "2026-12-09T14:56:03.425587+00:00"
+        }
+      },
+      "inputs": {
+        "layers/integration/legion-of-the-damned/artwork/icons/legion-of-the-damned-icon-token-transparent.png": "50d28132f6b9f8f8f0b2d6380b8a8c201cfd6fa27a616c7015af3c8101972796",
+        "config/team-config.yaml": "145ba604c728532ebdac14d0b92d77f1d19418fdd94d34c294169ab202d6b489"
+      },
+      "completed": "2026-12-09T14:56:03.429480+00:00"
+    },
+    "generate_box_texture": {
+      "outputs": {
+        "card-box-texture.jpg": {
+          "path": "output/legion-of-the-damned/cardbox/legion-of-the-damned-card-box-texture.jpg",
+          "hash": "e0ee61e9871438946d4a4c819b4d26975c07c241f266e71b7ad68920841e421d",
+          "modified": "2026-12-09T14:56:03.947451+00:00"
+        },
+        "card-box.obj": {
+          "path": "output/legion-of-the-damned/cardbox/legion-of-the-damned-card-box.obj",
+          "hash": "094d162a26a5626f427ce0f06ef87394b93f6ddae867a3b629c60d5e7e8fb2dd",
+          "modified": "2026-12-09T14:56:03.968103+00:00"
+        }
+      },
+      "inputs": {
+        "layers/integration/legion-of-the-damned/artwork/icons/legion-of-the-damned-icon-token.jpg": "29a46d1fb4b1b4adac6435f7d25501a44639630629bfe76485aa7d453147c920",
+        "config/team-config.yaml": "44c03aee7031fbc1ddc525f17a7c4e5b1cef0c0e6a1b1b873c2e541adbddbc8f",
+        "config/defaults/box/card-box.obj": "094d162a26a5626f427ce0f06ef87394b93f6ddae867a3b629c60d5e7e8fb2dd",
+        "config/defaults/box/card-box-texture.jpg": "b2f310b01a0d28e8806e99ce0b972e8967e3014608eacefcb6ec51597695a313"
+      },
+      "completed": "2026-12-09T14:56:03.971504+00:00"
+    },
+    "generate_card_images": {
+      "outputs": {
+        "cards/datacards/legionnaire-ancient-back.jpg": {
+          "path": "output/legion-of-the-damned/cards/datacards/legionnaire-ancient-back.jpg",
+          "hash": "df0684b55cd21167706a90cb8894dfbbfe080603813ac42d7e299a8f1bd61290",
+          "modified": "2026-12-09T14:56:29.920632+00:00"
+        },
+        "cards/datacards/legionnaire-ancient-front.jpg": {
+          "path": "output/legion-of-the-damned/cards/datacards/legionnaire-ancient-front.jpg",
+          "hash": "4f3e718d0fe6475016eb4fdc9acc56c4890c608a0b9ec9c9009175a419d53ae6",
+          "modified": "2026-12-09T14:56:29.923614+00:00"
+        },
+        "cards/datacards/legionnaire-gunner-back.jpg": {
+          "path": "output/legion-of-the-damned/cards/datacards/legionnaire-gunner-back.jpg",
+          "hash": "df0684b55cd21167706a90cb8894dfbbfe080603813ac42d7e299a8f1bd61290",
+          "modified": "2026-12-09T14:56:29.936309+00:00"
+        },
+        "cards/datacards/legionnaire-gunner-front.jpg": {
+          "path": "output/legion-of-the-damned/cards/datacards/legionnaire-gunner-front.jpg",
+          "hash": "1f5c5d523b4a69f9d36383443df4b0e1ff0f1966708c83eb5d335e7deb97ff1f",
+          "modified": "2026-12-09T14:56:29.939534+00:00"
+        },
+        "cards/datacards/legionnaire-incinerator-back.jpg": {
+          "path": "output/legion-of-the-damned/cards/datacards/legionnaire-incinerator-back.jpg",
+          "hash": "df0684b55cd21167706a90cb8894dfbbfe080603813ac42d7e299a8f1bd61290",
+          "modified": "2026-12-09T14:56:29.952985+00:00"
+        },
+        "cards/datacards/legionnaire-incinerator-front.jpg": {
+          "path": "output/legion-of-the-damned/cards/datacards/legionnaire-incinerator-front.jpg",
+          "hash": "fd849359c03ee42d7b95b5d9cd8d261a04eeb74fab63108eb0e899d7944937f8",
+          "modified": "2026-12-09T14:56:29.956169+00:00"
+        },
+        "cards/datacards/legionnaire-sergeant-back.jpg": {
+          "path": "output/legion-of-the-damned/cards/datacards/legionnaire-sergeant-back.jpg",
+          "hash": "df0684b55cd21167706a90cb8894dfbbfe080603813ac42d7e299a8f1bd61290",
+          "modified": "2026-12-09T14:56:29.971505+00:00"
+        },
+        "cards/datacards/legionnaire-sergeant-front.jpg": {
+          "path": "output/legion-of-the-damned/cards/datacards/legionnaire-sergeant-front.jpg",
+          "hash": "e7c4f1b820d4086287e21245789481765f259c6925f7f5ff930e81c699e6a15d",
+          "modified": "2026-12-09T14:56:29.973506+00:00"
+        },
+        "cards/datacards/spectral-legionnaire-back.jpg": {
+          "path": "output/legion-of-the-damned/cards/datacards/spectral-legionnaire-back.jpg",
+          "hash": "df0684b55cd21167706a90cb8894dfbbfe080603813ac42d7e299a8f1bd61290",
+          "modified": "2026-12-09T14:56:29.986122+00:00"
+        },
+        "cards/datacards/spectral-legionnaire-front.jpg": {
+          "path": "output/legion-of-the-damned/cards/datacards/spectral-legionnaire-front.jpg",
+          "hash": "9dbd92e2821fd71d21da76003ece36cd85dc7a552c9df6999e20d1b39e7df154",
+          "modified": "2026-12-09T14:56:29.990957+00:00"
+        },
+        "cards/equipment/legion-of-the-damned-gheist-shells-back.jpg": {
+          "path": "output/legion-of-the-damned/cards/equipment/legion-of-the-damned-gheist-shells-back.jpg",
+          "hash": "e7164917fdd96b5ded0e067dc4d9c659e4847085c511a0a1dd9b90416610e61f",
+          "modified": "2026-12-09T14:56:30.004748+00:00"
+        },
+        "cards/equipment/legion-of-the-damned-gheist-shells-front.jpg": {
+          "path": "output/legion-of-the-damned/cards/equipment/legion-of-the-damned-gheist-shells-front.jpg",
+          "hash": "9f6cfe2701cd631b8ca8ab1992c94d4a26f25450a76c15570c349f5cd25cee90",
+          "modified": "2026-12-09T14:56:30.009079+00:00"
+        },
+        "cards/equipment/legion-of-the-damned-ghostly-flames-back.jpg": {
+          "path": "output/legion-of-the-damned/cards/equipment/legion-of-the-damned-ghostly-flames-back.jpg",
+          "hash": "e7164917fdd96b5ded0e067dc4d9c659e4847085c511a0a1dd9b90416610e61f",
+          "modified": "2026-12-09T14:56:30.024573+00:00"
+        },
+        "cards/equipment/legion-of-the-damned-ghostly-flames-front.jpg": {
+          "path": "output/legion-of-the-damned/cards/equipment/legion-of-the-damned-ghostly-flames-front.jpg",
+          "hash": "9e3a415c4633e547bd77c5828eabbad0a30b8a1baa526adf67670c5870cb3394",
+          "modified": "2026-12-09T14:56:30.027703+00:00"
+        },
+        "cards/equipment/legion-of-the-damned-imperial-tarot-scryer-back.jpg": {
+          "path": "output/legion-of-the-damned/cards/equipment/legion-of-the-damned-imperial-tarot-scryer-back.jpg",
+          "hash": "e7164917fdd96b5ded0e067dc4d9c659e4847085c511a0a1dd9b90416610e61f",
+          "modified": "2026-12-09T14:56:30.040021+00:00"
+        },
+        "cards/equipment/legion-of-the-damned-imperial-tarot-scryer-front.jpg": {
+          "path": "output/legion-of-the-damned/cards/equipment/legion-of-the-damned-imperial-tarot-scryer-front.jpg",
+          "hash": "f492b9d9b261ef3f85478d740479101e90b77f56352995cd227b7e31a4622dcb",
+          "modified": "2026-12-09T14:56:30.044780+00:00"
+        },
+        "cards/equipment/legion-of-the-damned-seals-of-execration-back.jpg": {
+          "path": "output/legion-of-the-damned/cards/equipment/legion-of-the-damned-seals-of-execration-back.jpg",
+          "hash": "e7164917fdd96b5ded0e067dc4d9c659e4847085c511a0a1dd9b90416610e61f",
+          "modified": "2026-12-09T14:56:30.062384+00:00"
+        },
+        "cards/equipment/legion-of-the-damned-seals-of-execration-front.jpg": {
+          "path": "output/legion-of-the-damned/cards/equipment/legion-of-the-damned-seals-of-execration-front.jpg",
+          "hash": "a06cc89d40daeac04b300f785f83cd4df1158ad91a338a18477c92ce2a82eb2a",
+          "modified": "2026-12-09T14:56:30.064511+00:00"
+        },
+        "cards/faction_rules/legion-of-the-damned-arrive-in-time-of-need-back.jpg": {
+          "path": "output/legion-of-the-damned/cards/faction_rules/legion-of-the-damned-arrive-in-time-of-need-back.jpg",
+          "hash": "653984a3689528efe8e96a1f8c2546e12a0a96844db5bf9247b569c755458f47",
+          "modified": "2026-12-09T14:56:30.066509+00:00"
+        },
+        "cards/faction_rules/legion-of-the-damned-arrive-in-time-of-need-front.jpg": {
+          "path": "output/legion-of-the-damned/cards/faction_rules/legion-of-the-damned-arrive-in-time-of-need-front.jpg",
+          "hash": "6168aa127c692f8aa0a1a7ffe71d916b430cf51cfcca99d6a605f2bbb547da99",
+          "modified": "2026-12-09T14:56:30.068512+00:00"
+        },
+        "cards/faction_rules/legion-of-the-damned-pyromortis-back.jpg": {
+          "path": "output/legion-of-the-damned/cards/faction_rules/legion-of-the-damned-pyromortis-back.jpg",
+          "hash": "bb95d2a23d5b3e0f4113d53b21245763af0480214eb8ff88a1701299d984f785",
+          "modified": "2026-12-09T14:56:30.070304+00:00"
+        },
+        "cards/faction_rules/legion-of-the-damned-pyromortis-front.jpg": {
+          "path": "output/legion-of-the-damned/cards/faction_rules/legion-of-the-damned-pyromortis-front.jpg",
+          "hash": "2a4b2916000fed13de51b1f90e848ca5595123f6cc39f465dce8ce521396c07e",
+          "modified": "2026-12-09T14:56:30.074364+00:00"
+        },
+        "cards/firefight_ploys/legion-of-the-damned-eternal-martyrs-back.jpg": {
+          "path": "output/legion-of-the-damned/cards/firefight_ploys/legion-of-the-damned-eternal-martyrs-back.jpg",
+          "hash": "e7164917fdd96b5ded0e067dc4d9c659e4847085c511a0a1dd9b90416610e61f",
+          "modified": "2026-12-09T14:56:30.083610+00:00"
+        },
+        "cards/firefight_ploys/legion-of-the-damned-eternal-martyrs-front.jpg": {
+          "path": "output/legion-of-the-damned/cards/firefight_ploys/legion-of-the-damned-eternal-martyrs-front.jpg",
+          "hash": "4a16a93ceb8da026b294122187fb2b8465b9b13cef5402e215b82d9b09da69a9",
+          "modified": "2026-12-09T14:56:30.085382+00:00"
+        },
+        "cards/firefight_ploys/legion-of-the-damned-spectral-forms-back.jpg": {
+          "path": "output/legion-of-the-damned/cards/firefight_ploys/legion-of-the-damned-spectral-forms-back.jpg",
+          "hash": "e7164917fdd96b5ded0e067dc4d9c659e4847085c511a0a1dd9b90416610e61f",
+          "modified": "2026-12-09T14:56:30.099697+00:00"
+        },
+        "cards/firefight_ploys/legion-of-the-damned-spectral-forms-front.jpg": {
+          "path": "output/legion-of-the-damned/cards/firefight_ploys/legion-of-the-damned-spectral-forms-front.jpg",
+          "hash": "b34fa040feaf27b12c894c1cc0c107ee3611ade3c47e3cc278a2fcb8c458c8fb",
+          "modified": "2026-12-09T14:56:30.101299+00:00"
+        },
+        "cards/firefight_ploys/legion-of-the-damned-strike-fear-back.jpg": {
+          "path": "output/legion-of-the-damned/cards/firefight_ploys/legion-of-the-damned-strike-fear-back.jpg",
+          "hash": "e7164917fdd96b5ded0e067dc4d9c659e4847085c511a0a1dd9b90416610e61f",
+          "modified": "2026-12-09T14:56:30.117533+00:00"
+        },
+        "cards/firefight_ploys/legion-of-the-damned-strike-fear-front.jpg": {
+          "path": "output/legion-of-the-damned/cards/firefight_ploys/legion-of-the-damned-strike-fear-front.jpg",
+          "hash": "e8fcb1a91203682b7fa17973907cd68747dafd410776909cd602969f902a15c4",
+          "modified": "2026-12-09T14:56:30.123283+00:00"
+        },
+        "cards/firefight_ploys/legion-of-the-damned-the-emperors-wrath-back.jpg": {
+          "path": "output/legion-of-the-damned/cards/firefight_ploys/legion-of-the-damned-the-emperors-wrath-back.jpg",
+          "hash": "e7164917fdd96b5ded0e067dc4d9c659e4847085c511a0a1dd9b90416610e61f",
+          "modified": "2026-12-09T14:56:30.152133+00:00"
+        },
+        "cards/firefight_ploys/legion-of-the-damned-the-emperors-wrath-front.jpg": {
+          "path": "output/legion-of-the-damned/cards/firefight_ploys/legion-of-the-damned-the-emperors-wrath-front.jpg",
+          "hash": "4134503a110fd06f4d7d2260fd94b0d342814738bb3f172f530b91911ab5ddbd",
+          "modified": "2026-12-09T14:56:30.157335+00:00"
+        },
+        "cards/operatives_selection/legion-of-the-damned-operative-selection-back.jpg": {
+          "path": "output/legion-of-the-damned/cards/operatives_selection/legion-of-the-damned-operative-selection-back.jpg",
+          "hash": "e7164917fdd96b5ded0e067dc4d9c659e4847085c511a0a1dd9b90416610e61f",
+          "modified": "2026-12-09T14:56:30.169419+00:00"
+        },
+        "cards/operatives_selection/legion-of-the-damned-operative-selection-front.jpg": {
+          "path": "output/legion-of-the-damned/cards/operatives_selection/legion-of-the-damned-operative-selection-front.jpg",
+          "hash": "465c078ac4935592b8512071a8231b6282e3ebd2f3afaab3da6d9c84812a94f9",
+          "modified": "2026-12-09T14:56:30.171984+00:00"
+        },
+        "cards/strategy_ploys/legion-of-the-damned-burning-malice-back.jpg": {
+          "path": "output/legion-of-the-damned/cards/strategy_ploys/legion-of-the-damned-burning-malice-back.jpg",
+          "hash": "e7164917fdd96b5ded0e067dc4d9c659e4847085c511a0a1dd9b90416610e61f",
+          "modified": "2026-12-09T14:56:30.185782+00:00"
+        },
+        "cards/strategy_ploys/legion-of-the-damned-burning-malice-front.jpg": {
+          "path": "output/legion-of-the-damned/cards/strategy_ploys/legion-of-the-damned-burning-malice-front.jpg",
+          "hash": "2d827444d0914e2dfacbde290bdb531a620b7774a7fab9b4dcf9b494abc63f60",
+          "modified": "2026-12-09T14:56:30.189569+00:00"
+        },
+        "cards/strategy_ploys/legion-of-the-damned-damnation-bolts-back.jpg": {
+          "path": "output/legion-of-the-damned/cards/strategy_ploys/legion-of-the-damned-damnation-bolts-back.jpg",
+          "hash": "e7164917fdd96b5ded0e067dc4d9c659e4847085c511a0a1dd9b90416610e61f",
+          "modified": "2026-12-09T14:56:30.204134+00:00"
+        },
+        "cards/strategy_ploys/legion-of-the-damned-damnation-bolts-front.jpg": {
+          "path": "output/legion-of-the-damned/cards/strategy_ploys/legion-of-the-damned-damnation-bolts-front.jpg",
+          "hash": "6f6e2b3eec8a40d7692af91d20273a5ef6d46cb4f0ec06b02dd77f92466c4eb5",
+          "modified": "2026-12-09T14:56:30.207179+00:00"
+        },
+        "cards/strategy_ploys/legion-of-the-damned-supernatural-might-back.jpg": {
+          "path": "output/legion-of-the-damned/cards/strategy_ploys/legion-of-the-damned-supernatural-might-back.jpg",
+          "hash": "e7164917fdd96b5ded0e067dc4d9c659e4847085c511a0a1dd9b90416610e61f",
+          "modified": "2026-12-09T14:56:30.220826+00:00"
+        },
+        "cards/strategy_ploys/legion-of-the-damned-supernatural-might-front.jpg": {
+          "path": "output/legion-of-the-damned/cards/strategy_ploys/legion-of-the-damned-supernatural-might-front.jpg",
+          "hash": "0d35f2781b5836145f2fcbca4bcd6b73c6dca49881fa2cc81590d845332e61d9",
+          "modified": "2026-12-09T14:56:30.224117+00:00"
+        },
+        "cards/strategy_ploys/legion-of-the-damned-undying-revenants-back.jpg": {
+          "path": "output/legion-of-the-damned/cards/strategy_ploys/legion-of-the-damned-undying-revenants-back.jpg",
+          "hash": "e7164917fdd96b5ded0e067dc4d9c659e4847085c511a0a1dd9b90416610e61f",
+          "modified": "2026-12-09T14:56:30.237610+00:00"
+        },
+        "cards/strategy_ploys/legion-of-the-damned-undying-revenants-front.jpg": {
+          "path": "output/legion-of-the-damned/cards/strategy_ploys/legion-of-the-damned-undying-revenants-front.jpg",
+          "hash": "89734e1f8d0b7876846c5b996995af29eb617ac3facb8c35492b14f369e7e324",
+          "modified": "2026-12-09T14:56:30.306709+00:00"
+        },
+        "cards/token_guide/legion-of-the-damned-token-guide-back.jpg": {
+          "path": "output/legion-of-the-damned/cards/token_guide/legion-of-the-damned-token-guide-back.jpg",
+          "hash": "e7164917fdd96b5ded0e067dc4d9c659e4847085c511a0a1dd9b90416610e61f",
+          "modified": "2026-12-09T14:56:30.381017+00:00"
+        },
+        "cards/token_guide/legion-of-the-damned-token-guide-front.jpg": {
+          "path": "output/legion-of-the-damned/cards/token_guide/legion-of-the-damned-token-guide-front.jpg",
+          "hash": "4e550a7c030d229587cc5357f40d925a4b37b8cf5f0e216776aa04e255a583d9",
+          "modified": "2026-12-09T14:56:30.383038+00:00"
+        }
+      },
+      "inputs": {
+        "layers/integration/legion-of-the-damned/manifest.json": "9dba0ff11fe25ec3730262d4eb434fc216ae9cf08e526fdfaba270745b54151d",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-datacard-legionnaire-ancient.pdf": "756a189b4baabbf6ad751b70e7a4e1d48545c67abc8672bfbb143e86f6ef3204",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-datacard-legionnaire-gunner.pdf": "eb2b9439d87a6c6fda8edd893fb55d2c918b3426b36ea34f2a662de7e5fdcb4d",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-datacard-legionnaire-incinerator.pdf": "f77839feace28f5a6f762408d7a081c894502a6bc4e72d9f60b901fcd5decd6e",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-datacard-legionnaire-sergeant.pdf": "9486dcb6a943586f45a730bafb6176dcafa2b48a1cd6ffaaadef7934d34a8d7e",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-datacard-spectral-legionnaire.pdf": "46521b4865e1dcfd772dd1399e7ca5357e345b9ed97e1865279a805fe80f0004",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-equipment-gheist-shells.pdf": "6b3f1ad12186837fcb13ec626603af0df7e135b7d7952547536670220fe62014",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-equipment-ghostly-flames.pdf": "f5fb28701a5ce17e7ca8e74775e50298c0f0060d997a4f5bc3c36ab73f959799",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-equipment-imperial-tarot-scryer.pdf": "b511367d9d1c7648141196720bb26b315273f9f945f376c9c09e88697cac6b7b",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-equipment-seals-of-execration.pdf": "0f660db5ed3d1a3e408c178a36ba488417836c9d5d2e4e67de3f8d95be31b01f",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-faction-rule-arrive-in-time-of-need.pdf": "7e47ba15ebee99b36d8e36a128a501b66e84b9b22afed21e0d1149a41b686814",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-faction-rule-pyromortis.pdf": "efd329ef80c61f92929e2dccd34892d5055bc9ecafc1cd522ff4777970647815",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-firefight-ploy-eternal-martyrs.pdf": "3707001d792a514998fb512bae175723c47556dfdaa7804dcbfc88a1a1fe0b20",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-firefight-ploy-spectral-forms.pdf": "d03b426341d79df1a1c801db974668aa7cf41df09e236c58b8689d7d040fd6a1",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-firefight-ploy-strike-fear.pdf": "3f9e55ced5178317b1024013b0a5d44f0d536535dd69bd975bd447258c983190",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-firefight-ploy-the-emperors-wrath.pdf": "4fa0b22ddc97caccbe977252d5bc40f5c40d4e5605d732e58ca0c65e592b3deb",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-operatives-selection-operative-selection.pdf": "a844e7a69f612a9b1385868a95c7ee8c8bc44abeea4e0d10abc16bcc3498637c",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-strategy-ploy-burning-malice.pdf": "68a489c897f2bb313f2d4fa95dd2e0a2b75ad8b28710c4f884879c72908eb306",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-strategy-ploy-damnation-bolts.pdf": "11773042feac7befac8b4acc1d37c5d0ef998aab6982eb86bcd6245630e37148",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-strategy-ploy-supernatural-might.pdf": "4e57a6958acac1bce38c6421fdf07613ab561f7cee7da6087954a44deb00ab00",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-strategy-ploy-undying-revenants.pdf": "0dc51e6b70a51eb156a5cae730a6136a0c8cf74706d14b451a19dcb3e9dfd5cd",
+        "layers/integration/legion-of-the-damned/legion-of-the-damned-token-guide-token-guide.pdf": "12b85d6f7610eeaf9abc416dd6dfd48e0739f6987e60af1cffde18074e306ec3",
+        "layers/integration/legion-of-the-damned/card-backside/legion-of-the-damned-backside-portrait.jpg": "e7164917fdd96b5ded0e067dc4d9c659e4847085c511a0a1dd9b90416610e61f",
+        "config/defaults/card-backside/default-backside-portrait.jpg": "f00ff15fa70005b9f804de08519e2e83485d7eaf78dfacea65dcef0eb1a29c22",
+        "layers/integration/legion-of-the-damned/card-backside/legion-of-the-damned-backside-landscape.jpg": "df0684b55cd21167706a90cb8894dfbbfe080603813ac42d7e299a8f1bd61290",
+        "config/defaults/card-backside/default-backside-landscape.jpg": "1cf5580a1dff0c10adb1a286edad4479c487f3d2d698b0b8be84fe653039fd7e"
+      },
+      "text_signature": "063eb57c59373e21b4f4509b4a5a7cb8d97c6cd548cf8cee24da8cec7a6ffd30",
+      "card_text_signatures": {
+        "datacards/legionnaire-sergeant": "6f02ec6e38512502bc1311105d36d45c64bb2a6bb38b0d0e1252e0ba42c2208a",
+        "datacards/legionnaire-ancient": "ed649a0237e3abcf2aed19f8b4f54ce1f9d89d47a11664a0651d6cc1306448c6",
+        "datacards/legionnaire-gunner": "bad14e1759663e9461b303c276b0a6d78ce5d0e4780c32c1c7028bb0a7d9a1d2",
+        "datacards/legionnaire-incinerator": "c4e2197810164629ed93ffcca3adf568d96ed5f26052ff1a75441aed427e1961",
+        "datacards/spectral-legionnaire": "b48c85f34dd1b498ef6b109e35b8b7b14e5d0499ac5cb11dc499f2aec396e335",
+        "operatives_selection/legion-of-the-damned-operative-selection": "8b7678feec993e7c313f211f498d791e21ff847cf1e87b6e31c7a9b7e8987cf0",
+        "faction_rules/legion-of-the-damned-arrive-in-time-of-need": "c43829b069d6509a0c56e8416799c470a0e8a8a17940ff53b668c97f6608a443",
+        "faction_rules/legion-of-the-damned-pyromortis": "0d4c929c87e78458fcca271bff1ead09f16b22ca9baa5302a289efce4bc4350a",
+        "equipment/legion-of-the-damned-gheist-shells": "da30a2642cb9c8ed218c13d2eba7610053e5b7d881dbb5db95abc032f034878c",
+        "equipment/legion-of-the-damned-imperial-tarot-scryer": "ac2112133db615f2ece2aa903f04130de19367b41bb0550542afac2f6fbf5bc1",
+        "equipment/legion-of-the-damned-seals-of-execration": "38af1cd04169c6a5e089c3835e1edf4b18a159d73ab48587ac730b13be5d99cb",
+        "equipment/legion-of-the-damned-ghostly-flames": "8f1fd222ee1edfe8665ada6dbb372bcbd5be1b1b78b885fd6b3691123199e00c",
+        "firefight_ploys/legion-of-the-damned-strike-fear": "4717b660b23797d1fbb895ab5474ee23e4b6709d82b3f732b34af26be68fa709",
+        "firefight_ploys/legion-of-the-damned-eternal-martyrs": "82d266aa85d53cecf87124982ba53323f8cc88cfd175c17559701df8eea1cfae",
+        "firefight_ploys/legion-of-the-damned-spectral-forms": "5c2f893892f763784dd86334662b4c12b3b024061bc6e7267639ece654a0e8b9",
+        "firefight_ploys/legion-of-the-damned-the-emperors-wrath": "5bd940306ab724c095e03f9b4600b74db892bf96ef76f328c9eacb6d90579f8d",
+        "strategy_ploys/legion-of-the-damned-damnation-bolts": "6a4298d822e046b3d8eb64743c405fe040c83fde40aa92f33275030d5532e8bf",
+        "strategy_ploys/legion-of-the-damned-burning-malice": "0886d1b42b2ce4059057b30ac3afc6137bbb13e321ac129c24fb928e3ac6ef59",
+        "strategy_ploys/legion-of-the-damned-undying-revenants": "2521488cce3c75425de53d6e4126e85e1bc95feafc412a1d602bd01df1facc7a",
+        "strategy_ploys/legion-of-the-damned-supernatural-might": "cf96ddb0312d130cc2e05dfb0e836b63367fb355d2d062b9c6e8151a78ace7fd",
+        "token_guide/legion-of-the-damned-token-guide": "b0c48f82610469c0d30f6519a92258c7f4b87f03deb87b53c71deb62c0dfa4a5"
+      },
+      "completed": "2026-12-09T14:56:30.670898+00:00"
+    },
+    "extract_stats": {
+      "outputs": {
+        "team-data.json": {
+          "path": "output/legion-of-the-damned/data/legion-of-the-damned-team-data.json",
+          "hash": "f28673cc1d87c583c4cc6027e29dbd7760c966a85a7b9f5227ec18e93129197e",
+          "modified": "2026-12-09T14:45:14.456624+00:00"
+        }
+      },
+      "inputs": {
+        "layers/integration/legion-of-the-damned/content/legion-of-the-damned-content.json": "9b5130cfd392e544e8bc4c3a72d31f66e4d03cc3d68a7ecef8e7abe8fc819d1d",
+        "config/weapon_rules.json": "4dd2e044dbd2dfdc8d1e035bd31d1fa7e72c70b6424a733ea315a392368848b9",
+        "pipeline/steps/extract_stats.py": "83644c7cfb3aa569149b87cb9c765380049a597442547ba6a637f7233bb915ac",
+        "pipeline/steps/tts_impl.py": "fdbcc3390c218aaec5b48aab74aef4977a296ba820a1c2c4daa53cd5b142f3c0"
+      },
+      "completed": "2026-12-09T14:45:14.467192+00:00"
+    },
+    "generate_tts": {
+      "outputs": {
+        "tts_objects/Legion Of The Damned.json": {
+          "path": "output/legion-of-the-damned/tts_objects/Legion Of The Damned.json",
+          "hash": "c4856465b1e7ac471f705754a6fee482f2d9e3071597e95c84ef7406de874a28",
+          "modified": "2026-12-09T14:45:31.826215+00:00"
+        }
+      },
+      "inputs": {
+        "config/team-config.yaml": "c07bfa63a26fc010907f9a278aa56f0f742893c7fe3a42c360a2f2cb12ff1d19",
+        "config/team-guids.json": "740d5c6c3dc465f79d52338ac56237ce19a1b44e134d5194ec00d69e4dacae9e",
+        "output/legion-of-the-damned/cards/datacards/legionnaire-ancient-back.jpg": "4a04239a77147771030e8dde1ab18db78f789fa98bfdb9b0c92608759fe1d46a",
+        "output/legion-of-the-damned/cards/datacards/legionnaire-ancient-front.jpg": "4f3e718d0fe6475016eb4fdc9acc56c4890c608a0b9ec9c9009175a419d53ae6",
+        "output/legion-of-the-damned/cards/datacards/legionnaire-gunner-back.jpg": "4a04239a77147771030e8dde1ab18db78f789fa98bfdb9b0c92608759fe1d46a",
+        "output/legion-of-the-damned/cards/datacards/legionnaire-gunner-front.jpg": "1f5c5d523b4a69f9d36383443df4b0e1ff0f1966708c83eb5d335e7deb97ff1f",
+        "output/legion-of-the-damned/cards/datacards/legionnaire-incinerator-back.jpg": "4a04239a77147771030e8dde1ab18db78f789fa98bfdb9b0c92608759fe1d46a",
+        "output/legion-of-the-damned/cards/datacards/legionnaire-incinerator-front.jpg": "fd849359c03ee42d7b95b5d9cd8d261a04eeb74fab63108eb0e899d7944937f8",
+        "output/legion-of-the-damned/cards/datacards/legionnaire-sergeant-back.jpg": "4a04239a77147771030e8dde1ab18db78f789fa98bfdb9b0c92608759fe1d46a",
+        "output/legion-of-the-damned/cards/datacards/legionnaire-sergeant-front.jpg": "e7c4f1b820d4086287e21245789481765f259c6925f7f5ff930e81c699e6a15d",
+        "output/legion-of-the-damned/cards/datacards/spectral-legionnaire-back.jpg": "4a04239a77147771030e8dde1ab18db78f789fa98bfdb9b0c92608759fe1d46a",
+        "output/legion-of-the-damned/cards/datacards/spectral-legionnaire-front.jpg": "9dbd92e2821fd71d21da76003ece36cd85dc7a552c9df6999e20d1b39e7df154",
+        "output/legion-of-the-damned/cards/equipment/legion-of-the-damned-gheist-shells-back.jpg": "b09b99aa4a97fc08356c4bccb5439b5bc82e92936f54d3756d29dcc7add23147",
+        "output/legion-of-the-damned/cards/equipment/legion-of-the-damned-gheist-shells-front.jpg": "9f6cfe2701cd631b8ca8ab1992c94d4a26f25450a76c15570c349f5cd25cee90",
+        "output/legion-of-the-damned/cards/equipment/legion-of-the-damned-ghostly-flames-back.jpg": "b09b99aa4a97fc08356c4bccb5439b5bc82e92936f54d3756d29dcc7add23147",
+        "output/legion-of-the-damned/cards/equipment/legion-of-the-damned-ghostly-flames-front.jpg": "9e3a415c4633e547bd77c5828eabbad0a30b8a1baa526adf67670c5870cb3394",
+        "output/legion-of-the-damned/cards/equipment/legion-of-the-damned-imperial-tarot-scryer-back.jpg": "b09b99aa4a97fc08356c4bccb5439b5bc82e92936f54d3756d29dcc7add23147",
+        "output/legion-of-the-damned/cards/equipment/legion-of-the-damned-imperial-tarot-scryer-front.jpg": "f492b9d9b261ef3f85478d740479101e90b77f56352995cd227b7e31a4622dcb",
+        "output/legion-of-the-damned/cards/equipment/legion-of-the-damned-seals-of-execration-back.jpg": "b09b99aa4a97fc08356c4bccb5439b5bc82e92936f54d3756d29dcc7add23147",
+        "output/legion-of-the-damned/cards/equipment/legion-of-the-damned-seals-of-execration-front.jpg": "a06cc89d40daeac04b300f785f83cd4df1158ad91a338a18477c92ce2a82eb2a",
+        "output/legion-of-the-damned/cards/faction_rules/legion-of-the-damned-arrive-in-time-of-need-back.jpg": "653984a3689528efe8e96a1f8c2546e12a0a96844db5bf9247b569c755458f47",
+        "output/legion-of-the-damned/cards/faction_rules/legion-of-the-damned-arrive-in-time-of-need-front.jpg": "6168aa127c692f8aa0a1a7ffe71d916b430cf51cfcca99d6a605f2bbb547da99",
+        "output/legion-of-the-damned/cards/faction_rules/legion-of-the-damned-pyromortis-back.jpg": "bb95d2a23d5b3e0f4113d53b21245763af0480214eb8ff88a1701299d984f785",
+        "output/legion-of-the-damned/cards/faction_rules/legion-of-the-damned-pyromortis-front.jpg": "2a4b2916000fed13de51b1f90e848ca5595123f6cc39f465dce8ce521396c07e",
+        "output/legion-of-the-damned/cards/firefight_ploys/legion-of-the-damned-eternal-martyrs-back.jpg": "b09b99aa4a97fc08356c4bccb5439b5bc82e92936f54d3756d29dcc7add23147",
+        "output/legion-of-the-damned/cards/firefight_ploys/legion-of-the-damned-eternal-martyrs-front.jpg": "4a16a93ceb8da026b294122187fb2b8465b9b13cef5402e215b82d9b09da69a9",
+        "output/legion-of-the-damned/cards/firefight_ploys/legion-of-the-damned-spectral-forms-back.jpg": "b09b99aa4a97fc08356c4bccb5439b5bc82e92936f54d3756d29dcc7add23147",
+        "output/legion-of-the-damned/cards/firefight_ploys/legion-of-the-damned-spectral-forms-front.jpg": "b34fa040feaf27b12c894c1cc0c107ee3611ade3c47e3cc278a2fcb8c458c8fb",
+        "output/legion-of-the-damned/cards/firefight_ploys/legion-of-the-damned-strike-fear-back.jpg": "b09b99aa4a97fc08356c4bccb5439b5bc82e92936f54d3756d29dcc7add23147",
+        "output/legion-of-the-damned/cards/firefight_ploys/legion-of-the-damned-strike-fear-front.jpg": "e8fcb1a91203682b7fa17973907cd68747dafd410776909cd602969f902a15c4",
+        "output/legion-of-the-damned/cards/firefight_ploys/legion-of-the-damned-the-emperors-wrath-back.jpg": "b09b99aa4a97fc08356c4bccb5439b5bc82e92936f54d3756d29dcc7add23147",
+        "output/legion-of-the-damned/cards/firefight_ploys/legion-of-the-damned-the-emperors-wrath-front.jpg": "4134503a110fd06f4d7d2260fd94b0d342814738bb3f172f530b91911ab5ddbd",
+        "output/legion-of-the-damned/cards/operatives_selection/legion-of-the-damned-operative-selection-back.jpg": "b09b99aa4a97fc08356c4bccb5439b5bc82e92936f54d3756d29dcc7add23147",
+        "output/legion-of-the-damned/cards/operatives_selection/legion-of-the-damned-operative-selection-front.jpg": "465c078ac4935592b8512071a8231b6282e3ebd2f3afaab3da6d9c84812a94f9",
+        "output/legion-of-the-damned/cards/strategy_ploys/legion-of-the-damned-burning-malice-back.jpg": "b09b99aa4a97fc08356c4bccb5439b5bc82e92936f54d3756d29dcc7add23147",
+        "output/legion-of-the-damned/cards/strategy_ploys/legion-of-the-damned-burning-malice-front.jpg": "2d827444d0914e2dfacbde290bdb531a620b7774a7fab9b4dcf9b494abc63f60",
+        "output/legion-of-the-damned/cards/strategy_ploys/legion-of-the-damned-damnation-bolts-back.jpg": "b09b99aa4a97fc08356c4bccb5439b5bc82e92936f54d3756d29dcc7add23147",
+        "output/legion-of-the-damned/cards/strategy_ploys/legion-of-the-damned-damnation-bolts-front.jpg": "6f6e2b3eec8a40d7692af91d20273a5ef6d46cb4f0ec06b02dd77f92466c4eb5",
+        "output/legion-of-the-damned/cards/strategy_ploys/legion-of-the-damned-supernatural-might-back.jpg": "b09b99aa4a97fc08356c4bccb5439b5bc82e92936f54d3756d29dcc7add23147",
+        "output/legion-of-the-damned/cards/strategy_ploys/legion-of-the-damned-supernatural-might-front.jpg": "0d35f2781b5836145f2fcbca4bcd6b73c6dca49881fa2cc81590d845332e61d9",
+        "output/legion-of-the-damned/cards/strategy_ploys/legion-of-the-damned-undying-revenants-back.jpg": "b09b99aa4a97fc08356c4bccb5439b5bc82e92936f54d3756d29dcc7add23147",
+        "output/legion-of-the-damned/cards/strategy_ploys/legion-of-the-damned-undying-revenants-front.jpg": "89734e1f8d0b7876846c5b996995af29eb617ac3facb8c35492b14f369e7e324",
+        "output/legion-of-the-damned/cards/token_guide/legion-of-the-damned-token-guide-back.jpg": "b09b99aa4a97fc08356c4bccb5439b5bc82e92936f54d3756d29dcc7add23147",
+        "output/legion-of-the-damned/cards/token_guide/legion-of-the-damned-token-guide-front.jpg": "4e550a7c030d229587cc5357f40d925a4b37b8cf5f0e216776aa04e255a583d9",
+        "output/legion-of-the-damned/cardbox/legion-of-the-damned-card-box-texture.jpg": "b2f310b01a0d28e8806e99ce0b972e8967e3014608eacefcb6ec51597695a313",
+        "output/legion-of-the-damned/cardbox/legion-of-the-damned-card-box.obj": "094d162a26a5626f427ce0f06ef87394b93f6ddae867a3b629c60d5e7e8fb2dd",
+        "output/legion-of-the-damned/tokens/legion-of-the-damned-gheist-shells.obj": "381bf5e083c56c569ee9eb6d48eb847bf94e4fe338a01afaae8bc8e77144e1cc",
+        "output/legion-of-the-damned/tokens/legion-of-the-damned-gheist-shells.png": "f82e9b4208b44af8f968f527af2897add1f1abdadf7f76553b4c8104c36f27f2",
+        "output/legion-of-the-damned/tokens/legion-of-the-damned-ghostly-flames.obj": "381bf5e083c56c569ee9eb6d48eb847bf94e4fe338a01afaae8bc8e77144e1cc",
+        "output/legion-of-the-damned/tokens/legion-of-the-damned-ghostly-flames.png": "e701bf6ad20116731cf314a0130215693f9f54c3c1b94da3e337832024258cbe",
+        "output/legion-of-the-damned/tokens/legion-of-the-damned-imperial-tarot-scryer.obj": "381bf5e083c56c569ee9eb6d48eb847bf94e4fe338a01afaae8bc8e77144e1cc",
+        "output/legion-of-the-damned/tokens/legion-of-the-damned-imperial-tarot-scryer.png": "eeb17b94052915e24b407aa33317cbfbdcb845597e30f116db933bae0f631cf1",
+        "output/legion-of-the-damned/tokens/legion-of-the-damned-iron-halo.obj": "381bf5e083c56c569ee9eb6d48eb847bf94e4fe338a01afaae8bc8e77144e1cc",
+        "output/legion-of-the-damned/tokens/legion-of-the-damned-iron-halo.png": "4dfad16cc14b11f7359ad7d02c8798b2ff30baaf7ea3a0a75718c8677b426c98",
+        "output/legion-of-the-damned/tokens/legion-of-the-damned-malice-points.obj": "381bf5e083c56c569ee9eb6d48eb847bf94e4fe338a01afaae8bc8e77144e1cc",
+        "output/legion-of-the-damned/tokens/legion-of-the-damned-malice-points.png": "3cc8145f0fc7db2a8d9dfd42cc7a53281c5477253debf5e032f4747b9c2f2bab",
+        "output/legion-of-the-damned/tokens/legion-of-the-damned-manifestation.obj": "381bf5e083c56c569ee9eb6d48eb847bf94e4fe338a01afaae8bc8e77144e1cc",
+        "output/legion-of-the-damned/tokens/legion-of-the-damned-manifestation.png": "15f1bb04e88ddd4fb0a811585b93d2d16a89f74058985c9f219d498351b799f3",
+        "output/legion-of-the-damned/tokens/legion-of-the-damned-seals-of-execration.obj": "381bf5e083c56c569ee9eb6d48eb847bf94e4fe338a01afaae8bc8e77144e1cc",
+        "output/legion-of-the-damned/tokens/legion-of-the-damned-seals-of-execration.png": "faf9bf5d31fbb7b41005e86081b78765a40365f5f03dd131f9241b8971a9435b",
+        "output/legion-of-the-damned/tokens/legion-of-the-damned-vexilla-mortis.obj": "381bf5e083c56c569ee9eb6d48eb847bf94e4fe338a01afaae8bc8e77144e1cc",
+        "output/legion-of-the-damned/tokens/legion-of-the-damned-vexilla-mortis.png": "0538c207ef63a45f0ecaf8f22ce9f2d82c85eb9fa08e69c3698f70dcf02080bf",
+        "output/legion-of-the-damned/tokens/tokenbag/legion-of-the-damned-token-bag.obj": "7ac7494c9641babc1f89e53053206d677b0792cbc10b8d960fa89383f44dafeb",
+        "output/legion-of-the-damned/dice/legion-of-the-damned-dice-dark.jpg": "87533cebf128fabe10d256892f09e79fb772d667a240fed2bfa49f295ebfaf5b",
+        "output/legion-of-the-damned/dice/legion-of-the-damned-dice-light.jpg": "ff59e2b5b5bb54e3b0fb43f653eed0c2c9f46d843ed46ed697c7405b9158a14e",
+        "output/legion-of-the-damned/dice/legion-of-the-damned-dice-team.jpg": "76f74d7eb02bba1a073f32f5a83944a77b401ac29fc46e332429f908ea8f3a51",
+        "output/legion-of-the-damned/data/legion-of-the-damned-team-data.json": "f28673cc1d87c583c4cc6027e29dbd7760c966a85a7b9f5227ec18e93129197e",
+        "config/defaults/tts-script/bag-of-bags-reload-script.lua": "0568079805699a7d3b5f6e93807c0420a7c9fe2c3b297f2273f4dcc4e2aea2b0",
+        "config/defaults/tts-script/command-node-custom.lua": "6fd6ffff1ee16c058bc4eccf41f6f2932e2286cd70f2ba281083e62846e03679",
+        "config/defaults/tts-script/datacard-load-stats.lua": "af991de51aaf8353bc09d8f6df548118e427b330d787e6635908d58d305f0891",
+        "config/defaults/tts-script/display-table-manager-script.lua": "846de299f8e2c925e63cc77c4991fedd07ae75e9bde375f3b3c991c8730b891b",
+        "config/defaults/tts-script/intermediate-updater.lua": "1a2d6dbc1a8c9c57ba6a3e7a3d4bc4b7a38a6c242a93f6ef3dae698123384d35",
+        "config/defaults/tts-script/kt-hud.lua": "ac0b8c532ce88f24714eabc3c0869350b4345ce93d82be5de4886d287116fda1",
+        "config/defaults/tts-script/kt-model-base.lua": "44d4ceff189c204a0dfd91f84cce0ff922bc0f6446d0f9f39cdb51fafb5900b3",
+        "config/defaults/tts-script/kt-tools-connector.lua": "15df037ac5ab6c9ffbeeb90ee08ca3781d103167bfb15bbdfcaf5c0aa7194076",
+        "config/defaults/tts-script/ktui-action-buttons.lua": "7509ca09ee5ff33dcc9ae05b4c93d579eda3dbd68965f51965cdbbe6bc46bc53",
+        "config/defaults/tts-script/ktui-extender-board.lua": "d2f5a70fc9fdb36921256aabd69f53143c0f309a1f55ad7934c38a030f4c46e7",
+        "config/defaults/tts-script/ktui-extender-modelscript.lua": "efaa258acaadc765e64e274a97c327161d6d9f3f1068582b8e097bdbb87318f7",
+        "config/defaults/tts-script/ktui-target-cone.lua": "0e2f287351bec2e8703cdfd0f201a86121eaf92332e1b5c2459e9b0578112f33",
+        "config/defaults/tts-script/model-facing.lua": "371932a2ab90adce6672c746affe7955c955eed9351882f87782351db5930f8e",
+        "config/defaults/tts-script/move-tool.lua": "59c2fd5a27244a4a126d2a742b055336b303fb126b519788404304b91557ecd8",
+        "config/defaults/tts-script/shared-move-node.lua": "47d2910c25ac0f32e4b8328df12ef5dee01ccb48986b3ee63e3f60cf4a810e3c",
+        "config/defaults/tts-script/shared-node-updater.lua": "2354e4d22b4b308946d5a03da953ac578cf987ba107b8023199002be422cd542",
+        "config/defaults/tts-script/shared-targeting-node.lua": "e2d3e0e804cdb4430700a3a125d70499c9929c9438d0cafbc29f2f3c89877f1d",
+        "config/defaults/tts-script/single-object-updater.lua": "3613b85169e986a8e50ebe221482079e27c18037e3f48920aa0f7e138c0ccacc",
+        "config/defaults/tts-script/sprint-movement-tool.lua": "a9b27fbfe4b05d478d7213b0ea93f1370e10bd683218f6a4ef9fcb738500c2c8",
+        "config/defaults/tts-script/team-spawner-clean-script.lua": "fc47265c188ae8a9819560dbd8cb96604d8d8f2d2da6ba2c0d85fa38952c9904",
+        "config/defaults/tts-script/team-spawner-script.lua": "a51ff45c8622923db909fb465781801511f235412f099f83dff728d4027650db",
+        "config/defaults/tts-script/tts-update-rules-in-box-script.lua": "84f7f9b260f4e4968d208953b534bdbb7ab0b2f475e13264a2407f6c4d4d2b03",
+        "config/defaults/tts-image/default-icon.png": "892aff2628b9685c813e77be05c66afc1dc4247bc1dc9ce6fe54f006c2608271",
+        "config/defaults/tts-image/spawner-token.png": "61903b093f01d834f5e4c4c069b1353ecf7d29f012fef914b3027266816d8a6b",
+        "config/defaults/tts-token/square-bag-mesh.obj": "7ac7494c9641babc1f89e53053206d677b0792cbc10b8d960fa89383f44dafeb",
+        "config/defaults/tts-token/template-diamond-cutter.png": "719f57ba2b86494be454a6d3d25d8567dde974a915f3dde5ddc0e2d8dafaa1a5",
+        "config/defaults/tts-token/template-octagon-cutter.png": "944632aeacab978293ae57758b63086166c5fbaf3b845f48b3dd61db67d5c076",
+        "config/defaults/tts-token/template-operative-cutter.png": "0e698ddd403d7f0e84f200eb42af73f5249a9c5539d773298ff4c700ac9fe153",
+        "config/defaults/tts-token/template-round-cutter.png": "6564e1451c9a135a1c756fd94cde1c71e373e3fa677b51bba9d4bbe9e795d544",
+        "config/defaults/tts-token/token-bag-script.lua": "1659887e0fbfb9e3ebbc1aa5f3df8e1ffd89ee192be24d2dd1f02fcb0407e486",
+        "config/defaults/tts-token/token-bg-sample.png": "f9f90664c7f1c877c6f050f6e85babde6523cdc0aed9c77de8c09214f44ee109",
+        "config/defaults/tts-token/token-mesh.obj": "381bf5e083c56c569ee9eb6d48eb847bf94e4fe338a01afaae8bc8e77144e1cc"
+      },
+      "completed": "2026-12-09T14:45:31.862035+00:00"
+    },
+    "extract_artwork": {
+      "outputs": {},
+      "sources": {
+        "icon-override": {
+          "hash": "ac827f952f7333c4c2c184f005d4d3405b86609b1a45baea2306541348cda9ae",
+          "outputs": [
+            "layers/integration/legion-of-the-damned/artwork/icons/legion-of-the-damned-icon-token.jpg"
+          ],
+          "modified": "2026-12-09T14:55:53.462677+00:00"
+        }
+      },
+      "completed": "2026-12-09T14:55:53.462677+00:00"
+    }
+  }
+}

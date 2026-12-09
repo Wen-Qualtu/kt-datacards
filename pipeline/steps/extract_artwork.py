@@ -254,6 +254,41 @@ def _process_warcom(teams: Optional[list], force: bool) -> dict:
     return results
 
 
+def icon_override_file(slug: str):
+    """config/teams/{team}/icon/{team}-icon-token.(png|jpg), if present."""
+    for ext in ("png", "jpg"):
+        f = paths.team_config_dir(slug) / "icon" / f"{slug}-icon-token.{ext}"
+        if f.exists():
+            return f
+    return None
+
+
+def _apply_icon_overrides(teams: Optional[list], force: bool) -> list:
+    """Write the token icon from a config override (a team whose sources have no
+    KILL TEAM icon page). Runs after the track extraction so the override always
+    wins; delete the override once a real icon source turns up."""
+    identifier = TeamIdentifier()
+    applied = []
+    for slug in sorted(teams or identifier.teams):
+        src = icon_override_file(slug)
+        if not src:
+            continue
+        icons_dir = paths.artwork_team_dir(slug) / "icons"
+        token_jpg = icons_dir / f"{slug}-icon-token.jpg"
+        state = StateManager(slug)
+        src_hash = StateManager._compute_hash(src)
+        if token_jpg.exists() and state.source_can_skip("extract_artwork", "icon-override", src_hash, force):
+            applied.append(slug)
+            continue
+        artwork.write_token_icon_from_image(src, icons_dir, slug)
+        logger.info(f"  + {slug}: token icon from config override ({src.name})")
+        state.record_source("extract_artwork", "icon-override", src_hash, [token_jpg])
+        state.mark_complete("extract_artwork")
+        state.save()
+        applied.append(slug)
+    return applied
+
+
 # ---------------------------------------------------------------------------
 # Entry point
 # ---------------------------------------------------------------------------
@@ -265,6 +300,9 @@ def run(teams=None, source=None, force=False):
         results = _process_warcom(teams, force)
     else:
         results = _process_kt_app(teams, force)
+    overridden = _apply_icon_overrides(teams, force)
+    results["processed"] = sorted(set(results["processed"]) | set(overridden))
+    StateIndex().rebuild_and_save()
 
     # Flag every team whose artwork is now complete (freshly extracted or already
     # present) so later runs skip it. Written once here (both track loops done).
