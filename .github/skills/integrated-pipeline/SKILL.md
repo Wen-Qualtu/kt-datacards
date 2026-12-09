@@ -135,6 +135,11 @@ integration layer, source-agnostic (no `--source` needed).
   page with the LARGEST "KILL TEAM" title `> min_title_size` (default `30.0`). The ~40pt
   splash beats the ~18pt operatives heading. Returns `-1` (no icon) for old-format PDFs with
   no splash (e.g. sanctifiers `eng_25-02`) — a data gap, not a bug.
+- **Icon override** (`extract_artwork._apply_icon_overrides`): for a team with no icon source at
+  all, put a finished orange-on-dark icon at `config/teams/{team}/icon/{team}-icon-token.png`.
+  It runs after both tracks, ALWAYS wins (hash-tracked), and feeds backsides / dice / box /
+  token bag. Delete it once a real KILL TEAM page source arrives (then rerun with `--force`,
+  as `artwork_ready` is set). Legion of the Damned uses one (from an app screenshot).
 - **Heavy pixel work is centralized** in `pipeline/utils/artwork.py` so both tracks can't
   drift. Step modules only resolve *where the PDF is* and *which team it is*.
 - **Per-team state is rewritten wholly each run** (no cross-team merge), so it never holds

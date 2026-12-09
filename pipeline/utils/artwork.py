@@ -272,6 +272,18 @@ def extract_token_icon(doc: fitz.Document, icons_dir: Path, team: str,
     return extracted
 
 
+def write_token_icon_from_image(image_path: Path, icons_dir: Path, team: str) -> Dict[str, bool]:
+    """Write the token icon (+ transparent variant) from a ready-made image: the
+    config override for teams whose sources carry no KILL TEAM icon page."""
+    icons_dir.mkdir(parents=True, exist_ok=True)
+    token_icon = cv2.imread(str(image_path), cv2.IMREAD_COLOR)
+    if token_icon is None:
+        return {"token": False, "token_transparent": False}
+    cv2.imwrite(str(icons_dir / f"{team}-icon-token.jpg"), token_icon, [cv2.IMWRITE_JPEG_QUALITY, 95])
+    cv2.imwrite(str(icons_dir / f"{team}-icon-token-transparent.png"), extract_icon_transparent(token_icon))
+    return {"token": True, "token_transparent": True}
+
+
 def extract_backside_icons(doc: fitz.Document, icons_dir: Path, team: str) -> Dict[str, bool]:
     """Extract portrait + landscape card-back icons from page 0 (warcom only)."""
     icons_dir.mkdir(parents=True, exist_ok=True)
