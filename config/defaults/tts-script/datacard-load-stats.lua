@@ -22,6 +22,69 @@ local upgradeModel = nil
 local upgradeData = nil
 local upgradePlayerColor = nil
 
+-- Card tools: the model script (KTUI_MODELSCRIPT) and movement tool
+-- (MOVE_TOOL_CODE / SPRINT_TOOL_CODE) that Load stats / Add Move Action stamp.
+-- Pipeline cards only carry KT_CARD_TOOLS_URL and download them on first use
+-- (embedded they made a full table too big to upload to the Workshop); the
+-- other cards reuse a download through Global. Loaders that embed them (the
+-- Command Node) use those.
+local function cardToolText(key)
+    if key == "model" then return KTUI_MODELSCRIPT end
+    if key == "move" then return MOVE_TOOL_CODE end
+    return SPRINT_TOOL_CODE
+end
+
+local function setCardTool(key, text)
+    if key == "model" then
+        KTUI_MODELSCRIPT = text
+        KTUI_MODELSCRIPT_VERSION = text:match('^%s*KT_MODELSCRIPT_VERSION = "(%w+)"')
+    elseif key == "move" then
+        MOVE_TOOL_CODE = text
+    else
+        SPRINT_TOOL_CODE = text
+    end
+end
+
+function hasCardTool(key)
+    local text = cardToolText(key)
+    return (type(text) == "string" and text ~= "") or type(KT_CARD_TOOLS_URL) == "string"
+end
+
+-- Run fn(playerColor) once the model script and this card's movement tool are here.
+function withCardTools(playerColor, fn)
+    if type(KT_CARD_TOOLS_URL) ~= "string" then return fn(playerColor) end
+    local keys = { "model", hasKeyword("MOUNTED") and "sprint" or "move" }
+    local function nextTool(i)
+        local key = keys[i]
+        if not key then return fn(playerColor) end
+        local text = cardToolText(key)
+        if type(text) == "string" and text ~= "" then return nextTool(i + 1) end
+        local cached
+        pcall(function() cached = Global.getVar("KT_CARD_TOOLS_" .. key) end)
+        if type(cached) == "string" and cached ~= "" then
+            setCardTool(key, cached)
+            return nextTool(i + 1)
+        end
+        WebRequest.get(KT_CARD_TOOLS_URL .. key .. ".lua?t=" .. tostring(os.time()), function(req)
+            local code = tonumber(req.response_code)
+            if req.is_error or (code and (code < 200 or code >= 300))
+                or type(req.text) ~= "string" or req.text == "" then
+                broadcastToColor("Could not download the model scripts: check your connection and try again.",
+                    playerColor, Color.Orange)
+                return
+            end
+            setCardTool(key, req.text)
+            pcall(function() Global.setVar("KT_CARD_TOOLS_" .. key, req.text) end)
+            nextTool(i + 1)
+        end)
+    end
+    nextTool(1)
+end
+
+local function withTools(fn)
+    return function(playerColor) withCardTools(playerColor, fn) end
+end
+
 -- Context menu order (TTS shows items top -> bottom in REGISTRATION order):
 --   1. Update card        reserved top slot (self-update lives in the updater
 --                          tools; not wired here yet -- see TODO).
@@ -35,28 +98,28 @@ function onLoad()
     -- 1. TODO: "Update card" self-update item belongs here, at the very top.
 
     -- 2. One-button setup: stats + loadout + faction rules + movement.
-    self.addContextMenuItem("Load everything", loadEverything)
+    self.addContextMenuItem("Load everything", withTools(loadEverything))
 
     -- 3. Stats only. Always prompts the loadout selection when the operative has
     --    one (there is no silent "apply all" anymore).
-    self.addContextMenuItem("Load stats", loadStatsToModel)
+    self.addContextMenuItem("Load stats", withTools(loadStatsToModel))
 
-    -- 4. Movement action for the model on top (keyword-gated by embedded code).
-    if type(SPRINT_TOOL_CODE) == "string" and hasKeyword("MOUNTED") then
-        self.addContextMenuItem("Add sprint action", addSprintAction)
+    -- 4. Movement action for the model on top (keyword-gated).
+    if hasCardTool("sprint") and hasKeyword("MOUNTED") then
+        self.addContextMenuItem("Add sprint action", withTools(addSprintAction))
     end
-    if type(MOVE_TOOL_CODE) == "string" and not hasKeyword("MOUNTED") then
-        self.addContextMenuItem("Add Move Action", addMoveAction)
+    if hasCardTool("move") and not hasKeyword("MOUNTED") then
+        self.addContextMenuItem("Add Move Action", withTools(addMoveAction))
     end
 
     -- 5. Faction specifics.
     if hasUpgrades() then
-        self.addContextMenuItem("Choose upgrades", chooseUpgrades)
+        self.addContextMenuItem("Choose upgrades", withTools(chooseUpgrades))
     end
 
     -- 6. Special (always last).
     if hasOvalBase() then
-        self.addContextMenuItem("Special: Rotate base 90", rotateBase90)
+        self.addContextMenuItem("Special: Rotate base 90", withTools(rotateBase90))
     end
 end
 

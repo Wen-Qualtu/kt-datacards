@@ -231,10 +231,12 @@ Order prefix (`[FF5500]E[-]`) + wounds (`{8/8}`) + operative name
   `KT_MOVE_TOOL` / `KT_SPRINT_TOOL` (the board warns on Extend when a node
   is missing). `COMMAND_NODE_SHARED_TOOLS = False`: every Command Node downloads its loader
   (`KT_NODE_MODEL/MOVE/SPRINT` when on) from main, so it keeps the own tools until tables have
-  the nodes. `CARD_SHARED_TOOLS = True`: card boxes (Load stats / Add Move Action) stamp the
-  clean model base + `KT_MODEL_FACING` + the connector (`compose_card_shared_parts`; the card
-  finds the movement block by the tag of its embedded code), so they need both nodes on the
-  table. Boards from
+  the nodes. `CARD_SHARED_TOOLS = False`: cards don't embed what they stamp; they carry only
+  `KT_CARD_TOOLS_URL` and download `scripts/card-tools/model.lua` + `move.lua` / `sprint.lua`
+  (`compose_card_tools`: own tools, or the shared parts when the switch is on) on first use, shared
+  between cards through `Global.getVar("KT_CARD_TOOLS_<key>")` (embedded they were ~150 KB per card
+  and a full table went over the Workshop upload limit). The card finds the movement block by the
+  tag of that code. Boards from
   before the part split (`model-scripts.json`) still stamp the own tools. Targeting is select-first: Attack / "Targeting
   lines" puts the player in "select a target" (HUD); the player clicks the target (`onObjectPickUp`; the pick is put
   straight back; TTS errors on `onPlayerAction` in object scripts), refuses the shooter ("Can't target yourself"),
