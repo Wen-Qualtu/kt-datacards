@@ -83,7 +83,9 @@ function onSave()
 end
 
 function onLoad(savedState)
-    self.setName("Kill Team Spawner")
+    -- Objects reading another branch than main are ACC test copies.
+    local onMain = REPO_BASE_URL:sub(-5) == "/main"
+    self.setName("Kill Team Spawner" .. (onMain and "" or " (acc)"))
     self.setDescription("Click Spawn Team to pick or search a team.")
     local scale = self.getScale()
     self.createButton({

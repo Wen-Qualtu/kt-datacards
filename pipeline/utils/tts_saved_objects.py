@@ -24,6 +24,11 @@ SPAWNER_STATIC_DIR = Path("_generic-tts-objects") / "scripts" / "team-spawner"
 SHARED_NODE_FILES = {role: f"{shared_tools.NODE_NAMES[role]}.json" for role in shared_tools.NODE_ROLES}
 
 
+def acc_name(name: str, branch: str) -> str:
+    """Objects built for a test branch (ACC) carry "(acc)" so they stand out."""
+    return name if branch == "main" else f"{name} (acc)"
+
+
 def repo_base_url(branch: str) -> str:
     return f"https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/refs/heads/{branch}"
 
@@ -115,7 +120,9 @@ def compose_command_node_static(config_dir: Path) -> dict[str, str]:
 def build_command_node_save(config_dir: Path, branch: str) -> dict:
     static = compose_command_node_static(config_dir)
     version = json.loads(static["manifest.json"])["node"]["version"]
-    return build_save(command_node_header(branch, version) + static["node.lua"])
+    save = build_save(command_node_header(branch, version) + static["node.lua"])
+    save["SaveName"] = save["ObjectStates"][0]["Nickname"] = acc_name("Kill Team Command Node", branch)
+    return save
 
 
 def compose_spawner_static(config_dir: Path) -> dict[str, str]:
@@ -146,7 +153,7 @@ def build_spawner_save(config_dir: Path, branch: str) -> dict:
     obj = save["ObjectStates"][0]
     obj.update({
         "GUID": "spawnc",
-        "Nickname": "Kill Team Spawner" if branch == "main" else f"Kill Team Spawner [{branch}]",
+        "Nickname": acc_name("Kill Team Spawner", branch),
         "Description": "Click Spawn Team to pick or search a Kill Team card box.",
         "Tags": [],
     })
@@ -166,7 +173,7 @@ def build_extender_board(config_dir: Path, branch: str) -> dict:
     board = json.loads((config_dir / "defaults" / "ktui-extender-board.json").read_text(encoding="utf-8"))
     board.update({
         "GUID": "e7e7d0",
-        "Nickname": EXTENDER_NAME if branch == "main" else f"{EXTENDER_NAME} [{branch}]",
+        "Nickname": acc_name(EXTENDER_NAME, branch),
         "Description": (
             '- Place scripted miniatures on this board and press "Extend KT UI"\n'
             "- Access movement (Move/Dash or Sprint/Turn/Leap) and targeting lines through "
@@ -201,7 +208,7 @@ def build_shared_node_save(config_dir: Path, branch: str, role: str) -> dict:
     obj = save["ObjectStates"][0]
     obj.update({
         "GUID": shared_tools.NODE_GUIDS[role],
-        "Nickname": name if branch == "main" else f"{name} [{branch}]",
+        "Nickname": acc_name(name, branch),
         "Description": (
             ("Shared Move / Dash / Charge" if role == "move" else "Shared targeting lines")
             + " for operatives extended with the KT Tools connector. Keep exactly one on the table. "

@@ -1916,6 +1916,8 @@ def write_generic_saved_objects(config_dir: Path, output_dir: Path, branch: str 
                tts_saved_objects.build_shared_node_save(config_dir, branch, role))
               for role in shared_tools.NODE_ROLES]
     for name, save in saves:
+        if branch != "main":
+            name = name.replace(".json", " (acc).json")
         target = target_dir / name
         contents = tts_saved_objects.dump_save(save).encode("utf-8")
         if not target.exists() or target.read_bytes() != contents:

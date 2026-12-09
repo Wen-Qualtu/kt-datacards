@@ -1892,7 +1892,8 @@ end
 return JSON.encode(state)
 end
 function onLoad(savedState)
-self.setName("Kill Team Command Node")
+local onMain = REPO_BASE_URL:sub(-5) == "/main"
+self.setName("Kill Team Command Node".. (onMain and ""or " (acc)"))
 local scale = self.getScale()
 local arrowHeight = (self.getBoundsNormalized().size.y * 0.5 + 0.05) / scale.y
 self.setVectorLines({{
