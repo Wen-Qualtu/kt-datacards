@@ -209,7 +209,7 @@ def build_shared_node_save(config_dir: Path, branch: str, role: str) -> dict:
         ),
         "ColorDiffuse": {"r": 1.0, "g": 1.0, "b": 1.0},
         "Tags": [shared_tools.NODE_TAGS[role]],
-        "Locked": True,
+        "Locked": False,
     })
     # Same tile as the base table's "Datasheet HUD module": square, thin, ~0.7 scale.
     obj["Transform"].update({"scaleX": 0.7, "scaleY": 1.0, "scaleZ": 0.7})

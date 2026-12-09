@@ -48,7 +48,7 @@ def test_nodes_and_their_published_scripts(tmp_path):
         assert obj["LuaScript"] == shared_tools.node_header(
             f"{MAIN}/output/_generic-tts-objects/scripts/{role}-node/manifest.json", role,
             manifest[role]["version"]) + logic
-        assert obj["Tags"] == [tag] and obj["Locked"] is True
+        assert obj["Tags"] == [tag] and obj["Locked"] is False
         assert obj["CustomImage"]["ImageURL"].startswith(f"{MAIN}/output/_generic-tts-objects/{role}-node-icon.png?v=")
         assert obj["CustomImage"]["CustomTile"]["Type"] == 0 and obj["Transform"]["scaleX"] == 0.7
         assert (ROOT / "output" / "_generic-tts-objects" / f"{role}-node-icon.png").exists()
