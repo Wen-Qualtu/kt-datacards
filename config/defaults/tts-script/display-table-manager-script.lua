@@ -9,7 +9,6 @@ local TTS_METADATA_URL = "https://raw.githubusercontent.com/Wen-Qualtu/kt-dataca
 local MANAGER_BAG_URL = "https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/_generic-tts-objects/Kill%20Team%20Card%20Boxes.json"
 local isUpdating = false
 local cancelRequested = false
-local positions = {}
 
 -- URL-decode just enough to recover a human display name from a path segment
 local function urlDecode(s)
@@ -63,9 +62,8 @@ local function isBareBoxText(text)
     return firstKey ~= "SaveName" and firstKey ~= "ObjectStates"
 end
 
--- Default grid layout: 10 columns x 8 rows = 80 spots
+-- Default grid layout: 10 columns, teams placed alphabetically
 local GRID_COLUMNS = 10
-local GRID_ROWS = 10
 local GRID_SPACING_X = 7.5  -- Horizontal spacing between bags
 local GRID_SPACING_Z = 9.0  -- Vertical spacing between bags
 local GRID_START_Z = -8.0   -- First row starts below the manager bag
@@ -74,15 +72,6 @@ function onLoad(script_state)
     print("[KT Display Manager] Ready. Buttons: Reload, Place, Recall, Update Manager")
     self.setName("Kill Team Card Boxes")
     self.setDescription("Take out individual team card boxes (rightclick and search) or use 'Place team' for the full display. Click 'Reload Teams' to update with the latest teams.")
-    
-    -- Load stored positions (keyed by team name, not GUID)
-    if script_state ~= "" and script_state ~= nil then
-        local success, decoded = pcall(function() return JSON.decode(script_state) end)
-        if success and decoded then
-            positions = decoded
-            print("[KT Display Manager] Loaded " .. getTableSize(positions) .. " saved positions")
-        end
-    end
     
     -- Create buttons
     createButtons()
@@ -135,16 +124,6 @@ function createButtons(mode)
             font_color={1, 1, 1}
         })
     end
-end
-
-function onSave()
-    return JSON.encode(positions)
-end
-
-function getTableSize(t)
-    local count = 0
-    for _ in pairs(t) do count = count + 1 end
-    return count
 end
 
 function calculateGridPosition(index)
@@ -644,37 +623,12 @@ function placeTeamsOnTable()
             return a.name < b.name
         end)
 
-        -- Precompute a COLLISION-FREE target for every team. Teams with a saved
-        -- custom position keep it and CLAIM that grid cell; teams without one
-        -- get the next FREE grid cell. This stops a newly added team from
-        -- landing on an existing (saved) team's slot -- the bug where two teams
-        -- (e.g. Exodite + Farstalker) spawned on the same spot.
-        local function cellKey(px, pz)
-            local col = math.floor((px / GRID_SPACING_X) + (GRID_COLUMNS - 1) / 2 + 0.5)
-            local row = math.floor(((GRID_START_Z - pz) / GRID_SPACING_Z) + 0.5)
-            return col .. "|" .. row
-        end
-        local occupied = {}
+        -- Fixed layout: every team gets the grid cell of its alphabetical index
+        -- (10 per row), so a new team slots in between its neighbours.
         local targets = {}
-        for _, team in ipairs(teamList) do
-            local pd = positions[team.name]
-            if pd and pd.pos then
-                targets[team.name] = { pos = pd.pos, rot = pd.rot or {x = 0, y = 270, z = 0} }
-                occupied[cellKey(pd.pos.x, pd.pos.z)] = true
-            end
-        end
-        local gridIndex = 0
-        for _, team in ipairs(teamList) do
-            if not targets[team.name] then
-                local gp, key
-                repeat
-                    gridIndex = gridIndex + 1
-                    gp = calculateGridPosition(gridIndex)
-                    key = cellKey(gp.x, gp.z)
-                until not occupied[key]
-                occupied[key] = true
-                targets[team.name] = { pos = {x = gp.x, y = gp.y, z = gp.z}, rot = {x = 0, y = 270, z = 0} }
-            end
+        for i, team in ipairs(teamList) do
+            local gp = calculateGridPosition(i)
+            targets[team.name] = { pos = {x = gp.x, y = gp.y, z = gp.z}, rot = {x = 0, y = 270, z = 0} }
         end
 
         -- Take out each team bag at its precomputed, collision-free position.
@@ -707,35 +661,25 @@ function placeTeamsOnTable()
 end
 
 function recallTeamsToManager()
-    local recalled = 0
-    
-    -- Save positions before recalling (keyed by team name)
+    -- Put the bags back alphabetically so the bag's list stays sorted
+    -- (Reload appends new / updated teams at the end).
+    local bags = {}
     for _, obj in ipairs(getAllObjects()) do
         if obj.type == "Bag" and obj ~= self and obj.getName() ~= "" then
             local name = obj.getName()
             if name ~= "KT Display Manager" and obj.getGUID() ~= self.getGUID() then
-                -- Store position relative to manager bag
-                local bagPos = self.getPosition()
-                local objPos = obj.getPosition()
-                local objRot = obj.getRotation()
-                
-                positions[name] = {
-                    pos = {
-                        x = objPos.x - bagPos.x,
-                        y = objPos.y - bagPos.y,
-                        z = objPos.z - bagPos.z
-                    },
-                    rot = {x = objRot.x, y = objRot.y, z = objRot.z}
-                }
-                
-                self.putObject(obj)
-                recalled = recalled + 1
+                table.insert(bags, obj)
             end
         end
     end
+    table.sort(bags, function(a, b) return a.getName() < b.getName() end)
+    for _, obj in ipairs(bags) do
+        self.putObject(obj)
+    end
+    local recalled = #bags
     
     if recalled > 0 then
-        broadcastToAll("✓ Recalled " .. recalled .. " teams and saved positions.", {0, 1, 0})
+        broadcastToAll("✓ Recalled " .. recalled .. " teams.", {0, 1, 0})
     else
         broadcastToAll("No team bags found on table to recall.", {1, 0.5, 0})
     end
@@ -771,7 +715,6 @@ function selfUpdate()
 
         local currentPos = self.getPosition()
         local currentRot = self.getRotation()
-        local savedState = self.script_state
 
         broadcastToAll("Spawning new Manager bag...", {0.8, 0, 1})
 
@@ -793,8 +736,6 @@ function selfUpdate()
                         broadcastToAll("Manager update failed during spawn", {1, 0, 0})
                         return
                     end
-                    -- Preserve saved positions so Place Teams still works.
-                    spawned.script_state = savedState
                     self.destruct()
                     Wait.time(function()
                         spawned.setPositionSmooth(currentPos, false, true)
