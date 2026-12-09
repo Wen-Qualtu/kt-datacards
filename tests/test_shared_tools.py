@@ -67,14 +67,13 @@ def test_main_publishes_the_shared_tools_to_the_extender_only(monkeypatch):
     static = compose_extender_static(CONFIG)
     parts = shared_tools.compose_shared_model_parts(CONFIG)
     assert {key: static[f"{key}.lua"] for key in ("model", "move", "sprint")} == parts
-    # Every Command Node downloads its loader from main: it keeps the own tools.
-    assert shared_tools.COMMAND_NODE_SHARED_TOOLS is False
-    loader = compose_command_node_loader(CONFIG)
-    assert "KT_NODE_MODEL" not in loader and "MOVE_TOOL_CODE = [" in loader
-    monkeypatch.setattr(shared_tools, "COMMAND_NODE_SHARED_TOOLS", True)
+    # The release: every Command Node stamps the shared parts too.
+    assert shared_tools.COMMAND_NODE_SHARED_TOOLS is True
     loader = compose_command_node_loader(CONFIG)
     for name, key in (("KT_NODE_MODEL", "model"), ("KT_NODE_MOVE", "move"), ("KT_NODE_SPRINT", "sprint")):
         assert f"{name} = [" in loader and parts[key] in loader
+    monkeypatch.setattr(shared_tools, "COMMAND_NODE_SHARED_TOOLS", False)
+    assert "KT_NODE_MODEL" not in compose_command_node_loader(CONFIG)
     board = tts_saved_objects.build_extender_board(CONFIG, "main")["LuaScript"]
     version = json.loads(static["manifest.json"])["board"]["version"]
     assert f'KT_EXTENDER_BOARD_VERSION = "{version}"' in board, "same logic as main: no reload once published"
@@ -133,14 +132,15 @@ def test_cards_download_the_tools_they_stamp(tmp_path):
     assert f'KT_CARD_TOOLS_URL = "{shared_tools.CARD_TOOLS_URL}"' in script
     for embedded in ("KTUI_MODELSCRIPT = [", "MOVE_TOOL_CODE = [", "SPRINT_TOOL_CODE = ["):
         assert embedded not in script, "cards download the tools, they don't embed them"
-    # Pinned to the release the base table runs: its model script has no Move/Attack buttons.
+    # The release: cards stamp the clean model base + facing + buttons and the node connector.
     tools = shared_tools.compose_card_tools(CONFIG)
-    assert tools["model.lua"].startswith('KT_MODELSCRIPT_VERSION = "7ec7e3e41bd1"')
-    assert "KT_ACTION_BUTTONS" not in tools["model.lua"] and tools["move.lua"].startswith("-- START KT_MOVE_TOOL --")
-    assert tools["sprint.lua"].startswith("-- START KT_SPRINT_TOOL --")
-    # Two cards: the first downloads model + move, the second reuses them through Global.
+    connector = shared_tools.compose_shared_model_parts(CONFIG)["move"]
+    assert "-- START KT_MODEL_FACING --" in tools["model.lua"] and "-- START KT_ACTION_BUTTONS --" in tools["model.lua"]
+    assert tools["move.lua"] == tools["sprint.lua"] == connector
+    # Two cards: the first downloads model + move, the second reuses them through Global;
+    # a model with the old own Move tool gets it swapped for the connector, once.
     loader = (CONFIG / "defaults" / "tts-script" / "datacard-load-stats.lua").read_text(encoding="utf-8")
-    move = "-- START KT_MOVE_TOOL --\nnew\n-- END KT_MOVE_TOOL --"
+    move = connector
     run_lua(f"""
 local files = {{["model.lua"] = 'KT_MODELSCRIPT_VERSION = "abc123"\\n\\nmodel', ["move.lua"] = {lua_long(move)}}}
 local requests, globals = {{}}, {{}}
@@ -170,8 +170,8 @@ for i = 1, 2 do
     assert(env.KTUI_MODELSCRIPT_VERSION == "abc123", tostring(env.KTUI_MODELSCRIPT_VERSION))
 end
 assert(#requests == 2 and requests[1] == "model.lua" and requests[2] == "move.lua", table.concat(requests, ","))
-local _, count = model.script:gsub("%-%- START KT_MOVE_TOOL", "")
-assert(count == 1 and model.script:find("\\nnew\\n", 1, true), model.script)
+local _, count = model.script:gsub("%-%- START KT_TOOLS", "")
+assert(count == 1 and not model.script:find("KT_MOVE_TOOL", 1, true), model.script)
 print("card ok")
 """, "card ok")
 
@@ -941,3 +941,32 @@ def test_saved_objects_compile():
     for name, script in (("extender", tts_saved_objects.build_extender_board(CONFIG, "main")["LuaScript"]),
                          ("move", node_script("move")), ("targeting", node_script("targeting"))):
         run_lua(f"assert(load({lua_long(script.replace('!=', '~='))}))\nprint('{name} ok')", f"{name} ok")
+
+
+def test_branch_spawner_points_cards_at_its_branch_card_tools():
+    spawner = (CONFIG / "defaults" / "tts-script" / "team-spawner-clean-script.lua").read_text(encoding="utf-8")
+    main_tools = shared_tools.CARD_TOOLS_URL
+    box = '{"Name":"Bag","LuaScript":"KT_CARD_TOOLS_URL = \\"' + main_tools + '\\"","Other":"' + main_tools + 'x"}'
+    for branch, expected in (("release/big-upgrade", main_tools.replace("/main/", "/release/big-upgrade/")),
+                             ("main", main_tools)):
+        run_lua(f"""
+SPAWNER_REPO_BASE_URL = "https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/refs/heads/{branch}"
+local spawned
+WebRequest = {{get = function(url, cb) cb({{is_error = false, response_code = 200, text = {lua_long(box)}}}) end}}
+Physics = {{cast = function() return {{}} end}}
+function spawnObjectJSON(p) spawned = p.json; return {{}} end
+function Vector(x, y, z) return setmetatable({{x = x, y = y, z = z}}, {{__add = function(a, b) return Vector(a.x + b.x, a.y + b.y, a.z + b.z) end}}) end
+Player = {{White = {{broadcast = function() end}}}}
+self = {{getPosition = function() return Vector(0, 1, 0) end}}
+assert(load({lua_long(spawner.replace('!=', '~='))}))()
+spawnTeam({{name = "Kasrkin", url = "x"}}, "White")
+assert(spawned:find({lua_long(expected)}, 1, true), spawned)
+local count, from = 0, 1
+while true do
+    local a, b = spawned:find({lua_long(expected)}, from, true)
+    if not a then break end
+    count, from = count + 1, b + 1
+end
+assert(count == 2, count)
+print("{branch} ok")
+""", f"{branch} ok")

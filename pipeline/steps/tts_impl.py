@@ -1901,10 +1901,12 @@ def write_ktui_extender_static(config_dir: Path, output_dir: Path) -> Path:
     return output_dir / EXTENDER_STATIC_DIR
 
 
-def write_generic_saved_objects(config_dir: Path, output_dir: Path, branch: str = URL_BRANCH) -> list[Path]:
+def write_generic_saved_objects(config_dir: Path, output_dir: Path, branch: str = URL_BRANCH,
+                                target_dir: Optional[Path] = None) -> list[Path]:
     """Saved objects for the shared tools: our KT UI Extender board, the
-    Command Node, the Kill Team Spawner and the KT Move / KT Targeting nodes."""
-    target_dir = output_dir / "_generic-tts-objects"
+    Command Node, the Kill Team Spawner and the KT Move / KT Targeting nodes.
+    Written to output/_generic-tts-objects unless target_dir is given."""
+    target_dir = target_dir or output_dir / "_generic-tts-objects"
     target_dir.mkdir(parents=True, exist_ok=True)
     written = []
     saves = [(tts_saved_objects.EXTENDER_FILE, tts_saved_objects.build_extender_save(config_dir, branch)),

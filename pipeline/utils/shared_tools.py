@@ -29,8 +29,8 @@ from .lua_minify import read_lua, strip_lua_comments
 
 TOOLS_TAG = "KT_TOOLS"
 SHARED_TOOLS_PUBLISHED = True
-COMMAND_NODE_SHARED_TOOLS = False
-CARD_SHARED_TOOLS = False
+COMMAND_NODE_SHARED_TOOLS = True
+CARD_SHARED_TOOLS = True
 NODE_ROLES = ("move", "targeting")
 NODE_TAGS = {"move": "KTMoveNode", "targeting": "KTTargetingNode"}
 NODE_NAMES = {"move": "KT Move Node", "targeting": "KT Targeting Node"}

@@ -18,6 +18,26 @@
 local REPO_BASE_URL = type(SPAWNER_REPO_BASE_URL) == "string" and SPAWNER_REPO_BASE_URL
     or "https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main"
 local TEAM_URLS_URL = REPO_BASE_URL .. "/output/team-urls.json"
+-- Cards download what they stamp from main's card-tools. A spawner on another
+-- branch (an ACC test copy) points the boxes it spawns at its own branch's.
+local MAIN_CARD_TOOLS = "https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/refs/heads/main/output/_generic-tts-objects/scripts/card-tools/"
+local CARD_TOOLS = REPO_BASE_URL .. "/output/_generic-tts-objects/scripts/card-tools/"
+
+local function withBranchCardTools(json)
+    local branch = REPO_BASE_URL:match("kt%-datacards/refs/heads/(.+)$") or REPO_BASE_URL:match("kt%-datacards/(.+)$")
+    if branch == "main" or CARD_TOOLS == MAIN_CARD_TOOLS then return json end
+    local parts, from = {}, 1
+    while true do
+        local a, b = json:find(MAIN_CARD_TOOLS, from, true)
+        if not a then break end
+        parts[#parts + 1] = json:sub(from, a - 1)
+        parts[#parts + 1] = CARD_TOOLS
+        from = b + 1
+    end
+    if from == 1 then return json end
+    parts[#parts + 1] = json:sub(from)
+    return table.concat(parts)
+end
 local allTeams = {}  -- { {slug, name, url}, ... } sorted by name
 local started = false      -- the update check runs once, on the first click
 local checkingUpdate = false
@@ -264,7 +284,7 @@ function spawnTeam(team, playerColor)
             Player[playerColor].broadcast("Unexpected response format for " .. team.name, {1, 0.3, 0.3})
             return
         end
-        local objJson = (i == 1) and body or body:sub(i)
+        local objJson = withBranchCardTools((i == 1) and body or body:sub(i))
 
         local basePos = self.getPosition() + Vector(0, 2, -5)
         local spawnPos, clear = findClearSpot(basePos)

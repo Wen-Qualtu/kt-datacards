@@ -218,8 +218,9 @@ Order prefix (`[FF5500]E[-]`) + wounds (`{8/8}`) + operative name
   (`scripts/team-spawner/`) self-update the same way, but only on their first click (Start /
   Spawn Team), never on load. Saved objects + their downloaded scripts/icons:
   `python -m tools.build_generic_objects [--branch X]` -- use it (not `generate_tts`, which re-runs
-  all teams) for shared-tool-only changes.
-- **Shared Move / Targeting nodes (switched on for our UI Extender only)** — `KT Move Node` / `KT Targeting
+  all teams) for shared-tool-only changes; it also writes `command-node-loader.lua`. A non-main
+  `--branch` writes ACC test objects to `acc/<branch>/` (never `output/`, which is prod; `acc/README.md`).
+- **Shared Move / Targeting nodes (switched on everywhere on `release/big-upgrade`)** — `KT Move Node` / `KT Targeting
   Node` (orange tiles, tags `KTMoveNode` / `KTTargetingNode`, self-updating from
   `scripts/move-node/` / `scripts/targeting-node/`; `pipeline/utils/shared_tools.py`). In shared
   mode operatives carry only the `KT_TOOLS` connector (`kt-tools-connector.lua`) instead of the
@@ -229,13 +230,15 @@ Order prefix (`[FF5500]E[-]`) + wounds (`{8/8}`) + operative name
   `KT_MODE_ICONS`, files in `config/defaults/action-icons/`). `SHARED_TOOLS_PUBLISHED = True`:
   the extender's published parts stamp the same connector on every model, replacing own
   `KT_MOVE_TOOL` / `KT_SPRINT_TOOL` (the board warns on Extend when a node
-  is missing). `COMMAND_NODE_SHARED_TOOLS = False`: every Command Node downloads its loader
-  (`KT_NODE_MODEL/MOVE/SPRINT` when on) from main, so it keeps the own tools until tables have
-  the nodes. `CARD_SHARED_TOOLS = False`: cards don't embed what they stamp; they carry only
+  is missing). `COMMAND_NODE_SHARED_TOOLS = True`: the Command Node's loader carries
+  `KT_NODE_MODEL/MOVE/SPRINT` (every Command Node downloads it from main, so this ships with the
+  release). `CARD_SHARED_TOOLS = True`: cards don't embed what they stamp; they carry only
   `KT_CARD_TOOLS_URL` and download `scripts/card-tools/model.lua` + `move.lua` / `sprint.lua`
-  (`compose_card_tools`: own tools, or the shared parts when the switch is on) on first use, shared
+  (`compose_card_tools`: the shared parts; with the switch off, the scripts pinned in
+  `config/defaults/card-tools-release/` if present, else the own tools) on first use, shared
   between cards through `Global.getVar("KT_CARD_TOOLS_<key>")` (embedded they were ~150 KB per card
-  and a full table went over the Workshop upload limit). The card finds the movement block by the
+  and a full table went over the Workshop upload limit). A spawner on another branch points the
+  boxes' `KT_CARD_TOOLS_URL` at its branch. The card finds the movement block by the
   tag of that code. Boards from
   before the part split (`model-scripts.json`) still stamp the own tools. Targeting is select-first: Attack / "Targeting
   lines" puts the player in "select a target" (HUD); the player clicks the target (`onObjectPickUp`; the pick is put
