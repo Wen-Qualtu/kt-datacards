@@ -124,7 +124,7 @@ def compose_ktui_model_script(config_dir: Path) -> str:
         base, "target-cone-origin-before-load",
         r'(ktLocalScript\(KT_TARGET_CONE_CODE, function\(req\)\s*local script = )req\.text',
         r"""\g<1>'GUIDModel = "' .. self.getGUID() .. '"\\n' .. req.text""")
-    cone = read_lua(tdir / _TARGET_CONE)
+    cone = read_lua(tdir / _HUD) + "\n" + read_lua(tdir / _TARGET_CONE)
     equals = "="
     while "]" + equals + "]" in cone:
         equals += "="

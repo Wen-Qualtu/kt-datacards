@@ -316,7 +316,7 @@ self = {
 }
 Global = {getVar = function(k) return vars[k] end, setVar = function(k, v) vars[k] = v end,
     setVectorLines = function() end,
-    UI = {getXml = function() return "ktmove_hud_v3" end, setAttribute = function() end, setValue = function() end}}
+    UI = {getXml = function() return "ktmove_hud_v4 ktmove_hud_v3 kttip_hud_v3" end, setAttribute = function() end, setValue = function() end}}
 Color = setmetatable({}, {__call = function() return {} end})
 Wait = {time = function() return 1 end, stop = function() end, frames = function() end}
 Player = {Red = {broadcast = function() end}}
@@ -374,8 +374,9 @@ self = {
 }
 Global = {getVar = function(k) return vars[k] end, setVar = function(k, v) vars[k] = v end,
     setVectorLines = function() end,
-    UI = {getXml = function() return "ktmove_hud_v3" end, setAttribute = function() end,
+    UI = {getXml = function() return "ktmove_hud_v4 ktmove_hud_v3 kttip_hud_v3" end, setAttribute = function() end,
         setValue = function(id, v) rows[id] = v end, getValue = function(id) return rows[id] end}}
+dofile("tests/hud-test-shim.lua"); ktHudTestShim(Global.UI)
 Color = setmetatable({fromString = function() return nil end}, {__call = function() return {} end})
 Wait = {time = function(fn) waits[#waits + 1] = fn; return #waits end, stop = function() end, frames = function() end}
 Player = {Red = {broadcast = noChat}}
@@ -411,7 +412,7 @@ MoveActionClick(red, "-2")
 assert(state.move_action == "Dash" and attrs["ktcnid-move_action.image"] == "Dash_Icon")
 -- Every callout: {TYPE} (player colour) / {TEXT} (white) / {NOTES}; switching
 -- the action shows just its name.
-assert(rows.kttip_txt_Red:match("^<color=#%x+>Dash</color>$"), rows.kttip_txt_Red)
+assert(rows.kttip_txt_Red == "Dash", rows.kttip_txt_Red)
 assert(ktHudFormat("Red", "Shoot", "Heavy cover", {"plain", {text = "- Not a valid target", color = "FF9F1A"}})
     == "<color=#FFFFFF>Shoot</color>\n<color=#FFFFFF>Heavy cover</color>\n<color=#FFFFFF>plain</color>\n<color=#FF9F1A>- Not a valid target</color>",
     "type / text / notes (no player colour in this mock: white)")
@@ -489,10 +490,12 @@ def test_targeting_node_picks_the_target_before_spawning_the_cone():
 local function noChat() error("feedback must go to the HUD, not the chat") end
 broadcastToColor, broadcastToAll, printToColor, printToAll = noChat, noChat, noChat, noChat
 local rows, spawned = {}, {}
-local globalXml = "ktmove_hud_v3"
+local globalXml = "ktmove_hud_v4 ktmove_hud_v3"
 Global = {UI = {getXml = function() return globalXml end, setXml = function(x) globalXml = x end,
     setAttribute = function(id, k, v) if k == "active" and v == "false" then rows[id] = " " end end,
-    setValue = function(id, v) rows[id] = v end, getValue = function(id) return rows[id] end}}
+    setValue = function(id, v) rows[id] = v end, getValue = function(id) return rows[id] end},
+    getVar = function(k) return rows["var:" .. k] end, setVar = function(k, v) rows["var:" .. k] = v end}
+dofile("tests/hud-test-shim.lua"); ktHudTestShim(Global.UI)
 Color = {fromString = function() return nil end}
 Wait = {time = function() end, frames = function(fn) fn() end}
 WebRequest = {get = function() end}
@@ -529,7 +532,7 @@ assert(#spawned == 0, "the shooter is refused")
 assert(rows.kttip_txt_Red:find("Can't target yourself", 1, true))
 pick(crate)
 assert(#spawned == 0, "other objects are not targets")
-assert(globalXml:find('id="kttip_txt_Red" visibility="Red"', 1, true), "the tip row is only visible to its player")
+assert(globalXml:find('id="kttip_txt_Red_1" class="ktHudLine" visibility="Red"', 1, true), "the tip row is only visible to its player")
 pick(target)
 assert(#spawned == 1, "the target is selected")
 assert(rows.kttip_txt_Red == " " and rows.ktmove_txt_Red:find("Target: target", 1, true),
@@ -658,8 +661,9 @@ math.atan2 = math.atan2 or function(y, x) return math.atan(y, x) end
 vars, waits, errors, hud, pendingHelpers, globalLines = {}, {}, {}, {}, {}, {}
 Global = {getVar = function(k) return vars[k] end, setVar = function(k, v) vars[k] = v end,
     setVectorLines = function(lines) globalLines = lines end,
-    UI = {getXml = function() return "ktmove_hud_v3" end, setXml = function() end,
+    UI = {getXml = function() return "ktmove_hud_v4 ktmove_hud_v3 kttip_hud_v3" end, setXml = function() end,
         setAttribute = function() end, setValue = function(k, v) hud[k] = v end}}
+dofile("tests/hud-test-shim.lua"); ktHudTestShim(Global.UI)
 Player = {Red = {getPointerPosition = function() return {x = 0, y = 0, z = 0} end, broadcast = function() end},
     Blue = {getPointerPosition = function() return {x = 0, y = 0, z = 0} end, broadcast = function() end}}
 Color = {White = {}, fromString = function()
@@ -802,7 +806,7 @@ local casts, clock = 0, 0
 os.clock = function() clock = clock + 0.004; return clock end
 Global = {getVar = function(k) return vars[k] end, setVar = function(k, v) vars[k] = v end,
     setVectorLines = function() end,
-    UI = {getXml = function() return "ktmove_hud_v3" end, setXml = function() end,
+    UI = {getXml = function() return "ktmove_hud_v4 ktmove_hud_v3 kttip_hud_v3" end, setXml = function() end,
         setAttribute = function() end, setValue = function() end}}
 Player = {Red = {getPointerPosition = function() return {x = 0, y = 1, z = 0} end, broadcast = function() end}}
 Color = {White = {}, fromString = function()
@@ -970,3 +974,43 @@ end
 assert(count == 2, count)
 print("{branch} ok")
 """, f"{branch} ok")
+
+
+def test_hud_keeps_rich_text_out_of_the_global_ui():
+    """Global.UI.getXml() returns values unescaped: rich text in a HUD row broke every
+    later getXml -> setXml (ours and the base table's datacard overlay)."""
+    hud = (CONFIG / "defaults" / "tts-script" / "kt-hud.lua").read_text(encoding="utf-8")
+    table_xml = ('<Panel id="fr_info_panel">\n  <Text id="a">Hi</Text>\n</Panel>\n'
+                 '<Panel id="ktmove_hud" class="ktmove_hud_v3">\n  <VerticalLayout>\n'
+                 '    <Text id="ktmove_txt_Blue" active="true"><color=#56a5ff>Reposition</color>\n'
+                 '<color=#FFFFFF><color=#33D84C>Move complete: 6" used.</color></color></Text>\n'
+                 '  </VerticalLayout>\n</Panel>\n<Panel id="after"></Panel>')
+    run_lua(f"""
+local xml, values, attrs, vars = {lua_long(table_xml)}, {{}}, {{}}, {{}}
+Global = {{UI = {{
+    getXml = function() return xml end,
+    setXml = function(x) xml = x end,
+    setValue = function(id, v) values[id] = v end,
+    setAttribute = function(id, k, v) attrs[id .. "." .. k] = v end,
+}}, setVar = function(k, v) vars[k] = v end, getVar = function(k) return vars[k] end}}
+Color = {{fromString = function(c) return {{lerp = function(self) return self end, toHex = function() return "56A5FF" end}} end, White = {{}}}}
+Player = {{Blue = {{}}}}
+local waits = {{}}
+Wait = {{frames = function() end, time = function(f) waits[#waits + 1] = f end}}
+{hud}
+ktHud("Blue", {{type = "Charge", text = "4.0\\" / 8\\"", notes = {{{{text = "Not in control range & alone", color = "FF9F1A"}}}}, shared = true}})
+assert(not xml:find("<color", 1, true), xml)
+assert(xml:find('<Panel id="fr_info_panel">', 1, true) and xml:find('<Panel id="after"></Panel>', 1, true), xml)
+local _, panels = xml:gsub('<Panel id="ktmove_hud"', "")
+assert(panels == 1 and xml:find("ktmove_hud_v4 ktmove_hud_v3", 1, true), xml)
+assert(values["ktmove_txt_Blue_1"] == "Charge" and attrs["ktmove_txt_Blue_1.color"] == "#56A5FF")
+assert(values["ktmove_txt_Blue_2"] == '4.0" / 8"' and attrs["ktmove_txt_Blue_2.color"] == "#FFFFFF")
+assert(values["ktmove_txt_Blue_3"] == "Not in control range and alone" and attrs["ktmove_txt_Blue_3.color"] == "#FF9F1A")
+assert(attrs["ktmove_txt_Blue_4.active"] == "false")
+local lines = ktHudLines("<color=#FFFFFF>Heavy cover  <color=#FF9F1A>(Not a valid target)</color></color>", "#000000")
+assert(#lines == 2 and lines[1].text == "Heavy cover" and lines[2].color == "#FF9F1A")
+for _, v in pairs(values) do assert(not v:find("<", 1, true), v) end
+ktHudHide("Blue", true)
+assert(attrs["ktmove_txt_Blue_1.active"] == "false")
+print("hud ok")
+""", "hud ok")

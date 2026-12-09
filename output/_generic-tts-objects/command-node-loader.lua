@@ -1,6 +1,6 @@
-KTUI_MODELSCRIPT_VERSION = "90e0606ba681"
+KTUI_MODELSCRIPT_VERSION = "bda7ee5d23a5"
 
-KTUI_MODELSCRIPT = [==[KT_MODELSCRIPT_VERSION = "90e0606ba681"
+KTUI_MODELSCRIPT = [==[KT_MODELSCRIPT_VERSION = "bda7ee5d23a5"
 
 -- START KTUI_EXTENDER_BASE --
 self.clearContextMenu()
@@ -2437,6 +2437,217 @@ end
 
 -- START KT_TARGETING_LINES --
 KT_TARGET_CONE_CODE = [=[
+do
+local KT_HUD_VERSION = "ktmove_hud_v4"
+local KT_TIP_VERSION = "kttip_hud_v3"
+local KT_HUD_COLORS = { "White", "Brown", "Red", "Orange", "Yellow",
+                        "Green", "Teal", "Blue", "Purple", "Pink" }
+local KT_HUD_LINES = 6
+local function ktHudHex(c)
+	local ok, hex = pcall(function()
+		return "#" .. Color.fromString(c):lerp(Color.White, 0.25):toHex(false)
+	end)
+	return ok and hex or "#FFFFFF"
+end
+local KT_RICH_TAGS = { "color", "b", "i", "size", "material" }
+function ktHudStripRich(s)
+	if type(s) ~= "string" then return "" end
+	for _, tag in ipairs(KT_RICH_TAGS) do
+		for _, open in ipairs({ "<" .. tag .. "=", "<" .. tag .. ">", "</" .. tag .. ">" }) do
+			local out, from = {}, 1
+			while true do
+				local a, b = s:find(open, from, true)
+				if not a then break end
+				out[#out + 1] = s:sub(from, a - 1)
+				local close = open:sub(-1) == "=" and s:find(">", b + 1, true) or b
+				from = (close or b) + 1
+			end
+			if from > 1 then
+				out[#out + 1] = s:sub(from)
+				s = table.concat(out)
+			end
+		end
+	end
+	return s
+end
+function ktHudLines(rich, default)
+	local lines = {}
+	for line in (tostring(rich or "") .. "\n"):gmatch("([^\n]*)\n") do
+		local stack, pos, last = {}, 1, nil
+		while pos <= #line do
+			local a = line:find("<", pos, true)
+			local chunk = line:sub(pos, (a or #line + 1) - 1)
+			if chunk:find("%S") then
+				local col = stack[#stack] or default
+				if last and last.color == col then
+					last.text = last.text .. chunk
+				else
+					last = { text = chunk, color = col }
+					lines[#lines + 1] = last
+				end
+			end
+			if not a then break end
+			local b = line:find(">", a, true)
+			if not b then break end
+			local tag = line:sub(a + 1, b - 1)
+			if tag:sub(1, 6) == "color=" then
+				stack[#stack + 1] = tag:sub(7)
+			elseif tag == "/color" then
+				stack[#stack] = nil
+			end
+			pos = b + 1
+		end
+	end
+	for _, l in ipairs(lines) do
+		l.text = l.text:gsub("^%s+", ""):gsub("%s+$", ""):gsub("&", "and")
+		if l.color:sub(1, 1) ~= "#" then l.color = "#" .. l.color end
+	end
+	return lines
+end
+function ktHudWrite(id, rich)
+	local colour = id:match("_txt_(%a+)$") or "White"
+	local lines = (rich and rich ~= "") and ktHudLines(rich, ktHudHex(colour)) or {}
+	if #lines > KT_HUD_LINES then
+		local rest = {}
+		for i = KT_HUD_LINES, #lines do rest[#rest + 1] = lines[i].text end
+		lines[KT_HUD_LINES].text = table.concat(rest, "  ")
+	end
+	pcall(function() Global.setVar("KTHUD_" .. id, rich or "") end)
+	pcall(function()
+		for i = 1, KT_HUD_LINES do
+			local line, lineId = lines[i], id .. "_" .. i
+			if line then
+				Global.UI.setAttribute(lineId, "color", line.color)
+				Global.UI.setValue(lineId, line.text)
+				Global.UI.setAttribute(lineId, "active", "true")
+			else
+				Global.UI.setAttribute(lineId, "active", "false")
+				Global.UI.setValue(lineId, " ")
+			end
+		end
+	end)
+end
+local function ktHudPanel(panelId, version, rowPrefix, private)
+	local rows = {}
+	for _, c in ipairs(KT_HUD_COLORS) do
+		for i = 1, KT_HUD_LINES do
+			rows[#rows + 1] = string.format('<Text id="%s%s_%d" class="ktHudLine"%s active="false"> </Text>',
+				rowPrefix, c, i, private and (' visibility="' .. c .. '"') or "")
+		end
+	end
+	return '<Defaults><Text class="ktHudLine" fontSize="26" fontStyle="Bold" alignment="UpperCenter" '
+		.. 'horizontalOverflow="Wrap" verticalOverflow="Overflow" preferredHeight="32" '
+		.. 'resizeTextForBestFit="true" resizeTextMinSize="14" resizeTextMaxSize="26" '
+		.. 'outline="#000000" outlineSize="2 -2" raycastTarget="false" /></Defaults>'
+		.. '<Panel id="' .. panelId .. '" class="' .. version .. '" active="true" rectAlignment="UpperCenter" '
+		.. 'width="1000" height="260" offsetXY="0 -80" color="#00000000" raycastTarget="false">'
+		.. '<VerticalLayout childAlignment="UpperCenter" childForceExpandWidth="true" '
+		.. 'childForceExpandHeight="false" spacing="0" raycastTarget="false">'
+		.. table.concat(rows) .. '</VerticalLayout></Panel>'
+end
+local function ktCut(xml, startTag)
+	local s = xml:find(startTag, 1, true)
+	if not s then return xml end
+	local _, e = xml:find("</Panel>", s, true)
+	local d, from = nil, 1
+	while true do
+		local a = xml:find("<Defaults>", from, true)
+		if not a or a > s then break end
+		d, from = a, a + 1
+	end
+	if d then
+		local _, de = xml:find("</Defaults>", d, true)
+		if de and de < s and xml:sub(d, de):find("ktHudLine", 1, true) and not xml:sub(de + 1, s - 1):find("%S") then
+			s = d
+		end
+	end
+	return xml:sub(1, s - 1) .. (e and xml:sub(e + 1) or "")
+end
+local function ktHudEnsurePanel(panelId, version, rowPrefix, private)
+	local cur = ""
+	pcall(function() cur = Global.UI.getXml() or "" end)
+	if type(cur) ~= "string" then cur = "" end
+	if cur:find(version, 1, true) then return false end
+	cur = ktCut(cur, '<Panel id="' .. panelId .. '"')
+	pcall(function() Global.UI.setXml(ktHudStripRich(cur) .. ktHudPanel(panelId, version, rowPrefix, private)) end)
+	return true
+end
+function ktHudEnsureShared()
+	return ktHudEnsurePanel("ktmove_hud", KT_HUD_VERSION .. " ktmove_hud_v3", "ktmove_txt_", false)
+end
+local function ktHudEnsure() return ktHudEnsureShared() end
+local function ktTipEnsure()
+	return ktHudEnsurePanel("kttip_hud", KT_TIP_VERSION, "kttip_txt_", true)
+end
+local function ktHudSet(id, text)
+	ktHudWrite(id, text)
+end
+local function ktHudRow(color, shared)
+	return (shared and "ktmove_txt_" or "kttip_txt_") .. color
+end
+local ktHudReady = {}
+local ktHudSent = {}
+function ktHudFormat(color, kind, text, notes)
+	local lines = {}
+	if type(kind) == "string" and kind ~= "" then
+		local hex = (type(color) == "string" and ktHudHex(color) or "#FFFFFF"):sub(2)
+		lines[#lines + 1] = "<color=#" .. hex .. ">" .. kind .. "</color>"
+	end
+	if type(text) == "string" and text ~= "" then
+		lines[#lines + 1] = "<color=#FFFFFF>" .. text .. "</color>"
+	end
+	for _, note in ipairs(type(notes) == "table" and notes or {}) do
+		if type(note) == "table" and type(note.text) == "string" then
+			lines[#lines + 1] = "<color=#" .. (note.color or "FFFFFF") .. ">" .. note.text .. "</color>"
+		elseif type(note) == "string" and note ~= "" then
+			lines[#lines + 1] = "<color=#FFFFFF>" .. note .. "</color>"
+		end
+	end
+	return table.concat(lines, "\n")
+end
+function ktHudHide(color, shared)
+	if type(color) ~= "string" then return end
+	local id = ktHudRow(color, shared)
+	ktHudSent[id] = nil
+	ktHudWrite(id, nil)
+end
+function ktHud(color, callout)
+	if type(color) ~= "string" or not Player[color] then return end
+	if type(callout) == "string" then callout = {text = callout} end
+	if type(callout) ~= "table" then return end
+	local shared = callout.shared == true
+	local id = ktHudRow(color, shared)
+	local text = ktHudFormat(color, callout.type, callout.text, callout.notes)
+	local created = false
+	if not ktHudReady[shared] then
+		if shared then created = ktHudEnsure() else created = ktTipEnsure() end
+		ktHudReady[shared] = true
+	end
+	if callout.seconds or ktHudSent[id] ~= text then
+		ktHudSent[id] = text
+		ktHudSet(id, text)
+		if created then
+			Wait.frames(function() if ktHudSent[id] == text then ktHudSet(id, text) end end, 5)
+		end
+	end
+	if callout.seconds then
+		Wait.time(function()
+			local ok, shown = pcall(function() return Global.getVar("KTHUD_" .. id) end)
+			if ok and shown == text then ktHudHide(color, shared) end
+		end, callout.seconds)
+	end
+end
+function ktHudNotice(color, text, seconds, shared)
+	local callout = type(text) == "table" and text or {text = text}
+	callout.seconds = seconds or callout.seconds or 4
+	if shared ~= nil then callout.shared = shared end
+	ktHud(color, callout)
+end
+function ktHudClear(color)
+	ktHudHide(color, false)
+end
+end
+
 pickedUp = false
 newX = 0
 newZ = 0
@@ -3030,66 +3241,17 @@ function analyseTerrain(target, sp)
 	restrictedBy = nil
 	if (shooterUp > VANTAGE_HEIGHT) ~= targetOnVantage then restrictedBy = Gantry.blocking(target, sp) end
 end
-local HUD_COLORS = { "White", "Brown", "Red", "Orange", "Yellow",
-                     "Green", "Teal", "Blue", "Purple", "Pink" }
-local hudColor, hudText = nil, nil
-local function ensureHud()
-	local cur = ""
-	pcall(function() cur = Global.UI.getXml() or "" end)
-	if type(cur) ~= "string" then cur = "" end
-	if cur:find("ktmove_hud", 1, true) then return false end
-	local rows = ""
-	for _, c in ipairs(HUD_COLORS) do
-		local col = Color.fromString(c):lerp(Color.White, 0.25)
-		rows = rows .. string.format(
-			'<Text id="ktmove_txt_%s" active="false" color="#%s" fontSize="26" '
-			.. 'fontStyle="Bold" alignment="Center" preferredHeight="32" '
-			.. 'outline="#000000" outlineSize="2 -2" raycastTarget="false"> </Text>', c, col:toHex(false))
-	end
-	pcall(function() Global.UI.setXml(cur
-		.. '<Panel id="ktmove_hud" active="true" rectAlignment="UpperCenter" '
-		.. 'width="600" height="120" offsetXY="0 -80" color="#00000000" raycastTarget="false">'
-		.. '<VerticalLayout childAlignment="UpperCenter" childForceExpandWidth="true" '
-		.. 'childForceExpandHeight="false" spacing="2" raycastTarget="false">'
-		.. rows .. '</VerticalLayout></Panel>') end)
-	return true
-end
-local function hudApply(color, text)
-	pcall(function()
-		Global.UI.setAttribute("ktmove_txt_" .. color, "active", "true")
-		Global.UI.setValue("ktmove_txt_" .. color, text)
-	end)
-end
+local hudColor = nil
 local function hudSet(color, text, notes)
-	if ktHud then
-		if hudColor and (color ~= hudColor or not text) then ktHudHide(hudColor, true) end
-		hudColor = text and color or nil
-		if color and text then ktHud(color, { type = "Shoot", text = text, notes = notes, shared = true }) end
-		return
-	end
-	if hudColor and (color ~= hudColor or not text) then
-		local old = hudColor
-		pcall(function()
-			Global.UI.setAttribute("ktmove_txt_" .. old, "active", "false")
-			Global.UI.setValue("ktmove_txt_" .. old, " ")
-		end)
-		hudColor, hudText = nil, nil
-	end
-	if not color or not text or text == hudText then return end
-	local created = (not hudColor) and ensureHud()
-	hudColor, hudText = color, text
-	hudApply(color, text)
-	if created then
-		Wait.frames(function()
-			if hudColor == color and hudText then hudApply(color, hudText) end
-		end, 5)
-	end
+	if not ktHud then return end
+	if hudColor and (color ~= hudColor or not text) then ktHudHide(hudColor, true) end
+	hudColor = text and color or nil
+	if color and text then ktHud(color, { type = "Shoot", text = text, notes = notes, shared = true }) end
 end
-local function stateText(rich)
+local function stateText()
 	local text = coverState == "heavy" and "Heavy cover" or (coverState == "light" and "Light cover" or "No cover")
 	if tooCloseState then text = "Target within 2\" - all cover is ignored" end
 	if obscuredState then text = text .. "  +  Obscured" end
-	if restrictedBy and rich then text = text .. "  <color=#FF9F1A>(Not a valid target)</color>" end
 	return text
 end
 local REPORT_COLORS = { heavy = COL_HEAVY, light = COL_LIGHT, obscures = COL_OBSCURED, none = { 0.8, 0.8, 0.8 } }
@@ -3201,11 +3363,7 @@ function refrescaVectores(forceAnalysis)
 	dragFrames = pickedUp and dragFrames + 1 or 0
 	if forceAnalysis or dragFrames % ANALYSE_EVERY == 0 then
 		analyseTerrain(target, sp)
-		if ktHud then
-			hudSet(activeColor, stateText(false), restrictedBy and { { text = "- Not a valid target", color = "FF9F1A" } })
-		else
-			hudSet(activeColor, stateText(true))
-		end
+		hudSet(activeColor, stateText(), restrictedBy and { { text = "- Not a valid target", color = "FF9F1A" } })
 		refrescaTextoRango()
 	end
 	local lineColor = colorLinea
@@ -3362,75 +3520,149 @@ end
 
 -- START KT_ACTION_BUTTONS --
 do
-local KT_HUD_VERSION = "ktmove_hud_v3"
-local KT_TIP_VERSION = "kttip_hud_v2"
+local KT_HUD_VERSION = "ktmove_hud_v4"
+local KT_TIP_VERSION = "kttip_hud_v3"
 local KT_HUD_COLORS = { "White", "Brown", "Red", "Orange", "Yellow",
                         "Green", "Teal", "Blue", "Purple", "Pink" }
-local function ktHudXml()
-	local rows = ""
-	for _, c in ipairs(KT_HUD_COLORS) do
-		local col = Color.fromString(c)
-		local hex = col and ("#" .. col:lerp(Color.White, 0.25):toHex(false)) or "#FFFFFF"
-		rows = rows .. string.format(
-			'<Text id="ktmove_txt_%s" active="false" color="%s" fontSize="26" '
-			.. 'horizontalOverflow="Wrap" verticalOverflow="Overflow" '
-			.. 'fontStyle="Bold" alignment="UpperCenter" preferredHeight="130" '
-			.. 'outline="#000000" outlineSize="2 -2" raycastTarget="false"> </Text>', c, hex)
+local KT_HUD_LINES = 6
+local function ktHudHex(c)
+	local ok, hex = pcall(function()
+		return "#" .. Color.fromString(c):lerp(Color.White, 0.25):toHex(false)
+	end)
+	return ok and hex or "#FFFFFF"
+end
+local KT_RICH_TAGS = { "color", "b", "i", "size", "material" }
+function ktHudStripRich(s)
+	if type(s) ~= "string" then return "" end
+	for _, tag in ipairs(KT_RICH_TAGS) do
+		for _, open in ipairs({ "<" .. tag .. "=", "<" .. tag .. ">", "</" .. tag .. ">" }) do
+			local out, from = {}, 1
+			while true do
+				local a, b = s:find(open, from, true)
+				if not a then break end
+				out[#out + 1] = s:sub(from, a - 1)
+				local close = open:sub(-1) == "=" and s:find(">", b + 1, true) or b
+				from = (close or b) + 1
+			end
+			if from > 1 then
+				out[#out + 1] = s:sub(from)
+				s = table.concat(out)
+			end
+		end
 	end
-	return '<Panel id="ktmove_hud" class="' .. KT_HUD_VERSION .. '" active="true" rectAlignment="UpperCenter" '
+	return s
+end
+function ktHudLines(rich, default)
+	local lines = {}
+	for line in (tostring(rich or "") .. "\n"):gmatch("([^\n]*)\n") do
+		local stack, pos, last = {}, 1, nil
+		while pos <= #line do
+			local a = line:find("<", pos, true)
+			local chunk = line:sub(pos, (a or #line + 1) - 1)
+			if chunk:find("%S") then
+				local col = stack[#stack] or default
+				if last and last.color == col then
+					last.text = last.text .. chunk
+				else
+					last = { text = chunk, color = col }
+					lines[#lines + 1] = last
+				end
+			end
+			if not a then break end
+			local b = line:find(">", a, true)
+			if not b then break end
+			local tag = line:sub(a + 1, b - 1)
+			if tag:sub(1, 6) == "color=" then
+				stack[#stack + 1] = tag:sub(7)
+			elseif tag == "/color" then
+				stack[#stack] = nil
+			end
+			pos = b + 1
+		end
+	end
+	for _, l in ipairs(lines) do
+		l.text = l.text:gsub("^%s+", ""):gsub("%s+$", ""):gsub("&", "and")
+		if l.color:sub(1, 1) ~= "#" then l.color = "#" .. l.color end
+	end
+	return lines
+end
+function ktHudWrite(id, rich)
+	local colour = id:match("_txt_(%a+)$") or "White"
+	local lines = (rich and rich ~= "") and ktHudLines(rich, ktHudHex(colour)) or {}
+	if #lines > KT_HUD_LINES then
+		local rest = {}
+		for i = KT_HUD_LINES, #lines do rest[#rest + 1] = lines[i].text end
+		lines[KT_HUD_LINES].text = table.concat(rest, "  ")
+	end
+	pcall(function() Global.setVar("KTHUD_" .. id, rich or "") end)
+	pcall(function()
+		for i = 1, KT_HUD_LINES do
+			local line, lineId = lines[i], id .. "_" .. i
+			if line then
+				Global.UI.setAttribute(lineId, "color", line.color)
+				Global.UI.setValue(lineId, line.text)
+				Global.UI.setAttribute(lineId, "active", "true")
+			else
+				Global.UI.setAttribute(lineId, "active", "false")
+				Global.UI.setValue(lineId, " ")
+			end
+		end
+	end)
+end
+local function ktHudPanel(panelId, version, rowPrefix, private)
+	local rows = {}
+	for _, c in ipairs(KT_HUD_COLORS) do
+		for i = 1, KT_HUD_LINES do
+			rows[#rows + 1] = string.format('<Text id="%s%s_%d" class="ktHudLine"%s active="false"> </Text>',
+				rowPrefix, c, i, private and (' visibility="' .. c .. '"') or "")
+		end
+	end
+	return '<Defaults><Text class="ktHudLine" fontSize="26" fontStyle="Bold" alignment="UpperCenter" '
+		.. 'horizontalOverflow="Wrap" verticalOverflow="Overflow" preferredHeight="32" '
+		.. 'resizeTextForBestFit="true" resizeTextMinSize="14" resizeTextMaxSize="26" '
+		.. 'outline="#000000" outlineSize="2 -2" raycastTarget="false" /></Defaults>'
+		.. '<Panel id="' .. panelId .. '" class="' .. version .. '" active="true" rectAlignment="UpperCenter" '
 		.. 'width="1000" height="260" offsetXY="0 -80" color="#00000000" raycastTarget="false">'
 		.. '<VerticalLayout childAlignment="UpperCenter" childForceExpandWidth="true" '
-		.. 'childForceExpandHeight="false" spacing="2" raycastTarget="false">'
-		.. rows .. '</VerticalLayout></Panel>'
+		.. 'childForceExpandHeight="false" spacing="0" raycastTarget="false">'
+		.. table.concat(rows) .. '</VerticalLayout></Panel>'
 end
-local function ktHudEnsure()
+local function ktCut(xml, startTag)
+	local s = xml:find(startTag, 1, true)
+	if not s then return xml end
+	local _, e = xml:find("</Panel>", s, true)
+	local d, from = nil, 1
+	while true do
+		local a = xml:find("<Defaults>", from, true)
+		if not a or a > s then break end
+		d, from = a, a + 1
+	end
+	if d then
+		local _, de = xml:find("</Defaults>", d, true)
+		if de and de < s and xml:sub(d, de):find("ktHudLine", 1, true) and not xml:sub(de + 1, s - 1):find("%S") then
+			s = d
+		end
+	end
+	return xml:sub(1, s - 1) .. (e and xml:sub(e + 1) or "")
+end
+local function ktHudEnsurePanel(panelId, version, rowPrefix, private)
 	local cur = ""
 	pcall(function() cur = Global.UI.getXml() or "" end)
 	if type(cur) ~= "string" then cur = "" end
-	if cur:find(KT_HUD_VERSION, 1, true) then return false end
-	local s = cur:find('<Panel id="ktmove_hud"', 1, true)
-	if s then
-		local e = cur:find("</VerticalLayout></Panel>", s, true)
-		cur = cur:sub(1, s - 1) .. (e and cur:sub(e + #"</VerticalLayout></Panel>") or "")
-	end
-	pcall(function() Global.UI.setXml(cur .. ktHudXml()) end)
+	if cur:find(version, 1, true) then return false end
+	cur = ktCut(cur, '<Panel id="' .. panelId .. '"')
+	pcall(function() Global.UI.setXml(ktHudStripRich(cur) .. ktHudPanel(panelId, version, rowPrefix, private)) end)
 	return true
 end
-local function ktTipXml()
-	local rows = ""
-	for _, c in ipairs(KT_HUD_COLORS) do
-		local col = Color.fromString(c)
-		local hex = col and ("#" .. col:lerp(Color.White, 0.25):toHex(false)) or "#FFFFFF"
-		rows = rows .. string.format(
-			'<Text id="kttip_txt_%s" visibility="%s" active="false" color="%s" fontSize="26" '
-			.. 'horizontalOverflow="Wrap" verticalOverflow="Overflow" '
-			.. 'fontStyle="Bold" alignment="UpperCenter" preferredHeight="130" '
-			.. 'outline="#000000" outlineSize="2 -2" raycastTarget="false"> </Text>', c, c, hex)
-	end
-	return '<Panel id="kttip_hud" class="' .. KT_TIP_VERSION .. '" active="true" rectAlignment="UpperCenter" '
-		.. 'width="1000" height="260" offsetXY="0 -80" color="#00000000" raycastTarget="false">'
-		.. '<VerticalLayout childAlignment="UpperCenter" childForceExpandWidth="true" '
-		.. 'childForceExpandHeight="false" spacing="2" raycastTarget="false">'
-		.. rows .. '</VerticalLayout></Panel>'
+function ktHudEnsureShared()
+	return ktHudEnsurePanel("ktmove_hud", KT_HUD_VERSION .. " ktmove_hud_v3", "ktmove_txt_", false)
 end
+local function ktHudEnsure() return ktHudEnsureShared() end
 local function ktTipEnsure()
-	local cur = ""
-	pcall(function() cur = Global.UI.getXml() or "" end)
-	if type(cur) ~= "string" then cur = "" end
-	if cur:find(KT_TIP_VERSION, 1, true) then return false end
-	local s = cur:find('<Panel id="kttip_hud"', 1, true)
-	if s then
-		local _, e = cur:find("</Panel>", s, true)
-		cur = cur:sub(1, s - 1) .. (e and cur:sub(e + 1) or "")
-	end
-	pcall(function() Global.UI.setXml(cur .. ktTipXml()) end)
-	return true
+	return ktHudEnsurePanel("kttip_hud", KT_TIP_VERSION, "kttip_txt_", true)
 end
 local function ktHudSet(id, text)
-	pcall(function()
-		Global.UI.setAttribute(id, "active", "true")
-		Global.UI.setValue(id, text)
-	end)
+	ktHudWrite(id, text)
 end
 local function ktHudRow(color, shared)
 	return (shared and "ktmove_txt_" or "kttip_txt_") .. color
@@ -3440,8 +3672,7 @@ local ktHudSent = {}
 function ktHudFormat(color, kind, text, notes)
 	local lines = {}
 	if type(kind) == "string" and kind ~= "" then
-		local col = type(color) == "string" and Color.fromString(color) or nil
-		local hex = col and col:lerp(Color.White, 0.25):toHex(false) or "FFFFFF"
+		local hex = (type(color) == "string" and ktHudHex(color) or "#FFFFFF"):sub(2)
 		lines[#lines + 1] = "<color=#" .. hex .. ">" .. kind .. "</color>"
 	end
 	if type(text) == "string" and text ~= "" then
@@ -3460,10 +3691,7 @@ function ktHudHide(color, shared)
 	if type(color) ~= "string" then return end
 	local id = ktHudRow(color, shared)
 	ktHudSent[id] = nil
-	pcall(function()
-		Global.UI.setAttribute(id, "active", "false")
-		Global.UI.setValue(id, " ")
-	end)
+	ktHudWrite(id, nil)
 end
 function ktHud(color, callout)
 	if type(color) ~= "string" or not Player[color] then return end
@@ -3486,7 +3714,7 @@ function ktHud(color, callout)
 	end
 	if callout.seconds then
 		Wait.time(function()
-			local ok, shown = pcall(function() return Global.UI.getValue(id) end)
+			local ok, shown = pcall(function() return Global.getVar("KTHUD_" .. id) end)
 			if ok and shown == text then ktHudHide(color, shared) end
 		end, callout.seconds)
 	end
@@ -5138,69 +5366,25 @@ local function redraw(active, endPos, includeArea)
 end
 local function clearPreview() Global.setVectorLines({}) end
 local HUD_WARN_HEX = "FF9F1A"
-local HUD_VERSION  = "ktmove_hud_v3"
 local HUD_COLORS = { "White", "Brown", "Red", "Orange", "Yellow",
                      "Green", "Teal", "Blue", "Purple", "Pink" }
-local function hudColorHex(c)
-	local col = Color.fromString(c)
-	if not col then return "#FFFFFF" end
-	col = col:lerp(Color.White, 0.25)
-	return "#" .. col:toHex(false)
-end
-local function buildHudXml()
-	local rows = ""
-	for _, c in ipairs(HUD_COLORS) do
-		rows = rows .. string.format(
-			'<Text id="ktmove_txt_%s" active="false" color="%s" fontSize="26" '
-			.. 'horizontalOverflow="Wrap" verticalOverflow="Overflow" '
-			.. 'fontStyle="Bold" alignment="UpperCenter" preferredHeight="130" '
-			.. 'outline="#000000" outlineSize="2 -2" raycastTarget="false"> </Text>', c, hudColorHex(c))
-	end
-	return '<Panel id="ktmove_hud" class="' .. HUD_VERSION .. '" active="true" rectAlignment="UpperCenter" '
-		.. 'width="1000" height="260" offsetXY="0 -80" color="#00000000" raycastTarget="false">'
-		.. '<VerticalLayout childAlignment="UpperCenter" childForceExpandWidth="true" '
-		.. 'childForceExpandHeight="false" spacing="2" raycastTarget="false">'
-		.. rows
-		.. '</VerticalLayout></Panel>'
-end
 local function ensureHud()
-	local cur = ""
-	pcall(function() cur = Global.UI.getXml() or "" end)
-	if type(cur) ~= "string" then cur = "" end
-	if cur:find(HUD_VERSION, 1, true) then return end
-	local s = cur:find('<Panel id="ktmove_hud"', 1, true)
-	if s then
-		local e = cur:find("</VerticalLayout></Panel>", s, true)
-		cur = cur:sub(1, s - 1) .. (e and cur:sub(e + #"</VerticalLayout></Panel>") or "")
-	end
-	pcall(function() Global.UI.setXml(cur .. buildHudXml()) end)
+	if not ktHudEnsureShared or not ktHudEnsureShared() then return end
 	Wait.frames(function()
-		if controlColor and hudText then
-			local c, t = controlColor, hudText
-			pcall(function()
-				Global.UI.setAttribute("ktmove_txt_" .. c, "active", "true")
-				Global.UI.setValue("ktmove_txt_" .. c, t)
-			end)
-		end
+		if controlColor and hudText then ktHudWrite("ktmove_txt_" .. controlColor, hudText) end
 	end, 5)
 end
 local function hudShow(color, text)
-	if not color then return end
+	if not color or not ktHudWrite then return end
 	text = text or " "
 	if text == hudText then return end
 	hudText = text
-	pcall(function()
-		Global.UI.setAttribute("ktmove_txt_" .. color, "active", "true")
-		Global.UI.setValue("ktmove_txt_" .. color, text)
-	end)
+	ktHudWrite("ktmove_txt_" .. color, text)
 end
 local function hudHide(color)
 	hudText = nil
-	if not color then return end
-	pcall(function()
-		Global.UI.setAttribute("ktmove_txt_" .. color, "active", "false")
-		Global.UI.setValue("ktmove_txt_" .. color, " ")
-	end)
+	if not color or not ktHudWrite then return end
+	ktHudWrite("ktmove_txt_" .. color, nil)
 end
 local function tick()
 	if phase ~= PHASE_MOVE or not controlColor then return end
@@ -6274,50 +6458,17 @@ local function redraw(active, endPos, endHeading)
 	Global.setVectorLines(lines)
 end
 local function clearPreview() Global.setVectorLines({}) end
-local HUD_COLORS = { "White", "Brown", "Red", "Orange", "Yellow",
-                     "Green", "Teal", "Blue", "Purple", "Pink" }
-local function hudColorHex(c)
-	local col = Color.fromString(c)
-	if not col then return "#FFFFFF" end
-	col = col:lerp(Color.White, 0.25)
-	return "#" .. col:toHex(false)
-end
-local function buildHudXml()
-	local rows = ""
-	for _, c in ipairs(HUD_COLORS) do
-		rows = rows .. string.format(
-			'<Text id="ktmove_txt_%s" active="false" color="%s" fontSize="26" '
-			.. 'fontStyle="Bold" alignment="Center" preferredHeight="32" '
-			.. 'outline="#000000" outlineSize="2 -2" raycastTarget="false"> </Text>', c, hudColorHex(c))
-	end
-	return '<Panel id="ktmove_hud" active="true" rectAlignment="UpperCenter" '
-		.. 'width="600" height="120" offsetXY="0 -80" color="#00000000" raycastTarget="false">'
-		.. '<VerticalLayout childAlignment="UpperCenter" childForceExpandWidth="true" '
-		.. 'childForceExpandHeight="false" spacing="2" raycastTarget="false">'
-		.. rows
-		.. '</VerticalLayout></Panel>'
-end
 local function ensureHud()
-	local cur = ""
-	pcall(function() cur = Global.UI.getXml() or "" end)
-	if type(cur) ~= "string" then cur = "" end
-	if cur:find("ktmove_hud", 1, true) then return end
-	pcall(function() Global.UI.setXml(cur .. buildHudXml()) end)
+	if ktHudEnsureShared then ktHudEnsureShared() end
 end
 local function hudShow(color, text)
-	if not color then return end
-	pcall(function()
-		Global.UI.setAttribute("ktmove_txt_" .. color, "active", "true")
-		Global.UI.setValue("ktmove_txt_" .. color, text or " ")
-	end)
+	if not color or not ktHudWrite then return end
+	ktHudWrite("ktmove_txt_" .. color, text or " ")
 end
 local function hudHide(color)
 	if not color then return end
 	if ktHudHide then return ktHudHide(color, true) end
-	pcall(function()
-		Global.UI.setAttribute("ktmove_txt_" .. color, "active", "false")
-		Global.UI.setValue("ktmove_txt_" .. color, " ")
-	end)
+	if ktHudWrite then ktHudWrite("ktmove_txt_" .. color, nil) end
 end
 local function ensureDistText()
 	ensureHud()
@@ -6980,7 +7131,7 @@ function onNumberTyped(playerColor, number, alt)
 end
 ]]
 
-KT_NODE_MODEL = [[KT_MODELSCRIPT_VERSION = "eec9bb7b6011"
+KT_NODE_MODEL = [[KT_MODELSCRIPT_VERSION = "c76e31493d88"
 
 -- START KTUI_EXTENDER_BASE --
 self.clearContextMenu()
@@ -7610,75 +7761,149 @@ end
 
 -- START KT_ACTION_BUTTONS --
 do
-local KT_HUD_VERSION = "ktmove_hud_v3"
-local KT_TIP_VERSION = "kttip_hud_v2"
+local KT_HUD_VERSION = "ktmove_hud_v4"
+local KT_TIP_VERSION = "kttip_hud_v3"
 local KT_HUD_COLORS = { "White", "Brown", "Red", "Orange", "Yellow",
                         "Green", "Teal", "Blue", "Purple", "Pink" }
-local function ktHudXml()
-	local rows = ""
-	for _, c in ipairs(KT_HUD_COLORS) do
-		local col = Color.fromString(c)
-		local hex = col and ("#" .. col:lerp(Color.White, 0.25):toHex(false)) or "#FFFFFF"
-		rows = rows .. string.format(
-			'<Text id="ktmove_txt_%s" active="false" color="%s" fontSize="26" '
-			.. 'horizontalOverflow="Wrap" verticalOverflow="Overflow" '
-			.. 'fontStyle="Bold" alignment="UpperCenter" preferredHeight="130" '
-			.. 'outline="#000000" outlineSize="2 -2" raycastTarget="false"> </Text>', c, hex)
+local KT_HUD_LINES = 6
+local function ktHudHex(c)
+	local ok, hex = pcall(function()
+		return "#" .. Color.fromString(c):lerp(Color.White, 0.25):toHex(false)
+	end)
+	return ok and hex or "#FFFFFF"
+end
+local KT_RICH_TAGS = { "color", "b", "i", "size", "material" }
+function ktHudStripRich(s)
+	if type(s) ~= "string" then return "" end
+	for _, tag in ipairs(KT_RICH_TAGS) do
+		for _, open in ipairs({ "<" .. tag .. "=", "<" .. tag .. ">", "</" .. tag .. ">" }) do
+			local out, from = {}, 1
+			while true do
+				local a, b = s:find(open, from, true)
+				if not a then break end
+				out[#out + 1] = s:sub(from, a - 1)
+				local close = open:sub(-1) == "=" and s:find(">", b + 1, true) or b
+				from = (close or b) + 1
+			end
+			if from > 1 then
+				out[#out + 1] = s:sub(from)
+				s = table.concat(out)
+			end
+		end
 	end
-	return '<Panel id="ktmove_hud" class="' .. KT_HUD_VERSION .. '" active="true" rectAlignment="UpperCenter" '
+	return s
+end
+function ktHudLines(rich, default)
+	local lines = {}
+	for line in (tostring(rich or "") .. "\n"):gmatch("([^\n]*)\n") do
+		local stack, pos, last = {}, 1, nil
+		while pos <= #line do
+			local a = line:find("<", pos, true)
+			local chunk = line:sub(pos, (a or #line + 1) - 1)
+			if chunk:find("%S") then
+				local col = stack[#stack] or default
+				if last and last.color == col then
+					last.text = last.text .. chunk
+				else
+					last = { text = chunk, color = col }
+					lines[#lines + 1] = last
+				end
+			end
+			if not a then break end
+			local b = line:find(">", a, true)
+			if not b then break end
+			local tag = line:sub(a + 1, b - 1)
+			if tag:sub(1, 6) == "color=" then
+				stack[#stack + 1] = tag:sub(7)
+			elseif tag == "/color" then
+				stack[#stack] = nil
+			end
+			pos = b + 1
+		end
+	end
+	for _, l in ipairs(lines) do
+		l.text = l.text:gsub("^%s+", ""):gsub("%s+$", ""):gsub("&", "and")
+		if l.color:sub(1, 1) ~= "#" then l.color = "#" .. l.color end
+	end
+	return lines
+end
+function ktHudWrite(id, rich)
+	local colour = id:match("_txt_(%a+)$") or "White"
+	local lines = (rich and rich ~= "") and ktHudLines(rich, ktHudHex(colour)) or {}
+	if #lines > KT_HUD_LINES then
+		local rest = {}
+		for i = KT_HUD_LINES, #lines do rest[#rest + 1] = lines[i].text end
+		lines[KT_HUD_LINES].text = table.concat(rest, "  ")
+	end
+	pcall(function() Global.setVar("KTHUD_" .. id, rich or "") end)
+	pcall(function()
+		for i = 1, KT_HUD_LINES do
+			local line, lineId = lines[i], id .. "_" .. i
+			if line then
+				Global.UI.setAttribute(lineId, "color", line.color)
+				Global.UI.setValue(lineId, line.text)
+				Global.UI.setAttribute(lineId, "active", "true")
+			else
+				Global.UI.setAttribute(lineId, "active", "false")
+				Global.UI.setValue(lineId, " ")
+			end
+		end
+	end)
+end
+local function ktHudPanel(panelId, version, rowPrefix, private)
+	local rows = {}
+	for _, c in ipairs(KT_HUD_COLORS) do
+		for i = 1, KT_HUD_LINES do
+			rows[#rows + 1] = string.format('<Text id="%s%s_%d" class="ktHudLine"%s active="false"> </Text>',
+				rowPrefix, c, i, private and (' visibility="' .. c .. '"') or "")
+		end
+	end
+	return '<Defaults><Text class="ktHudLine" fontSize="26" fontStyle="Bold" alignment="UpperCenter" '
+		.. 'horizontalOverflow="Wrap" verticalOverflow="Overflow" preferredHeight="32" '
+		.. 'resizeTextForBestFit="true" resizeTextMinSize="14" resizeTextMaxSize="26" '
+		.. 'outline="#000000" outlineSize="2 -2" raycastTarget="false" /></Defaults>'
+		.. '<Panel id="' .. panelId .. '" class="' .. version .. '" active="true" rectAlignment="UpperCenter" '
 		.. 'width="1000" height="260" offsetXY="0 -80" color="#00000000" raycastTarget="false">'
 		.. '<VerticalLayout childAlignment="UpperCenter" childForceExpandWidth="true" '
-		.. 'childForceExpandHeight="false" spacing="2" raycastTarget="false">'
-		.. rows .. '</VerticalLayout></Panel>'
+		.. 'childForceExpandHeight="false" spacing="0" raycastTarget="false">'
+		.. table.concat(rows) .. '</VerticalLayout></Panel>'
 end
-local function ktHudEnsure()
+local function ktCut(xml, startTag)
+	local s = xml:find(startTag, 1, true)
+	if not s then return xml end
+	local _, e = xml:find("</Panel>", s, true)
+	local d, from = nil, 1
+	while true do
+		local a = xml:find("<Defaults>", from, true)
+		if not a or a > s then break end
+		d, from = a, a + 1
+	end
+	if d then
+		local _, de = xml:find("</Defaults>", d, true)
+		if de and de < s and xml:sub(d, de):find("ktHudLine", 1, true) and not xml:sub(de + 1, s - 1):find("%S") then
+			s = d
+		end
+	end
+	return xml:sub(1, s - 1) .. (e and xml:sub(e + 1) or "")
+end
+local function ktHudEnsurePanel(panelId, version, rowPrefix, private)
 	local cur = ""
 	pcall(function() cur = Global.UI.getXml() or "" end)
 	if type(cur) ~= "string" then cur = "" end
-	if cur:find(KT_HUD_VERSION, 1, true) then return false end
-	local s = cur:find('<Panel id="ktmove_hud"', 1, true)
-	if s then
-		local e = cur:find("</VerticalLayout></Panel>", s, true)
-		cur = cur:sub(1, s - 1) .. (e and cur:sub(e + #"</VerticalLayout></Panel>") or "")
-	end
-	pcall(function() Global.UI.setXml(cur .. ktHudXml()) end)
+	if cur:find(version, 1, true) then return false end
+	cur = ktCut(cur, '<Panel id="' .. panelId .. '"')
+	pcall(function() Global.UI.setXml(ktHudStripRich(cur) .. ktHudPanel(panelId, version, rowPrefix, private)) end)
 	return true
 end
-local function ktTipXml()
-	local rows = ""
-	for _, c in ipairs(KT_HUD_COLORS) do
-		local col = Color.fromString(c)
-		local hex = col and ("#" .. col:lerp(Color.White, 0.25):toHex(false)) or "#FFFFFF"
-		rows = rows .. string.format(
-			'<Text id="kttip_txt_%s" visibility="%s" active="false" color="%s" fontSize="26" '
-			.. 'horizontalOverflow="Wrap" verticalOverflow="Overflow" '
-			.. 'fontStyle="Bold" alignment="UpperCenter" preferredHeight="130" '
-			.. 'outline="#000000" outlineSize="2 -2" raycastTarget="false"> </Text>', c, c, hex)
-	end
-	return '<Panel id="kttip_hud" class="' .. KT_TIP_VERSION .. '" active="true" rectAlignment="UpperCenter" '
-		.. 'width="1000" height="260" offsetXY="0 -80" color="#00000000" raycastTarget="false">'
-		.. '<VerticalLayout childAlignment="UpperCenter" childForceExpandWidth="true" '
-		.. 'childForceExpandHeight="false" spacing="2" raycastTarget="false">'
-		.. rows .. '</VerticalLayout></Panel>'
+function ktHudEnsureShared()
+	return ktHudEnsurePanel("ktmove_hud", KT_HUD_VERSION .. " ktmove_hud_v3", "ktmove_txt_", false)
 end
+local function ktHudEnsure() return ktHudEnsureShared() end
 local function ktTipEnsure()
-	local cur = ""
-	pcall(function() cur = Global.UI.getXml() or "" end)
-	if type(cur) ~= "string" then cur = "" end
-	if cur:find(KT_TIP_VERSION, 1, true) then return false end
-	local s = cur:find('<Panel id="kttip_hud"', 1, true)
-	if s then
-		local _, e = cur:find("</Panel>", s, true)
-		cur = cur:sub(1, s - 1) .. (e and cur:sub(e + 1) or "")
-	end
-	pcall(function() Global.UI.setXml(cur .. ktTipXml()) end)
-	return true
+	return ktHudEnsurePanel("kttip_hud", KT_TIP_VERSION, "kttip_txt_", true)
 end
 local function ktHudSet(id, text)
-	pcall(function()
-		Global.UI.setAttribute(id, "active", "true")
-		Global.UI.setValue(id, text)
-	end)
+	ktHudWrite(id, text)
 end
 local function ktHudRow(color, shared)
 	return (shared and "ktmove_txt_" or "kttip_txt_") .. color
@@ -7688,8 +7913,7 @@ local ktHudSent = {}
 function ktHudFormat(color, kind, text, notes)
 	local lines = {}
 	if type(kind) == "string" and kind ~= "" then
-		local col = type(color) == "string" and Color.fromString(color) or nil
-		local hex = col and col:lerp(Color.White, 0.25):toHex(false) or "FFFFFF"
+		local hex = (type(color) == "string" and ktHudHex(color) or "#FFFFFF"):sub(2)
 		lines[#lines + 1] = "<color=#" .. hex .. ">" .. kind .. "</color>"
 	end
 	if type(text) == "string" and text ~= "" then
@@ -7708,10 +7932,7 @@ function ktHudHide(color, shared)
 	if type(color) ~= "string" then return end
 	local id = ktHudRow(color, shared)
 	ktHudSent[id] = nil
-	pcall(function()
-		Global.UI.setAttribute(id, "active", "false")
-		Global.UI.setValue(id, " ")
-	end)
+	ktHudWrite(id, nil)
 end
 function ktHud(color, callout)
 	if type(color) ~= "string" or not Player[color] then return end
@@ -7734,7 +7955,7 @@ function ktHud(color, callout)
 	end
 	if callout.seconds then
 		Wait.time(function()
-			local ok, shown = pcall(function() return Global.UI.getValue(id) end)
+			local ok, shown = pcall(function() return Global.getVar("KTHUD_" .. id) end)
 			if ok and shown == text then ktHudHide(color, shared) end
 		end, callout.seconds)
 	end

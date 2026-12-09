@@ -16,6 +16,10 @@ from tools.build_command_node import ROOT, SCRIPT, build_save
 from tools.check_gmnotes_parity import BASELINE, gmnotes_manifest
 
 CONFIG = ROOT / "config"
+# kt-hud.lua (the HUD every tool writes through) + the shim that rebuilds a row's
+# text from its lines for the tests' Global.UI stubs.
+HUD_LUA = ((CONFIG / "defaults" / "tts-script" / "kt-hud.lua").read_text(encoding="utf-8") + "\n"
+           + (ROOT / "tests" / "hud-test-shim.lua").read_text(encoding="utf-8") + "\n")
 
 
 def embedded_card_data(box):
@@ -1141,7 +1145,7 @@ def test_targeting_cone_is_embedded_instead_of_fetched():
 def test_targeting_lines_draw_on_selection_before_the_cone_is_moved():
     from tools.build_test_node import targeting_code
 
-    script = "Color = function() return {} end\nmath.atan2 = math.atan2 or math.atan\n" + targeting_code() + r'''
+    script = "Color = function() return {} end\nmath.atan2 = math.atan2 or math.atan\n" + HUD_LUA + targeting_code() + r'''
 local function model(x, z, bottom, guid)
     bottom = bottom or 1
     return {
@@ -1170,8 +1174,11 @@ end
 Physics = {cast = function() return {} end}
 getAllObjects = function() return {} end
 local hudText
-Global = {UI = {getXml = function() return "ktmove_hud" end,
-    setAttribute = function() end, setValue = function(_, text) hudText = text end}}
+Global = {UI = {getXml = function() return "ktmove_hud_v4 ktmove_hud_v3 kttip_hud_v3" end,
+    -- Every callout starts with its type line ("Shoot"); the test checks the readout.
+    setAttribute = function() end, setValue = function(_, text) hudText = (text:gsub("^Shoot\n", "")) end}}
+ktHudTestShim(Global.UI)
+Player = {Red = {}, White = {}}
 function broadcastToColor() end
 local cone = {
     setName = function() end, clearButtons = function() end,
@@ -1282,6 +1289,7 @@ Global = {
           setAttribute = function() end,
           setValue = function(_, text) hudRaw = text; hud = (text:gsub("<color=#%x+>", ""):gsub("</color>", ""):gsub("\n", "  ")) end},
 }
+ktHudTestShim(Global.UI)
 Player = {Red = {steam_id = "me", broadcast = function(text) said[#said + 1] = text end,
                  getPointerPosition = function() return pointer end}}
 Physics = {cast = function() return {} end}
@@ -1313,7 +1321,7 @@ function frames() for _ = 1, 3 do loop() end end
 
 def run_move_tool(body):
     move = (CONFIG / "defaults" / "tts-script" / "move-tool.lua").read_text(encoding="utf-8")
-    script = "math.atan2 = math.atan2 or math.atan\n" + move + MOVE_TOOL_HARNESS + body
+    script = "math.atan2 = math.atan2 or math.atan\n" + HUD_LUA + move + MOVE_TOOL_HARNESS + body
     return subprocess.run(
         [shutil.which("npx"), "--yes", "--package=fengari-node-cli", "fengari", "-"],
         input=script, cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
@@ -1365,8 +1373,8 @@ enemyObjects = {{
 moveHotkeyTrigger({color = "Red"})
 frames()
 assert(hud == '4.0" / 6"  - blocked by control range', "auto warns about enemy control range: " .. tostring(hud))
-assert(hudRaw:find('<color=#FF9F1A>- blocked by control range', 1, true), "... in orange: " .. hudRaw)
-assert(hudRaw:find('"\n<color=#FF9F1A>- blocked', 1, true), "... on its own line below the distance: " .. hudRaw)
+assert(KT_HUD_TEST_COLORS.ktmove_txt_Red[2] == "#FF9F1A", "... in orange: " .. hudRaw)
+assert(hudRaw:find('"\n- blocked', 1, true), "... on its own line below the distance: " .. hudRaw)
 
 moveScriptingButton(3, "Red")
 assert(said[#said]:find("Free move", 1, true), "key 3 announces free move")
@@ -1772,7 +1780,7 @@ pointer = {x = 0, y = 1, z = 0.5}
 moveHotkeyTrigger({color = "Red"})
 frames()
 assert(hud == '(Fall Back) 0.5" / 6"  - must end outside enemy control range', "ending in range warns: " .. tostring(hud))
-assert(hudRaw:find('<color=#FF9F1A>- must end outside', 1, true), "... in orange")
+assert(hudRaw:find('- must end outside', 1, true) and KT_HUD_TEST_COLORS.ktmove_txt_Red[2] == "#FF9F1A", "... in orange")
 pointer = {x = 0, y = 1, z = -4}
 frames()
 assert(hud == '(Fall Back) 4.0" / 6"', "falling back out of range is allowed: " .. tostring(hud))
@@ -2082,7 +2090,7 @@ print("oval targeting passed")
 @pytest.mark.skipif(not shutil.which("npx"), reason="npx is required for Lua geometry integration")
 def test_targeting_lines_show_cover_and_obscured_from_terrain():
     cone = (CONFIG / "defaults" / "tts-script" / "ktui-target-cone.lua").read_text(encoding="utf-8")
-    script = "Color = function() return {} end\nmath.atan2 = math.atan2 or math.atan\n" + cone + r'''
+    script = "Color = function() return {} end\nmath.atan2 = math.atan2 or math.atan\n" + HUD_LUA + cone + r'''
 local function model(x, z, bottom)
     bottom = bottom or 1
     return {
@@ -2163,7 +2171,10 @@ Color = setmetatable({fromString = function() return {lerp = function(c) return 
 local hudLoading = false
 Global = {UI = {getXml = function() return "" end, setXml = function() hudLoading = true end,
     setAttribute = function(id, k, v) if not hudLoading then hud[id .. "." .. k] = v end end,
-    setValue = function(id, v) if not hudLoading then hud[id] = v end end}}
+    -- Every callout starts with its type line ("Shoot"); the tests check the readout.
+    setValue = function(id, v) if not hudLoading then hud[id] = (v:gsub("^Shoot\n", "")) end end}}
+ktHudTestShim(Global.UI)
+Player = {Red = {}}
 Wait = {frames = function(fn) hudLoading = false; fn() end}
 activeColor = "Red"
 local conePosition = {x = 0, y = 1.5, z = 0.03}
@@ -2284,7 +2295,7 @@ vantage("vantage to vantage: heavy crates on the platform", perched, model(0, 7.
 local function gantryShot(name, shooter, pieces, blocked)
     Gantry.cache = nil
     vantage(name, shooter, model(0, 12), pieces, nil, false)
-    local shown = hud["ktmove_txt_Red"]:find("(Not a valid target)", 1, true) ~= nil
+    local shown = hud["ktmove_txt_Red"]:find("- Not a valid target", 1, true) ~= nil
     assert(shown == blocked, name .. ": " .. hud["ktmove_txt_Red"])
 end
 local myGantry = building("Gantry", "Vantage", -2, 1)
