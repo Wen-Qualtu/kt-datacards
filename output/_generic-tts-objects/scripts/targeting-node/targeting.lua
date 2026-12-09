@@ -676,7 +676,9 @@ function analyseTerrain(target, sp)
 	local fromBelow = targetOnVantage and targetBottom > shooterBottom + SHOOTING_UP
 	local shooter = baseEllipse(objModel)
 	local fullTarget = baseEllipse(ObjMiniTarget)
-	local coverAllowed = ovalGap(shooter, fullTarget) > COVER_DENIED_WITHIN
+	local flatGap = math.max(0, ovalGap(shooter, fullTarget))
+	local rise = shooterBottom - targetBottom
+	local coverAllowed = math.sqrt(flatGap * flatGap + rise * rise) > COVER_DENIED_WITHIN
 	tooCloseState = not coverAllowed
 	local a = { x = sp.x, y = shooterBottom + RAY_LIFT, z = sp.z }
 	local ty = targetBottom + RAY_LIFT

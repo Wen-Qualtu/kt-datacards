@@ -2323,6 +2323,13 @@ objModel = model(0, -0.6)
 check("level on a table", 8, {tableTop, terrain("Light Rubble", 6.6, 6.8)}, "light", false)
 check("within 2 inches, explained", 2.5, {terrain("Heavy Wall", 1.0, 1.2)}, nil, false)
 assert(hud["ktmove_txt_Red"] == "Target within 2\" - all cover is ignored", "2in readout: " .. hud["ktmove_txt_Red"])
+-- The same bases with the target 3" up (on Vantage): 2" is measured in 3D.
+boxes, ObjMiniTarget = {}, model(0, 2.5, 4)
+refrescaVectores(true)
+assert(not tooCloseState, "a target 3\" above is not within 2\"")
+ObjMiniTarget = model(0, 2.5, 1.5)
+refrescaVectores(true)
+assert(tooCloseState, "half an inch up it still is")
 -- Board-type custom models are terrain; game boards/mats (Board, >= 12" both ways) are not.
 check("board-type terrain", 8, {terrain("Heavy", 6.6, 6.8, {kind = "Board"})}, "heavy", false)
 check("board-type antenna", 8, {terrain("Antenna", 6.6, 6.8, {kind = "Board", description = "Light, Insignificant"})}, "light", false)

@@ -1,6 +1,6 @@
-KTUI_MODELSCRIPT_VERSION = "bda7ee5d23a5"
+KTUI_MODELSCRIPT_VERSION = "a6af9eba8e71"
 
-KTUI_MODELSCRIPT = [==[KT_MODELSCRIPT_VERSION = "bda7ee5d23a5"
+KTUI_MODELSCRIPT = [==[KT_MODELSCRIPT_VERSION = "a6af9eba8e71"
 
 -- START KTUI_EXTENDER_BASE --
 self.clearContextMenu()
@@ -3113,7 +3113,9 @@ function analyseTerrain(target, sp)
 	local fromBelow = targetOnVantage and targetBottom > shooterBottom + SHOOTING_UP
 	local shooter = baseEllipse(objModel)
 	local fullTarget = baseEllipse(ObjMiniTarget)
-	local coverAllowed = ovalGap(shooter, fullTarget) > COVER_DENIED_WITHIN
+	local flatGap = math.max(0, ovalGap(shooter, fullTarget))
+	local rise = shooterBottom - targetBottom
+	local coverAllowed = math.sqrt(flatGap * flatGap + rise * rise) > COVER_DENIED_WITHIN
 	tooCloseState = not coverAllowed
 	local a = { x = sp.x, y = shooterBottom + RAY_LIFT, z = sp.z }
 	local ty = targetBottom + RAY_LIFT
