@@ -875,26 +875,33 @@ function blockVersion(script, name)
     return script:match("^%-%- VERSION (%S+) %-%-", lineEnd + 1)
 end
 
-function injectBlock(model, name, code)
+function injectBlock(model, name, code, alsoRemove)
     local lua = model.getLuaScript() or ""
     local current = blockVersion(lua, name)
     if current ~= nil and current == blockVersion(code, name) then return true, true end
-    local startMarker, endMarker = "-- START " .. name, "-- END " .. name
     local existed = false
-    -- 1) Remove EVERY current-format block (startMarker..endMarker). Looping so
-    --    that several stacked copies (from older always-append builds) all go.
-    while true do
-        local s = lua:find(startMarker, 1, true)
-        if not s then break end
-        existed = true
-        local e = lua:find(endMarker, s, true)
-        if e then
-            local nl = lua:find("\n", e, true)
-            lua = nl and (lua:sub(1, s - 1) .. lua:sub(nl + 1)) or lua:sub(1, s - 1)
-        else
-            lua = lua:sub(1, s - 1)
-            break
+    local function removeBlocks(blockName)
+        local startMarker, endMarker = "-- START " .. blockName, "-- END " .. blockName
+        -- Remove EVERY current-format block (startMarker..endMarker). Looping so
+        -- that several stacked copies (from older always-append builds) all go.
+        while true do
+            local s = lua:find(startMarker, 1, true)
+            if not s then break end
+            existed = true
+            local e = lua:find(endMarker, s, true)
+            if e then
+                local nl = lua:find("\n", e, true)
+                lua = nl and (lua:sub(1, s - 1) .. lua:sub(nl + 1)) or lua:sub(1, s - 1)
+            else
+                lua = lua:sub(1, s - 1)
+                break
+            end
         end
+    end
+    -- 1) This block, plus the blocks it replaces (another movement kind).
+    removeBlocks(name)
+    for _, other in ipairs(alsoRemove or {}) do
+        if other ~= name then removeBlocks(other) end
     end
     -- 2) Remove any LEGACY bare-marker block. Older builds appended the tool with
     --    just "-- NAME_V1" and no END marker, always at the END of the script, so
@@ -914,6 +921,16 @@ function injectBlock(model, name, code)
     return existed
 end
 
+-- Movement blocks a model carries one of: its own Move or Sprint tool, or the
+-- KT_TOOLS connector of the shared Move / Targeting nodes.
+MOVEMENT_BLOCKS = { "KT_MOVE_TOOL", "KT_SPRINT_TOOL", "KT_TOOLS" }
+
+-- The tag the embedded movement code is wrapped in (KT_TOOLS on cards built
+-- for the shared nodes), else `fallback`.
+function movementBlockName(code, fallback)
+    return (type(code) == "string" and code:match("^%s*%-%- START ([%w_]+)")) or fallback
+end
+
 -- Append the movement tool (SPRINT_TOOL_CODE, embedded on mounted cards) to the
 -- model on top, adding "Sprint", "Turn" and "Leap" context items to it.
 -- Injection-safe: the tool chains onLoad/onPickUp and never writes script_state.
@@ -928,7 +945,8 @@ function addSprintAction(playerColor)
         return
     end
     -- Re-running installs the CURRENT version (doubles as an updater).
-    local updating, unchanged = injectBlock(model, "KT_SPRINT_TOOL", SPRINT_TOOL_CODE)
+    local updating, unchanged = injectBlock(model, movementBlockName(SPRINT_TOOL_CODE, "KT_SPRINT_TOOL"),
+        SPRINT_TOOL_CODE, MOVEMENT_BLOCKS)
     if unchanged then
         broadcastToColor("Sprint action is already up to date.", playerColor, {0.2, 0.85, 0.3})
     elseif updating then
@@ -952,7 +970,8 @@ function addMoveAction(playerColor)
         return
     end
     -- Re-running installs the CURRENT version (doubles as an updater).
-    local updating, unchanged = injectBlock(model, "KT_MOVE_TOOL", MOVE_TOOL_CODE)
+    local updating, unchanged = injectBlock(model, movementBlockName(MOVE_TOOL_CODE, "KT_MOVE_TOOL"),
+        MOVE_TOOL_CODE, MOVEMENT_BLOCKS)
     if unchanged then
         broadcastToColor("Move action is already up to date.", playerColor, {0.2, 0.85, 0.3})
     elseif updating then

@@ -121,6 +121,40 @@ def test_shared_model_parts():
         run_lua(f"assert(load({lua_long(text.replace('!=', '~='))}))\nprint('{key} ok')", f"{key} ok")
 
 
+def test_card_boxes_stamp_the_shared_parts(tmp_path):
+    slug = "kasrkin"
+    data = ROOT / "output" / slug / "data" / f"{slug}-team-data.json"
+    (tmp_path / slug / "data").mkdir(parents=True)
+    shutil.copy(data, tmp_path / slug / "data" / data.name)
+    operative = json.loads(data.read_text(encoding="utf-8"))["datacards"][0]["name"]
+    bag = {"ContainedObjects": [{"CardID": 100, "Nickname": operative}]}
+    assert tts_impl.embed_datacard_stats(bag, slug, tmp_path, CONFIG)
+    script = bag["ContainedObjects"][0]["LuaScript"]
+    connector = shared_tools.compose_shared_model_parts(CONFIG)["move"]
+    assert "MOVE_TOOL_CODE = [" in script and connector in script
+    assert "-- START KT_MOVE_TOOL --" not in script and "-- START KT_TARGETING_LINES --" not in script
+    assert "-- START KT_MODEL_FACING --" in script, "cards set the front, so they stamp the facing block"
+    assert len(script) < len(compose_ktui_model_script(CONFIG)), "far smaller than the own tools"
+    # "Add Move Action" on a model with the old own Move tool swaps it for the connector, once.
+    loader = (CONFIG / "defaults" / "tts-script" / "datacard-load-stats.lua").read_text(encoding="utf-8")
+    run_lua(f"""
+MOVE_TOOL_CODE = {lua_long(chr(10) + connector)}
+Wait = {{frames = function() end}}
+Color = {{}}
+function broadcastToColor() end
+local model = {{script = "base\\n\\n-- START KT_MOVE_TOOL --\\nold\\n-- END KT_MOVE_TOOL --\\n"}}
+function model.getLuaScript() return model.script end
+function model.setLuaScript(s) model.script = s end
+assert(load({lua_long(loader.replace('!=', '~='))}))()
+function findModelOnCard() return model end
+addMoveAction("White")
+addMoveAction("White")
+local _, count = model.script:gsub("%-%- START KT_TOOLS", "")
+assert(count == 1 and not model.script:find("KT_MOVE_TOOL", 1, true), model.script)
+print("card ok")
+""", "card ok")
+
+
 def test_clean_model_base_builds_the_operative_ui():
     from pipeline.utils.lua_minify import read_lua
     base = read_lua(CONFIG / "defaults" / "tts-script" / "kt-model-base.lua")
