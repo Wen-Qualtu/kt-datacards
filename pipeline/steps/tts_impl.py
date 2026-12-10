@@ -2775,7 +2775,8 @@ function <<CHANGE>>(player, value, id)
   state.<<KEY>>.current = current
   if refreshUI then refreshUI() end
   local labels = <<LABELS>>
-  broadcastToColor(<<NAME_PREFIX>> .. (labels[current] or "?"), player.color, Color.Yellow)
+  -- The HUD, never the chat: a counter is clicked often.
+  if ktHud then ktHud(player.color, {type = <<NAME_STR>>, text = labels[current] or "?", seconds = 3}) end
 end<<TP_CODE>>
 
 if KT_UI_PARTS then
@@ -3037,7 +3038,7 @@ def _counter_block(*, name: str, slug: str, single: bool, states: list, min_val:
         "<<MAX_VAL>>": str(max_val),
         "<<ASSETS_TABLE>>": "{" + ", ".join(f'[{v}]="{asset_name(v)}"' for v in values) + "}",
         "<<LABELS>>": "{" + ", ".join(f'[{int(s["value"])}]={lua_str(s.get("label", ""))}' for s in states) + "}",
-        "<<NAME_PREFIX>>": lua_str(name + ": "),
+        "<<NAME_STR>>": lua_str(name),
         "<<OFFSET>>": str(offset_x),
         "<<ASSET_LINES>>": "\n".join(
             f'      {{name="{asset_name(int(s["value"]))}", url=[=[{asset_base}/{s.get("token", "")}]=]}},'

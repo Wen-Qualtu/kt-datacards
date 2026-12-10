@@ -9447,7 +9447,8 @@ function change_operative_counter(player, value, id)
   state.operative_counter.current = current
   if refreshUI then refreshUI() end
   local labels = {[0]="Empty", [1]="Half", [2]="Full"}
-  broadcastToColor("Gore Tank: " .. (labels[current] or "?"), player.color, Color.Yellow)
+  -- The HUD, never the chat: a counter is clicked often.
+  if ktHud then ktHud(player.color, {type = "Gore Tank", text = labels[current] or "?", seconds = 3}) end
 end
 
 if KT_UI_PARTS then
@@ -9729,7 +9730,8 @@ function change_operative_counter_movement_remaining(player, value, id)
   state.operative_counter_movement_remaining.current = current
   if refreshUI then refreshUI() end
   local labels = {[0]="0", [1]="1", [2]="2", [3]="3", [4]="4", [5]="5", [6]="6", [7]="7", [8]="8", [9]="9", [10]="10", [11]="11", [12]="12"}
-  broadcastToColor("Movement Remaining: " .. (labels[current] or "?"), player.color, Color.Yellow)
+  -- The HUD, never the chat: a counter is clicked often.
+  if ktHud then ktHud(player.color, {type = "Movement Remaining", text = labels[current] or "?", seconds = 3}) end
 end
 
 if KT_UI_PARTS then
@@ -9784,7 +9786,8 @@ function change_operative_counter_speed(player, value, id)
   state.operative_counter_speed.current = current
   if refreshUI then refreshUI() end
   local labels = {[1]="SPEED 3-", [2]="SPEED 4+", [3]="SPEED 7+"}
-  broadcastToColor("Speed: " .. (labels[current] or "?"), player.color, Color.Yellow)
+  -- The HUD, never the chat: a counter is clicked often.
+  if ktHud then ktHud(player.color, {type = "Speed", text = labels[current] or "?", seconds = 3}) end
 end
 
 if KT_UI_PARTS then
@@ -9829,7 +9832,8 @@ function change_operative_counter_remaining_actions(player, value, id)
   state.operative_counter_remaining_actions.current = current
   if refreshUI then refreshUI() end
   local labels = {[0]="0 Actions", [1]="1 Action", [2]="2 Actions", [3]="3 Actions", [4]="4 Actions"}
-  broadcastToColor("Remaining Actions: " .. (labels[current] or "?"), player.color, Color.Yellow)
+  -- The HUD, never the chat: a counter is clicked often.
+  if ktHud then ktHud(player.color, {type = "Remaining Actions", text = labels[current] or "?", seconds = 3}) end
 end
 
 if KT_UI_PARTS then
@@ -10064,7 +10068,8 @@ function change_operative_counter_pyromortis(player, value, id)
   state.operative_counter_pyromortis.current = current
   if refreshUI then refreshUI() end
   local labels = {[1]="1", [2]="2", [3]="3", [4]="4"}
-  broadcastToColor("Pyromortis: " .. (labels[current] or "?"), player.color, Color.Yellow)
+  -- The HUD, never the chat: a counter is clicked often.
+  if ktHud then ktHud(player.color, {type = "Pyromortis", text = labels[current] or "?", seconds = 3}) end
 end
 
 function ktCounterFollowTp_pyromortis_tp()

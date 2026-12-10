@@ -1206,6 +1206,14 @@ function getObjectFromGUID(guid) for _, o in ipairs(all) do if o.guid == guid th
 self = {getGUID = function() return "node" end, addContextMenuItem = function() end,
     positionToLocal = function(p) return p end, getScale = function() return {x = 1, y = 1, z = 1} end,
     setVectorLines = function(l) lines = l end}
+local buttons = {}
+self.getButtons = function()
+    local out = {}
+    for i, b in ipairs(buttons) do out[i] = {index = i - 1, click_function = b.click_function} end
+    return out
+end
+self.createButton = function(b) buttons[#buttons + 1] = b end
+self.removeButton = function(i) table.remove(buttons, i + 1) end
 ''' + node_script("targeting") + r'''
 local function tick() for _, fn in pairs(loops) do fn() end end
 sharedStartBurn({guid = "boss", color = "Red"})
@@ -1217,22 +1225,30 @@ local c = lines[1].points[1]
 assert(math.abs(c[3] - 20 / 25.4 - maxD) < 1e-6, "clamped marker: " .. c[3])
 assert(near.highlighted and far.highlighted and not beside.highlighted and not shooter.highlighted)
 assert(rows.kttip_txt_Red:find("2 operatives in the burn zone", 1, true), rows.kttip_txt_Red)
--- Place it: everyone sees the targets, closest first, names without order/wounds.
-sharedStartBurn({guid = "boss", color = "Red"})
+-- A transparent button around the shooter catches the click (no object to click on).
+assert(#buttons == 1 and buttons[1].click_function == "ktBurnClick" and buttons[1].color[4] == 0)
+assert(buttons[1].width > 2 * 6 * 450, "covers the 6\" reach")
+-- Click: everyone sees the targets, closest first, names without order/wounds; the zone goes.
+ktBurnClick(self, "Red", false)
 local shown = rows.ktmove_txt_Red
-assert(shown:find("Shoot each, closest first:\n1. Near", 1, true) and shown:find("\n2. Far", 1, true), shown)
+assert(shown:find("2 operatives burned, shoot each closest first:\n1. Near", 1, true) and shown:find("\n2. Far", 1, true), shown)
+assert(not near.highlighted and not far.highlighted and #lines == 0 and #buttons == 0, "applied: zone removed")
 pointer = {x = 4, y = 1, z = 3}
 tick()
-assert(near.highlighted, "a placed marker no longer follows the cursor")
--- Clear: highlights and lines go.
-onScriptingButtonDown(10, "Red")
-assert(not near.highlighted and not far.highlighted and #lines == 0)
+assert(not beside.highlighted, "nothing follows the cursor after applying")
+-- Another player's click on the button does nothing.
+ktBurnClick(self, "Blue", false)
 -- Aiming at the side: only that operative; 0 cancels.
 sharedStartBurn({guid = "boss", color = "Red"})
 tick()
 assert(beside.highlighted and not near.highlighted, "zone follows the marker")
 onScriptingButtonDown(10, "Red")
 assert(not beside.highlighted and rows.kttip_txt_Red:find("Burn cancelled", 1, true))
+-- Right-click cancels too.
+sharedStartBurn({guid = "boss", color = "Red"})
+tick()
+ktBurnClick(self, "Red", true)
+assert(not beside.highlighted and #buttons == 0 and #lines == 0 and rows.kttip_txt_Red:find("Burn cancelled", 1, true))
 print("burn ok")
 '''
     run_lua(script, "burn ok")

@@ -1,7 +1,7 @@
 {
   "team": "legion-of-the-damned",
   "pipeline_version": "2.0",
-  "last_updated": "2026-12-10T20:10:46.335953+00:00",
+  "last_updated": "2026-12-10T20:39:48.753868+00:00",
   "steps": {
     "front_end": {
       "outputs": {},
@@ -248,13 +248,13 @@
       "outputs": {
         "content.json": {
           "path": "layers/integration/legion-of-the-damned/content/legion-of-the-damned-content.json",
-          "hash": "b5f85fe1ff74d1f52f01758c664c5c6cedc383235d4ec79431e687cb2efb731f",
-          "modified": "2026-12-10T19:09:46.993387+00:00"
+          "hash": "13a18ec0582d3b45036e3605bd063e97dd73ce0e6ae1375136b6915af79ccbb6",
+          "modified": "2026-12-10T20:27:08.417469+00:00"
         }
       },
       "inputs": {
         "layers/integration/legion-of-the-damned/manifest.json": "9dba0ff11fe25ec3730262d4eb434fc216ae9cf08e526fdfaba270745b54151d",
-        "config/team-config.yaml": "c3af62123068e373c7b17b4f5e8bd9003244d99984db11255a25864da5293f89",
+        "config/team-config.yaml": "44608ac97f6d96719506d3641cfb7b37226a389e765bc8b750d79efebeae076a",
         "layers/integration/legion-of-the-damned/legion-of-the-damned-datacard-legionnaire-ancient.pdf": "756a189b4baabbf6ad751b70e7a4e1d48545c67abc8672bfbb143e86f6ef3204",
         "layers/integration/legion-of-the-damned/legion-of-the-damned-datacard-legionnaire-gunner.pdf": "eb2b9439d87a6c6fda8edd893fb55d2c918b3426b36ea34f2a662de7e5fdcb4d",
         "layers/integration/legion-of-the-damned/legion-of-the-damned-datacard-legionnaire-incinerator.pdf": "f77839feace28f5a6f762408d7a081c894502a6bc4e72d9f60b901fcd5decd6e",
@@ -277,7 +277,7 @@
         "layers/integration/legion-of-the-damned/legion-of-the-damned-strategy-ploy-undying-revenants.pdf": "0dc51e6b70a51eb156a5cae730a6136a0c8cf74706d14b451a19dcb3e9dfd5cd",
         "layers/integration/legion-of-the-damned/legion-of-the-damned-token-guide-token-guide.pdf": "12b85d6f7610eeaf9abc416dd6dfd48e0739f6987e60af1cffde18074e306ec3"
       },
-      "completed": "2026-12-10T19:09:48.470125+00:00"
+      "completed": "2026-12-10T20:27:08.440921+00:00"
     },
     "extract_backsides": {
       "outputs": {
@@ -735,29 +735,29 @@
       "outputs": {
         "team-data.json": {
           "path": "output/legion-of-the-damned/data/legion-of-the-damned-team-data.json",
-          "hash": "f28673cc1d87c583c4cc6027e29dbd7760c966a85a7b9f5227ec18e93129197e",
-          "modified": "2026-12-10T19:11:49.458478+00:00"
+          "hash": "9e691700ed8c388ad1287c9f98061f81437aa2b9e15dcf607d783a587f77328c",
+          "modified": "2026-12-10T20:27:10.560191+00:00"
         }
       },
       "inputs": {
-        "layers/integration/legion-of-the-damned/content/legion-of-the-damned-content.json": "b5f85fe1ff74d1f52f01758c664c5c6cedc383235d4ec79431e687cb2efb731f",
+        "layers/integration/legion-of-the-damned/content/legion-of-the-damned-content.json": "13a18ec0582d3b45036e3605bd063e97dd73ce0e6ae1375136b6915af79ccbb6",
         "config/weapon_rules.json": "4dd2e044dbd2dfdc8d1e035bd31d1fa7e72c70b6424a733ea315a392368848b9",
         "pipeline/steps/extract_stats.py": "cde19d1e55db429285413a7b87baee5a56b9a94e5f5246e21dd5dee367ad8236",
-        "pipeline/steps/tts_impl.py": "03470fcb593cc7833bfe2044a60dc5420bcab18679b4ba3abc2db8ba72702673"
+        "pipeline/steps/tts_impl.py": "7478922615c89e164f8ed49c696831df12f02f035b599844f2dc801602867b9c"
       },
-      "completed": "2026-12-10T19:11:49.582986+00:00"
+      "completed": "2026-12-10T20:27:10.563730+00:00"
     },
     "generate_tts": {
       "outputs": {
         "tts_objects/Legion Of The Damned.json": {
           "path": "output/legion-of-the-damned/tts_objects/Legion Of The Damned.json",
-          "hash": "e3792ba7d97fc1aada3eaa589df3496cd16c8c986971006083061092e4ac1c05",
-          "modified": "2026-12-10T20:10:46.122658+00:00"
+          "hash": "c8fa1a2c5bac932d2b92c551c6a0806902a262d4957b40c3e81f10ea6031a344",
+          "modified": "2026-12-10T20:39:48.460238+00:00"
         },
         "tts_objects/legion-of-the-damned-token-bag.json": {
           "path": "output/legion-of-the-damned/tts_objects/legion-of-the-damned-token-bag.json",
-          "hash": "e65976aaa85c33319af34a50ef2b62373eb48d2c00428313acf37f4385a7a7bc",
-          "modified": "2026-12-10T20:10:46.162412+00:00"
+          "hash": "b92a93efc1d639be26513f14c9cd485b1805d3a5e89560c4424db660fbfabae2",
+          "modified": "2026-12-10T20:39:48.510995+00:00"
         }
       },
       "inputs": {
@@ -832,7 +832,7 @@
         "output/legion-of-the-damned/dice/legion-of-the-damned-dice-dark.jpg": "c36d88335dba5c158b3e5f10c528e331bc82f70f91b8c0dc7a7808c502fa8d5c",
         "output/legion-of-the-damned/dice/legion-of-the-damned-dice-light.jpg": "1af7419678e381756f2a8ce49c329c73e98799ff0ecb1c022844a75234424450",
         "output/legion-of-the-damned/dice/legion-of-the-damned-dice-team.jpg": "8589e6f811dc2a968bf39a6df37b1bfaab3def7fedd08e5867736cf2ced318c3",
-        "output/legion-of-the-damned/data/legion-of-the-damned-team-data.json": "f28673cc1d87c583c4cc6027e29dbd7760c966a85a7b9f5227ec18e93129197e",
+        "output/legion-of-the-damned/data/legion-of-the-damned-team-data.json": "9e691700ed8c388ad1287c9f98061f81437aa2b9e15dcf607d783a587f77328c",
         "config/defaults/tts-script/bag-of-bags-reload-script.lua": "0568079805699a7d3b5f6e93807c0420a7c9fe2c3b297f2273f4dcc4e2aea2b0",
         "config/defaults/tts-script/command-node-custom.lua": "93cd6c7d18759a5b835d3a9f0f3430404b5a6aff324df0aad1bc6309c26d6a6c",
         "config/defaults/tts-script/datacard-load-stats.lua": "69eeff914a4a313a1d470339b309a3fd432855de2fa2ab69af2b88bbce783e2c",
@@ -849,7 +849,7 @@
         "config/defaults/tts-script/move-tool.lua": "23214fb4e6dfadc4083b2f57b93805a46b20cc07cf30cf849eef81395e441b2c",
         "config/defaults/tts-script/shared-move-node.lua": "829783e993c67e87393a600c5d1df7ce2d126973e0675cb54ddee816e79ddacb",
         "config/defaults/tts-script/shared-node-updater.lua": "2354e4d22b4b308946d5a03da953ac578cf987ba107b8023199002be422cd542",
-        "config/defaults/tts-script/shared-targeting-node.lua": "7b5368eab9dbac7e26b63448b9e2bca7ae7bb36fcbf3843e6afa906a796af649",
+        "config/defaults/tts-script/shared-targeting-node.lua": "d9807f895a55c92631eed066abe60d208530a0462eff61aedf5ca14303c36ba3",
         "config/defaults/tts-script/single-object-updater.lua": "3613b85169e986a8e50ebe221482079e27c18037e3f48920aa0f7e138c0ccacc",
         "config/defaults/tts-script/sprint-movement-tool.lua": "e129f2bd73d91392d1f1147c7259ae12551b5e8750de70e14cad1fc6205ed8a1",
         "config/defaults/tts-script/team-spawner-clean-script.lua": "39b182ccbf048f7782e24154f0f7b5d15c102fbe2a0a75d95fe1eb7ec327ce5b",
@@ -866,7 +866,7 @@
         "config/defaults/tts-token/token-bg-sample.png": "f9f90664c7f1c877c6f050f6e85babde6523cdc0aed9c77de8c09214f44ee109",
         "config/defaults/tts-token/token-mesh.obj": "381bf5e083c56c569ee9eb6d48eb847bf94e4fe338a01afaae8bc8e77144e1cc"
       },
-      "completed": "2026-12-10T20:10:46.335953+00:00"
+      "completed": "2026-12-10T20:39:48.753868+00:00"
     },
     "extract_artwork": {
       "outputs": {},

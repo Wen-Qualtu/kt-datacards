@@ -248,7 +248,8 @@ end
 ]]
 
 local function xmlEscape(value)
-    return tostring(value or ""):gsub("&", "&amp;"):gsub("<", "&lt;")
+    -- Control characters are invalid in XML even escaped: one breaks the whole UI.
+    return tostring(value or ""):gsub("[%z\1-\8\11\12\14-\31]", ""):gsub("&", "&amp;"):gsub("<", "&lt;")
         :gsub(">", "&gt;"):gsub('"', "&quot;"):gsub("'", "&apos;")
 end
 
