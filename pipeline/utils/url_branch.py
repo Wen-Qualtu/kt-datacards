@@ -43,13 +43,14 @@ def url_branch(root: Path = ROOT) -> str:
 
 
 def _link_pattern(branch: str) -> re.Pattern:
-    # Both forms the pipeline writes: .../kt-datacards/<branch>/... and .../refs/heads/<branch>/...
-    return re.compile(re.escape(REPO_RAW) + r"((?:refs/heads/)?)" + re.escape(branch) + "/")
+    # Both forms the pipeline writes: .../kt-datacards/<branch>/... and .../refs/heads/<branch>/...,
+    # and a base URL that ends at the branch (SPAWNER_REPO_BASE_URL = ".../refs/heads/<branch>").
+    return re.compile(re.escape(REPO_RAW) + r"((?:refs/heads/)?)" + re.escape(branch) + r"(?![\w.\-])")
 
 
 def rewrite_text(text: str, src: str, dst: str) -> str:
     """Point our repo's raw links at dst instead of src (other repos are untouched)."""
-    return _link_pattern(src).sub(lambda m: REPO_RAW + m.group(1) + dst + "/", text)
+    return _link_pattern(src).sub(lambda m: REPO_RAW + m.group(1) + dst, text)
 
 
 def rewrite_links(root: Path, src: str, dst: str, dirs: tuple[str, ...] = LINK_DIRS) -> list[Path]:
