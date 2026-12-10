@@ -1,6 +1,6 @@
-KTUI_MODELSCRIPT_VERSION = "7ec7e3e41bd1"
+KTUI_MODELSCRIPT_VERSION = "63a5f9e966bb"
 
-KTUI_MODELSCRIPT = [==[KT_MODELSCRIPT_VERSION = "7ec7e3e41bd1"
+KTUI_MODELSCRIPT = [==[KT_MODELSCRIPT_VERSION = "63a5f9e966bb"
 
 -- START KTUI_EXTENDER_BASE --
 self.clearContextMenu()
@@ -2437,6 +2437,217 @@ end
 
 -- START KT_TARGETING_LINES --
 KT_TARGET_CONE_CODE = [=[
+do
+local KT_HUD_VERSION = "ktmove_hud_v5"
+local KT_TIP_VERSION = "kttip_hud_v4"
+local KT_HUD_COLORS = { "White", "Brown", "Red", "Orange", "Yellow",
+                        "Green", "Teal", "Blue", "Purple", "Pink" }
+local KT_HUD_LINES = 12
+local function ktHudHex(c)
+	local ok, hex = pcall(function()
+		return "#" .. Color.fromString(c):lerp(Color.White, 0.25):toHex(false)
+	end)
+	return ok and hex or "#FFFFFF"
+end
+local KT_RICH_TAGS = { "color", "b", "i", "size", "material" }
+function ktHudStripRich(s)
+	if type(s) ~= "string" then return "" end
+	for _, tag in ipairs(KT_RICH_TAGS) do
+		for _, open in ipairs({ "<" .. tag .. "=", "<" .. tag .. ">", "</" .. tag .. ">" }) do
+			local out, from = {}, 1
+			while true do
+				local a, b = s:find(open, from, true)
+				if not a then break end
+				out[#out + 1] = s:sub(from, a - 1)
+				local close = open:sub(-1) == "=" and s:find(">", b + 1, true) or b
+				from = (close or b) + 1
+			end
+			if from > 1 then
+				out[#out + 1] = s:sub(from)
+				s = table.concat(out)
+			end
+		end
+	end
+	return s
+end
+function ktHudLines(rich, default)
+	local lines = {}
+	for line in (tostring(rich or "") .. "\n"):gmatch("([^\n]*)\n") do
+		local stack, pos, last = {}, 1, nil
+		while pos <= #line do
+			local a = line:find("<", pos, true)
+			local chunk = line:sub(pos, (a or #line + 1) - 1)
+			if chunk:find("%S") then
+				local col = stack[#stack] or default
+				if last and last.color == col then
+					last.text = last.text .. chunk
+				else
+					last = { text = chunk, color = col }
+					lines[#lines + 1] = last
+				end
+			end
+			if not a then break end
+			local b = line:find(">", a, true)
+			if not b then break end
+			local tag = line:sub(a + 1, b - 1)
+			if tag:sub(1, 6) == "color=" then
+				stack[#stack + 1] = tag:sub(7)
+			elseif tag == "/color" then
+				stack[#stack] = nil
+			end
+			pos = b + 1
+		end
+	end
+	for _, l in ipairs(lines) do
+		l.text = l.text:gsub("^%s+", ""):gsub("%s+$", ""):gsub("&", "and")
+		if l.color:sub(1, 1) ~= "#" then l.color = "#" .. l.color end
+	end
+	return lines
+end
+function ktHudWrite(id, rich)
+	local colour = id:match("_txt_(%a+)$") or "White"
+	local lines = (rich and rich ~= "") and ktHudLines(rich, ktHudHex(colour)) or {}
+	if #lines > KT_HUD_LINES then
+		local rest = {}
+		for i = KT_HUD_LINES, #lines do rest[#rest + 1] = lines[i].text end
+		lines[KT_HUD_LINES].text = table.concat(rest, "  ")
+	end
+	pcall(function() Global.setVar("KTHUD_" .. id, rich or "") end)
+	pcall(function()
+		for i = 1, KT_HUD_LINES do
+			local line, lineId = lines[i], id .. "_" .. i
+			if line then
+				Global.UI.setAttribute(lineId, "color", line.color)
+				Global.UI.setValue(lineId, line.text)
+				Global.UI.setAttribute(lineId, "active", "true")
+			else
+				Global.UI.setAttribute(lineId, "active", "false")
+				Global.UI.setValue(lineId, " ")
+			end
+		end
+	end)
+end
+local function ktHudPanel(panelId, version, rowPrefix, private)
+	local rows = {}
+	for _, c in ipairs(KT_HUD_COLORS) do
+		for i = 1, KT_HUD_LINES do
+			rows[#rows + 1] = string.format('<Text id="%s%s_%d" class="ktHudLine"%s active="false"> </Text>',
+				rowPrefix, c, i, private and (' visibility="' .. c .. '"') or "")
+		end
+	end
+	return '<Defaults><Text class="ktHudLine" fontSize="26" fontStyle="Bold" alignment="UpperCenter" '
+		.. 'horizontalOverflow="Wrap" verticalOverflow="Overflow" preferredHeight="32" '
+		.. 'resizeTextForBestFit="true" resizeTextMinSize="14" resizeTextMaxSize="26" '
+		.. 'outline="#000000" outlineSize="2 -2" raycastTarget="false" /></Defaults>'
+		.. '<Panel id="' .. panelId .. '" class="' .. version .. '" active="true" rectAlignment="UpperCenter" '
+		.. 'width="1000" height="400" offsetXY="0 -80" color="#00000000" raycastTarget="false">'
+		.. '<VerticalLayout childAlignment="UpperCenter" childForceExpandWidth="true" '
+		.. 'childForceExpandHeight="false" spacing="0" raycastTarget="false">'
+		.. table.concat(rows) .. '</VerticalLayout></Panel>'
+end
+local function ktCut(xml, startTag)
+	local s = xml:find(startTag, 1, true)
+	if not s then return xml end
+	local _, e = xml:find("</Panel>", s, true)
+	local d, from = nil, 1
+	while true do
+		local a = xml:find("<Defaults>", from, true)
+		if not a or a > s then break end
+		d, from = a, a + 1
+	end
+	if d then
+		local _, de = xml:find("</Defaults>", d, true)
+		if de and de < s and xml:sub(d, de):find("ktHudLine", 1, true) and not xml:sub(de + 1, s - 1):find("%S") then
+			s = d
+		end
+	end
+	return xml:sub(1, s - 1) .. (e and xml:sub(e + 1) or "")
+end
+local function ktHudEnsurePanel(panelId, version, rowPrefix, private)
+	local cur = ""
+	pcall(function() cur = Global.UI.getXml() or "" end)
+	if type(cur) ~= "string" then cur = "" end
+	if cur:find(version, 1, true) then return false end
+	cur = ktCut(cur, '<Panel id="' .. panelId .. '"')
+	pcall(function() Global.UI.setXml(ktHudStripRich(cur) .. ktHudPanel(panelId, version, rowPrefix, private)) end)
+	return true
+end
+function ktHudEnsureShared()
+	return ktHudEnsurePanel("ktmove_hud", KT_HUD_VERSION .. " ktmove_hud_v4 ktmove_hud_v3", "ktmove_txt_", false)
+end
+local function ktHudEnsure() return ktHudEnsureShared() end
+local function ktTipEnsure()
+	return ktHudEnsurePanel("kttip_hud", KT_TIP_VERSION .. " kttip_hud_v3", "kttip_txt_", true)
+end
+local function ktHudSet(id, text)
+	ktHudWrite(id, text)
+end
+local function ktHudRow(color, shared)
+	return (shared and "ktmove_txt_" or "kttip_txt_") .. color
+end
+local ktHudReady = {}
+local ktHudSent = {}
+function ktHudFormat(color, kind, text, notes)
+	local lines = {}
+	if type(kind) == "string" and kind ~= "" then
+		local hex = (type(color) == "string" and ktHudHex(color) or "#FFFFFF"):sub(2)
+		lines[#lines + 1] = "<color=#" .. hex .. ">" .. kind .. "</color>"
+	end
+	if type(text) == "string" and text ~= "" then
+		lines[#lines + 1] = "<color=#FFFFFF>" .. text .. "</color>"
+	end
+	for _, note in ipairs(type(notes) == "table" and notes or {}) do
+		if type(note) == "table" and type(note.text) == "string" then
+			lines[#lines + 1] = "<color=#" .. (note.color or "FFFFFF") .. ">" .. note.text .. "</color>"
+		elseif type(note) == "string" and note ~= "" then
+			lines[#lines + 1] = "<color=#FFFFFF>" .. note .. "</color>"
+		end
+	end
+	return table.concat(lines, "\n")
+end
+function ktHudHide(color, shared)
+	if type(color) ~= "string" then return end
+	local id = ktHudRow(color, shared)
+	ktHudSent[id] = nil
+	ktHudWrite(id, nil)
+end
+function ktHud(color, callout)
+	if type(color) ~= "string" or not Player[color] then return end
+	if type(callout) == "string" then callout = {text = callout} end
+	if type(callout) ~= "table" then return end
+	local shared = callout.shared == true
+	local id = ktHudRow(color, shared)
+	local text = ktHudFormat(color, callout.type, callout.text, callout.notes)
+	local created = false
+	if not ktHudReady[shared] then
+		if shared then created = ktHudEnsure() else created = ktTipEnsure() end
+		ktHudReady[shared] = true
+	end
+	if callout.seconds or ktHudSent[id] ~= text then
+		ktHudSent[id] = text
+		ktHudSet(id, text)
+		if created then
+			Wait.frames(function() if ktHudSent[id] == text then ktHudSet(id, text) end end, 5)
+		end
+	end
+	if callout.seconds then
+		Wait.time(function()
+			local ok, shown = pcall(function() return Global.getVar("KTHUD_" .. id) end)
+			if ok and shown == text then ktHudHide(color, shared) end
+		end, callout.seconds)
+	end
+end
+function ktHudNotice(color, text, seconds, shared)
+	local callout = type(text) == "table" and text or {text = text}
+	callout.seconds = seconds or callout.seconds or 4
+	if shared ~= nil then callout.shared = shared end
+	ktHud(color, callout)
+end
+function ktHudClear(color)
+	ktHudHide(color, false)
+end
+end
+
 pickedUp = false
 newX = 0
 newZ = 0
@@ -2902,7 +3113,9 @@ function analyseTerrain(target, sp)
 	local fromBelow = targetOnVantage and targetBottom > shooterBottom + SHOOTING_UP
 	local shooter = baseEllipse(objModel)
 	local fullTarget = baseEllipse(ObjMiniTarget)
-	local coverAllowed = ovalGap(shooter, fullTarget) > COVER_DENIED_WITHIN
+	local flatGap = math.max(0, ovalGap(shooter, fullTarget))
+	local rise = shooterBottom - targetBottom
+	local coverAllowed = math.sqrt(flatGap * flatGap + rise * rise) > COVER_DENIED_WITHIN
 	tooCloseState = not coverAllowed
 	local a = { x = sp.x, y = shooterBottom + RAY_LIFT, z = sp.z }
 	local ty = targetBottom + RAY_LIFT
@@ -3030,60 +3243,17 @@ function analyseTerrain(target, sp)
 	restrictedBy = nil
 	if (shooterUp > VANTAGE_HEIGHT) ~= targetOnVantage then restrictedBy = Gantry.blocking(target, sp) end
 end
-local HUD_COLORS = { "White", "Brown", "Red", "Orange", "Yellow",
-                     "Green", "Teal", "Blue", "Purple", "Pink" }
-local hudColor, hudText = nil, nil
-local function ensureHud()
-	local cur = ""
-	pcall(function() cur = Global.UI.getXml() or "" end)
-	if type(cur) ~= "string" then cur = "" end
-	if cur:find("ktmove_hud", 1, true) then return false end
-	local rows = ""
-	for _, c in ipairs(HUD_COLORS) do
-		local col = Color.fromString(c):lerp(Color.White, 0.25)
-		rows = rows .. string.format(
-			'<Text id="ktmove_txt_%s" active="false" color="#%s" fontSize="26" '
-			.. 'fontStyle="Bold" alignment="Center" preferredHeight="32" '
-			.. 'outline="#000000" outlineSize="2 -2" raycastTarget="false"> </Text>', c, col:toHex(false))
-	end
-	pcall(function() Global.UI.setXml(cur
-		.. '<Panel id="ktmove_hud" active="true" rectAlignment="UpperCenter" '
-		.. 'width="600" height="120" offsetXY="0 -80" color="#00000000" raycastTarget="false">'
-		.. '<VerticalLayout childAlignment="UpperCenter" childForceExpandWidth="true" '
-		.. 'childForceExpandHeight="false" spacing="2" raycastTarget="false">'
-		.. rows .. '</VerticalLayout></Panel>') end)
-	return true
+local hudColor = nil
+local function hudSet(color, text, notes)
+	if not ktHud then return end
+	if hudColor and (color ~= hudColor or not text) then ktHudHide(hudColor, true) end
+	hudColor = text and color or nil
+	if color and text then ktHud(color, { type = "Shoot", text = text, notes = notes, shared = true }) end
 end
-local function hudApply(color, text)
-	pcall(function()
-		Global.UI.setAttribute("ktmove_txt_" .. color, "active", "true")
-		Global.UI.setValue("ktmove_txt_" .. color, text)
-	end)
-end
-local function hudSet(color, text)
-	if hudColor and (color ~= hudColor or not text) then
-		local old = hudColor
-		pcall(function()
-			Global.UI.setAttribute("ktmove_txt_" .. old, "active", "false")
-			Global.UI.setValue("ktmove_txt_" .. old, " ")
-		end)
-		hudColor, hudText = nil, nil
-	end
-	if not color or not text or text == hudText then return end
-	local created = (not hudColor) and ensureHud()
-	hudColor, hudText = color, text
-	hudApply(color, text)
-	if created then
-		Wait.frames(function()
-			if hudColor == color and hudText then hudApply(color, hudText) end
-		end, 5)
-	end
-end
-local function stateText(rich)
+local function stateText()
 	local text = coverState == "heavy" and "Heavy cover" or (coverState == "light" and "Light cover" or "No cover")
 	if tooCloseState then text = "Target within 2\" - all cover is ignored" end
 	if obscuredState then text = text .. "  +  Obscured" end
-	if restrictedBy and rich then text = text .. "  <color=#FF9F1A>(Not a valid target)</color>" end
 	return text
 end
 local REPORT_COLORS = { heavy = COL_HEAVY, light = COL_LIGHT, obscures = COL_OBSCURED, none = { 0.8, 0.8, 0.8 } }
@@ -3195,7 +3365,7 @@ function refrescaVectores(forceAnalysis)
 	dragFrames = pickedUp and dragFrames + 1 or 0
 	if forceAnalysis or dragFrames % ANALYSE_EVERY == 0 then
 		analyseTerrain(target, sp)
-		hudSet(activeColor, stateText(true))
+		hudSet(activeColor, stateText(), restrictedBy and { { text = "- Not a valid target", color = "FF9F1A" } })
 		refrescaTextoRango()
 	end
 	local lineColor = colorLinea
@@ -3218,14 +3388,10 @@ end
 function onNumberTyped( pc, n )
 	if n == 1 then
 		estado_cono = 1
-		broadcastToColor("Select Target", pc, {r=1, g=1, b=1})
+		hudSet(pc, "Select a target: pick up the operative to shoot")
 	elseif n == 2 then
 		lockEnabled = not lockEnabled
-		if lockEnabled then
-			broadcastToColor("Targeting Tool locked to base", pc, {1,1,1})
-		else
-			broadcastToColor("Targeting Tool unlocked", pc, {1,1,1})
-		end
+		hudSet(pc, lockEnabled and "Targeting tool locked to base" or "Targeting tool unlocked")
 	elseif n == 3 then
 		hudSet(nil)
 		self.destruct()
@@ -3251,7 +3417,15 @@ function onLoad(ls)
 	self.createButton(rango)
 	self.setVectorLines(nil)
 	self.setTags({"KTUI_ToolActive"})
-	posicionLock()
+	if type(KT_TARGET_GUID) == "string" then
+		local target = getObjectFromGUID(KT_TARGET_GUID)
+		if target then
+			ObjMiniTarget = target
+			activeColor = KT_TARGET_COLOR
+			estado_cono = 2
+		end
+	end
+	posicionLock(estado_cono == 2)
 end
 function refrescaTextoRango()
 	local target = baseEllipse(ObjMiniTarget)
@@ -3271,6 +3445,11 @@ function refrescaTextoRango()
 end
 function onObjectPickUp(selfpc, targetObj)
 	if estado_cono == 1 then
+		if targetObj == self then return end
+		if targetObj.getGUID() == GUIDModel then
+			hudSet(selfpc, "Can't target yourself: pick up another operative")
+			return
+		end
 		ObjMiniTarget = targetObj
 		activeColor = selfpc
 		estado_cono = 2
@@ -3283,6 +3462,12 @@ end
 
 function ktLocalScript(code, callback)
     Wait.frames(function() callback({text = code}) end, 1)
+end
+
+-- The Attack button (KT_ACTION_BUTTONS) starts the model's own cone.
+KT_ATTACK_START = function(color)
+    agregaCono()
+    if ktHudNotice then ktHudNotice(color, "Hover the cone and press 1, then pick up the target", 6) end
 end
 -- END KT_TARGETING_LINES --
 
@@ -3334,6 +3519,312 @@ function getUIPosition()
 		depth)
 end
 -- END KT_MODEL_FACING --
+
+-- START KT_ACTION_BUTTONS --
+do
+local KT_HUD_VERSION = "ktmove_hud_v5"
+local KT_TIP_VERSION = "kttip_hud_v4"
+local KT_HUD_COLORS = { "White", "Brown", "Red", "Orange", "Yellow",
+                        "Green", "Teal", "Blue", "Purple", "Pink" }
+local KT_HUD_LINES = 12
+local function ktHudHex(c)
+	local ok, hex = pcall(function()
+		return "#" .. Color.fromString(c):lerp(Color.White, 0.25):toHex(false)
+	end)
+	return ok and hex or "#FFFFFF"
+end
+local KT_RICH_TAGS = { "color", "b", "i", "size", "material" }
+function ktHudStripRich(s)
+	if type(s) ~= "string" then return "" end
+	for _, tag in ipairs(KT_RICH_TAGS) do
+		for _, open in ipairs({ "<" .. tag .. "=", "<" .. tag .. ">", "</" .. tag .. ">" }) do
+			local out, from = {}, 1
+			while true do
+				local a, b = s:find(open, from, true)
+				if not a then break end
+				out[#out + 1] = s:sub(from, a - 1)
+				local close = open:sub(-1) == "=" and s:find(">", b + 1, true) or b
+				from = (close or b) + 1
+			end
+			if from > 1 then
+				out[#out + 1] = s:sub(from)
+				s = table.concat(out)
+			end
+		end
+	end
+	return s
+end
+function ktHudLines(rich, default)
+	local lines = {}
+	for line in (tostring(rich or "") .. "\n"):gmatch("([^\n]*)\n") do
+		local stack, pos, last = {}, 1, nil
+		while pos <= #line do
+			local a = line:find("<", pos, true)
+			local chunk = line:sub(pos, (a or #line + 1) - 1)
+			if chunk:find("%S") then
+				local col = stack[#stack] or default
+				if last and last.color == col then
+					last.text = last.text .. chunk
+				else
+					last = { text = chunk, color = col }
+					lines[#lines + 1] = last
+				end
+			end
+			if not a then break end
+			local b = line:find(">", a, true)
+			if not b then break end
+			local tag = line:sub(a + 1, b - 1)
+			if tag:sub(1, 6) == "color=" then
+				stack[#stack + 1] = tag:sub(7)
+			elseif tag == "/color" then
+				stack[#stack] = nil
+			end
+			pos = b + 1
+		end
+	end
+	for _, l in ipairs(lines) do
+		l.text = l.text:gsub("^%s+", ""):gsub("%s+$", ""):gsub("&", "and")
+		if l.color:sub(1, 1) ~= "#" then l.color = "#" .. l.color end
+	end
+	return lines
+end
+function ktHudWrite(id, rich)
+	local colour = id:match("_txt_(%a+)$") or "White"
+	local lines = (rich and rich ~= "") and ktHudLines(rich, ktHudHex(colour)) or {}
+	if #lines > KT_HUD_LINES then
+		local rest = {}
+		for i = KT_HUD_LINES, #lines do rest[#rest + 1] = lines[i].text end
+		lines[KT_HUD_LINES].text = table.concat(rest, "  ")
+	end
+	pcall(function() Global.setVar("KTHUD_" .. id, rich or "") end)
+	pcall(function()
+		for i = 1, KT_HUD_LINES do
+			local line, lineId = lines[i], id .. "_" .. i
+			if line then
+				Global.UI.setAttribute(lineId, "color", line.color)
+				Global.UI.setValue(lineId, line.text)
+				Global.UI.setAttribute(lineId, "active", "true")
+			else
+				Global.UI.setAttribute(lineId, "active", "false")
+				Global.UI.setValue(lineId, " ")
+			end
+		end
+	end)
+end
+local function ktHudPanel(panelId, version, rowPrefix, private)
+	local rows = {}
+	for _, c in ipairs(KT_HUD_COLORS) do
+		for i = 1, KT_HUD_LINES do
+			rows[#rows + 1] = string.format('<Text id="%s%s_%d" class="ktHudLine"%s active="false"> </Text>',
+				rowPrefix, c, i, private and (' visibility="' .. c .. '"') or "")
+		end
+	end
+	return '<Defaults><Text class="ktHudLine" fontSize="26" fontStyle="Bold" alignment="UpperCenter" '
+		.. 'horizontalOverflow="Wrap" verticalOverflow="Overflow" preferredHeight="32" '
+		.. 'resizeTextForBestFit="true" resizeTextMinSize="14" resizeTextMaxSize="26" '
+		.. 'outline="#000000" outlineSize="2 -2" raycastTarget="false" /></Defaults>'
+		.. '<Panel id="' .. panelId .. '" class="' .. version .. '" active="true" rectAlignment="UpperCenter" '
+		.. 'width="1000" height="400" offsetXY="0 -80" color="#00000000" raycastTarget="false">'
+		.. '<VerticalLayout childAlignment="UpperCenter" childForceExpandWidth="true" '
+		.. 'childForceExpandHeight="false" spacing="0" raycastTarget="false">'
+		.. table.concat(rows) .. '</VerticalLayout></Panel>'
+end
+local function ktCut(xml, startTag)
+	local s = xml:find(startTag, 1, true)
+	if not s then return xml end
+	local _, e = xml:find("</Panel>", s, true)
+	local d, from = nil, 1
+	while true do
+		local a = xml:find("<Defaults>", from, true)
+		if not a or a > s then break end
+		d, from = a, a + 1
+	end
+	if d then
+		local _, de = xml:find("</Defaults>", d, true)
+		if de and de < s and xml:sub(d, de):find("ktHudLine", 1, true) and not xml:sub(de + 1, s - 1):find("%S") then
+			s = d
+		end
+	end
+	return xml:sub(1, s - 1) .. (e and xml:sub(e + 1) or "")
+end
+local function ktHudEnsurePanel(panelId, version, rowPrefix, private)
+	local cur = ""
+	pcall(function() cur = Global.UI.getXml() or "" end)
+	if type(cur) ~= "string" then cur = "" end
+	if cur:find(version, 1, true) then return false end
+	cur = ktCut(cur, '<Panel id="' .. panelId .. '"')
+	pcall(function() Global.UI.setXml(ktHudStripRich(cur) .. ktHudPanel(panelId, version, rowPrefix, private)) end)
+	return true
+end
+function ktHudEnsureShared()
+	return ktHudEnsurePanel("ktmove_hud", KT_HUD_VERSION .. " ktmove_hud_v4 ktmove_hud_v3", "ktmove_txt_", false)
+end
+local function ktHudEnsure() return ktHudEnsureShared() end
+local function ktTipEnsure()
+	return ktHudEnsurePanel("kttip_hud", KT_TIP_VERSION .. " kttip_hud_v3", "kttip_txt_", true)
+end
+local function ktHudSet(id, text)
+	ktHudWrite(id, text)
+end
+local function ktHudRow(color, shared)
+	return (shared and "ktmove_txt_" or "kttip_txt_") .. color
+end
+local ktHudReady = {}
+local ktHudSent = {}
+function ktHudFormat(color, kind, text, notes)
+	local lines = {}
+	if type(kind) == "string" and kind ~= "" then
+		local hex = (type(color) == "string" and ktHudHex(color) or "#FFFFFF"):sub(2)
+		lines[#lines + 1] = "<color=#" .. hex .. ">" .. kind .. "</color>"
+	end
+	if type(text) == "string" and text ~= "" then
+		lines[#lines + 1] = "<color=#FFFFFF>" .. text .. "</color>"
+	end
+	for _, note in ipairs(type(notes) == "table" and notes or {}) do
+		if type(note) == "table" and type(note.text) == "string" then
+			lines[#lines + 1] = "<color=#" .. (note.color or "FFFFFF") .. ">" .. note.text .. "</color>"
+		elseif type(note) == "string" and note ~= "" then
+			lines[#lines + 1] = "<color=#FFFFFF>" .. note .. "</color>"
+		end
+	end
+	return table.concat(lines, "\n")
+end
+function ktHudHide(color, shared)
+	if type(color) ~= "string" then return end
+	local id = ktHudRow(color, shared)
+	ktHudSent[id] = nil
+	ktHudWrite(id, nil)
+end
+function ktHud(color, callout)
+	if type(color) ~= "string" or not Player[color] then return end
+	if type(callout) == "string" then callout = {text = callout} end
+	if type(callout) ~= "table" then return end
+	local shared = callout.shared == true
+	local id = ktHudRow(color, shared)
+	local text = ktHudFormat(color, callout.type, callout.text, callout.notes)
+	local created = false
+	if not ktHudReady[shared] then
+		if shared then created = ktHudEnsure() else created = ktTipEnsure() end
+		ktHudReady[shared] = true
+	end
+	if callout.seconds or ktHudSent[id] ~= text then
+		ktHudSent[id] = text
+		ktHudSet(id, text)
+		if created then
+			Wait.frames(function() if ktHudSent[id] == text then ktHudSet(id, text) end end, 5)
+		end
+	end
+	if callout.seconds then
+		Wait.time(function()
+			local ok, shown = pcall(function() return Global.getVar("KTHUD_" .. id) end)
+			if ok and shown == text then ktHudHide(color, shared) end
+		end, callout.seconds)
+	end
+end
+function ktHudNotice(color, text, seconds, shared)
+	local callout = type(text) == "table" and text or {text = text}
+	callout.seconds = seconds or callout.seconds or 4
+	if shared ~= nil then callout.shared = shared end
+	ktHud(color, callout)
+end
+function ktHudClear(color)
+	ktHudHide(color, false)
+end
+end
+
+;(function()
+local ICONS = {
+	{ name = "Reposition_Icon", url = "https://steamusercontent-a.akamaihd.net/ugc/16924048628317169513/5A78504032E1BA5E570142E53B1168F432447284/" },
+	{ name = "Dash_Icon", url = "https://steamusercontent-a.akamaihd.net/ugc/13995815929575892894/D1CDD6F6D84F5E6D36D7DAC59170B27D00D21409/" },
+	{ name = "Charge_Icon", url = "https://steamusercontent-a.akamaihd.net/ugc/10255277010602814740/07CC8B238EC9FA56D3D283E5B583F65C53B3F7F2/" },
+	{ name = "Attack_Icon", url = "https://steamusercontent-a.akamaihd.net/ugc/13622127832795148321/A5A0CAE8D79017D07CC67DA8C227D86ABF050BC3/" },
+}
+local TABLE_MANAGER = "efa3fe"
+local function modes()
+	return type(KT_MOVE_MODES) == "table" and #KT_MOVE_MODES > 0 and KT_MOVE_MODES or nil
+end
+local function currentMode()
+	local list = modes()
+	if not list then return nil end
+	for _, mode in ipairs(list) do
+		if state and mode.name == state.move_action then return mode end
+	end
+	return list[1]
+end
+local function setMode(mode)
+	if not mode or not state then return end
+	state.move_action = mode.name
+	pcall(function() self.UI.setAttribute("ktcnid-move_action", "image", mode.icon or "Reposition_Icon") end)
+end
+function getCurrentMoveAction()
+	local mode = currentMode()
+	return mode and mode.icon or "Reposition_Icon"
+end
+local function addButtons(xml)
+	local s = xml:find('<Image id="ktcnid-status-injured"', 1, true)
+	local e = s and xml:find("/>", s, true)
+	if not e then return xml end
+	local panel = '<Image id="ktcnid-status-injured" width="0" height="0" active="false" />'
+		.. '<Panel id="ktcnid-status-actions" width="50" height="26" rectAlignment="MiddleLeft" offsetXY="-57 1.2">'
+		.. '<Image id="ktcnid-move_action" image="' .. getCurrentMoveAction() .. '" width="26" height="26" '
+		.. 'offsetXY="-14.5 0" rectAlignment="MiddleCenter" onClick="MoveActionClick" />'
+		.. '<Image id="ktcnid-attack_action" image="Attack_Icon" width="26" height="26" '
+		.. 'offsetXY="14.5 0" rectAlignment="MiddleCenter" onClick="AttackActionClick" />'
+		.. '</Panel>'
+	return xml:sub(1, s - 1) .. panel .. xml:sub(e + 2)
+end
+if type(KT_UI_PARTS) == "table" then
+	table.insert(KT_UI_PARTS, { xml = addButtons, assets = ICONS })
+end
+function MoveActionClick(player, value)
+	local color = player and player.color
+	local list = modes()
+	if not list then
+		ktHud(color, {type = "Move", text = "This operative has no movement actions.", seconds = 4})
+		return
+	end
+	local mode = currentMode()
+	if value == "-2" then
+		local nextMode = list[1]
+		for i, m in ipairs(list) do
+			if m == mode then nextMode = list[i % #list + 1] end
+		end
+		setMode(nextMode)
+		ktHud(color, {type = nextMode.label or nextMode.name, seconds = 3})
+		return
+	end
+	if type(KT_MOVE_START) ~= "function" then
+		ktHud(color, {type = "Move", text = "This operative has no movement actions.", seconds = 4})
+		return
+	end
+	KT_MOVE_START(color, mode.name)
+	setMode(list[1])
+end
+function AttackActionClick(player, value)
+	local color = player and player.color
+	if value == "-2" then
+		local manager = getObjectFromGUID(TABLE_MANAGER)
+		if not manager then
+			ktHud(color, {type = "Attack", text = "No datacard manager on this table.", seconds = 4})
+			return false
+		end
+		manager.call("onOperativeRandomize", { self, color })
+		ktHud(color, {type = "Attack", text = "Select a weapon from the datacard to prepare attack dice", seconds = 6})
+		return false
+	end
+	if type(KT_ATTACK_START) == "function" then
+		KT_ATTACK_START(color)
+	end
+end
+local actionButtonsLoad = onLoad
+function onLoad(...)
+	if actionButtonsLoad then actionButtonsLoad(...) end
+	if state then state.move_action = nil end
+	Wait.frames(function() if refreshUI then refreshUI() end end, 3)
+	Wait.time(function() if refreshUI then refreshUI() end end, 2)
+end
+end)()
+-- END KT_ACTION_BUTTONS --
 ]==]
 
 MOVE_TOOL_CODE = [=[;(function()
@@ -3392,7 +3883,7 @@ local OPENING_NAMES   = { "open door", "breached wall", "open hatchway" }
 local WALL_NAMES      = { "closed door", "breachable wall", "closed hatchway", "hatchway closed" }
 local PATH_IGNORE_TYPES = { Scripting = true, Surface = true, Hand = true, Card = true, Deck = true,
                             Dice = true, Tile = true }
-local PATH_IGNORE_TAGS  = { "KTUIMini", "KTUI_ToolActive", "KT24Token", "KT_Objective", "KTMoveCatcher" }
+local PATH_IGNORE_TAGS  = { "KTUIMini", "KTUI_ToolActive", "KT24Token", "KT_Objective", "KTMoveCatcher", "KTSprintCatcher" }
 local PATH_BOARD_MIN_SIDE = 12
 local CLICK_DEBOUNCE_SEC = 0.2
 local FINISH_EPS_IN = 0.05
@@ -4877,69 +5368,25 @@ local function redraw(active, endPos, includeArea)
 end
 local function clearPreview() Global.setVectorLines({}) end
 local HUD_WARN_HEX = "FF9F1A"
-local HUD_VERSION  = "ktmove_hud_v3"
 local HUD_COLORS = { "White", "Brown", "Red", "Orange", "Yellow",
                      "Green", "Teal", "Blue", "Purple", "Pink" }
-local function hudColorHex(c)
-	local col = Color.fromString(c)
-	if not col then return "#FFFFFF" end
-	col = col:lerp(Color.White, 0.25)
-	return "#" .. col:toHex(false)
-end
-local function buildHudXml()
-	local rows = ""
-	for _, c in ipairs(HUD_COLORS) do
-		rows = rows .. string.format(
-			'<Text id="ktmove_txt_%s" active="false" color="%s" fontSize="26" '
-			.. 'horizontalOverflow="Wrap" verticalOverflow="Overflow" '
-			.. 'fontStyle="Bold" alignment="UpperCenter" preferredHeight="130" '
-			.. 'outline="#000000" outlineSize="2 -2" raycastTarget="false"> </Text>', c, hudColorHex(c))
-	end
-	return '<Panel id="ktmove_hud" class="' .. HUD_VERSION .. '" active="true" rectAlignment="UpperCenter" '
-		.. 'width="1000" height="260" offsetXY="0 -80" color="#00000000" raycastTarget="false">'
-		.. '<VerticalLayout childAlignment="UpperCenter" childForceExpandWidth="true" '
-		.. 'childForceExpandHeight="false" spacing="2" raycastTarget="false">'
-		.. rows
-		.. '</VerticalLayout></Panel>'
-end
 local function ensureHud()
-	local cur = ""
-	pcall(function() cur = Global.UI.getXml() or "" end)
-	if type(cur) ~= "string" then cur = "" end
-	if cur:find(HUD_VERSION, 1, true) then return end
-	local s = cur:find('<Panel id="ktmove_hud"', 1, true)
-	if s then
-		local e = cur:find("</VerticalLayout></Panel>", s, true)
-		cur = cur:sub(1, s - 1) .. (e and cur:sub(e + #"</VerticalLayout></Panel>") or "")
-	end
-	pcall(function() Global.UI.setXml(cur .. buildHudXml()) end)
+	if not ktHudEnsureShared or not ktHudEnsureShared() then return end
 	Wait.frames(function()
-		if controlColor and hudText then
-			local c, t = controlColor, hudText
-			pcall(function()
-				Global.UI.setAttribute("ktmove_txt_" .. c, "active", "true")
-				Global.UI.setValue("ktmove_txt_" .. c, t)
-			end)
-		end
+		if controlColor and hudText then ktHudWrite("ktmove_txt_" .. controlColor, hudText) end
 	end, 5)
 end
 local function hudShow(color, text)
-	if not color then return end
+	if not color or not ktHudWrite then return end
 	text = text or " "
 	if text == hudText then return end
 	hudText = text
-	pcall(function()
-		Global.UI.setAttribute("ktmove_txt_" .. color, "active", "true")
-		Global.UI.setValue("ktmove_txt_" .. color, text)
-	end)
+	ktHudWrite("ktmove_txt_" .. color, text)
 end
 local function hudHide(color)
 	hudText = nil
-	if not color then return end
-	pcall(function()
-		Global.UI.setAttribute("ktmove_txt_" .. color, "active", "false")
-		Global.UI.setValue("ktmove_txt_" .. color, " ")
-	end)
+	if not color or not ktHudWrite then return end
+	ktHudWrite("ktmove_txt_" .. color, nil)
 end
 local function tick()
 	if phase ~= PHASE_MOVE or not controlColor then return end
@@ -5601,6 +6048,24 @@ end
 function moveOnPickUp(playerColor)
 	if phase ~= PHASE_IDLE then abortMove() end
 end
+KT_MOVE_MODES = {
+	{ name = "Reposition", label = "Reposition / Fall Back", icon = "Reposition_Icon" },
+	{ name = "Dash", label = "Dash", icon = "Dash_Icon" },
+	{ name = "Charge", label = "Charge", icon = "Charge_Icon" },
+}
+function KT_MOVE_START(color, name)
+	if phase ~= PHASE_IDLE then
+		if ktHudNotice then ktHudNotice(color, "Finish or cancel the current move first.") end
+		return
+	end
+	if name == "Dash" then
+		beginMove(color, DASH_INCHES)
+	elseif name == "Charge" then
+		beginMove(color, nil, "charge")
+	else
+		beginMove(color)
+	end
+end
 local _move_prev_onLoad = onLoad
 function onLoad(...)
 	if _move_prev_onLoad then pcall(_move_prev_onLoad, ...) end
@@ -5636,9 +6101,18 @@ SPRINT_TOOL_CODE = [[local MAX_INCHES     = 9
 local MAX_PIVOT_DEG  = 45
 local MAX_BACK_INCHES = 3
 local UNITS_PER_INCH = 1
-local CATCHER_MARGIN_IN    = 2
-local CATCHER_SIDE_MARGIN_IN = 2.5
+local CATCHER = { tag = "KTSprintCatcher", owner = nil, click = "sprintCatcherUIClick", id = "ktSprintCatcher_", pending = nil }
+local CATCHER_MARGIN_IN    = 1
+local CATCHER_MIN_REACH_IN = 4
+local CATCHER_LIFT_IN      = 0.6
+local CATCHER_STRIPS       = 12
+local CATCHER_HELPER_SCALE = 0.4
+local CATCHER_HELPER_SINK_IN = 6.0
+local CATCHER_UI_UNITS_PER_IN = 100
 local CATCHER_UNITS_PER_IN = 450
+local CURSOR_CATCHER_IN   = 2.0
+local CURSOR_RECENTER_IN  = 0.6
+local CURSOR_MIN_INTERVAL = 0.1
 local MAX_LEAP_INCHES   = 1
 local LEAP_ROT_STEP     = 5
 local LEAP_STEPS        = 32
@@ -5694,7 +6168,10 @@ local lastReport    = nil
 local catcherActive = false
 local catcherTooltip = nil
 local lastCatcherKey = nil
+local catcherHelper = nil
+local catcherSpawning = false
 local syncCatcher
+local followCursor
 local applyToModel
 local function toUnits(inches) return inches * UNITS_PER_INCH end
 local function toInches(units) return units / UNITS_PER_INCH end
@@ -5711,7 +6188,18 @@ local function clamp(v, lo, hi)
 	return v
 end
 local function msg(pc, text, col)
-	if pc and Player[pc] then Player[pc].broadcast(text, col or { 1, 1, 1 }) end
+	if not (pc and Player[pc]) then return end
+	local c = col or { 1, 1, 1 }
+	local line = string.format("<color=#%02X%02X%02X>%s</color>",
+		math.floor((c.r or c[1] or 1) * 255), math.floor((c.g or c[2] or 1) * 255),
+		math.floor((c.b or c[3] or 1) * 255), text)
+	if loopHandle and pc == controlColor then
+		KT_SPRINT_NOTICE = { line = line, t = os.clock() + 6 }
+	elseif ktHud then
+		ktHud(pc, { type = turnOnly and "Turn" or (phase == PHASE_LEAP and "Leap" or "Sprint"), notes = { line }, seconds = 4 })
+	else
+		Player[pc].broadcast(text, c)
+	end
 end
 local function setActiveSprint(pc, on)
 	if not pc then return end
@@ -5984,61 +6472,38 @@ local function redraw(active, endPos, endHeading)
 	Global.setVectorLines(lines)
 end
 local function clearPreview() Global.setVectorLines({}) end
-local HUD_COLORS = { "White", "Brown", "Red", "Orange", "Yellow",
-                     "Green", "Teal", "Blue", "Purple", "Pink" }
-local function hudColorHex(c)
-	local col = Color.fromString(c)
-	if not col then return "#FFFFFF" end
-	col = col:lerp(Color.White, 0.25)
-	return "#" .. col:toHex(false)
-end
-local function buildHudXml()
-	local rows = ""
-	for _, c in ipairs(HUD_COLORS) do
-		rows = rows .. string.format(
-			'<Text id="ktmove_txt_%s" active="false" color="%s" fontSize="26" '
-			.. 'fontStyle="Bold" alignment="Center" preferredHeight="32" '
-			.. 'outline="#000000" outlineSize="2 -2" raycastTarget="false"> </Text>', c, hudColorHex(c))
-	end
-	return '<Panel id="ktmove_hud" active="true" rectAlignment="UpperCenter" '
-		.. 'width="600" height="120" offsetXY="0 -80" color="#00000000" raycastTarget="false">'
-		.. '<VerticalLayout childAlignment="UpperCenter" childForceExpandWidth="true" '
-		.. 'childForceExpandHeight="false" spacing="2" raycastTarget="false">'
-		.. rows
-		.. '</VerticalLayout></Panel>'
-end
 local function ensureHud()
-	local cur = ""
-	pcall(function() cur = Global.UI.getXml() or "" end)
-	if type(cur) ~= "string" then cur = "" end
-	if cur:find("ktmove_hud", 1, true) then return end
-	pcall(function() Global.UI.setXml(cur .. buildHudXml()) end)
+	if ktHudEnsureShared then ktHudEnsureShared() end
 end
 local function hudShow(color, text)
-	if not color then return end
-	pcall(function()
-		Global.UI.setAttribute("ktmove_txt_" .. color, "active", "true")
-		Global.UI.setValue("ktmove_txt_" .. color, text or " ")
-	end)
+	if not color or not ktHudWrite then return end
+	ktHudWrite("ktmove_txt_" .. color, text or " ")
 end
 local function hudHide(color)
 	if not color then return end
-	pcall(function()
-		Global.UI.setAttribute("ktmove_txt_" .. color, "active", "false")
-		Global.UI.setValue("ktmove_txt_" .. color, " ")
-	end)
+	if ktHudHide then return ktHudHide(color, true) end
+	if ktHudWrite then ktHudWrite("ktmove_txt_" .. color, nil) end
 end
 local function ensureDistText()
 	ensureHud()
 end
 local function updateDistText()
-	if readoutText then
-		hudShow(controlColor, readoutText)
+	local note = KT_SPRINT_NOTICE
+	if note and os.clock() >= note.t then
+		KT_SPRINT_NOTICE = nil
+		note = nil
+	end
+	if ktHud and phase ~= PHASE_IDLE then
+		ktHud(controlColor, { type = turnOnly and "Turn" or (phase == PHASE_LEAP and "Leap" or "Sprint"),
+			text = readoutText, notes = note and { note.line }, shared = true })
+	elseif readoutText or note then
+		hudShow(controlColor, readoutText and (note and readoutText .. "\n" .. note.line or readoutText) or note.line)
 	else
 		hudHide(controlColor)
 	end
 end
 local function destroyDistText()
+	KT_SPRINT_NOTICE = nil
 	hudHide(controlColor)
 end
 local function appendPivotReach(out, anchor)
@@ -6064,6 +6529,7 @@ local function tick()
 	local pointer = Player[controlColor].getPointerPosition()
 	if not pointer then return end
 	syncCatcher()
+	followCursor(pointer)
 	local active = {}
 	local endPos, endHeading
 	readoutText, readoutPos = nil, nil
@@ -6134,79 +6600,97 @@ local function clearCatcherButtons()
 	table.sort(idx, function(a, b) return a > b end)
 	for _, i in ipairs(idx) do self.removeButton(i) end
 end
-local function catcherReach()
-	local fwd  = fwdAvail() + CATCHER_MARGIN_IN
-	local back = backAvail() + CATCHER_MARGIN_IN
-	if fwd  < 3 then fwd  = 3 end
-	if back < 2 then back = 2 end
-	return fwd, back
-end
-local function catcherIsPivot()
-	if phase == PHASE_PIVOT then return true end
-	if phase == PHASE_S1 and s1Mode ~= "straight" then return true end
-	return false
-end
-local function catcherPivotReach()
-	local r = math.max(fwdAvail(), backAvail()) + CATCHER_MARGIN_IN + toInches(halfLong())
-	return (r < 4) and 4 or r
+local function catcherReachIn()
+	local r
+	if phase == PHASE_LEAP then
+		r = MAX_LEAP_INCHES + toInches(2 * halfLong())
+	else
+		r = math.max(fwdAvail(), backAvail()) + toInches(halfLong())
+	end
+	r = r + CATCHER_MARGIN_IN
+	return (r < CATCHER_MIN_REACH_IN) and CATCHER_MIN_REACH_IN or r
 end
 local function catcherAnchor()
-	if phase == PHASE_LEAP then return startPos.x, startPos.z, startHeading end
-	return curPos.x, curPos.z, curHeading
-end
-local function toButtonFrame(wx, wz, heading)
-	local sc = self.getScale()
-	local d  = dirFromHeading(heading)
-	local lp = self.positionToLocal(Vector(wx, startY, wz))
-	local lq = self.positionToLocal(Vector(wx + d.x, startY, wz + d.z))
-	local dx = (lq.x - lp.x) * sc.x
-	local dz = (lq.z - lp.z) * sc.z
-	return lp, headingOf(dx, dz)
-end
-local function placeCatcher()
-	clearCatcherButtons()
-	local sc     = self.getScale()
-	local sx     = (sc.x ~= 0 and sc.x or 1)
-	local sy     = (sc.y ~= 0 and sc.y or 1)
-	local sz     = (sc.z ~= 0 and sc.z or 1)
-	local uPerIn = CATCHER_UNITS_PER_IN
-	local ax, az, heading = catcherAnchor()
-	local widthIn, depthIn, offIn
-	if catcherIsPivot() then
-		local r = catcherPivotReach()
-		widthIn, depthIn, offIn = 2 * r, 2 * r, 0
-	else
-		local fwd, back = catcherReach()
-		widthIn = 2 * halfWide() + 2 * CATCHER_SIDE_MARGIN_IN
-		depthIn = fwd + back
-		offIn   = (fwd - back) * 0.5
-	end
-	local fdir = dirFromHeading(heading)
-	local lp, rotY = toButtonFrame(ax + fdir.x * toUnits(offIn), az + fdir.z * toUnits(offIn), heading)
-	self.createButton({
-		click_function = "sprintCatcherClick",
-		function_owner = self,
-		label          = "",
-		position       = { lp.x, 0.6 / sy, lp.z },
-		rotation       = { 0, rotY, 0 },
-		width          = (widthIn * uPerIn) / sx,
-		height         = (depthIn * uPerIn) / sz,
-		font_size      = 100,
-		color          = { 0, 0, 0, 0 },
-		tooltip        = catcherTooltip,
-	})
+	if phase == PHASE_LEAP then return startPos.x, startPos.z end
+	return curPos.x, curPos.z
 end
 local function catcherKey()
-	local fwd, back = catcherReach()
-	local ax, az, heading = catcherAnchor()
-	return string.format("%s|%.3f|%.3f|%.3f|%.3f|%.2f",
-		tostring(catcherIsPivot()), fwd, back, ax, az, heading)
+	local ax, az = catcherAnchor()
+	return string.format("%.3f|%.3f|%.2f", ax, az, catcherReachIn())
+end
+local function helperMemo()
+	return (CATCHER.owner and (CATCHER.owner.getGUID() .. ":") or "") .. self.getGUID()
+end
+local function catcherUiXml()
+	local inv, u, r = 1 / CATCHER_HELPER_SCALE, CATCHER_UI_UNITS_PER_IN, catcherReachIn()
+	local lift = -toUnits(CATCHER_HELPER_SINK_IN + CATCHER_LIFT_IN) * u * inv
+	local n, h, parts = CATCHER_STRIPS, 2 * r / CATCHER_STRIPS, {}
+	local tip = (tostring(catcherTooltip or ""):gsub('"', "&quot;"))
+	for i = 0, n - 1 do
+		local y0, y1 = -r + i * h, -r + (i + 1) * h
+		local ym = (y0 <= 0 and y1 >= 0) and 0 or math.min(math.abs(y0), math.abs(y1))
+		parts[#parts + 1] = string.format(
+			'<Panel id="%s%d" visibility="%s" color="#00000001" raycastTarget="true" '
+			.. 'width="%d" height="%d" position="0 %.1f %.1f" rotation="0 0 0" scale="%.4f %.4f %.4f" '
+			.. 'onClick="%s/%s" tooltip="%s"></Panel>',
+			CATCHER.id, i + 1, controlColor or "",
+			math.floor(toUnits(2 * math.sqrt(math.max(0, r * r - ym * ym))) * u + 0.5),
+			math.floor(toUnits(h * 1.04) * u + 0.5),
+			toUnits((y0 + y1) / 2) * u * inv, lift, inv, inv, inv,
+			(CATCHER.owner or self).getGUID(), CATCHER.click, tip)
+	end
+	return table.concat(parts)
+end
+local function destroyOwnHelpers()
+	local ok, list = pcall(getObjectsWithTag, CATCHER.tag)
+	if not ok or type(list) ~= "table" then return end
+	local memo = helperMemo()
+	for _, o in ipairs(list) do
+		if o ~= nil and o ~= catcherHelper and o.getMemo() == memo then o.destruct() end
+	end
+end
+local function helperSpot()
+	local ax, az = catcherAnchor()
+	return { ax, startY - toUnits(CATCHER_HELPER_SINK_IN), az }
+end
+local function placeCatcher()
+	if catcherHelper ~= nil then
+		catcherHelper.setPosition(helperSpot())
+		catcherHelper.UI.setXml(catcherUiXml())
+		return
+	end
+	if catcherSpawning then return end
+	catcherSpawning = true
+	if CATCHER.pending then CATCHER.pending(true) end
+	local s, pos, memo = CATCHER_HELPER_SCALE, helperSpot(), helperMemo()
+	spawnObjectData({
+		data = {
+			Name = "BlockSquare", Nickname = "KT sprint catcher", Memo = memo, Tags = { CATCHER.tag },
+			Transform = { posX = pos[1], posY = pos[2], posZ = pos[3], rotX = 0, rotY = 0, rotZ = 0,
+			              scaleX = s, scaleY = s, scaleZ = s },
+			Locked = true, Tooltip = false, DragSelectable = false,
+		},
+		callback_function = function(o)
+			catcherSpawning = false
+			if CATCHER.pending then CATCHER.pending(false) end
+			if not catcherActive or not curPos then o.destruct(); return end
+			o.setLock(true)
+			o.interactable = false
+			o.setColorTint({ 0, 0, 0, 0 })
+			o.setMemo(memo)
+			catcherHelper = o
+			o.setPosition(helperSpot())
+			o.UI.setXml(catcherUiXml())
+		end,
+	})
 end
 local function createCatcher(tooltip)
 	if catcherActive then return end
 	catcherTooltip = tooltip or "Left: apply   Right: back   1/2/3/4: mode   9: finish   0: cancel"
-	placeCatcher()
 	catcherActive  = true
+	clearCatcherButtons()
+	destroyOwnHelpers()
+	placeCatcher()
 	lastCatcherKey = catcherKey()
 end
 syncCatcher = function()
@@ -6216,10 +6700,48 @@ syncCatcher = function()
 	lastCatcherKey = key
 	placeCatcher()
 end
+local followerAt, followerTime = nil, -1
+followCursor = function(pointer)
+	if not catcherActive or not pointer then return end
+	if followerAt then
+		local dx, dz = pointer.x - followerAt.x, pointer.z - followerAt.z
+		if dx * dx + dz * dz < toUnits(CURSOR_RECENTER_IN) ^ 2 then return end
+		if os.clock() - followerTime < CURSOR_MIN_INTERVAL then return end
+	end
+	followerTime = os.clock()
+	followerAt   = { x = pointer.x, z = pointer.z }
+	local lp  = self.positionToLocal({ pointer.x, pointer.y + toUnits(CATCHER_LIFT_IN + 0.1), pointer.z })
+	local pos = { -lp.x, lp.y, lp.z }
+	for _, b in ipairs(self.getButtons() or {}) do
+		if b.click_function == "sprintCatcherClick" then
+			self.editButton({ index = b.index, position = pos, tooltip = catcherTooltip })
+			return
+		end
+	end
+	local sc   = self.getScale()
+	local span = CURSOR_CATCHER_IN * CATCHER_UNITS_PER_IN
+	self.createButton({
+		click_function = "sprintCatcherClick",
+		function_owner = self,
+		label          = "",
+		position       = pos,
+		rotation       = { 0, 0, 0 },
+		width          = span / ((sc.x ~= 0) and sc.x or 1),
+		height         = span / ((sc.z ~= 0) and sc.z or 1),
+		font_size      = 100,
+		color          = { 0, 0, 0, 0 },
+		hover_color    = { 0, 0, 0, 0 },
+		press_color    = { 0, 0, 0, 0 },
+		tooltip        = catcherTooltip,
+	})
+end
 local function removeCatcher()
 	if not catcherActive then return end
-	clearCatcherButtons()
 	catcherActive = false
+	followerAt = nil
+	clearCatcherButtons()
+	if catcherHelper ~= nil then catcherHelper.destruct() end
+	catcherHelper = nil
 end
 local function pushHistory()
 	table.insert(history, {
@@ -6305,8 +6827,6 @@ local function beginSprint(pc)
 	createCatcher()
 	ensureDistText()
 	setActiveSprint(pc, true)
-	msg(pc, "Sprint: drag to aim. 1=straight, 2/3/4=pivot front/centre/back. "
-		.. "Left=apply, right=back, 9=finish straight, 0=cancel.", COL_PIVOT)
 end
 local function beginTurn(pc)
 	refreshBaseDims()
@@ -6333,8 +6853,6 @@ local function beginTurn(pc)
 	createCatcher("Left: apply   Right: cancel   2/3/4: pivot point   0: cancel")
 	ensureDistText()
 	setActiveSprint(pc, true)
-	msg(pc, "Turn: 2/3/4 = pivot from front/centre/back, drag to turn (+/-45deg). "
-		.. "Left=apply, right/0=cancel.", COL_PIVOT)
 end
 local function beginLeap(pc)
 	refreshBaseDims()
@@ -6362,8 +6880,6 @@ local function beginLeap(pc)
 	createCatcher("Left: apply   Right: cancel   1/2: rotate   0: cancel")
 	ensureDistText()
 	setActiveSprint(pc, true)
-	msg(pc, 'Leap: aim to move (auto-clamped to 1").  Tap 1/2 = rotate '
-		.. string.format('%d', LEAP_ROT_STEP) .. "deg.  Left=apply, right/0=cancel.", COL_PIVOT)
 end
 local function commitStraight(d, endPos)
 	table.insert(committedLegs, {
@@ -6498,6 +7014,10 @@ function sprintCatcherClick(_, playerColor, altClick)
 	if phase == PHASE_IDLE then return end
 	if controlColor and playerColor ~= controlColor then return end
 	if altClick then stepBack(playerColor) else advance(playerColor) end
+end
+function sprintCatcherUIClick(player, mouseButton, _id)
+	if mouseButton ~= "-1" and mouseButton ~= "-2" then return end
+	sprintCatcherClick(nil, player and player.color, mouseButton == "-2")
 end
 function sprintScriptingButton(index, playerColor)
 	local digit = index == 10 and 0 or index
@@ -6638,6 +7158,24 @@ end
 function sprintOnPickUp(playerColor)
 	if phase ~= PHASE_IDLE then abortSprint() end
 end
+KT_MOVE_MODES = {
+	{ name = "Sprint", label = "Sprint", icon = "Reposition_Icon" },
+	{ name = "Turn", label = "Turn", icon = "Reposition_Icon" },
+	{ name = "Leap", label = "Leap", icon = "Reposition_Icon" },
+}
+function KT_MOVE_START(color, name)
+	if phase ~= PHASE_IDLE then
+		if ktHudNotice then ktHudNotice(color, "Finish or cancel the current sprint first.") end
+		return
+	end
+	if name == "Turn" then
+		beginTurn(color)
+	elseif name == "Leap" then
+		beginLeap(color)
+	else
+		beginSprint(color)
+	end
+end
 local _sprint_prev_onLoad = onLoad
 function onLoad(...)
 	if _sprint_prev_onLoad then pcall(_sprint_prev_onLoad, ...) end
@@ -6668,6 +7206,1192 @@ function onNumberTyped(playerColor, number, alt)
 end
 ]]
 
+KT_NODE_MODEL = [[KT_MODELSCRIPT_VERSION = "e7ffeadf755e"
+
+-- START KTUI_EXTENDER_BASE --
+self.clearContextMenu()
+KT_UI_PARTS = {}
+function ktUiXml(xml)
+  for _, part in ipairs(KT_UI_PARTS) do
+    if part.xml then
+      local ok, changed = pcall(part.xml, xml)
+      if ok and type(changed) == "string" then xml = changed end
+    end
+  end
+  return xml
+end
+function ktUiAssets(bundle)
+  for _, part in ipairs(KT_UI_PARTS) do
+    for _, asset in ipairs(part.assets or {}) do table.insert(bundle, asset) end
+  end
+  return bundle
+end
+self.addContextMenuItem("Save place", function(pc) savePosition() end)
+self.addContextMenuItem("Load place", function(pc) loadPosition() end)
+state = {}
+self.max_typed_number = 99
+local GAMELOG_GUID = "bafa93"
+local TABLE_MANAGER_GUID = "efa3fe"
+local MM_TO_INCH = 1 / 25.4
+local function startsWith(s, prefix) return s:sub(1, #prefix) == prefix end
+local function endsWith(s, suffix) return suffix == "" or s:sub(-#suffix) == suffix end
+function textColorXml(color, text)
+  return string.format("<textcolor color=\"#%s\">%s</textcolor>", color, text)
+end
+function secretVisibility()
+  local p = getOwningPlayer()
+  if p == nil then return "" end
+  return "Jokers|" .. p.color
+end
+modelMeasureLineRadius = 0.05
+baseLineRadius = 0.0125
+baseLineHeight = 0.2
+rangeShown = false
+measureColor = nil
+measureRange = 0
+local lastRange = nil
+function onNumberTyped(pc, n)
+  local handled = true
+  rangeShown = n > 0
+  measureColor = Color.fromString(pc)
+  measureRange = n
+  if lastRange == measureRange then
+    local scaleFactor = 1 / self.getScale().x
+    local sphereRange = getCircleVectorPoints(measureRange - modelMeasureLineRadius + 0.05, 0.125, 1)[1].x * 2 / scaleFactor
+    Physics.cast({
+      origin = self.getPosition(),
+      direction = {0, 1, 0},
+      type = 2,
+      size = {sphereRange, sphereRange, sphereRange},
+      max_distance = 0,
+      debug = true,
+    })
+    handled = false
+  end
+  lastRange = measureRange
+  refreshVectors()
+  Player[pc].broadcast(string.format("%d\"", measureRange))
+  return handled
+end
+function saveState()
+  local old = self.script_state
+  if state.attachments == nil then state.attachments = {} end
+  self.script_state = JSON.encode(state)
+  if old ~= self.script_state then
+    local gamelog = getObjectFromGUID(GAMELOG_GUID)
+    if gamelog then
+      gamelog.call("gameLogAppendOperativeChangedState",
+        {guid = self.getGUID(), old_state = old, cur_state = self.script_state})
+    end
+  end
+end
+function loadState()
+  state = JSON.decode(self.script_state)
+end
+function savePosition(p, r)
+  state.savePos = {position = p or self.getPosition(), rotation = r or self.getRotation()}
+  saveState()
+  self.highlightOn(Color(0.19, 0.63, 0.87), 0.5)
+end
+function loadPosition()
+  local sp = state.savePos
+  if not sp then return end
+  local event = {id = self.getGUID(), operative = self.getName(), coords = sp.position, old_coords = self.getPosition()}
+  self.setPositionSmooth(sp.position, false, true)
+  self.setRotationSmooth(sp.rotation, false, true)
+  self.highlightOn(Color(0.87, 0.43, 0.19), 0.5)
+  local gamelog = getObjectFromGUID(GAMELOG_GUID)
+  if gamelog then gamelog.call("gameLogAppendOperativeMovedEvent", event) end
+end
+function refreshWounds()
+  local w, m = state.wounds, state.stats.Wounds
+  self.UI.setValue("ktcnid-status-wounds", w == 0 and textColorXml("DA1A18", "DEAD") or string.format("%d/%d", w, m))
+  local wounds
+  if w == 0 then
+    wounds = "{[DA1A18]DEAD[-]}"
+  elseif w < m / 2 then
+    wounds = string.format("{[9A1111]*[-]%d/%d[9A1111]*[-]}", w, m)
+  else
+    wounds = string.format("{%d/%d}", w, m)
+  end
+  local name = self.getName()
+  local braces = string.find(name, "%b{}")
+  if braces == nil then
+    name = "{} " .. name
+  else
+    name = string.sub(name, braces, 100)
+  end
+  local order = (state.ready == false and "[999999]" or "[FF5500]")
+    .. (state.order == "Conceal" and "C" or "E") .. "[-] "
+  self.setName(string.gsub(name, "%b{}", order .. wounds))
+end
+function callback_attachment(player, value, id)
+  local attachment = state.attachments[id:gsub("ktcnid[-]status[-]", "")]
+  if attachment.active == false or attachment.removable == false then return end
+  local changed = false
+  if attachment.stackable then
+    attachment.stack = attachment.stack + (value == "-1" and 1 or -1)
+    if attachment.stack <= 0 then
+      attachment.stack = 0
+      attachment.active = false
+    end
+    changed = true
+  elseif value == "-2" then
+    attachment.active = false
+    changed = true
+  end
+  if changed then
+    saveState()
+    refreshUI()
+  end
+end
+function callback_secret(player, value, id)
+  local attachment = state.attachments[id:gsub("ktcnid[-]status[-]", "")]
+  if value == "-1" then attachment.active = not attachment.active end
+  saveState()
+  refreshUI()
+end
+function callback_orders(player, value, id)
+  local guard = state.order == "Guard" or state.order == "GuardConceal"
+  if value == "-1" then
+    state.ready = state.ready == false
+    if guard then
+      state.order = "Engage"
+      state.ready = false
+    end
+  elseif guard then
+    state.order = "Engage"
+    state.ready = false
+  else
+    state.order = (state.order or "Engage") == "Engage" and "Conceal" or "Engage"
+  end
+  refreshUI()
+  refreshWounds()
+  saveState()
+end
+local function getWoundPanelWidth()
+  local wounds = state.stats and state.stats.Wounds or 0
+  if wounds <= 7 then return 60
+  elseif wounds <= 10 then return 80
+  elseif wounds <= 14 then return 100
+  elseif wounds <= 18 then return 120
+  end
+  return 140
+end
+function buildHPBar()
+  local maxWounds = state.stats.Wounds or 0
+  local currentWounds = state.wounds or 0
+  local width = getWoundPanelWidth()
+  local filled = maxWounds > 0 and math.floor(width * currentWounds / maxWounds) or 0
+  local color = "#098e00"
+  if currentWounds < maxWounds / 2 then
+    color = "#FF0000"
+  elseif currentWounds < maxWounds then
+    color = "#e29300"
+  end
+  return '<Panel width="' .. width .. '" height="23" color="#000000" outline="#FF5500" outlineSize="2 2" rectAlignment="LowerCenter" raycastTarget="false">'
+    .. '<Panel width="' .. filled .. '" height="23" color="' .. color .. '" rectAlignment="MiddleLeft" raycastTarget="false" />'
+    .. '</Panel>'
+end
+local function circOffset(d, a)
+  local ra = math.rad(a)
+  return string.format("%d %d", math.floor(math.cos(ra) * d + 0.5), math.floor(math.sin(ra) * d + 0.5))
+end
+local function tokenImage(i, extra, onclick)
+  return '<Image id="ktcnid-status-' .. i.name .. '" image="' .. i.name .. '" width="30" height="30" preserveAspect="true"'
+    .. extra .. ' active="true"' .. (onclick and (' onclick="' .. onclick .. '"') or "") .. ' />'
+end
+function refreshUI()
+  local sc = self.getScale()
+  local p = getOwningPlayer()
+  local woundColor = (p ~= nil and p.color ~= "Red") and "blue" or "red"
+  local woundPanelWidth = getWoundPanelWidth()
+  if state.attachments == nil then state.attachments = {} end
+  local equipment, secrets, hiddenSecrets, bottom = {}, {}, {}, {}
+  local stacks = 0
+  for _, i in pairs(state.attachments) do
+    if i.equipment == true and i.active == true then
+      table.insert(equipment, tokenImage(i, "", "callback_attachment"))
+    elseif i.secret == false then
+      if i.active then
+        local image = tokenImage(i, "", i.removable and "callback_attachment" or nil)
+        if i.stackable and (i.stack or 0) > 0 then
+          stacks = stacks + 1
+          image = '<Panel width="30" height="30"><Text id="ktcnid-status-stack-' .. i.name .. '" text="' .. i.stack
+            .. 'x" width="20" rectAlignment="Middle" color="#ffffff" /></Panel> ' .. image
+        end
+        table.insert(bottom, image)
+      end
+    elseif i.active then
+      table.insert(hiddenSecrets, tokenImage(i, ' visibility="' .. secretVisibility() .. '" color="#333333DD"', "callback_secret"))
+    else
+      table.insert(secrets, tokenImage(i, "", "callback_secret"))
+    end
+  end
+  local top = equipment
+  for _, image in ipairs(secrets) do table.insert(top, image) end
+  for _, image in ipairs(hiddenSecrets) do table.insert(top, image) end
+  local xml = '<Defaults><Image class="statusDisplay" hideAnimation="Shrink" showAnimation="Grow" preserveAspect="true" /></Defaults>'
+    .. '<Panel position="' .. getUIPosition() .. '" width="100" height="100" rotation="0 0 ' .. (state.uiAngle or 0)
+    .. '" scale="' .. (1 / sc.x) .. ' ' .. (1 / sc.y) .. ' ' .. (1 / sc.z) .. '">'
+    .. '<HorizontalLayout spacing="3" width="' .. (#top * 30) .. '" height="20" offsetXY="-30 -10">' .. table.concat(top) .. '</HorizontalLayout>'
+    .. '<Panel offsetXY="' .. circOffset(0, 90) .. '" rectAlignment="UpperCenter">' .. buildHPBar() .. '</Panel>'
+    .. '<Panel color="#80808000" outline="#FF5500" outlineSize="2 2" width="' .. woundPanelWidth .. '" height="25" offsetXY="' .. circOffset(40, 270) .. '">'
+    .. '<Text id="ktcnid-status-wounds" text="' .. string.format("%d/%d", state.wounds or 0, state.stats.Wounds or 0)
+    .. '" resizeTextForBestFit="true" color="#ffffff" rectAlignment="UpperCenter" onClick="change_wounds" />'
+    .. '<Image id="ktcnid-status-injured" image="Wound_' .. woundColor .. '" width="30" height="30" rectAlignment="MiddleLeft" offsetXY="-35 0" active="' .. tostring(isInjured()) .. '" />'
+    .. '<Image id="ktcnid-status-order" image="' .. getCurrentOrder() .. '" rectAlignment="MiddleRight" width="55" height="55" offsetXY="65 0" active="true" onClick="callback_orders" />'
+    .. '</Panel>'
+    .. '<HorizontalLayout spacing="3" width="' .. (#bottom * 30 + stacks * 25) .. '" height="30" offsetXY="' .. circOffset(80, 270) .. '">' .. table.concat(bottom) .. '</HorizontalLayout>'
+    .. '</Panel>'
+  self.UI.setXml(ktUiXml(xml))
+  if state.wounds == 0 then
+    Wait.frames(function() refreshWounds() end, 1)
+  end
+end
+local SPAGHETTY = "https://raw.githubusercontent.com/xSpaghettyx/KT24-Table-The-Killzone-Mod/refs/heads/main/"
+function createUI()
+  local bundle = {
+    {name = "Engage_ready", url = SPAGHETTY .. "Engage%20Ready.png?v=2"},
+    {name = "Engage_activated", url = SPAGHETTY .. "Engage%20Expended.png?v=2"},
+    {name = "Conceal_ready", url = SPAGHETTY .. "Conceal%20Ready.png?v=2"},
+    {name = "Conceal_activated", url = SPAGHETTY .. "Conceal%20Expended.png?v=3"},
+    {name = "Guard_ready", url = SPAGHETTY .. "Guard.png"},
+    {name = "Guard_activated", url = SPAGHETTY .. "Guard.png"},
+    {name = "GuardConceal_ready", url = SPAGHETTY .. "Guard%20Conceal.png"},
+    {name = "GuardConceal_activated", url = SPAGHETTY .. "Guard%20Conceal.png"},
+    {name = "Wound_blue", url = "https://steamusercontent-a.akamaihd.net/ugc/1857171492582455772/CFB7B4D001501AC54B4D0CC7FEE35AF679B73D34/"},
+    {name = "Wound_red", url = "https://steamusercontent-a.akamaihd.net/ugc/1857171826950614938/C515FF37C3D1D269533C1B5FDA675895F792BC15/"},
+  }
+  for _, i in pairs(state.attachments) do
+    table.insert(bundle, {name = i.name, url = i.url})
+  end
+  self.UI.setCustomAssets(ktUiAssets(bundle))
+end
+function isInjured()
+  return state.stats.Wounds and state.wounds < state.stats.Wounds / 2 or false
+end
+local notifyTimer = nil
+local pendingMessage = nil
+function notify(pc, message)
+  pendingMessage = message
+  if notifyTimer then Timer.destroy(notifyTimer) end
+  notifyTimer = "notifyTimer_" .. math.random(1000000)
+  Timer.create({identifier = notifyTimer, function_name = "notifyBroadcast", delay = 0.7})
+end
+function notifyBroadcast()
+  if pendingMessage then
+    broadcastToAll(pendingMessage)
+    pendingMessage = nil
+  end
+  notifyTimer = nil
+end
+function change_wounds(player, value, id)
+  if value == "-1" then
+    damage()
+  elseif value == "-2" then
+    heal()
+  end
+end
+function damage(pc)
+  local wasInjured = isInjured()
+  state.wounds = math.max(0, (state.wounds or 0) - 1)
+  if not wasInjured and isInjured() then self.UI.show("ktcnid-status-injured") end
+  saveState()
+  refreshWounds()
+  refreshUI()
+  notify(pc, string.format("%s took damage", self.getName()))
+end
+function heal(pc)
+  local wasInjured = isInjured()
+  state.wounds = math.min(state.stats.Wounds or 0, (state.wounds or 0) + 1)
+  if wasInjured and not isInjured() then self.UI.hide("ktcnid-status-injured") end
+  saveState()
+  refreshWounds()
+  refreshUI()
+  notify(pc, string.format("%s recovered", self.getName()))
+end
+function kill(pc)
+  state.wounds = 0
+  saveState()
+  refreshWounds()
+  notify(pc, string.format("%s KO", self.getName()))
+end
+function onLoad()
+  loadState()
+  if not state.stats then state.stats = {} end
+  if state.stats.Wounds == nil and state.stats.W then state.stats.Wounds = tonumber(state.stats.W) or 0 end
+  if state.stats.Move == nil and state.stats.M then state.stats.Move = tonumber(state.stats.M) or 0 end
+  if state.stats.Save == nil and state.stats.SV then state.stats.Save = tonumber(state.stats.SV) or 0 end
+  if state.wounds == nil or state.wounds > (state.stats.Wounds or 0) then
+    state.wounds = state.stats.Wounds or 0
+  end
+  if state.attachments == nil then state.attachments = {} end
+  if state.uiPositionIndex == nil then state.uiPositionIndex = 1 end
+  if state.uiAutoHeight == nil then state.uiAutoHeight = true end
+  self.addContextMenuItem("Change UI position", function(pc)
+    cycleUIPosition()
+    refreshUI()
+    if ktHud then
+      local number = uiPositionNumber()
+      ktHud(pc, {type = "UI position", text = number .. "/6" .. (number == 6 and ": auto" or ""), seconds = 3})
+    end
+  end, true)
+  local tags = {state.modelid, "Operative"}
+  for _, category in pairs(state.info and state.info.categories or {}) do
+    table.insert(tags, category)
+  end
+  local npo = self.hasTag("NPO")
+  self.setTags(tags)
+  self.addTag("KTUIMini")
+  if npo then self.addTag("NPO") end
+  createUI()
+  refreshUI()
+  refreshVectors(true)
+  Wait.frames(function() refreshWounds() end, 1)
+  if state.uiAutoHeight then
+    Wait.condition(function() resetAutoUIHeight() refreshUI() end, function() return not self.loading_custom end, 30)
+  end
+end
+function callback_Attack(i)
+  local weapon = state.info.weapons[i]
+  local name = weapon.name:gsub("%(R%)", "[1E87FF]R[-]"):gsub("%(M%)", "[F4641D]M[-]")
+  local attacks = weapon.stats["ATK"]
+  local hit = weapon.stats["HIT"]
+  if isInjured() then
+    print("Attacking with " .. name .. " " .. attacks .. "D6 @ [FF0000]" .. (hit + 1) .. "+[-]")
+  else
+    print("Attacking with " .. name .. " " .. attacks .. "D6 @ " .. hit)
+  end
+  local owner = getOwningPlayer()
+  if owner == nil then return end
+  local roller = nil
+  for _, obj in ipairs(getAllObjects()) do
+    if obj.hasTag("KTUIDiceRoller") then roller = obj end
+  end
+  if roller == nil then return end
+  Wait.frames(function()
+    Player[owner.color].clearSelectedObjects()
+    roller.call("askSpawn", {player = owner, number = attacks, auto = 1})
+  end, 5)
+end
+local function setOrder(order)
+  state.order = order
+  state.ready = true
+  refreshUI()
+end
+function setGuard() setOrder("Guard") end
+function setGuardConceal() setOrder("GuardConceal") end
+function setEngage() setOrder("Engage") end
+function setConceal() setOrder("Conceal") end
+function getCurrentOrder()
+  return (state.order or "Engage") .. ((state.ready == nil or state.ready) and "_ready" or "_activated")
+end
+function onPickUp(pc)
+  if rangeShown then refreshVectors(true) end
+end
+function tryRandomize(playerColor)
+  local manager = getObjectFromGUID(TABLE_MANAGER_GUID)
+  if manager then manager.call("onOperativeRandomize", {self, playerColor}) end
+  return false
+end
+function getOwningPlayer()
+  for _, player in ipairs(Player.getPlayers()) do
+    if player.steam_id == state.owner then return player end
+  end
+  return nil
+end
+function setOwningPlayer(newOwner)
+  state.owner = newOwner
+end
+function onPlayerChangeColor(color)
+  if color ~= "Grey" and Player[color].steam_id == state.owner then
+    refreshVectors()
+    refreshUI()
+  end
+end
+function refreshVectors(norotate)
+  local owner = getOwningPlayer()
+  local scaleFactor = 1 / self.getScale().x
+  local rotation = self.getRotation()
+  local lines = {{
+    points = getCircleVectorPoints(0 - baseLineRadius, baseLineHeight),
+    color = owner and Color.fromString(owner.color) or {0.5, 0.5, 0.5},
+    thickness = baseLineRadius * scaleFactor,
+  }}
+  if rangeShown and measureRange > 0 then
+    table.insert(lines, {
+      points = getCircleVectorPoints(measureRange - modelMeasureLineRadius + 0.05, 0.125),
+      color = measureColor,
+      thickness = modelMeasureLineRadius * scaleFactor,
+      rotation = norotate and {0, 0, 0} or {-rotation.x, 0, -rotation.z},
+    })
+  end
+  self.setVectorLines(lines)
+end
+function getCircleVectorPoints(radius, height, segments)
+  local scale = self.getScale()
+  local steps = segments or 64
+  local step = 360 / steps
+  local baseX = state.base.x * 0.5 * MM_TO_INCH
+  local baseZ = state.base.z * 0.5 * MM_TO_INCH
+  local result = {}
+  for i = 0, steps do
+    local a = math.rad(step * i)
+    table.insert(result, {
+      x = math.cos(a) * (radius + baseX) / scale.x,
+      z = math.sin(a) * (radius + baseZ) / scale.z,
+      y = height / scale.y,
+    })
+  end
+  return result
+end
+function doAutoSize()
+  local bounds = self.getBoundsNormalized()
+  if bounds.size.x == 0 or bounds.size.y == 0 then
+    local r = self.getRotation()
+    self.setRotation(Vector(0, 0, 0))
+    bounds = self.getBounds()
+    self.setRotation(r)
+  end
+  local scale = self.getScale()
+  local xs = (state.base.x * MM_TO_INCH / bounds.size.x) * scale.x
+  local zs = (state.base.z * MM_TO_INCH / bounds.size.z) * scale.z
+  self.setScale(Vector(xs, (xs + zs) / 2, zs))
+  refreshVectors()
+end
+function setBaseSize(x, z)
+  state.base = {x = x, z = z}
+  saveState()
+  refreshVectors()
+  refreshUI()
+end
+local isColliding = false
+local function attach(name, url, fields)
+  local existing = state.attachments[name]
+  if existing == nil then
+    fields.name, fields.url, fields.active = name, url, true
+    state.attachments[name] = fields
+    saveState()
+    createUI()
+    refreshUI()
+    return nil
+  end
+  if existing.url ~= url then
+    existing.url = url
+    saveState()
+    createUI()
+    refreshUI()
+  end
+  return existing
+end
+function onCollisionEnter(a)
+  local token = a.collision_object
+  if isColliding or token.getLock() then return end
+  isColliding = true
+  local changed = false
+  if token.hasTag("KTUITokenOrder") then
+    local face = token.getDescription()
+    token.destruct()
+    state.order = startsWith(face, "Engage") and "Engage" or "Conceal"
+    state.ready = endsWith(face, "ready")
+    changed = true
+  elseif token.hasTag("KTUITokenGuard") or token.hasTag("KTUITokenGuardConceal") then
+    state.order = token.hasTag("KTUITokenGuard") and "Guard" or "GuardConceal"
+    token.destruct()
+    state.ready = true
+    changed = true
+  elseif token.hasTag("KTUITokenSimple") or token.hasTag("KTUITokenEquipment") or token.hasTag("KTUIStackable") then
+    local name = token.getDescription()
+    local url = token.getCustomObject().image
+    local equipment = token.hasTag("KTUITokenEquipment")
+    local stackable = not equipment and (token.getCustomObject().stackable or token.hasTag("KTUIStackable")) or false
+    token.destruct()
+    local existing = attach(name, url, {removable = not equipment, stackable = stackable, secret = false,
+      equipment = equipment, stack = 1})
+    if existing then
+      if existing.active == false then
+        existing.active = true
+        existing.stack = 1
+      else
+        existing.stack = existing.stack + 1
+      end
+    end
+    changed = true
+  elseif token.hasTag("KTUITokenAdvanced") then
+    local face = token.call("KTUI_GetTokenFace")
+    token.destruct()
+    local secret = face.secret == true
+    local equipment = not secret and face.equipment
+    local existing = attach(face.name, face.url, {
+      removable = not secret and face.removable, stackable = not secret and not equipment and face.stackable,
+      secret = secret, equipment = equipment, stack = 0})
+    if existing then existing.active = true end
+    changed = true
+  end
+  if changed then
+    saveState()
+    refreshUI()
+    Wait.frames(function() isColliding = false self.reload() end, 30)
+  end
+  Wait.frames(function() isColliding = false end, 40)
+end
+function KTUI_ReadyOperative()
+  if state.order == "Guard" or state.order == "GuardConceal" then state.order = "Engage" end
+  state.ready = true
+  refreshUI()
+end
+function KTUI_CleanOperative()
+  state.attachments = {}
+  refreshUI()
+end
+function comCheckOwner(t) return t[1] == state.owner end
+function comBaseSize() return state.base end
+function comSetBase(t) setBaseSize(t.x, t.z) end
+function comAutoSize() doAutoSize() refreshUI() end
+function comSavePosition(t) savePosition(t.position, t.rotation) end
+function comLoadPosition() loadPosition() end
+function comSetUIAngle(t)
+  state.uiAngle = t.uiAngle
+  saveState()
+  refreshUI()
+end
+local UI_HEIGHTS = {100, 120, 140, nil, 80}
+local UI_ORDER = {4, 5, 1, 2, 3}
+local AUTO_BUFFER = 0.25
+function uiPositionNumber()
+  if state.uiAutoHeight then return 6 end
+  for number, index in ipairs(UI_ORDER) do
+    if index == state.uiPositionIndex then return number end
+  end
+  return 3
+end
+function cycleUIPosition()
+  if resetAutoUIHeight then resetAutoUIHeight() end
+  local number = uiPositionNumber()
+  if number == 6 then
+    state.uiAutoHeight = false
+    state.uiPositionIndex = UI_ORDER[1]
+  elseif number == 5 then
+    state.uiAutoHeight = true
+    state.uiPositionIndex = 1
+  else
+    state.uiPositionIndex = UI_ORDER[number + 1]
+  end
+  saveState()
+end
+local autoTopCache = nil
+function resetAutoUIHeight() autoTopCache = nil end
+local function measureTop()
+  local baseY = self.getPosition().y
+  local top = nil
+  local ok, bounds = pcall(function() return self.getVisualBoundsNormalized() end)
+  if ok and bounds and bounds.size.y > 0 then
+    top = bounds.center.y + bounds.size.y / 2 - baseY
+  end
+  pcall(function()
+    for _, child in ipairs(self.getChildren()) do
+      if not child.name:find("XmlUI", 1, true) then
+        for _, t in ipairs(child.getComponentsInChildren("Transform")) do
+          local y = t.get("position").y - baseY
+          if top == nil or y > top then top = y end
+        end
+      end
+    end
+  end)
+  return top
+end
+local function modelTop()
+  local scaleY = self.getScale().y
+  if autoTopCache and autoTopCache.scale == scaleY then return autoTopCache.top end
+  local ok, top = pcall(measureTop)
+  if not ok or top == nil then return nil end
+  autoTopCache = {scale = scaleY, top = top}
+  return top
+end
+local function autoUIHeight()
+  local top = modelTop()
+  if not top then return nil end
+  local needed = (top + AUTO_BUFFER) * 100
+  local unit = (state.uiHeight or 1) * 20
+  if unit <= 0 then return nil end
+  local step = 4
+  while step * unit < needed and step < 500 do step = step + 1 end
+  return step * unit
+end
+local function uiPosition(side, height)
+  local sc = self.getScale()
+  return string.format("0 %g -%g", side / sc.z, height / sc.y)
+end
+function getUIPosition()
+  if state.uiAutoHeight then
+    local height = autoUIHeight()
+    if height then return uiPosition(30, height) end
+  end
+  local index = state.uiPositionIndex
+  if index == 4 then return uiPosition(-60, 20) end
+  local height = UI_HEIGHTS[index]
+  if not height then return nil end
+  return uiPosition(30, (state.uiHeight or 1) * height)
+end
+-- END KTUI_EXTENDER_BASE --
+
+-- START KT_MODEL_FACING --
+function ktModelFront()
+	return (tonumber(state and state.kt_front) or 0) % 360
+end
+local facingOnLoad = onLoad
+function onLoad(...)
+	local ok, saved = pcall(function() return JSON.decode(self.script_state or "") end)
+	if ok and type(saved) == "table" and saved.kt_front ~= nil and type(saved.base) == "table" then
+		local x, z = tonumber(saved.base.x), tonumber(saved.base.z)
+		if x and z and x > z then
+			saved.base.x, saved.base.z = z, x
+			self.script_state = JSON.encode(saved)
+		end
+	end
+	if facingOnLoad then return facingOnLoad(...) end
+end
+local facingCirclePoints = getCircleVectorPoints
+function getCircleVectorPoints(radius, height, segments)
+	local points = facingCirclePoints(radius, height, segments)
+	local front = ktModelFront()
+	if front == 0 or segments == 1 or not state.base or state.base.x == state.base.z then return points end
+	local scale = self.getScale()
+	local angle = math.rad(front)
+	local cosine, sine = math.cos(angle), math.sin(angle)
+	for _, point in ipairs(points) do
+		local horizontal, depth = point.x * scale.x, point.z * scale.z
+		point.x = (horizontal * cosine + depth * sine) / scale.x
+		point.z = (-horizontal * sine + depth * cosine) / scale.z
+	end
+	return points
+end
+local facingUIPosition = getUIPosition
+function getUIPosition()
+	local position = facingUIPosition()
+	local angle = math.rad(tonumber(state.uiAngle) or 0)
+	if not position or angle == 0 then return position end
+	local horizontal, vertical, depth = position:match("^(%S+)%s+(%S+)%s+(%S+)$")
+	horizontal, vertical = tonumber(horizontal), tonumber(vertical)
+	if not horizontal or not vertical then return position end
+	local scale = self.getScale()
+	local worldHorizontal = horizontal * scale.x
+	local worldVertical = vertical * scale.z
+	return string.format("%.6f %.6f %s",
+		(worldHorizontal * math.cos(angle) - worldVertical * math.sin(angle)) / scale.x,
+		(worldHorizontal * math.sin(angle) + worldVertical * math.cos(angle)) / scale.z,
+		depth)
+end
+-- END KT_MODEL_FACING --
+
+-- START KT_ACTION_BUTTONS --
+do
+local KT_HUD_VERSION = "ktmove_hud_v5"
+local KT_TIP_VERSION = "kttip_hud_v4"
+local KT_HUD_COLORS = { "White", "Brown", "Red", "Orange", "Yellow",
+                        "Green", "Teal", "Blue", "Purple", "Pink" }
+local KT_HUD_LINES = 12
+local function ktHudHex(c)
+	local ok, hex = pcall(function()
+		return "#" .. Color.fromString(c):lerp(Color.White, 0.25):toHex(false)
+	end)
+	return ok and hex or "#FFFFFF"
+end
+local KT_RICH_TAGS = { "color", "b", "i", "size", "material" }
+function ktHudStripRich(s)
+	if type(s) ~= "string" then return "" end
+	for _, tag in ipairs(KT_RICH_TAGS) do
+		for _, open in ipairs({ "<" .. tag .. "=", "<" .. tag .. ">", "</" .. tag .. ">" }) do
+			local out, from = {}, 1
+			while true do
+				local a, b = s:find(open, from, true)
+				if not a then break end
+				out[#out + 1] = s:sub(from, a - 1)
+				local close = open:sub(-1) == "=" and s:find(">", b + 1, true) or b
+				from = (close or b) + 1
+			end
+			if from > 1 then
+				out[#out + 1] = s:sub(from)
+				s = table.concat(out)
+			end
+		end
+	end
+	return s
+end
+function ktHudLines(rich, default)
+	local lines = {}
+	for line in (tostring(rich or "") .. "\n"):gmatch("([^\n]*)\n") do
+		local stack, pos, last = {}, 1, nil
+		while pos <= #line do
+			local a = line:find("<", pos, true)
+			local chunk = line:sub(pos, (a or #line + 1) - 1)
+			if chunk:find("%S") then
+				local col = stack[#stack] or default
+				if last and last.color == col then
+					last.text = last.text .. chunk
+				else
+					last = { text = chunk, color = col }
+					lines[#lines + 1] = last
+				end
+			end
+			if not a then break end
+			local b = line:find(">", a, true)
+			if not b then break end
+			local tag = line:sub(a + 1, b - 1)
+			if tag:sub(1, 6) == "color=" then
+				stack[#stack + 1] = tag:sub(7)
+			elseif tag == "/color" then
+				stack[#stack] = nil
+			end
+			pos = b + 1
+		end
+	end
+	for _, l in ipairs(lines) do
+		l.text = l.text:gsub("^%s+", ""):gsub("%s+$", ""):gsub("&", "and")
+		if l.color:sub(1, 1) ~= "#" then l.color = "#" .. l.color end
+	end
+	return lines
+end
+function ktHudWrite(id, rich)
+	local colour = id:match("_txt_(%a+)$") or "White"
+	local lines = (rich and rich ~= "") and ktHudLines(rich, ktHudHex(colour)) or {}
+	if #lines > KT_HUD_LINES then
+		local rest = {}
+		for i = KT_HUD_LINES, #lines do rest[#rest + 1] = lines[i].text end
+		lines[KT_HUD_LINES].text = table.concat(rest, "  ")
+	end
+	pcall(function() Global.setVar("KTHUD_" .. id, rich or "") end)
+	pcall(function()
+		for i = 1, KT_HUD_LINES do
+			local line, lineId = lines[i], id .. "_" .. i
+			if line then
+				Global.UI.setAttribute(lineId, "color", line.color)
+				Global.UI.setValue(lineId, line.text)
+				Global.UI.setAttribute(lineId, "active", "true")
+			else
+				Global.UI.setAttribute(lineId, "active", "false")
+				Global.UI.setValue(lineId, " ")
+			end
+		end
+	end)
+end
+local function ktHudPanel(panelId, version, rowPrefix, private)
+	local rows = {}
+	for _, c in ipairs(KT_HUD_COLORS) do
+		for i = 1, KT_HUD_LINES do
+			rows[#rows + 1] = string.format('<Text id="%s%s_%d" class="ktHudLine"%s active="false"> </Text>',
+				rowPrefix, c, i, private and (' visibility="' .. c .. '"') or "")
+		end
+	end
+	return '<Defaults><Text class="ktHudLine" fontSize="26" fontStyle="Bold" alignment="UpperCenter" '
+		.. 'horizontalOverflow="Wrap" verticalOverflow="Overflow" preferredHeight="32" '
+		.. 'resizeTextForBestFit="true" resizeTextMinSize="14" resizeTextMaxSize="26" '
+		.. 'outline="#000000" outlineSize="2 -2" raycastTarget="false" /></Defaults>'
+		.. '<Panel id="' .. panelId .. '" class="' .. version .. '" active="true" rectAlignment="UpperCenter" '
+		.. 'width="1000" height="400" offsetXY="0 -80" color="#00000000" raycastTarget="false">'
+		.. '<VerticalLayout childAlignment="UpperCenter" childForceExpandWidth="true" '
+		.. 'childForceExpandHeight="false" spacing="0" raycastTarget="false">'
+		.. table.concat(rows) .. '</VerticalLayout></Panel>'
+end
+local function ktCut(xml, startTag)
+	local s = xml:find(startTag, 1, true)
+	if not s then return xml end
+	local _, e = xml:find("</Panel>", s, true)
+	local d, from = nil, 1
+	while true do
+		local a = xml:find("<Defaults>", from, true)
+		if not a or a > s then break end
+		d, from = a, a + 1
+	end
+	if d then
+		local _, de = xml:find("</Defaults>", d, true)
+		if de and de < s and xml:sub(d, de):find("ktHudLine", 1, true) and not xml:sub(de + 1, s - 1):find("%S") then
+			s = d
+		end
+	end
+	return xml:sub(1, s - 1) .. (e and xml:sub(e + 1) or "")
+end
+local function ktHudEnsurePanel(panelId, version, rowPrefix, private)
+	local cur = ""
+	pcall(function() cur = Global.UI.getXml() or "" end)
+	if type(cur) ~= "string" then cur = "" end
+	if cur:find(version, 1, true) then return false end
+	cur = ktCut(cur, '<Panel id="' .. panelId .. '"')
+	pcall(function() Global.UI.setXml(ktHudStripRich(cur) .. ktHudPanel(panelId, version, rowPrefix, private)) end)
+	return true
+end
+function ktHudEnsureShared()
+	return ktHudEnsurePanel("ktmove_hud", KT_HUD_VERSION .. " ktmove_hud_v4 ktmove_hud_v3", "ktmove_txt_", false)
+end
+local function ktHudEnsure() return ktHudEnsureShared() end
+local function ktTipEnsure()
+	return ktHudEnsurePanel("kttip_hud", KT_TIP_VERSION .. " kttip_hud_v3", "kttip_txt_", true)
+end
+local function ktHudSet(id, text)
+	ktHudWrite(id, text)
+end
+local function ktHudRow(color, shared)
+	return (shared and "ktmove_txt_" or "kttip_txt_") .. color
+end
+local ktHudReady = {}
+local ktHudSent = {}
+function ktHudFormat(color, kind, text, notes)
+	local lines = {}
+	if type(kind) == "string" and kind ~= "" then
+		local hex = (type(color) == "string" and ktHudHex(color) or "#FFFFFF"):sub(2)
+		lines[#lines + 1] = "<color=#" .. hex .. ">" .. kind .. "</color>"
+	end
+	if type(text) == "string" and text ~= "" then
+		lines[#lines + 1] = "<color=#FFFFFF>" .. text .. "</color>"
+	end
+	for _, note in ipairs(type(notes) == "table" and notes or {}) do
+		if type(note) == "table" and type(note.text) == "string" then
+			lines[#lines + 1] = "<color=#" .. (note.color or "FFFFFF") .. ">" .. note.text .. "</color>"
+		elseif type(note) == "string" and note ~= "" then
+			lines[#lines + 1] = "<color=#FFFFFF>" .. note .. "</color>"
+		end
+	end
+	return table.concat(lines, "\n")
+end
+function ktHudHide(color, shared)
+	if type(color) ~= "string" then return end
+	local id = ktHudRow(color, shared)
+	ktHudSent[id] = nil
+	ktHudWrite(id, nil)
+end
+function ktHud(color, callout)
+	if type(color) ~= "string" or not Player[color] then return end
+	if type(callout) == "string" then callout = {text = callout} end
+	if type(callout) ~= "table" then return end
+	local shared = callout.shared == true
+	local id = ktHudRow(color, shared)
+	local text = ktHudFormat(color, callout.type, callout.text, callout.notes)
+	local created = false
+	if not ktHudReady[shared] then
+		if shared then created = ktHudEnsure() else created = ktTipEnsure() end
+		ktHudReady[shared] = true
+	end
+	if callout.seconds or ktHudSent[id] ~= text then
+		ktHudSent[id] = text
+		ktHudSet(id, text)
+		if created then
+			Wait.frames(function() if ktHudSent[id] == text then ktHudSet(id, text) end end, 5)
+		end
+	end
+	if callout.seconds then
+		Wait.time(function()
+			local ok, shown = pcall(function() return Global.getVar("KTHUD_" .. id) end)
+			if ok and shown == text then ktHudHide(color, shared) end
+		end, callout.seconds)
+	end
+end
+function ktHudNotice(color, text, seconds, shared)
+	local callout = type(text) == "table" and text or {text = text}
+	callout.seconds = seconds or callout.seconds or 4
+	if shared ~= nil then callout.shared = shared end
+	ktHud(color, callout)
+end
+function ktHudClear(color)
+	ktHudHide(color, false)
+end
+end
+
+;(function()
+local ICONS = {
+	{ name = "Reposition_Icon", url = "https://steamusercontent-a.akamaihd.net/ugc/16924048628317169513/5A78504032E1BA5E570142E53B1168F432447284/" },
+	{ name = "Dash_Icon", url = "https://steamusercontent-a.akamaihd.net/ugc/13995815929575892894/D1CDD6F6D84F5E6D36D7DAC59170B27D00D21409/" },
+	{ name = "Charge_Icon", url = "https://steamusercontent-a.akamaihd.net/ugc/10255277010602814740/07CC8B238EC9FA56D3D283E5B583F65C53B3F7F2/" },
+	{ name = "Attack_Icon", url = "https://steamusercontent-a.akamaihd.net/ugc/13622127832795148321/A5A0CAE8D79017D07CC67DA8C227D86ABF050BC3/" },
+}
+local TABLE_MANAGER = "efa3fe"
+local function modes()
+	return type(KT_MOVE_MODES) == "table" and #KT_MOVE_MODES > 0 and KT_MOVE_MODES or nil
+end
+local function currentMode()
+	local list = modes()
+	if not list then return nil end
+	for _, mode in ipairs(list) do
+		if state and mode.name == state.move_action then return mode end
+	end
+	return list[1]
+end
+local function setMode(mode)
+	if not mode or not state then return end
+	state.move_action = mode.name
+	pcall(function() self.UI.setAttribute("ktcnid-move_action", "image", mode.icon or "Reposition_Icon") end)
+end
+function getCurrentMoveAction()
+	local mode = currentMode()
+	return mode and mode.icon or "Reposition_Icon"
+end
+local function addButtons(xml)
+	local s = xml:find('<Image id="ktcnid-status-injured"', 1, true)
+	local e = s and xml:find("/>", s, true)
+	if not e then return xml end
+	local panel = '<Image id="ktcnid-status-injured" width="0" height="0" active="false" />'
+		.. '<Panel id="ktcnid-status-actions" width="50" height="26" rectAlignment="MiddleLeft" offsetXY="-57 1.2">'
+		.. '<Image id="ktcnid-move_action" image="' .. getCurrentMoveAction() .. '" width="26" height="26" '
+		.. 'offsetXY="-14.5 0" rectAlignment="MiddleCenter" onClick="MoveActionClick" />'
+		.. '<Image id="ktcnid-attack_action" image="Attack_Icon" width="26" height="26" '
+		.. 'offsetXY="14.5 0" rectAlignment="MiddleCenter" onClick="AttackActionClick" />'
+		.. '</Panel>'
+	return xml:sub(1, s - 1) .. panel .. xml:sub(e + 2)
+end
+if type(KT_UI_PARTS) == "table" then
+	table.insert(KT_UI_PARTS, { xml = addButtons, assets = ICONS })
+end
+function MoveActionClick(player, value)
+	local color = player and player.color
+	local list = modes()
+	if not list then
+		ktHud(color, {type = "Move", text = "This operative has no movement actions.", seconds = 4})
+		return
+	end
+	local mode = currentMode()
+	if value == "-2" then
+		local nextMode = list[1]
+		for i, m in ipairs(list) do
+			if m == mode then nextMode = list[i % #list + 1] end
+		end
+		setMode(nextMode)
+		ktHud(color, {type = nextMode.label or nextMode.name, seconds = 3})
+		return
+	end
+	if type(KT_MOVE_START) ~= "function" then
+		ktHud(color, {type = "Move", text = "This operative has no movement actions.", seconds = 4})
+		return
+	end
+	KT_MOVE_START(color, mode.name)
+	setMode(list[1])
+end
+function AttackActionClick(player, value)
+	local color = player and player.color
+	if value == "-2" then
+		local manager = getObjectFromGUID(TABLE_MANAGER)
+		if not manager then
+			ktHud(color, {type = "Attack", text = "No datacard manager on this table.", seconds = 4})
+			return false
+		end
+		manager.call("onOperativeRandomize", { self, color })
+		ktHud(color, {type = "Attack", text = "Select a weapon from the datacard to prepare attack dice", seconds = 6})
+		return false
+	end
+	if type(KT_ATTACK_START) == "function" then
+		KT_ATTACK_START(color)
+	end
+end
+local actionButtonsLoad = onLoad
+function onLoad(...)
+	if actionButtonsLoad then actionButtonsLoad(...) end
+	if state then state.move_action = nil end
+	Wait.frames(function() if refreshUI then refreshUI() end end, 3)
+	Wait.time(function() if refreshUI then refreshUI() end end, 2)
+end
+end)()
+-- END KT_ACTION_BUTTONS --
+]]
+
+KT_NODE_MOVE = [[-- START KT_TOOLS --
+;(function()
+local previousLoad = onLoad
+local previousNumberTyped = onNumberTyped
+local function notice(color, kind, text)
+    if ktHud then ktHud(color, {type = kind, text = text, seconds = 4}) end
+end
+local function callNode(tag, name, params, label, kind)
+    local nodes = getObjectsWithTag(tag)
+    if #nodes ~= 1 then
+        if label then notice(params.color, kind, "Add exactly one " .. label .. " to the table.") end
+        return nil
+    end
+    params.guid = self.getGUID()
+    return nodes[1].call(name, params)
+end
+local function startMove(pc, action)
+    local ok = callNode("KTMoveNode", "sharedStartMove",
+        {color = pc, action = action}, "KT Move Node", "Move")
+    if ok == false then
+        notice(pc, "Move", "Could not start: finish or cancel the current move first.")
+    end
+end
+ktToolsStartMove = startMove
+local function startTargeting(pc)
+    callNode("KTTargetingNode", "sharedStartTargeting", {color = pc}, "KT Targeting Node", "Shoot")
+end
+local function hasBurnWeapon()
+    local weapons = type(state) == "table" and type(state.info) == "table" and state.info.weapons
+    for _, weapon in ipairs(type(weapons) == "table" and weapons or {}) do
+        local rules = type(weapon) == "table" and type(weapon.stats) == "table" and weapon.stats.WR
+        if type(rules) == "string" and rules:find("Burn", 1, true) then return true end
+    end
+    return false
+end
+local function startBurn(pc)
+    callNode("KTTargetingNode", "sharedStartBurn", {color = pc}, "KT Targeting Node", "Burn")
+end
+KT_MOVE_MODES = {
+    {name = "Reposition", label = "Reposition / Fall Back", item = "Move", icon = "Reposition_Icon", action = "move"},
+    {name = "Dash", label = "Dash", item = "Dash", icon = "Dash_Icon", action = "dash"},
+    {name = "Charge", label = "Charge", item = "Charge", icon = "Charge_Icon", action = "charge"},
+}
+function KT_MOVE_START(color, name)
+    for _, mode in ipairs(KT_MOVE_MODES) do
+        if mode.name == name then return startMove(color, mode.action or "move") end
+    end
+    startMove(color, "move")
+end
+KT_ATTACK_START = startTargeting
+local ASSETS = {}
+if type(KT_UI_PARTS) == "table" then table.insert(KT_UI_PARTS, {assets = ASSETS}) end
+local function addMoveItems()
+    for _, mode in ipairs(KT_MOVE_MODES) do
+        local action = mode.action or "move"
+        self.addContextMenuItem(mode.item or mode.name, function(pc) startMove(pc, action) end)
+    end
+end
+local function loadModes(tries)
+    local nodes = getObjectsWithTag("KTMoveNode")
+    local ok, modes = false, nil
+    if #nodes == 1 then
+        ok, modes = pcall(function() return nodes[1].call("sharedMoveModes", {guid = self.getGUID()}) end)
+    end
+    if not ok or type(modes) ~= "table" or #modes == 0 then
+        if tries > 1 then
+            Wait.time(function() loadModes(tries - 1) end, 2)
+        else
+            addMoveItems()
+        end
+        return
+    end
+    KT_MOVE_MODES = modes
+    for i = #ASSETS, 1, -1 do ASSETS[i] = nil end
+    for _, mode in ipairs(modes) do
+        if type(mode.url) == "string" and mode.url ~= "" then table.insert(ASSETS, {name = mode.icon, url = mode.url}) end
+    end
+    addMoveItems()
+    if createUI and refreshUI then
+        if #ASSETS > 0 then pcall(createUI) end
+        pcall(refreshUI)
+        if #ASSETS > 0 then Wait.time(function() pcall(refreshUI) end, 2) end
+    end
+end
+function onLoad(...)
+    if previousLoad then previousLoad(...) end
+    self.addContextMenuItem("Targeting lines", startTargeting)
+    if hasBurnWeapon() then self.addContextMenuItem("Burn", startBurn) end
+    loadModes(5)
+end
+function onNumberTyped(pc, number, alt)
+    if callNode("KTMoveNode", "sharedModelEvent",
+        {color = pc, event = "number", number = number, alt = alt}) then
+        return true
+    end
+    if previousNumberTyped then return previousNumberTyped(pc, number, alt) end
+end
+end)()
+-- END KT_TOOLS --]]
+
+KT_NODE_SPRINT = [[-- START KT_TOOLS --
+;(function()
+local previousLoad = onLoad
+local previousNumberTyped = onNumberTyped
+local function notice(color, kind, text)
+    if ktHud then ktHud(color, {type = kind, text = text, seconds = 4}) end
+end
+local function callNode(tag, name, params, label, kind)
+    local nodes = getObjectsWithTag(tag)
+    if #nodes ~= 1 then
+        if label then notice(params.color, kind, "Add exactly one " .. label .. " to the table.") end
+        return nil
+    end
+    params.guid = self.getGUID()
+    return nodes[1].call(name, params)
+end
+local function startMove(pc, action)
+    local ok = callNode("KTMoveNode", "sharedStartMove",
+        {color = pc, action = action}, "KT Move Node", "Move")
+    if ok == false then
+        notice(pc, "Move", "Could not start: finish or cancel the current move first.")
+    end
+end
+ktToolsStartMove = startMove
+local function startTargeting(pc)
+    callNode("KTTargetingNode", "sharedStartTargeting", {color = pc}, "KT Targeting Node", "Shoot")
+end
+local function hasBurnWeapon()
+    local weapons = type(state) == "table" and type(state.info) == "table" and state.info.weapons
+    for _, weapon in ipairs(type(weapons) == "table" and weapons or {}) do
+        local rules = type(weapon) == "table" and type(weapon.stats) == "table" and weapon.stats.WR
+        if type(rules) == "string" and rules:find("Burn", 1, true) then return true end
+    end
+    return false
+end
+local function startBurn(pc)
+    callNode("KTTargetingNode", "sharedStartBurn", {color = pc}, "KT Targeting Node", "Burn")
+end
+KT_MOVE_MODES = {
+    {name = "Reposition", label = "Reposition / Fall Back", item = "Move", icon = "Reposition_Icon", action = "move"},
+    {name = "Dash", label = "Dash", item = "Dash", icon = "Dash_Icon", action = "dash"},
+    {name = "Charge", label = "Charge", item = "Charge", icon = "Charge_Icon", action = "charge"},
+}
+function KT_MOVE_START(color, name)
+    for _, mode in ipairs(KT_MOVE_MODES) do
+        if mode.name == name then return startMove(color, mode.action or "move") end
+    end
+    startMove(color, "move")
+end
+KT_ATTACK_START = startTargeting
+local ASSETS = {}
+if type(KT_UI_PARTS) == "table" then table.insert(KT_UI_PARTS, {assets = ASSETS}) end
+local function addMoveItems()
+    for _, mode in ipairs(KT_MOVE_MODES) do
+        local action = mode.action or "move"
+        self.addContextMenuItem(mode.item or mode.name, function(pc) startMove(pc, action) end)
+    end
+end
+local function loadModes(tries)
+    local nodes = getObjectsWithTag("KTMoveNode")
+    local ok, modes = false, nil
+    if #nodes == 1 then
+        ok, modes = pcall(function() return nodes[1].call("sharedMoveModes", {guid = self.getGUID()}) end)
+    end
+    if not ok or type(modes) ~= "table" or #modes == 0 then
+        if tries > 1 then
+            Wait.time(function() loadModes(tries - 1) end, 2)
+        else
+            addMoveItems()
+        end
+        return
+    end
+    KT_MOVE_MODES = modes
+    for i = #ASSETS, 1, -1 do ASSETS[i] = nil end
+    for _, mode in ipairs(modes) do
+        if type(mode.url) == "string" and mode.url ~= "" then table.insert(ASSETS, {name = mode.icon, url = mode.url}) end
+    end
+    addMoveItems()
+    if createUI and refreshUI then
+        if #ASSETS > 0 then pcall(createUI) end
+        pcall(refreshUI)
+        if #ASSETS > 0 then Wait.time(function() pcall(refreshUI) end, 2) end
+    end
+end
+function onLoad(...)
+    if previousLoad then previousLoad(...) end
+    self.addContextMenuItem("Targeting lines", startTargeting)
+    if hasBurnWeapon() then self.addContextMenuItem("Burn", startBurn) end
+    loadModes(5)
+end
+function onNumberTyped(pc, number, alt)
+    if callNode("KTMoveNode", "sharedModelEvent",
+        {color = pc, event = "number", number = number, alt = alt}) then
+        return true
+    end
+    if previousNumberTyped then return previousNumberTyped(pc, number, alt) end
+end
+end)()
+-- END KT_TOOLS --]]
+
 local pendingData = nil
 local pendingModel = nil
 local pendingPlayerColor = nil
@@ -6681,20 +8405,71 @@ local upgradeSelect = 2
 local upgradeModel = nil
 local upgradeData = nil
 local upgradePlayerColor = nil
-function onLoad()
-    self.addContextMenuItem("Load everything", loadEverything)
-    self.addContextMenuItem("Load stats", loadStatsToModel)
-    if type(SPRINT_TOOL_CODE) == "string" and hasKeyword("MOUNTED") then
-        self.addContextMenuItem("Add sprint action", addSprintAction)
+local function cardToolText(key)
+    if key == "model" then return KTUI_MODELSCRIPT end
+    if key == "move" then return MOVE_TOOL_CODE end
+    return SPRINT_TOOL_CODE
+end
+local function setCardTool(key, text)
+    if key == "model" then
+        KTUI_MODELSCRIPT = text
+        KTUI_MODELSCRIPT_VERSION = text:match('^%s*KT_MODELSCRIPT_VERSION = "(%w+)"')
+    elseif key == "move" then
+        MOVE_TOOL_CODE = text
+    else
+        SPRINT_TOOL_CODE = text
     end
-    if type(MOVE_TOOL_CODE) == "string" and not hasKeyword("MOUNTED") then
-        self.addContextMenuItem("Add Move Action", addMoveAction)
+end
+function hasCardTool(key)
+    local text = cardToolText(key)
+    return (type(text) == "string" and text ~= "") or type(KT_CARD_TOOLS_URL) == "string"
+end
+function withCardTools(playerColor, fn)
+    if type(KT_CARD_TOOLS_URL) ~= "string" then return fn(playerColor) end
+    local keys = { "model", hasKeyword("MOUNTED") and "sprint" or "move" }
+    local function nextTool(i)
+        local key = keys[i]
+        if not key then return fn(playerColor) end
+        local text = cardToolText(key)
+        if type(text) == "string" and text ~= "" then return nextTool(i + 1) end
+        local cached
+        pcall(function() cached = Global.getVar("KT_CARD_TOOLS_" .. key) end)
+        if type(cached) == "string" and cached ~= "" then
+            setCardTool(key, cached)
+            return nextTool(i + 1)
+        end
+        WebRequest.get(KT_CARD_TOOLS_URL .. key .. ".lua?t=" .. tostring(os.time()), function(req)
+            local code = tonumber(req.response_code)
+            if req.is_error or (code and (code < 200 or code >= 300))
+                or type(req.text) ~= "string" or req.text == "" then
+                broadcastToColor("Could not download the model scripts: check your connection and try again.",
+                    playerColor, Color.Orange)
+                return
+            end
+            setCardTool(key, req.text)
+            pcall(function() Global.setVar("KT_CARD_TOOLS_" .. key, req.text) end)
+            nextTool(i + 1)
+        end)
+    end
+    nextTool(1)
+end
+local function withTools(fn)
+    return function(playerColor) withCardTools(playerColor, fn) end
+end
+function onLoad()
+    self.addContextMenuItem("Load everything", withTools(loadEverything))
+    self.addContextMenuItem("Load stats", withTools(loadStatsToModel))
+    if hasCardTool("sprint") and hasKeyword("MOUNTED") then
+        self.addContextMenuItem("Add sprint action", withTools(addSprintAction))
+    end
+    if hasCardTool("move") and not hasKeyword("MOUNTED") then
+        self.addContextMenuItem("Add Move Action", withTools(addMoveAction))
     end
     if hasUpgrades() then
-        self.addContextMenuItem("Choose upgrades", chooseUpgrades)
+        self.addContextMenuItem("Choose upgrades", withTools(chooseUpgrades))
     end
     if hasOvalBase() then
-        self.addContextMenuItem("Special: Rotate base 90", rotateBase90)
+        self.addContextMenuItem("Special: Rotate base 90", withTools(rotateBase90))
     end
 end
 local MODEL_TYPES = {
@@ -7049,6 +8824,13 @@ function diffAndApply(model, data, playerColor, replaceScript, modelScript)
         pcall(function() modelVer = model.getVar("KT_MODELSCRIPT_VERSION") end)
         ktuiOutdated = modelVer ~= KTUI_MODELSCRIPT_VERSION
     end
+    if isManaged and not ktuiOutdated then
+        local movement = (hasKeyword("MOUNTED") and SPRINT_TOOL_CODE) or MOVE_TOOL_CODE
+        if type(movement) == "string" and movement ~= "" then
+            local okScript, current = pcall(function() return model.getLuaScript() end)
+            ktuiOutdated = not (okScript and type(current) == "string" and current:find(movement, 1, true))
+        end
+    end
     ms.stats = ms.stats or {}
     ms.info  = ms.info or {}
     ensureKtuiState(ms, data)
@@ -7304,24 +9086,30 @@ function blockVersion(script, name)
     if not lineEnd then return nil end
     return script:match("^%-%- VERSION (%S+) %-%-", lineEnd + 1)
 end
-function injectBlock(model, name, code)
+function injectBlock(model, name, code, alsoRemove)
     local lua = model.getLuaScript() or ""
     local current = blockVersion(lua, name)
     if current ~= nil and current == blockVersion(code, name) then return true, true end
-    local startMarker, endMarker = "-- START " .. name, "-- END " .. name
     local existed = false
-    while true do
-        local s = lua:find(startMarker, 1, true)
-        if not s then break end
-        existed = true
-        local e = lua:find(endMarker, s, true)
-        if e then
-            local nl = lua:find("\n", e, true)
-            lua = nl and (lua:sub(1, s - 1) .. lua:sub(nl + 1)) or lua:sub(1, s - 1)
-        else
-            lua = lua:sub(1, s - 1)
-            break
+    local function removeBlocks(blockName)
+        local startMarker, endMarker = "-- START " .. blockName, "-- END " .. blockName
+        while true do
+            local s = lua:find(startMarker, 1, true)
+            if not s then break end
+            existed = true
+            local e = lua:find(endMarker, s, true)
+            if e then
+                local nl = lua:find("\n", e, true)
+                lua = nl and (lua:sub(1, s - 1) .. lua:sub(nl + 1)) or lua:sub(1, s - 1)
+            else
+                lua = lua:sub(1, s - 1)
+                break
+            end
         end
+    end
+    removeBlocks(name)
+    for _, other in ipairs(alsoRemove or {}) do
+        if other ~= name then removeBlocks(other) end
     end
     local ls = lua:find("-- " .. name .. "_V1", 1, true)
     if ls then
@@ -7334,6 +9122,10 @@ function injectBlock(model, name, code)
     Wait.frames(function() if model ~= nil then model.reload() end end, 10)
     return existed
 end
+MOVEMENT_BLOCKS = { "KT_MOVE_TOOL", "KT_SPRINT_TOOL", "KT_TOOLS" }
+function movementBlockName(code, fallback)
+    return (type(code) == "string" and code:match("^%s*%-%- START ([%w_]+)")) or fallback
+end
 function addSprintAction(playerColor)
     if type(SPRINT_TOOL_CODE) ~= "string" or SPRINT_TOOL_CODE == "" then
         broadcastToColor("Sprint tool code missing - regenerate the cards.", playerColor, Color.Orange)
@@ -7344,7 +9136,8 @@ function addSprintAction(playerColor)
         broadcastToColor("Place the model on this card first.", playerColor, Color.Orange)
         return
     end
-    local updating, unchanged = injectBlock(model, "KT_SPRINT_TOOL", SPRINT_TOOL_CODE)
+    local updating, unchanged = injectBlock(model, movementBlockName(SPRINT_TOOL_CODE, "KT_SPRINT_TOOL"),
+        SPRINT_TOOL_CODE, MOVEMENT_BLOCKS)
     if unchanged then
         broadcastToColor("Sprint action is already up to date.", playerColor, {0.2, 0.85, 0.3})
     elseif updating then
@@ -7363,7 +9156,8 @@ function addMoveAction(playerColor)
         broadcastToColor("Place the model on this card first.", playerColor, Color.Orange)
         return
     end
-    local updating, unchanged = injectBlock(model, "KT_MOVE_TOOL", MOVE_TOOL_CODE)
+    local updating, unchanged = injectBlock(model, movementBlockName(MOVE_TOOL_CODE, "KT_MOVE_TOOL"),
+        MOVE_TOOL_CODE, MOVEMENT_BLOCKS)
     if unchanged then
         broadcastToColor("Move action is already up to date.", playerColor, {0.2, 0.85, 0.3})
     elseif updating then
@@ -7615,7 +9409,7 @@ function loadStatsToModel(playerColor)
     proceedLoad(playerColor, data, model, false)
 end
 
-NODE_COUNTER_SETUP = [====[{"goremongers": {"name": "Gore Tank", "kind": "counter"}, "exodite-dragon-masters": {"name": "Exodite Counters", "kind": "counter"}, "angels-of-death": {"name": "Chapter Tactics", "select": 2, "options": [{"name": "Aggressive"}, {"name": "Dueller"}, {"name": "Resolute"}, {"name": "Stealthy"}, {"name": "Mobile"}, {"name": "Hardy"}, {"name": "Sharpshooter"}, {"name": "Siege Specialist"}], "kind": "choice"}, "chaos-cult": {"name": "Accursed Gifts", "select": 1, "applies_to": ["MUTANT", "TORMENT"], "operative_select_count": {"MUTANT": 1, "TORMENT": 2}, "options": [{"name": "Deformed Wings"}, {"name": "Fleet"}, {"name": "Chitinous"}, {"name": "Horned"}, {"name": "Sinewed"}, {"name": "Barbed"}], "kind": "choice"}, "legionaries": {"name": "Marks of Chaos", "select": 1, "options": [{"name": "Khorne"}, {"name": "Nurgle"}, {"name": "Slaanesh"}, {"name": "Tzeentch"}, {"name": "Undivided"}], "kind": "choice"}}]====]
+NODE_COUNTER_SETUP = [====[{"goremongers": {"name": "Gore Tank", "kind": "counter"}, "exodite-dragon-masters": {"name": "Exodite Counters", "kind": "counter"}, "legion-of-the-damned": {"name": "Pyromortis Level", "kind": "counter"}, "angels-of-death": {"name": "Chapter Tactics", "select": 2, "options": [{"name": "Aggressive"}, {"name": "Dueller"}, {"name": "Resolute"}, {"name": "Stealthy"}, {"name": "Mobile"}, {"name": "Hardy"}, {"name": "Sharpshooter"}, {"name": "Siege Specialist"}], "kind": "choice"}, "chaos-cult": {"name": "Accursed Gifts", "select": 1, "applies_to": ["MUTANT", "TORMENT"], "operative_select_count": {"MUTANT": 1, "TORMENT": 2}, "options": [{"name": "Deformed Wings"}, {"name": "Fleet"}, {"name": "Chitinous"}, {"name": "Horned"}, {"name": "Sinewed"}, {"name": "Barbed"}], "kind": "choice"}, "legionaries": {"name": "Marks of Chaos", "select": 1, "options": [{"name": "Khorne"}, {"name": "Nurgle"}, {"name": "Slaanesh"}, {"name": "Tzeentch"}, {"name": "Undivided"}], "kind": "choice"}}]====]
 
 function ktCommandNodeAddCounters(params)
     local findModelOnCard = function() return params.model end
@@ -7653,7 +9447,8 @@ function change_operative_counter(player, value, id)
   state.operative_counter.current = current
   if refreshUI then refreshUI() end
   local labels = {[0]="Empty", [1]="Half", [2]="Full"}
-  broadcastToColor("Gore Tank: " .. (labels[current] or "?"), player.color, Color.Yellow)
+  -- The HUD, never the chat: a counter is clicked often.
+  if ktHud then ktHud(player.color, {type = "Gore Tank", text = labels[current] or "?", seconds = 3}) end
 end
 
 if KT_UI_PARTS then
@@ -7935,7 +9730,8 @@ function change_operative_counter_movement_remaining(player, value, id)
   state.operative_counter_movement_remaining.current = current
   if refreshUI then refreshUI() end
   local labels = {[0]="0", [1]="1", [2]="2", [3]="3", [4]="4", [5]="5", [6]="6", [7]="7", [8]="8", [9]="9", [10]="10", [11]="11", [12]="12"}
-  broadcastToColor("Movement Remaining: " .. (labels[current] or "?"), player.color, Color.Yellow)
+  -- The HUD, never the chat: a counter is clicked often.
+  if ktHud then ktHud(player.color, {type = "Movement Remaining", text = labels[current] or "?", seconds = 3}) end
 end
 
 if KT_UI_PARTS then
@@ -7990,7 +9786,8 @@ function change_operative_counter_speed(player, value, id)
   state.operative_counter_speed.current = current
   if refreshUI then refreshUI() end
   local labels = {[1]="SPEED 3-", [2]="SPEED 4+", [3]="SPEED 7+"}
-  broadcastToColor("Speed: " .. (labels[current] or "?"), player.color, Color.Yellow)
+  -- The HUD, never the chat: a counter is clicked often.
+  if ktHud then ktHud(player.color, {type = "Speed", text = labels[current] or "?", seconds = 3}) end
 end
 
 if KT_UI_PARTS then
@@ -8018,7 +9815,7 @@ end
 function getOperativeCounterImage_remaining_actions()
   if not state or not state.operative_counter_remaining_actions then return "oc_remaining_actions_asset_4" end
   local v = state.operative_counter_remaining_actions.current or 4
-  local assets = {[1]="oc_remaining_actions_asset_1", [2]="oc_remaining_actions_asset_2", [3]="oc_remaining_actions_asset_3", [4]="oc_remaining_actions_asset_4"}
+  local assets = {[0]="oc_remaining_actions_asset_0", [1]="oc_remaining_actions_asset_1", [2]="oc_remaining_actions_asset_2", [3]="oc_remaining_actions_asset_3", [4]="oc_remaining_actions_asset_4"}
   return assets[v] or "oc_remaining_actions_asset_4"
 end
 
@@ -8026,7 +9823,7 @@ function change_operative_counter_remaining_actions(player, value, id)
   if not state.operative_counter_remaining_actions then return end
   local current = state.operative_counter_remaining_actions.current or 4
   local maxv = state.operative_counter_remaining_actions.max or 4
-  local minv = state.operative_counter_remaining_actions.min or 1
+  local minv = state.operative_counter_remaining_actions.min or 0
   if value == "-1" then
     if current > minv then current = current - 1 end
   elseif value == "-2" then
@@ -8034,13 +9831,15 @@ function change_operative_counter_remaining_actions(player, value, id)
   end
   state.operative_counter_remaining_actions.current = current
   if refreshUI then refreshUI() end
-  local labels = {[1]="1 Action", [2]="2 Actions", [3]="3 Actions", [4]="4 Actions"}
-  broadcastToColor("Remaining Actions: " .. (labels[current] or "?"), player.color, Color.Yellow)
+  local labels = {[0]="0 Actions", [1]="1 Action", [2]="2 Actions", [3]="3 Actions", [4]="4 Actions"}
+  -- The HUD, never the chat: a counter is clicked often.
+  if ktHud then ktHud(player.color, {type = "Remaining Actions", text = labels[current] or "?", seconds = 3}) end
 end
 
 if KT_UI_PARTS then
   table.insert(KT_UI_PARTS, {
     assets = {
+      {name="oc_remaining_actions_asset_0", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/exodite-dragon-masters/tokens/exodite-dragon-masters-remaining-actions-0.png]=]},
       {name="oc_remaining_actions_asset_1", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/exodite-dragon-masters/tokens/exodite-dragon-masters-remaining-actions-1.png]=]},
       {name="oc_remaining_actions_asset_2", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/exodite-dragon-masters/tokens/exodite-dragon-masters-remaining-actions-2.png]=]},
       {name="oc_remaining_actions_asset_3", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/exodite-dragon-masters/tokens/exodite-dragon-masters-remaining-actions-3.png]=]},
@@ -8113,11 +9912,251 @@ end
     do
         local prev = mState.operative_counter_remaining_actions
         local cur = (prev and prev.current) or 4
-        if cur < 1 then cur = 1 end
+        if cur < 0 then cur = 0 end
         if cur > 4 then cur = 4 end
-        mState.operative_counter_remaining_actions = {name="Remaining Actions", current=cur, min=1, max=4}
+        mState.operative_counter_remaining_actions = {name="Remaining Actions", current=cur, min=0, max=4}
     end
     table.insert(added, "Remaining Actions")
+    end
+
+    if #added == 0 then
+        broadcastToColor("No counters to apply for this operative.", playerColor, Color.White)
+        return
+    end
+    model.script_state = JSON.encode(mState)
+    model.setLuaScript(modelLua)
+    Wait.frames(function() model.reload() end, 10)
+    local verb = updated and "Updated: " or "Added: "
+    broadcastToColor(verb .. table.concat(added, ", "), playerColor, Color.Green)
+end
+
+local mocBaseOnLoad = onLoad
+function onLoad()
+    if mocBaseOnLoad then mocBaseOnLoad() end
+    self.addContextMenuItem(MOC_MENU_LABEL, addOperativeCountersToModel)
+end
+
+-- ===== END OPERATIVE COUNTERS =====
+
+        addOperativeCountersToModel(params.playerColor)
+        return true
+    end
+    if params.team == "legion-of-the-damned" then
+
+
+-- ===== OPERATIVE COUNTERS =====
+
+MOC_MENU_LABEL = "Add Pyromortis Level"
+
+-- A tagged block runs from its "-- START NAME" line to its "-- END NAME" line.
+function ocFindMarker(s, marker, from)
+    local i = from or 1
+    while true do
+        local a, b = s:find(marker, i, true)
+        if not a then return nil end
+        local c = s:sub(b + 1, b + 1)
+        if c == "" or c == " " or c == "\n" or c == "\r" then return a, b end
+        i = b + 1
+    end
+end
+
+function ocRemoveBlock(s, name)
+    while true do
+        local a = ocFindMarker(s, "-- START " .. name)
+        if not a then return s end
+        local _, e = ocFindMarker(s, "-- END " .. name, a)
+        if not e then return s:sub(1, a - 1) end
+        local nl = s:find("\n", e, true)
+        s = s:sub(1, a - 1) .. (nl and s:sub(nl + 1) or "")
+    end
+end
+
+-- Older builds wrote counters into the extender script: a <Panel> around the
+-- counter image, asset lines and helper functions between markers.
+function ocStrip(s, a, b)
+    while true do
+        local i = s:find(a, 1, true)
+        if not i then break end
+        local j = s:find(b, i, true)
+        if not j then return s:sub(1, i - 1) end
+        s = s:sub(1, i - 1) .. s:sub(j + #b)
+    end
+    return s
+end
+
+function ocStripPanelById(s, id)
+    while true do
+        local idpos = s:find(id, 1, true)
+        if not idpos then break end
+        local ps, from = nil, 1
+        while true do
+            local p = s:find("<Panel", from, true)
+            if not p or p > idpos then break end
+            ps, from = p, p + 1
+        end
+        local pe = s:find("</Panel>", idpos, true)
+        if not ps or not pe then break end
+        s = s:sub(1, ps - 1) .. s:sub(pe + 8)
+    end
+    return s
+end
+
+function ocStripLines(s, sub)
+    local out = {}
+    for line in (s .. "\n"):gmatch("([^\n]*)\n") do
+        if not line:find(sub, 1, true) then out[#out + 1] = line end
+    end
+    return table.concat(out, "\n")
+end
+
+function ocAppendBlock(s, block)
+    return (s:gsub("%s+$", "")) .. "\n\n" .. block .. "\n"
+end
+
+function addOperativeCountersToModel(playerColor)
+    local model = findModelOnCard()
+    if model == nil then
+        broadcastToColor("Place a KTUIMini model on this card first.", playerColor, Color.Orange)
+        return
+    end
+    local modelLua = model.getLuaScript() or ""
+    if modelLua == "" then
+        broadcastToColor("Model has no Lua script (not a KTUI model?).", playerColor, Color.Red)
+        return
+    end
+    if not modelLua:find("KT_UI_PARTS", 1, true) then
+        broadcastToColor("Use Load stats first: this model's script is too old for counters.", playerColor, Color.Orange)
+        return
+    end
+    local modelState = model.script_state or "{}"
+    local okS, mState = pcall(function() return JSON.decode(modelState) end)
+    if not okS or not mState then mState = {} end
+    local added = {}
+    local updated = false
+
+    local counterCount, counterPosition = 0, 0
+
+    local counterEnabled_pyromortis = true
+    for _, keyword in ipairs((mState.info or {}).categories or {}) do
+        if true then counterEnabled_pyromortis = true end
+    end
+    if counterEnabled_pyromortis then counterCount = counterCount + 1 end
+
+    local block_pyromortis = [==[
+-- START KT_COUNTER_PYROMORTIS --
+-- Pyromortis counter: its image cycles through its states (right-click up,
+-- left-click down). Adds its panel and images through the extender's KT_UI_PARTS.
+function getOperativeCounterImage_pyromortis()
+  if not state or not state.operative_counter_pyromortis then return "oc_pyromortis_asset_1" end
+  local v = state.operative_counter_pyromortis.current or 1
+  local assets = {[1]="oc_pyromortis_asset_1", [2]="oc_pyromortis_asset_2", [3]="oc_pyromortis_asset_3", [4]="oc_pyromortis_asset_4"}
+  return assets[v] or "oc_pyromortis_asset_1"
+end
+
+function change_operative_counter_pyromortis(player, value, id)
+  if not state.operative_counter_pyromortis then return end
+  local current = state.operative_counter_pyromortis.current or 1
+  local maxv = state.operative_counter_pyromortis.max or 4
+  local minv = state.operative_counter_pyromortis.min or 1
+  local tpCap = ktCounterFollowTp_pyromortis_cap()
+  if tpCap and tpCap < maxv then maxv = tpCap end
+  if value == "-1" then
+    if current > minv then current = current - 1 end
+  elseif value == "-2" then
+    if current < maxv then current = current + 1 end
+  end
+  state.operative_counter_pyromortis.current = current
+  if refreshUI then refreshUI() end
+  local labels = {[1]="1", [2]="2", [3]="3", [4]="4"}
+  -- The HUD, never the chat: a counter is clicked often.
+  if ktHud then ktHud(player.color, {type = "Pyromortis", text = labels[current] or "?", seconds = 3}) end
+end
+
+function ktCounterFollowTp_pyromortis_tp()
+  local board = getObjectFromGUID("339b7f")
+  if board == nil then return nil end
+  local ok, round = pcall(function() return board.call("getCurrentRound") end)
+  if not ok or type(round) ~= "number" then return nil end
+  return math.max(1, round)
+end
+
+function ktCounterFollowTp_pyromortis_cap()
+  local tp = ktCounterFollowTp_pyromortis_tp()
+  return tp and tp + 1
+end
+
+function ktCounterFollowTp_pyromortis()
+  local counter = state and state.operative_counter_pyromortis
+  if not counter then return false end
+  local tp = ktCounterFollowTp_pyromortis_tp()
+  if not tp or counter.tp == tp then return false end
+  local bonus = 0
+  for _, keyword in ipairs((state.info or {}).categories or {}) do
+    if ({["SERGEANT"]=true})[tostring(keyword):upper()] then bonus = 1 end
+  end
+  counter.tp = tp
+  counter.current = math.min(counter.max or 4, tp + bonus)
+  return true
+end
+
+local ktCounterFollowTp_pyromortis_ready = KTUI_ReadyOperative
+function KTUI_ReadyOperative(...)
+  local changed = ktCounterFollowTp_pyromortis()
+  local result = ktCounterFollowTp_pyromortis_ready and ktCounterFollowTp_pyromortis_ready(...)
+  if changed and refreshUI then refreshUI() end
+  return result
+end
+
+local ktCounterFollowTp_pyromortis_refresh = refreshUI
+function refreshUI(...)
+  ktCounterFollowTp_pyromortis()
+  if ktCounterFollowTp_pyromortis_refresh then return ktCounterFollowTp_pyromortis_refresh(...) end
+end
+
+-- The turning point changes on the scoreboard, which tells no model: check it
+-- every few seconds (one call to the scoreboard; the UI only on a change).
+Wait.time(function()
+  if ktCounterFollowTp_pyromortis() and refreshUI then refreshUI() end
+end, 3, -1)
+
+if KT_UI_PARTS then
+  table.insert(KT_UI_PARTS, {
+    assets = {
+      {name="oc_pyromortis_asset_1", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/legion-of-the-damned/tokens/counters/pyromortis-1.png]=]},
+      {name="oc_pyromortis_asset_2", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/legion-of-the-damned/tokens/counters/pyromortis-2.png]=]},
+      {name="oc_pyromortis_asset_3", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/legion-of-the-damned/tokens/counters/pyromortis-3.png]=]},
+      {name="oc_pyromortis_asset_4", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/legion-of-the-damned/tokens/counters/pyromortis-4.png]=]},
+    },
+    xml = function(xml)
+      local panel = '<Panel color="#80808000" outline="#FFFF00" outlineSize="3 3" width="45" height="45" offsetXY="0 -10">'
+        .. '<Image id="ktcnid-status-oc-pyromortis" image="' .. getOperativeCounterImage_pyromortis() .. '" preserveAspect="true" rectAlignment="MiddleCenter" onClick="change_operative_counter_pyromortis" /></Panel>'
+      return (xml:gsub('<HorizontalLayout spacing="3" width="[^"]*" height="30"', function(layout)
+        return panel .. "\n    " .. layout
+      end, 1))
+    end,
+  })
+end
+-- END KT_COUNTER_PYROMORTIS --]==]
+
+    if counterEnabled_pyromortis then
+        block_pyromortis = block_pyromortis:gsub('offsetXY="[^"]+"', 'offsetXY="' .. tostring((counterPosition - (counterCount - 1) / 2) * 50) .. ' -10"', 1)
+        counterPosition = counterPosition + 1
+    -- Pyromortis: replace its block (and a copy an older build wrote into the script).
+    if mState.operative_counter_pyromortis ~= nil or ocFindMarker(modelLua, "-- START KT_COUNTER_PYROMORTIS")
+        or modelLua:find('id="ktcnid-status-oc-pyromortis"', 1, true) then updated = true end
+    modelLua = ocRemoveBlock(modelLua, "KT_COUNTER_PYROMORTIS")
+    modelLua = ocStripPanelById(modelLua, 'id="ktcnid-status-oc-pyromortis"')
+    modelLua = ocStripLines(modelLua, 'name="oc_pyromortis_asset_')
+    modelLua = ocStrip(modelLua, "--OC_HELP:pyromortis:START", "--OC_HELP:pyromortis:END")
+    modelLua = ocAppendBlock(modelLua, block_pyromortis)
+    do
+        local prev = mState.operative_counter_pyromortis
+        local cur = (prev and prev.current) or 1
+        if cur < 1 then cur = 1 end
+        if cur > 4 then cur = 4 end
+        mState.operative_counter_pyromortis = {name="Pyromortis", current=cur, min=1, max=4}
+    end
+    table.insert(added, "Pyromortis")
     end
 
     if #added == 0 then

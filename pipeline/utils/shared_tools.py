@@ -9,9 +9,8 @@ built from the per-model sprint-movement-tool.lua (compose_sprint_session).
 
 With SHARED_TOOLS_PUBLISHED on, the board's published parts (scripts/ktui-extender)
 carry these shared parts: our UI Extender board only goes on tables together with
-both nodes. COMMAND_NODE_SHARED_TOOLS does the same for the Command Node's loader;
-it stays off, because every Command Node (in any mod) downloads that loader from
-main. CARD_SHARED_TOOLS makes the card boxes stamp the clean model base + the
+both nodes. COMMAND_NODE_SHARED_TOOLS does the same for the Command Node's loader
+(with the model facing block, like the cards). CARD_SHARED_TOOLS makes the card boxes stamp the clean model base + the
 KT_TOOLS connector too (tables need both nodes); cards download what they stamp
 from scripts/card-tools, so switching it needs no new boxes. The saved board always embeds the
 shared parts as its fallback, used only when the manifest can't be read.
@@ -26,11 +25,12 @@ from pathlib import Path
 from .ktui_model_script import (EXTENDER_BASE_TAG, MODEL_FACING_TAG, compose_action_buttons,
                                 compose_model_scripts_bundle, tagged_block)
 from .lua_minify import read_lua, strip_lua_comments
+from .url_branch import url_branch
 
 TOOLS_TAG = "KT_TOOLS"
 SHARED_TOOLS_PUBLISHED = True
-COMMAND_NODE_SHARED_TOOLS = False
-CARD_SHARED_TOOLS = False
+COMMAND_NODE_SHARED_TOOLS = True
+CARD_SHARED_TOOLS = True
 NODE_ROLES = ("move", "targeting")
 NODE_TAGS = {"move": "KTMoveNode", "targeting": "KTTargetingNode"}
 NODE_NAMES = {"move": "KT Move Node", "targeting": "KT Targeting Node"}
@@ -48,8 +48,13 @@ def node_static_dir(role: str) -> Path:
 # images by URL.
 MODE_ICONS = {"Sprint": "sprint.png", "Turn": "turn.png", "Leap": "leap.png"}
 MODE_ICONS_STATIC_DIR = Path("_generic-tts-objects") / "icons"
-GENERIC_URL = "https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/refs/heads/main/output/_generic-tts-objects/"
-MODE_ICONS_URL = GENERIC_URL + "icons/"
+def published_url(branch: str) -> str:
+    """Base URL of the published folder (scripts/, icons/, meshes/, the loader) on a branch."""
+    return f"https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/refs/heads/{branch}/output/_generic-tts-objects/"
+
+
+# The branch this checkout generates for (main on main, acc elsewhere).
+GENERIC_URL = published_url(url_branch())
 # The Targeting node's cone (tools/generate_target_cone.py), published the same way.
 TARGET_CONE_FILES = {"mesh": "target-cone.obj", "collider": "target-cone-collider.obj", "diffuse": "target-cone.png"}
 MESHES_STATIC_DIR = Path("_generic-tts-objects") / "meshes"
@@ -63,8 +68,8 @@ def mode_icon_files(config_dir: Path) -> dict[str, Path]:
     return {name: config_dir / "defaults" / "action-icons" / file for name, file in MODE_ICONS.items()}
 
 
-def mode_icons_lua(config_dir: Path) -> str:
-    entries = "".join(f'  {name} = "{MODE_ICONS_URL}{path.name}?v={_hash(path)}",\n'
+def mode_icons_lua(config_dir: Path, base_url: str = GENERIC_URL) -> str:
+    entries = "".join(f'  {name} = "{base_url}icons/{path.name}?v={_hash(path)}",\n'
                       for name, path in mode_icon_files(config_dir).items())
     return "KT_MODE_ICONS = {\n" + entries + "}\n"
 
@@ -73,8 +78,8 @@ def target_cone_files(config_dir: Path) -> dict[str, Path]:
     return {key: config_dir / "defaults" / "meshes" / file for key, file in TARGET_CONE_FILES.items()}
 
 
-def target_cone_lua(config_dir: Path) -> str:
-    entries = "".join(f'  {key} = "{GENERIC_URL}meshes/{path.name}?v={_hash(path)}",\n'
+def target_cone_lua(config_dir: Path, base_url: str = GENERIC_URL) -> str:
+    entries = "".join(f'  {key} = "{base_url}meshes/{path.name}?v={_hash(path)}",\n'
                       for key, path in target_cone_files(config_dir).items())
     return "KT_TARGET_CONE_ASSETS = {\n" + entries + "}\n"
 
@@ -119,24 +124,15 @@ def compose_shared_model_parts(config_dir: Path) -> dict[str, str]:
 
 
 CARD_TOOLS_STATIC_DIR = Path("_generic-tts-objects") / "scripts" / "card-tools"
+# Card boxes on this branch download the card tools from here.
 CARD_TOOLS_URL = GENERIC_URL + "scripts/card-tools/"
-# The scripts the cards stamp while the base table runs the last release: copied
-# verbatim from the card boxes built at release ecd745b99 (model script version
-# 7ec7e3e41bd1: no Move/Attack buttons). Delete the folder to stamp the current
-# sources again.
-CARD_TOOLS_RELEASE_DIR = Path("defaults") / "card-tools-release"
 
 
 def compose_card_tools(config_dir: Path) -> dict[str, str]:
     """Files in output/_generic-tts-objects/scripts/card-tools: model.lua, move.lua,
     sprint.lua -- what a card's Load stats / Add Move Action stamps. Cards download
     them on first use instead of embedding ~150 KB each (the table must stay under
-    the Workshop upload limit). The pinned release scripts, else the own tools, or
-    with CARD_SHARED_TOOLS the shared parts."""
-    pinned = config_dir / CARD_TOOLS_RELEASE_DIR
-    if not CARD_SHARED_TOOLS and pinned.is_dir():
-        return {name: (pinned / name).read_text(encoding="utf-8").replace("\r\n", "\n")
-                for name in ("model.lua", "move.lua", "sprint.lua")}
+    the Workshop upload limit). The own tools, or with CARD_SHARED_TOOLS the shared parts."""
     if not CARD_SHARED_TOOLS:
         bundle = compose_model_scripts_bundle(config_dir)
         return {"model.lua": bundle["model"], "move.lua": bundle["move"], "sprint.lua": bundle["sprint"]}
@@ -179,7 +175,13 @@ def compose_sprint_session(config_dir: Path) -> str:
     core = _replace(core, "Global.setVectorLines({})", "bridge.lines({})")
     core = _replace(core, 'click_function = "sprintCatcherClick",', 'click_function = "KTSharedMoveCatcherClick",')
     core = _replace(core, "function_owner = self,", "function_owner = bridge.host,")
-    core = _replace(core, 'b.click_function == "sprintCatcherClick"', 'b.click_function == "KTSharedMoveCatcherClick"')
+    core = _replace(core, 'b.click_function == "sprintCatcherClick"', 'b.click_function == "KTSharedMoveCatcherClick"',
+                    count=2)
+    # The catch area's helper / UI clicks belong to the node, like its own Move session.
+    core = _replace(core, 'local CATCHER = { tag = "KTSprintCatcher", owner = nil, click = "sprintCatcherUIClick", '
+                          'id = "ktSprintCatcher_", pending = nil }',
+                    'local CATCHER = { tag = "KTSharedMoveCatcher", owner = bridge.host, click = "KTSharedMoveUIClick", '
+                    'id = "ktShared_" .. bridge.token .. "_", pending = bridge.pending }')
     core = _replace(core, "KT_SPRINT_NOTICE", "bridge.notice", count=core.count("KT_SPRINT_NOTICE") or 1)
     # Ending the sprint (finish, cancel, abort) frees the session on the node.
     core = _replace(core, "local function setActiveSprint(pc, on)\n\tif not pc then return end\n",
@@ -227,17 +229,17 @@ return {
             + "\n" + session + "end\n")
 
 
-def compose_node_logic(config_dir: Path, role: str) -> str:
+def compose_node_logic(config_dir: Path, role: str, base_url: str = GENERIC_URL) -> str:
     """A node's published logic: role marker + node Lua + the self-updater."""
     tdir = config_dir / "defaults" / "tts-script"
     if role == "move":
-        body = (mode_icons_lua(config_dir) + read_lua(tdir / "kt-hud.lua") + "\n"
+        body = (mode_icons_lua(config_dir, base_url) + read_lua(tdir / "kt-hud.lua") + "\n"
                 + compose_sprint_session(config_dir) + "\n" + read_lua(tdir / "shared-move-node.lua"))
     elif role == "targeting":
         # The cone gets the HUD helper too, for the same callout layout.
         body = ("SHARED_TARGET_CONE_CODE = " + _long_string(read_lua(tdir / "kt-hud.lua") + "\n"
                                                          + read_lua(tdir / "ktui-target-cone.lua"))
-                + "\n" + target_cone_lua(config_dir) + read_lua(tdir / "kt-hud.lua") + "\n"
+                + "\n" + target_cone_lua(config_dir, base_url) + read_lua(tdir / "kt-hud.lua") + "\n"
                 + read_lua(tdir / "shared-targeting-node.lua"))
     else:
         raise ValueError(f"unknown node role: {role}")
@@ -245,9 +247,9 @@ def compose_node_logic(config_dir: Path, role: str) -> str:
     return f"-- KT_SHARED_ROLE {role} --\n" + body + "\n\n" + updater
 
 
-def compose_node_static(config_dir: Path, role: str) -> dict[str, str]:
-    """Files in output/_generic-tts-objects/scripts/<role>-node."""
-    logic = compose_node_logic(config_dir, role)
+def compose_node_static(config_dir: Path, role: str, base_url: str = GENERIC_URL) -> dict[str, str]:
+    """Files in <published folder>/scripts/<role>-node; base_url is that folder's URL."""
+    logic = compose_node_logic(config_dir, role, base_url)
     manifest = {"schema": NODE_SCHEMA, role: {"file": f"{role}.lua", "version": _version(logic)}}
     return {"manifest.json": json.dumps(manifest, indent=1) + "\n", f"{role}.lua": logic}
 

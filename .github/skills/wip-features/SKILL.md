@@ -461,6 +461,17 @@ without merging that branch.
 ---
 
 ## Cross-cutting reminders
+- **RESUME (2026-12-10): acc first, then main.** Two permanent branches: everything lands on
+  `acc` (links point at acc, shared objects named "(acc)") and is tested there; `main` only
+  changes by promoting acc (workflow "Promote acc to main" / `python -m tools.promote --push`),
+  which rewrites acc's links to main. The `acc/` folder, `--promote` and the release pins are gone.
+  The first promotion is the big release (shared Move / Targeting nodes everywhere).
+- **RESUME (2026-12-09): cards download what they stamp.**
+  #125-#127: card boxes no longer embed `KTUI_MODELSCRIPT` / `MOVE_TOOL_CODE` / `SPRINT_TOOL_CODE`
+  (~150 KB per card; a full table went over the Workshop upload limit, manager bag 85 -> 30 MB).
+  Cards carry `KT_CARD_TOOLS_URL` (prod) and download `scripts/card-tools/{model,move,sprint}.lua`;
+  an ACC spawner points the boxes it spawns at the ACC card tools. Cards cache downloads for the
+  session: reload the table after an update.
 - **RESUME (2026-12-05): two-step release (#110).**
   Step 2 now also carries xSpaghettyx's Move/Attack buttons (`KT_ACTION_BUTTONS`), select-first
   targeting and HUD-only feedback, and keeps the Command Node on the own tools

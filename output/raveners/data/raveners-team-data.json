@@ -1,6 +1,6 @@
 {
   "team": "raveners",
-  "generated_at": "2026-08-26T15:18:14.025706+00:00",
+  "generated_at": "2026-12-10T19:10:47.987526+00:00",
   "datacards": [
     {
       "name": "RAVENER PRIME",
@@ -15,14 +15,36 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 3\", Rending, Silent"
+          "special_rules": "Range 3\", Rending, Silent",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead.",
+            "Silent": "An operative can perform the Shoot action with this weapon while it has a Conceal order."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Range 3\", Rending, Silent"
+          }
         },
         {
           "name": "Scything talons & rending claws",
           "attacks": "5",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Rending"
+          "special_rules": "Rending",
+          "type": "melee",
+          "weapon_rules": {
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
+          },
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": "Rending"
+          }
         }
       ],
       "passive_abilities": [
@@ -43,17 +65,24 @@
         "LEADER",
         "PRIME"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Rending",
-          "Silent"
-        ]
-      }
+      "stats": {
+        "APL": 3,
+        "Move": 7,
+        "Save": 5,
+        "Wounds": 19,
+        "Base": 40
+      },
+      "abilities": [
+        {
+          "name": "Neuropredatory Crest",
+          "text": "Whenever determining control of a marker, treat the total APL stat of enemy operatives that contest it as 1 lower if at least one of those enemy operatives is within 3\" of this operative. Note this isn't a change to the APL stat, so any changes are cumulative with this. Whenever an enemy operative is within 3\" of this operative:\n• Your opponent must spend 1 additional AP for that enemy operative to perform the Pick Up Marker and mission actions.\n• Your opponent cannot re-roll their attack or defence dice for that operative."
+        },
+        {
+          "name": "Synaptic Link",
+          "text": "STRATEGIC GAMBIT if this operative isn't incapacitated. Roll one D6 and compare the result to the number of the current turning point; if the result is:\n• Twice as high or higher, you gain 1CP.\n• Less, inflict damage on this operative equal to the result.\n• Any other result, nothing happens."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "RAVENER FELLTALON",
@@ -68,21 +97,53 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 3\", Silent"
+          "special_rules": "Range 3\", Silent",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Silent": "An operative can perform the Shoot action with this weapon while it has a Conceal order."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Range 3\", Silent"
+          }
         },
         {
           "name": "Toxic glands",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 6\", Silent, Poison*"
+          "special_rules": "Range 6\", Silent, Poison*",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Silent": "An operative can perform the Shoot action with this weapon while it has a Conceal order."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Range 6\", Silent, Poison*"
+          }
         },
         {
           "name": "Toxic scythes",
           "attacks": "5",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Lethal 5+, Shock, Poison*"
+          "special_rules": "Lethal 5+, Shock, Poison*",
+          "type": "melee",
+          "weapon_rules": {
+            "Shock": "The first time you strike with a critical success in each sequence, also discard one of your opponent's unresolved normal successes (or one of their critical successes if there are none)."
+          },
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": "Lethal 5+, Shock, Poison*"
+          }
         }
       ],
       "passive_abilities": [
@@ -103,18 +164,25 @@
         "TYRANID",
         "FELLTALON"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Silent",
-          "Shock"
-        ]
-      }
+      "stats": {
+        "APL": 3,
+        "Move": 7,
+        "Save": 5,
+        "Wounds": 18,
+        "Base": 40
+      },
+      "abilities": [
+        {
+          "name": "*Poison",
+          "text": "In the Resolve Attack Dice step, if you inflict damage with any critical successes, the operative this weapon is being used against gains one of your Poison tokens (if it doesn't already have one). Whenever an operative that has one of your Poison tokens is activated, inflict D3 damage on it."
+        }
+      ],
+      "actions": [
+        {
+          "name": "TOXIC LUNGE (1AP)",
+          "text": "Select one enemy operative visible to and within 2\" of this operative. If enemy operatives are within control range of this operative, you cannot select an enemy operative that isn't. Alternatively, if this operative is underground, select one enemy operative on your TUNNEL. Inflict D3+2 damage on that enemy operative and it gains one of your Poison tokens (if it doesn't already have one). This operative can perform this action while underground (this takes precedence over the normal Burrow rules)."
+        }
+      ]
     },
     {
       "name": "RAVENER TREMORSCYTHE",
@@ -129,14 +197,35 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 3\", Silent"
+          "special_rules": "Range 3\", Silent",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Silent": "An operative can perform the Shoot action with this weapon while it has a Conceal order."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Range 3\", Silent"
+          }
         },
         {
           "name": "Scything talons & rending claws",
           "attacks": "5",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Rending"
+          "special_rules": "Rending",
+          "type": "melee",
+          "weapon_rules": {
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
+          },
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": "Rending"
+          }
         }
       ],
       "passive_abilities": [
@@ -156,17 +245,24 @@
         "TYRANID",
         "TREMORSCYTHE"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Silent",
-          "Rending"
-        ]
-      }
+      "stats": {
+        "APL": 3,
+        "Move": 7,
+        "Save": 5,
+        "Wounds": 18,
+        "Base": 40
+      },
+      "abilities": [
+        {
+          "name": "Subterranean Ambush",
+          "text": "Once per turning point in the Firefight phase, after an enemy operative performs an action in which it moves more than 2\" and ends within 2\" of your TUNNEL, if this operative is underground and is either ready or hasn't counteracted during this turning point, you can interrupt to use this rule. If you do, activate or counteract with this operative (as appropriate), but during its activation/ counteraction it must shoot against or fight against that enemy operative, and cannot do so against any other enemy operatives until it does (if this isn't possible, this operative's activation/ counteraction is cancelled and this rule hasn't been used). After completing this operative's activation/counteraction, continue that enemy operative's activation/counteraction (if possible and relevant)."
+        },
+        {
+          "name": "Hypersensory Hunter",
+          "text": "This operative can perform the Charge action while it has a Conceal order if it performed the Burrow action during the same activation/ counteraction."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "RAVENER VENOMSPITTER",
@@ -181,27 +277,68 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 3\", Silent"
+          "special_rules": "Range 3\", Silent",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Silent": "An operative can perform the Shoot action with this weapon while it has a Conceal order."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Range 3\", Silent"
+          }
         },
         {
           "name": "Venom bolt (blast)",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Range 8\", Blast 2\", Poison*"
+          "special_rules": "Range 8\", Blast 2\", Poison*",
+          "type": "ranged",
+          "weapon_rules": {
+            "Blast x": "The target you select is the primary target. After shooting the primary target, shoot with this weapon against each secondary target in an order of your choice (roll each sequence separately). Secondary targets are other operatives visible to and within x of the primary target, e.g. Blast 2\" (they are all valid targets, regardless of a Conceal order). Secondary targets are in cover and obscured if the primary target was.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/5",
+            "WR": "Range 8\", Blast 2\", Poison*"
+          }
         },
         {
           "name": "Venom bolt (focused)",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Range 8\", Piercing 1, Poison*"
+          "special_rules": "Range 8\", Piercing 1, Poison*",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": "Range 8\", Piercing 1, Poison*"
+          }
         },
         {
           "name": "Scything talons",
           "attacks": "5",
           "hit": "3+",
-          "damage": "4/5"
+          "damage": "4/5",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -222,20 +359,25 @@
         "TYRANID",
         "VENOMSPITTER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Silent",
-          "Blast x",
-          "Piercing x"
-        ]
-      }
+      "stats": {
+        "APL": 3,
+        "Move": 7,
+        "Save": 5,
+        "Wounds": 18,
+        "Base": 40
+      },
+      "abilities": [
+        {
+          "name": "*Poison",
+          "text": "In the Resolve Attack Dice step, if you inflict damage with any critical successes, the operative this weapon is being used against gains one of your Poison tokens (if it doesn't already have one). Whenever an operative that has one of your Poison tokens is activated, inflict D3 damage on it."
+        }
+      ],
+      "actions": [
+        {
+          "name": "DISTEND DORSAL SAC (1AP)",
+          "text": "Until this operative has shot with its venom bolt, until it performs this action again or until it performs the Burrow action (whichever comes first), all profiles of its venom bolt have the Lethal 5+ weapon rule, have 1 added to their Atk stat and the Range 8\" weapon rule removed."
+        }
+      ]
     },
     {
       "name": "RAVENER WARRIOR",
@@ -250,13 +392,32 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 3\", Silent"
+          "special_rules": "Range 3\", Silent",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Silent": "An operative can perform the Shoot action with this weapon while it has a Conceal order."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Range 3\", Silent"
+          }
         },
         {
           "name": "Scything talons",
           "attacks": "5",
           "hit": "3+",
-          "damage": "4/5"
+          "damage": "4/5",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -272,16 +433,20 @@
         "TYRANID",
         "WARRIOR"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Silent"
-        ]
-      }
+      "stats": {
+        "APL": 3,
+        "Move": 7,
+        "Save": 5,
+        "Wounds": 18,
+        "Base": 40
+      },
+      "abilities": [
+        {
+          "name": "Instinctive Behaviour",
+          "text": "Whenever this operative is shooting against, fighting against or retaliating against a wounded enemy operative, or an enemy operative that performed the Fall Back action during this turning point, this operative's weapons have the Lethal 5+ weapon rule."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "RAVENER WRECKER",
@@ -296,14 +461,34 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 3\", Piercing 1, Silent"
+          "special_rules": "Range 3\", Piercing 1, Silent",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Silent": "An operative can perform the Shoot action with this weapon while it has a Conceal order."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Range 3\", Piercing 1, Silent"
+          }
         },
         {
           "name": "Scything talons & crushing claws",
           "attacks": "5",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Crush*"
+          "special_rules": "Crush*",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": "Crush*"
+          }
         }
       ],
       "passive_abilities": [
@@ -323,17 +508,24 @@
         "TYRANID",
         "WRECKER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Piercing x",
-          "Range x",
-          "Silent"
-        ]
-      }
+      "stats": {
+        "APL": 3,
+        "Move": 7,
+        "Save": 4,
+        "Wounds": 18,
+        "Base": 40
+      },
+      "abilities": [
+        {
+          "name": "Reinforced Carapace",
+          "text": "Normal and Critical Dmg of 4 or more inflicts 1 less damage on this operative."
+        },
+        {
+          "name": "*Crush",
+          "text": "Whenever you strike, you and your opponent roll-off, adding 1 to your result if the operative this weapon is being used against has a Wounds stat of 9 or less. If you win, inflict additional damage on that operative equal to the difference between the dice results (to a maximum of 3 additional damage)."
+        }
+      ],
+      "actions": []
     }
   ],
   "equipment": [
@@ -401,14 +593,7 @@
   "operatives_selection": [
     {
       "name": "OPERATIVE SELECTION",
-      "text": "RAVENERS KILL TEAM\nARCHETYPES: INFILTRATION, SEEK & DESTROY\nOPERATIVES\n \n↘ 1 RAVENER PRIME operative \n \n↘ 4 RAVENER operatives selected from the \nfollowing list:\n• FELLTALON\n• TREMORSCYTHE\n• VENOMSPITTER\n• WARRIOR\n• WRECKER \nOther than WARRIOR operatives, your kill team \ncan only include each operative on this list once.",
-      "selection": {
-        "RAVENER FELLTALON": [],
-        "RAVENER TREMORSCYTHE": [],
-        "RAVENER VENOMSPITTER": [],
-        "RAVENER WARRIOR": [],
-        "RAVENER WRECKER": []
-      }
+      "text": "RAVENERS KILL TEAM\nARCHETYPES: INFILTRATION, SEEK & DESTROY\nOPERATIVES\n \n↘ 1 RAVENER PRIME operative \n \n↘ 4 RAVENER operatives selected from the \nfollowing list:\n• FELLTALON\n• TREMORSCYTHE\n• VENOMSPITTER\n• WARRIOR\n• WRECKER \nOther than WARRIOR operatives, your kill team \ncan only include each operative on this list once."
     }
   ],
   "strategy_ploys": [
@@ -429,12 +614,5 @@
       "text": "RAVENER\nSTRATEGY PLOY\nTUNNEL LURKERS\nRaveners are horrifically adept at remaining all but \ninvisible, partially submerged amidst broken terrain, \nuntil the moment they lunge.\nWhenever a friendly RAVENER operative is \non your TUNNEL it’s in cover, unless it’s within \n2\" of the active operative. Treat this as cover \nprovided by Light terrain (therefore it’s affected \nby rules that prevent this, e.g. Seek Light and \nVantage terrain)."
     }
   ],
-  "node_weapon_rules": {
-    "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
-    "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead.",
-    "Silent": "An operative can perform the Shoot action with this weapon while it has a Conceal order.",
-    "Shock": "The first time you strike with a critical success in each sequence, also discard one of your opponent's unresolved normal successes (or one of their critical successes if there are none).",
-    "Blast x": "The target you select is the primary target. After shooting the primary target, shoot with this weapon against each secondary target in an order of your choice (roll each sequence separately). Secondary targets are other operatives visible to and within x of the primary target, e.g. Blast 2\" (they are all valid targets, regardless of a Conceal order). Secondary targets are in cover and obscured if the primary target was.",
-    "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
-  }
+  "model_data_version": 1
 }

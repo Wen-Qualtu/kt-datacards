@@ -1,20 +1,20 @@
 {
   "team": "ratlings",
   "pipeline_version": "2.0",
-  "last_updated": "2026-12-09T18:56:20.729080+00:00",
+  "last_updated": "2026-12-10T20:10:49.170127+00:00",
   "steps": {
     "content_analysis": {
       "outputs": {
         "content.json": {
           "path": "layers/integration/ratlings/content/ratlings-content.json",
-          "hash": "4cbf57bb31084aaab815d63d1af122643e8aee0bb6ca7662053b683e76051397",
-          "modified": "2026-12-02T12:10:55.107396+00:00"
+          "hash": "69e22d5227a0088b6be3e9d9189764c0f1fbb3ed897caa537420aa984f31b834",
+          "modified": "2026-12-10T19:11:17.618443+00:00"
         }
       },
-      "completed": "2026-12-02T12:10:55.575284+00:00",
+      "completed": "2026-12-10T19:11:42.446811+00:00",
       "inputs": {
         "layers/integration/ratlings/manifest.json": "dbaff9ed2114632e3be921edc5feb09dbdfa7fcd9d4132dfc0388f09307c399c",
-        "config/team-config.yaml": "b1b298df3441797113db36d9524566fa76c836df085b140b54eaac01e26fd9f9",
+        "config/team-config.yaml": "c3af62123068e373c7b17b4f5e8bd9003244d99984db11255a25864da5293f89",
         "layers/integration/ratlings/ratlings-datacard-bullgryn.pdf": "1a5e7fd062e06ef0d5902f7d05889690273c0c6eedf388b3093b57792d72d29c",
         "layers/integration/ratlings/ratlings-datacard-ogryn.pdf": "44e1fa655fd608827564842d94fa4fff93a118d06381f2ab6c54de34bd261ec8",
         "layers/integration/ratlings/ratlings-datacard-ratling-battlemutt.pdf": "97b6e862746888114455f53d4a9726fe4934690460ad597146317da983def717",
@@ -612,34 +612,34 @@
       "outputs": {
         "team-data.json": {
           "path": "output/ratlings/data/ratlings-team-data.json",
-          "hash": "0547453bb20fd553014e4bf086d83bef94516b9e2bc05075c3e3eceaafdaefd8",
-          "modified": "2026-12-02T12:11:29.034908+00:00"
+          "hash": "fdf20c930afac50ec06b46a47549aa3b83f62e25f18016427a9f995233170b79",
+          "modified": "2026-12-10T19:11:50.231707+00:00"
         }
       },
-      "completed": "2026-12-02T12:11:29.038422+00:00",
+      "completed": "2026-12-10T19:11:50.323389+00:00",
       "inputs": {
-        "layers/integration/ratlings/content/ratlings-content.json": "4cbf57bb31084aaab815d63d1af122643e8aee0bb6ca7662053b683e76051397",
+        "layers/integration/ratlings/content/ratlings-content.json": "69e22d5227a0088b6be3e9d9189764c0f1fbb3ed897caa537420aa984f31b834",
         "config/weapon_rules.json": "4dd2e044dbd2dfdc8d1e035bd31d1fa7e72c70b6424a733ea315a392368848b9",
-        "pipeline/steps/extract_stats.py": "83644c7cfb3aa569149b87cb9c765380049a597442547ba6a637f7233bb915ac",
-        "pipeline/steps/tts_impl.py": "cb285e1a64099126cae2ccbd42e5c5fb437f71214580443fbf24fcd9a7637338"
+        "pipeline/steps/extract_stats.py": "cde19d1e55db429285413a7b87baee5a56b9a94e5f5246e21dd5dee367ad8236",
+        "pipeline/steps/tts_impl.py": "03470fcb593cc7833bfe2044a60dc5420bcab18679b4ba3abc2db8ba72702673"
       }
     },
     "generate_tts": {
       "outputs": {
         "tts_objects/Ratlings.json": {
           "path": "output/ratlings/tts_objects/Ratlings.json",
-          "hash": "bc90b2971b518545c01a476f759538a5b4a94cdfa7cfe611e6296c2308770192",
-          "modified": "2026-12-09T18:56:20.626828+00:00"
+          "hash": "8766b56eb98b3b4829fcd0e4c7f32a8aec5024f4d3ea2f47e639e03ec2ccdc50",
+          "modified": "2026-12-10T20:10:48.983906+00:00"
         },
         "tts_objects/ratlings-token-bag.json": {
           "path": "output/ratlings/tts_objects/ratlings-token-bag.json",
-          "hash": "14e753648e23b0a90e1544a519a00a006f4e86b4d1f0f435a1bfb0ca49538dfc",
-          "modified": "2026-12-09T18:56:20.602772+00:00"
+          "hash": "2168a938641dd20ac1885b5bef18f89602b72dc6a650b2cad7c80a30dd42f7f7",
+          "modified": "2026-12-10T20:10:48.939272+00:00"
         }
       },
-      "completed": "2026-12-09T18:56:20.729080+00:00",
+      "completed": "2026-12-10T20:10:49.170127+00:00",
       "inputs": {
-        "config/team-config.yaml": "44c03aee7031fbc1ddc525f17a7c4e5b1cef0c0e6a1b1b873c2e541adbddbc8f",
+        "config/team-config.yaml": "44608ac97f6d96719506d3641cfb7b37226a389e765bc8b750d79efebeae076a",
         "config/team-guids.json": "740d5c6c3dc465f79d52338ac56237ce19a1b44e134d5194ec00d69e4dacae9e",
         "output/ratlings/cards/datacards/bullgryn-back.jpg": "35fa2fc63a9be34e143b973abbc78df7d3871967313b44d9fd22ce46b0aaffbe",
         "output/ratlings/cards/datacards/bullgryn-front.jpg": "67b64e2fbae0ad123b17054fc0c9a9b7e0d43f174a770bf7aa111d915cfe7116",
@@ -724,27 +724,27 @@
         "output/ratlings/dice/ratlings-dice-dark.jpg": "9544502b0fc54a0d91bb5bcfd777bf563cfc92ff5de65f69fe608d955a0466cd",
         "output/ratlings/dice/ratlings-dice-light.jpg": "3930503f47c2b86dded7f31cc7da8802c8ecee7cf7358fe48543091303b3cd43",
         "output/ratlings/dice/ratlings-dice-team.jpg": "83de52fa64d086a9216546628d0ada6d2924f7f830faf20664bdba44be1b0ecc",
-        "output/ratlings/data/ratlings-team-data.json": "0547453bb20fd553014e4bf086d83bef94516b9e2bc05075c3e3eceaafdaefd8",
+        "output/ratlings/data/ratlings-team-data.json": "fdf20c930afac50ec06b46a47549aa3b83f62e25f18016427a9f995233170b79",
         "config/defaults/tts-script/bag-of-bags-reload-script.lua": "0568079805699a7d3b5f6e93807c0420a7c9fe2c3b297f2273f4dcc4e2aea2b0",
-        "config/defaults/tts-script/command-node-custom.lua": "6fd6ffff1ee16c058bc4eccf41f6f2932e2286cd70f2ba281083e62846e03679",
-        "config/defaults/tts-script/datacard-load-stats.lua": "4f2b5fb8d0db850857e603180c9712a4d5bed69c5201cdeb265e9f6b4e3fec9d",
+        "config/defaults/tts-script/command-node-custom.lua": "93cd6c7d18759a5b835d3a9f0f3430404b5a6aff324df0aad1bc6309c26d6a6c",
+        "config/defaults/tts-script/datacard-load-stats.lua": "69eeff914a4a313a1d470339b309a3fd432855de2fa2ab69af2b88bbce783e2c",
         "config/defaults/tts-script/display-table-manager-script.lua": "4a2db35e0276b038baa740a9ee8b7ba84d9d551fdfaa0b8d5fcf08eb4da36dd3",
         "config/defaults/tts-script/intermediate-updater.lua": "1a2d6dbc1a8c9c57ba6a3e7a3d4bc4b7a38a6c242a93f6ef3dae698123384d35",
-        "config/defaults/tts-script/kt-hud.lua": "ac0b8c532ce88f24714eabc3c0869350b4345ce93d82be5de4886d287116fda1",
-        "config/defaults/tts-script/kt-model-base.lua": "44d4ceff189c204a0dfd91f84cce0ff922bc0f6446d0f9f39cdb51fafb5900b3",
-        "config/defaults/tts-script/kt-tools-connector.lua": "15df037ac5ab6c9ffbeeb90ee08ca3781d103167bfb15bbdfcaf5c0aa7194076",
+        "config/defaults/tts-script/kt-hud.lua": "3f00ba930849568f2826f79f18ff85322c4cdac6053d24ba62116978d8d2f8a3",
+        "config/defaults/tts-script/kt-model-base.lua": "82ed99edb93bb5894fcee0451064b0765151ded88a4e0ce42f896ece0b107106",
+        "config/defaults/tts-script/kt-tools-connector.lua": "501b14d698088ed670a929c509745c22f595d8af26b445f9813c16ec41cae659",
         "config/defaults/tts-script/ktui-action-buttons.lua": "7509ca09ee5ff33dcc9ae05b4c93d579eda3dbd68965f51965cdbbe6bc46bc53",
         "config/defaults/tts-script/ktui-extender-board.lua": "d2f5a70fc9fdb36921256aabd69f53143c0f309a1f55ad7934c38a030f4c46e7",
         "config/defaults/tts-script/ktui-extender-modelscript.lua": "efaa258acaadc765e64e274a97c327161d6d9f3f1068582b8e097bdbb87318f7",
-        "config/defaults/tts-script/ktui-target-cone.lua": "0e2f287351bec2e8703cdfd0f201a86121eaf92332e1b5c2459e9b0578112f33",
+        "config/defaults/tts-script/ktui-target-cone.lua": "5c61e9b4437a443ab61011c459cb981aefebc3eeefc5c84b5198ac7e9534a88b",
         "config/defaults/tts-script/model-facing.lua": "371932a2ab90adce6672c746affe7955c955eed9351882f87782351db5930f8e",
-        "config/defaults/tts-script/move-tool.lua": "59c2fd5a27244a4a126d2a742b055336b303fb126b519788404304b91557ecd8",
-        "config/defaults/tts-script/shared-move-node.lua": "47d2910c25ac0f32e4b8328df12ef5dee01ccb48986b3ee63e3f60cf4a810e3c",
+        "config/defaults/tts-script/move-tool.lua": "23214fb4e6dfadc4083b2f57b93805a46b20cc07cf30cf849eef81395e441b2c",
+        "config/defaults/tts-script/shared-move-node.lua": "829783e993c67e87393a600c5d1df7ce2d126973e0675cb54ddee816e79ddacb",
         "config/defaults/tts-script/shared-node-updater.lua": "2354e4d22b4b308946d5a03da953ac578cf987ba107b8023199002be422cd542",
-        "config/defaults/tts-script/shared-targeting-node.lua": "e2d3e0e804cdb4430700a3a125d70499c9929c9438d0cafbc29f2f3c89877f1d",
+        "config/defaults/tts-script/shared-targeting-node.lua": "7b5368eab9dbac7e26b63448b9e2bca7ae7bb36fcbf3843e6afa906a796af649",
         "config/defaults/tts-script/single-object-updater.lua": "3613b85169e986a8e50ebe221482079e27c18037e3f48920aa0f7e138c0ccacc",
-        "config/defaults/tts-script/sprint-movement-tool.lua": "a9b27fbfe4b05d478d7213b0ea93f1370e10bd683218f6a4ef9fcb738500c2c8",
-        "config/defaults/tts-script/team-spawner-clean-script.lua": "fc47265c188ae8a9819560dbd8cb96604d8d8f2d2da6ba2c0d85fa38952c9904",
+        "config/defaults/tts-script/sprint-movement-tool.lua": "e129f2bd73d91392d1f1147c7259ae12551b5e8750de70e14cad1fc6205ed8a1",
+        "config/defaults/tts-script/team-spawner-clean-script.lua": "39b182ccbf048f7782e24154f0f7b5d15c102fbe2a0a75d95fe1eb7ec327ce5b",
         "config/defaults/tts-script/team-spawner-script.lua": "a51ff45c8622923db909fb465781801511f235412f099f83dff728d4027650db",
         "config/defaults/tts-script/tts-update-rules-in-box-script.lua": "84f7f9b260f4e4968d208953b534bdbb7ab0b2f475e13264a2407f6c4d4d2b03",
         "config/defaults/tts-image/default-icon.png": "892aff2628b9685c813e77be05c66afc1dc4247bc1dc9ce6fe54f006c2608271",

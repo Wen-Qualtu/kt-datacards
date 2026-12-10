@@ -18,6 +18,29 @@
 local REPO_BASE_URL = type(SPAWNER_REPO_BASE_URL) == "string" and SPAWNER_REPO_BASE_URL
     or "https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main"
 local TEAM_URLS_URL = REPO_BASE_URL .. "/output/team-urls.json"
+-- Cards download what they stamp from main's card-tools. A spawner published
+-- elsewhere (an ACC test copy: acc/_generic-tts-objects on its branch) points the
+-- boxes it spawns at the card tools next to its own manifest.
+local MAIN_CARD_TOOLS = "https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/refs/heads/main/output/_generic-tts-objects/scripts/card-tools/"
+local PUBLISHED_URL = type(KT_SPAWNER_MANIFEST_URL) == "string"
+    and KT_SPAWNER_MANIFEST_URL:match("^(.*/)scripts/team%-spawner/manifest%.json")
+    or (REPO_BASE_URL .. "/output/_generic-tts-objects/")
+local CARD_TOOLS = PUBLISHED_URL .. "scripts/card-tools/"
+
+local function withBranchCardTools(json)
+    if CARD_TOOLS == MAIN_CARD_TOOLS then return json end
+    local parts, from = {}, 1
+    while true do
+        local a, b = json:find(MAIN_CARD_TOOLS, from, true)
+        if not a then break end
+        parts[#parts + 1] = json:sub(from, a - 1)
+        parts[#parts + 1] = CARD_TOOLS
+        from = b + 1
+    end
+    if from == 1 then return json end
+    parts[#parts + 1] = json:sub(from)
+    return table.concat(parts)
+end
 local allTeams = {}  -- { {slug, name, url}, ... } sorted by name
 local started = false      -- the update check runs once, on the first click
 local checkingUpdate = false
@@ -63,7 +86,9 @@ function onSave()
 end
 
 function onLoad(savedState)
-    self.setName("Kill Team Spawner")
+    -- Objects reading another branch than main are ACC test copies.
+    local onMain = REPO_BASE_URL:sub(-5) == "/main"
+    self.setName("Kill Team Spawner" .. (onMain and "" or " (acc)"))
     self.setDescription("Click Spawn Team to pick or search a team.")
     local scale = self.getScale()
     self.createButton({
@@ -264,7 +289,7 @@ function spawnTeam(team, playerColor)
             Player[playerColor].broadcast("Unexpected response format for " .. team.name, {1, 0.3, 0.3})
             return
         end
-        local objJson = (i == 1) and body or body:sub(i)
+        local objJson = withBranchCardTools((i == 1) and body or body:sub(i))
 
         local basePos = self.getPosition() + Vector(0, 2, -5)
         local spawnPos, clear = findClearSpot(basePos)

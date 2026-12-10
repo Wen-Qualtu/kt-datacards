@@ -1,6 +1,6 @@
 {
   "team": "angels-of-death",
-  "generated_at": "2026-08-26T15:17:54.578598+00:00",
+  "generated_at": "2026-12-10T19:05:28.534124+00:00",
   "datacards": [
     {
       "name": "SPACE MARINE CAPTAIN",
@@ -15,21 +15,24 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Range 8\", Piercing 1"
+          "special_rules": "Range 8\", Piercing 1",
+          "type": "ranged"
         },
         {
           "name": "Plasma pistol (supercharge)",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Range 8\", Hot, Lethal 5+, Piercing 1"
+          "special_rules": "Range 8\", Hot, Lethal 5+, Piercing 1",
+          "type": "ranged"
         },
         {
           "name": "Power fist",
           "attacks": "5",
           "hit": "3+",
           "damage": "5/7",
-          "special_rules": "Brutal"
+          "special_rules": "Brutal",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -60,55 +63,63 @@
           "attacks": "4",
           "hit": "2+",
           "damage": "3/3",
-          "special_rules": "Range 6\", Saturate, Torrent 1\""
+          "special_rules": "Range 6\", Saturate, Torrent 1\"",
+          "type": "ranged"
         },
         {
           "name": "Heavy bolt pistol",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\", Piercing Crits 1"
+          "special_rules": "Range 8\", Piercing Crits 1",
+          "type": "ranged"
         },
         {
           "name": "Plasma pistol (standard)",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Range 8\", Piercing 1"
+          "special_rules": "Range 8\", Piercing 1",
+          "type": "ranged"
         },
         {
           "name": "Plasma pistol (supercharge)",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Range 8\", Hot, Lethal 5+, Piercing 1"
+          "special_rules": "Range 8\", Hot, Lethal 5+, Piercing 1",
+          "type": "ranged"
         },
         {
           "name": "Chainsword",
           "attacks": "5",
           "hit": "3+",
-          "damage": "4/5"
+          "damage": "4/5",
+          "type": "melee"
         },
         {
           "name": "Power fist",
           "attacks": "5",
           "hit": "4+",
           "damage": "5/7",
-          "special_rules": "Brutal"
+          "special_rules": "Brutal",
+          "type": "melee"
         },
         {
           "name": "Power weapon",
           "attacks": "5",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Lethal 5+"
+          "special_rules": "Lethal 5+",
+          "type": "melee"
         },
         {
           "name": "Thunder hammer",
           "attacks": "5",
           "hit": "4+",
           "damage": "5/6",
-          "special_rules": "Shock, Stun"
+          "special_rules": "Shock, Stun",
+          "type": "melee"
         }
       ],
       "keywords": [
@@ -143,60 +154,69 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Torrent 1\""
+          "special_rules": "Torrent 1\"",
+          "type": "ranged"
         },
         {
           "name": "Bolt rifle",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Piercing Crits 1"
+          "special_rules": "Piercing Crits 1",
+          "type": "ranged"
         },
         {
           "name": "Stalker bolt rifle (heavy)",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Heavy (Dash only), Lethal 5+, Piercing Crits 1"
+          "special_rules": "Heavy (Dash only), Lethal 5+, Piercing Crits 1",
+          "type": "ranged"
         },
         {
           "name": "Stalker bolt rifle (mobile)",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "ranged"
         },
         {
           "name": "Chainsword",
           "attacks": "4",
           "hit": "3+",
-          "damage": "4/5"
+          "damage": "4/5",
+          "type": "melee"
         },
         {
           "name": "Fists",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee"
         },
         {
           "name": "Power fist",
           "attacks": "4",
           "hit": "4+",
           "damage": "5/7",
-          "special_rules": "Brutal"
+          "special_rules": "Brutal",
+          "type": "melee"
         },
         {
           "name": "Power weapon",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Lethal 5+"
+          "special_rules": "Lethal 5+",
+          "type": "melee"
         },
         {
           "name": "Thunder hammer",
           "attacks": "4",
           "hit": "4+",
           "damage": "5/6",
-          "special_rules": "Shock, Stun"
+          "special_rules": "Shock, Stun",
+          "type": "melee"
         }
       ],
       "keywords": [
@@ -231,13 +251,15 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\", Piercing Crits 1"
+          "special_rules": "Range 8\", Piercing Crits 1",
+          "type": "ranged"
         },
         {
           "name": "Chainsword",
           "attacks": "5",
           "hit": "3+",
-          "damage": "4/5"
+          "damage": "4/5",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -268,13 +290,15 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\", Piercing Crits 1"
+          "special_rules": "Range 8\", Piercing Crits 1",
+          "type": "ranged"
         },
         {
           "name": "Chainsword",
           "attacks": "5",
           "hit": "3+",
-          "damage": "4/5"
+          "damage": "4/5",
+          "type": "melee"
         }
       ],
       "keywords": [
@@ -298,27 +322,31 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged"
         },
         {
           "name": "Heavy bolter (focused)",
           "attacks": "5",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Piercing Crits 1"
+          "special_rules": "Piercing Crits 1",
+          "type": "ranged"
         },
         {
           "name": "Heavy bolter (sweeping)",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Piercing Crits 1, Torrent 1\""
+          "special_rules": "Piercing Crits 1, Torrent 1\"",
+          "type": "ranged"
         },
         {
           "name": "Fists",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee"
         }
       ],
       "keywords": [
@@ -342,47 +370,54 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Torrent 1\""
+          "special_rules": "Torrent 1\"",
+          "type": "ranged"
         },
         {
           "name": "Auxiliary grenade launcher (frag)",
           "attacks": "4",
           "hit": "3+",
           "damage": "2/4",
-          "special_rules": "Blast 2\""
+          "special_rules": "Blast 2\"",
+          "type": "ranged"
         },
         {
           "name": "Auxiliary grenade launcher (krak)",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Piercing 1"
+          "special_rules": "Piercing 1",
+          "type": "ranged"
         },
         {
           "name": "Bolt rifle",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Piercing Crits 1"
+          "special_rules": "Piercing Crits 1",
+          "type": "ranged"
         },
         {
           "name": "Stalker bolt rifle (heavy)",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Heavy (Dash only), Lethal 5+, Piercing Crits 1"
+          "special_rules": "Heavy (Dash only), Lethal 5+, Piercing Crits 1",
+          "type": "ranged"
         },
         {
           "name": "Stalker bolt rifle (mobile)",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "ranged"
         },
         {
           "name": "Fists",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee"
         }
       ],
       "keywords": [
@@ -406,33 +441,38 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Torrent 1\""
+          "special_rules": "Torrent 1\"",
+          "type": "ranged"
         },
         {
           "name": "Bolt rifle",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Piercing Crits 1"
+          "special_rules": "Piercing Crits 1",
+          "type": "ranged"
         },
         {
           "name": "Stalker bolt rifle (heavy)",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Heavy (Dash only), Lethal 5+, Piercing Crits 1"
+          "special_rules": "Heavy (Dash only), Lethal 5+, Piercing Crits 1",
+          "type": "ranged"
         },
         {
           "name": "Stalker bolt rifle (mobile)",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "ranged"
         },
         {
           "name": "Fists",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee"
         }
       ],
       "keywords": [
@@ -456,34 +496,39 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged"
         },
         {
           "name": "Bolt sniper rifle (executioner)",
           "attacks": "4",
           "hit": "2+",
           "damage": "3/4",
-          "special_rules": "Heavy (Dash only), Saturate, Seek Light, Silent"
+          "special_rules": "Heavy (Dash only), Saturate, Seek Light, Silent",
+          "type": "ranged"
         },
         {
           "name": "Bolt sniper rifle (hyperfrag)",
           "attacks": "4",
           "hit": "2+",
           "damage": "2/4",
-          "special_rules": "Blast 1\", Heavy (Dash only), Silent"
+          "special_rules": "Blast 1\", Heavy (Dash only), Silent",
+          "type": "ranged"
         },
         {
           "name": "Bolt sniper rifle (mortis)",
           "attacks": "4",
           "hit": "2+",
           "damage": "3/3",
-          "special_rules": "Devastating 3, Heavy (Dash only), Piercing 1, Silent"
+          "special_rules": "Devastating 3, Heavy (Dash only), Piercing 1, Silent",
+          "type": "ranged"
         },
         {
           "name": "Fists",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee"
         }
       ],
       "keywords": [

@@ -124,7 +124,7 @@ def compose_ktui_model_script(config_dir: Path) -> str:
         base, "target-cone-origin-before-load",
         r'(ktLocalScript\(KT_TARGET_CONE_CODE, function\(req\)\s*local script = )req\.text',
         r"""\g<1>'GUIDModel = "' .. self.getGUID() .. '"\\n' .. req.text""")
-    cone = read_lua(tdir / _TARGET_CONE)
+    cone = read_lua(tdir / _HUD) + "\n" + read_lua(tdir / _TARGET_CONE)
     equals = "="
     while "]" + equals + "]" in cone:
         equals += "="
@@ -270,14 +270,14 @@ def compose_command_node_loader(config_dir: Path) -> str:
         "MOVE_TOOL_CODE": read_lua(script_dir / "move-tool.lua"),
         "SPRINT_TOOL_CODE": read_lua(script_dir / "sprint-movement-tool.lua"),
     }
-    # Shared tools: the node can stamp the same parts as the extender board (the
-    # extender base + the KT_TOOLS connector). Off for now: every Command Node
-    # downloads this loader from main, so tables without the nodes would break.
-    from .shared_tools import COMMAND_NODE_SHARED_TOOLS, compose_shared_model_parts
+    # Shared tools: the node stamps the same parts as the cards: the clean model
+    # base + KT_MODEL_FACING (the node sets kt_front, the facing block turns the
+    # base ring and UI with it) + action buttons, and the KT_TOOLS connector.
+    from .shared_tools import COMMAND_NODE_SHARED_TOOLS, _version, compose_card_shared_parts
     if COMMAND_NODE_SHARED_TOOLS:
-        shared = compose_shared_model_parts(config_dir)
-        scripts.update({"KT_NODE_MODEL": shared["model"], "KT_NODE_MOVE": shared["move"],
-                        "KT_NODE_SPRINT": shared["sprint"]})
+        model, tools = compose_card_shared_parts(config_dir)
+        model = f'KT_MODELSCRIPT_VERSION = "{_version(model)}"\n\n' + model
+        scripts.update({"KT_NODE_MODEL": model, "KT_NODE_MOVE": tools, "KT_NODE_SPRINT": tools})
     parts = [f'KTUI_MODELSCRIPT_VERSION = "{version}"\n\n']
     for name, script in scripts.items():
         equals = ""

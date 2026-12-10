@@ -168,7 +168,12 @@ end
 
 local REPO_BASE_URL = NODE_REPO_BASE_URL or "https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main"
 local TEAM_INDEX_URL = REPO_BASE_URL .. "/output/team-urls.json"
-local NODE_LOADER_URL = REPO_BASE_URL .. "/output/_generic-tts-objects/command-node-loader.lua"
+-- The loader sits in the same published folder as this node's manifest:
+-- output/_generic-tts-objects (prod) or acc/_generic-tts-objects (ACC test copies).
+local PUBLISHED_URL = type(KT_NODE_MANIFEST_URL) == "string"
+    and KT_NODE_MANIFEST_URL:match("^(.*/)scripts/command%-node/manifest%.json")
+    or (REPO_BASE_URL .. "/output/_generic-tts-objects/")
+local NODE_LOADER_URL = PUBLISHED_URL .. "command-node-loader.lua"
 local WEAPON_RULES_URL = REPO_BASE_URL .. "/config/weapon_rules.json"
 local WEAPON_RULE_TYPES_URL = REPO_BASE_URL .. "/config/weapon_rule_types.json"
 local teams = {}
@@ -243,7 +248,8 @@ end
 ]]
 
 local function xmlEscape(value)
-    return tostring(value or ""):gsub("&", "&amp;"):gsub("<", "&lt;")
+    -- Control characters are invalid in XML even escaped: one breaks the whole UI.
+    return tostring(value or ""):gsub("[%z\1-\8\11\12\14-\31]", ""):gsub("&", "&amp;"):gsub("<", "&lt;")
         :gsub(">", "&gt;"):gsub('"', "&quot;"):gsub("'", "&apos;")
 end
 
@@ -764,7 +770,9 @@ function onSave()
 end
 
 function onLoad(savedState)
-    self.setName("Kill Team Command Node")
+    -- Objects reading another branch than main are ACC test copies.
+    local onMain = REPO_BASE_URL:sub(-5) == "/main"
+    self.setName("Kill Team Command Node" .. (onMain and "" or " (acc)"))
     local scale = self.getScale()
     local arrowHeight = (self.getBoundsNormalized().size.y * 0.5 + 0.05) / scale.y
     self.setVectorLines({{
