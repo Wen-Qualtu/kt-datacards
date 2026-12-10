@@ -1134,3 +1134,89 @@ def test_model_base_keeps_the_npo_tag_on_load():
     set_tags = base.index("self.setTags(tags)")
     assert 'local npo = self.hasTag("NPO")' in base[set_tags - 200:set_tags]
     assert 'if npo then self.addTag("NPO") end' in base[set_tags:set_tags + 200]
+
+
+def test_burn_marker_zone_lists_operatives_closest_first():
+    script = r'''
+local function noChat() error("feedback must go to the HUD, not the chat") end
+broadcastToColor, broadcastToAll, printToColor, printToAll = noChat, noChat, noChat, noChat
+local rows, globalXml, lines, loops = {}, "ktmove_hud_v4 ktmove_hud_v3 kttip_hud_v3", nil, {}
+Global = {UI = {getXml = function() return globalXml end, setXml = function(x) globalXml = x end,
+    setAttribute = function() end, setValue = function(id, v) rows[id] = v end},
+    getVar = function(k) return rows["var:" .. k] end, setVar = function(k, v) rows["var:" .. k] = v end}
+dofile("tests/hud-test-shim.lua"); ktHudTestShim(Global.UI)
+Color = {fromString = function() return nil end}
+Wait = {time = function(fn) loops[#loops + 1] = fn; return #loops end, stop = function(id) loops[id] = nil end,
+    frames = function(fn) fn() end}
+WebRequest = {get = function() end}
+function Vector(x, y, z) return {x = x, y = y, z = z} end
+local pointer = {x = 0, y = 1, z = 10}
+Player = {Red = {color = "Red", getPointerPosition = function() return pointer end}}
+-- 32mm bases (0.63"); the shooter at the origin facing +z.
+local function mini(guid, name, x, z)
+    local o = {guid = guid, highlighted = false}
+    o.getGUID = function() return guid end
+    o.getName = function() return name end
+    o.getPosition = function() return {x = x, y = 1, z = z} end
+    o.getRotation = function() return {x = 0, y = 0, z = 0} end
+    o.getTable = function() return {base = {x = 32, z = 32}} end
+    o.highlightOn = function() o.highlighted = true end
+    o.highlightOff = function() o.highlighted = false end
+    return o
+end
+local shooter = mini("boss", "[FF5500]E[-] {8/8} Skorcha Boss", 0, 0)
+local near = mini("near", "Near", 0.4, 2.5)
+local far = mini("far", "Far", -0.3, 5.5)
+local beside = mini("beside", "Beside", 4, 3)
+local all = {shooter, near, far, beside}
+function getObjectsWithTag(tag) assert(tag == "KTUIMini"); return all end
+function getObjectFromGUID(guid) for _, o in ipairs(all) do if o.guid == guid then return o end end end
+self = {getGUID = function() return "node" end, addContextMenuItem = function() end,
+    positionToLocal = function(p) return p end, getScale = function() return {x = 1, y = 1, z = 1} end,
+    setVectorLines = function(l) lines = l end}
+''' + node_script("targeting") + r'''
+local function tick() for _, fn in pairs(loops) do fn() end end
+sharedStartBurn({guid = "boss", color = "Red"})
+tick()
+-- Aimed 10" away: clamped so the marker is wholly within 6" of the base edge.
+local maxD = 32 / 25.4 / 2 + 6 - 20 / 25.4
+assert(lines and #lines == 3, "marker circle + two side lines")
+local c = lines[1].points[1]
+assert(math.abs(c[3] - 20 / 25.4 - maxD) < 1e-6, "clamped marker: " .. c[3])
+assert(near.highlighted and far.highlighted and not beside.highlighted and not shooter.highlighted)
+assert(rows.kttip_txt_Red:find("2 operatives in the burn zone", 1, true), rows.kttip_txt_Red)
+-- Place it: everyone sees the targets, closest first, names without order/wounds.
+sharedStartBurn({guid = "boss", color = "Red"})
+local shown = rows.ktmove_txt_Red
+assert(shown:find("Shoot each, closest first:\n1. Near", 1, true) and shown:find("\n2. Far", 1, true), shown)
+pointer = {x = 4, y = 1, z = 3}
+tick()
+assert(near.highlighted, "a placed marker no longer follows the cursor")
+-- Clear: highlights and lines go.
+onScriptingButtonDown(10, "Red")
+assert(not near.highlighted and not far.highlighted and #lines == 0)
+-- Aiming at the side: only that operative; 0 cancels.
+sharedStartBurn({guid = "boss", color = "Red"})
+tick()
+assert(beside.highlighted and not near.highlighted, "zone follows the marker")
+onScriptingButtonDown(10, "Red")
+assert(not beside.highlighted and rows.kttip_txt_Red:find("Burn cancelled", 1, true))
+print("burn ok")
+'''
+    run_lua(script, "burn ok")
+
+
+def test_connector_offers_burn_only_with_a_burn_weapon():
+    connector = (CONFIG / "defaults" / "tts-script" / "kt-tools-connector.lua").read_text(encoding="utf-8")
+    for weapons, expected in (('{{stats = {WR = "Range 6\\", Saturate, Burn*"}}}', "true"), ("{{stats = {WR = \"Lethal 5+\"}}}", "false")):
+        run_lua(f"""
+local items = {{}}
+self = {{addContextMenuItem = function(name) items[name] = true end, getGUID = function() return "m" end}}
+state = {{info = {{weapons = {weapons}}}}}
+function getObjectsWithTag() return {{}} end
+Wait = {{time = function() end}}
+assert(load({lua_long(connector.replace('!=', '~='))}))()
+onLoad()
+assert((items["Burn"] == true) == {expected}, "Burn item")
+print("ok")
+""", "ok")

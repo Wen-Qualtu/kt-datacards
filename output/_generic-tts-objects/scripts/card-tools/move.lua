@@ -25,6 +25,17 @@ ktToolsStartMove = startMove
 local function startTargeting(pc)
     callNode("KTTargetingNode", "sharedStartTargeting", {color = pc}, "KT Targeting Node", "Shoot")
 end
+local function hasBurnWeapon()
+    local weapons = type(state) == "table" and type(state.info) == "table" and state.info.weapons
+    for _, weapon in ipairs(type(weapons) == "table" and weapons or {}) do
+        local rules = type(weapon) == "table" and type(weapon.stats) == "table" and weapon.stats.WR
+        if type(rules) == "string" and rules:find("Burn", 1, true) then return true end
+    end
+    return false
+end
+local function startBurn(pc)
+    callNode("KTTargetingNode", "sharedStartBurn", {color = pc}, "KT Targeting Node", "Burn")
+end
 KT_MOVE_MODES = {
     {name = "Reposition", label = "Reposition / Fall Back", item = "Move", icon = "Reposition_Icon", action = "move"},
     {name = "Dash", label = "Dash", item = "Dash", icon = "Dash_Icon", action = "dash"},
@@ -74,6 +85,7 @@ end
 function onLoad(...)
     if previousLoad then previousLoad(...) end
     self.addContextMenuItem("Targeting lines", startTargeting)
+    if hasBurnWeapon() then self.addContextMenuItem("Burn", startBurn) end
     loadModes(5)
 end
 function onNumberTyped(pc, number, alt)
