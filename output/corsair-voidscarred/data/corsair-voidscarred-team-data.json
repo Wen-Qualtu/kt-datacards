@@ -1,6 +1,6 @@
 {
   "team": "corsair-voidscarred",
-  "generated_at": "2026-07-25T17:10:25.485054+00:00",
+  "generated_at": "2026-12-10T19:05:29.728493+00:00",
   "datacards": [
     {
       "name": "VOIDSCARRED FELARCH",
@@ -15,28 +15,69 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Range 8\", Piercing 1, Stun"
+          "special_rules": "Range 8\", Piercing 1, Stun",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Stun": "If you retain any critical successes, subtract 1 from the APL stat of the operative this weapon is being used against until the end of its next activation."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": "Range 8\", Piercing 1, Stun"
+          }
         },
         {
           "name": "Shuriken pistol",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\", Rending"
+          "special_rules": "Range 8\", Rending",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Range 8\", Rending"
+          }
         },
         {
           "name": "Shuriken rifle",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Rending"
+          "special_rules": "Rending",
+          "type": "ranged",
+          "weapon_rules": {
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Rending"
+          }
         },
         {
           "name": "Power weapon",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Lethal 5+"
+          "special_rules": "Lethal 5+",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/6",
+            "WR": "Lethal 5+"
+          }
         }
       ],
       "passive_abilities": [
@@ -57,41 +98,45 @@
         "LEADER",
         "FELARCH"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Piercing x",
-          "Range x",
-          "Stun",
-          "Rending"
-        ],
-        "selection": {
-          "groups": [
-            [
-              {
-                "label": "Shuriken rifle; shuriken pistol; power weapon",
-                "weapons": [
-                  1,
-                  2,
-                  3
-                ]
-              },
-              {
-                "label": "Neuro disruptor; power weapon",
-                "weapons": [
-                  0,
-                  3
-                ]
-              }
-            ]
-          ],
-          "fixed": []
+      "stats": {
+        "APL": 2,
+        "Move": 7,
+        "Save": 4,
+        "Wounds": 9,
+        "Base": 28
+      },
+      "abilities": [
+        {
+          "name": "Veteran Raider",
+          "text": "This operative can perform a 1AP action for free during their activation as a result of the Aeldari Raiders rule (instead of the Dash action)."
+        },
+        {
+          "name": "One Step Ahead",
+          "text": "Once per battle, after an enemy operative performs an action, if this operative is ready, you can use this rule. If you do, roll one D6: if the result is higher than that enemy operative's APL stat, you can interrupt and immediately perform either a free Shoot or a free Fight action with this operative, but you cannot select any other enemy operative as a valid target or to fight against during that action (note that secondary targets from the Blast weapon rule can still be targeted). After you perform that action, subtract 1 from this operative's APL stat until the end of its next activation."
         }
+      ],
+      "actions": [],
+      "selection": {
+        "groups": [
+          [
+            {
+              "label": "Shuriken rifle; shuriken pistol; power weapon",
+              "weapons": [
+                1,
+                2,
+                3
+              ]
+            },
+            {
+              "label": "Neuro disruptor; power weapon",
+              "weapons": [
+                0,
+                3
+              ]
+            }
+          ]
+        ],
+        "fixed": []
       }
     },
     {
@@ -106,27 +151,66 @@
           "name": "Ranger long rifle (mobile)",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": ""
+          }
         },
         {
           "name": "Ranger long rifle (stationary)",
           "attacks": "4",
           "hit": "2+",
           "damage": "3/3",
-          "special_rules": "Devastating 3, Heavy, Silent"
+          "special_rules": "Devastating 3, Heavy, Silent",
+          "type": "ranged",
+          "weapon_rules": {
+            "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
+            "Silent": "An operative can perform the Shoot action with this weapon while it has a Conceal order."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "2+",
+            "DMG": "3/3",
+            "WR": "Devastating 3, Heavy, Silent"
+          }
         },
         {
           "name": "Shuriken pistol",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\", Rending"
+          "special_rules": "Range 8\", Rending",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Range 8\", Rending"
+          }
         },
         {
           "name": "Fists",
           "attacks": "3",
           "hit": "3+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "3+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -142,21 +226,20 @@
         "ANHRATHE",
         "FATE DEALER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Devastating x",
-          "Heavy",
-          "Silent",
-          "Range x",
-          "Rending"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 7,
+        "Save": 4,
+        "Wounds": 8,
+        "Base": 28
+      },
+      "abilities": [
+        {
+          "name": "Camo Cloak",
+          "text": "Whenever an operative is shooting this operative:\n• Ignore the Saturate weapon rule.\n• If you can retain any cover saves, you can retain one additional cover save, or you can retain one cover save as a critical success instead. This isn't cumulative with improved cover saves from Vantage terrain."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "VOIDSCARRED GUNNER",
@@ -171,27 +254,67 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Piercing 2"
+          "special_rules": "Piercing 2",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": "Piercing 2"
+          }
         },
         {
           "name": "Shredder",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Rending, Torrent 2\""
+          "special_rules": "Rending, Torrent 2\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead.",
+            "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": "Rending, Torrent 2\""
+          }
         },
         {
           "name": "Shuriken pistol",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\", Rending"
+          "special_rules": "Range 8\", Rending",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Range 8\", Rending"
+          }
         },
         {
           "name": "Fists",
           "attacks": "3",
           "hit": "3+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "3+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "keywords": [
@@ -200,42 +323,37 @@
         "ANHRATHE",
         "GUNNER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "ranged",
-          "melee"
+      "stats": {
+        "APL": 2,
+        "Move": 7,
+        "Save": 4,
+        "Wounds": 8,
+        "Base": 28
+      },
+      "abilities": [],
+      "actions": [],
+      "selection": {
+        "groups": [
+          [
+            {
+              "label": "Blaster ; shuriken pistol; fists",
+              "weapons": [
+                0,
+                2,
+                3
+              ]
+            },
+            {
+              "label": "Shredder; shuriken pistol; fists",
+              "weapons": [
+                1,
+                2,
+                3
+              ]
+            }
+          ]
         ],
-        "weapon_rule_names": [
-          "Piercing x",
-          "Rending",
-          "Torrent x",
-          "Range x"
-        ],
-        "selection": {
-          "groups": [
-            [
-              {
-                "label": "Blaster ; shuriken pistol; fists",
-                "weapons": [
-                  0,
-                  2,
-                  3
-                ]
-              },
-              {
-                "label": "Shredder; shuriken pistol; fists",
-                "weapons": [
-                  1,
-                  2,
-                  3
-                ]
-              }
-            ]
-          ],
-          "fixed": []
-        }
+        "fixed": []
       }
     },
     {
@@ -251,34 +369,88 @@
           "attacks": "5",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Heavy (Dash only), Rending"
+          "special_rules": "Heavy (Dash only), Rending",
+          "type": "ranged",
+          "weapon_rules": {
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
+          },
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": "Heavy (Dash only), Rending"
+          }
         },
         {
           "name": "Shuriken cannon (sweeping)",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Heavy (Dash only), Rending, Torrent 1\""
+          "special_rules": "Heavy (Dash only), Rending, Torrent 1\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead.",
+            "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": "Heavy (Dash only), Rending, Torrent 1\""
+          }
         },
         {
           "name": "Shuriken pistol",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\", Rending"
+          "special_rules": "Range 8\", Rending",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Range 8\", Rending"
+          }
         },
         {
           "name": "Wraithcannon",
           "attacks": "4",
           "hit": "3+",
           "damage": "6/3",
-          "special_rules": "Devastating 4, Heavy (Dash only), Piercing 2"
+          "special_rules": "Devastating 4, Heavy (Dash only), Piercing 2",
+          "type": "ranged",
+          "weapon_rules": {
+            "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "6/3",
+            "WR": "Devastating 4, Heavy (Dash only), Piercing 2"
+          }
         },
         {
           "name": "Fists",
           "attacks": "3",
           "hit": "3+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "3+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "keywords": [
@@ -287,46 +459,38 @@
         "ANHRATHE",
         "HEAVY GUNNER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "ranged",
-          "ranged",
-          "melee"
+      "stats": {
+        "APL": 2,
+        "Move": 7,
+        "Save": 4,
+        "Wounds": 8,
+        "Base": 28
+      },
+      "abilities": [],
+      "actions": [],
+      "selection": {
+        "groups": [
+          [
+            {
+              "label": "Shuriken cannon; shuriken pistol; fists",
+              "weapons": [
+                0,
+                1,
+                2,
+                4
+              ]
+            },
+            {
+              "label": "Shuriken pistol; wraithcannon ; fists",
+              "weapons": [
+                2,
+                3,
+                4
+              ]
+            }
+          ]
         ],
-        "weapon_rule_names": [
-          "Heavy",
-          "Rending",
-          "Torrent x",
-          "Range x",
-          "Devastating x",
-          "Piercing x"
-        ],
-        "selection": {
-          "groups": [
-            [
-              {
-                "label": "Shuriken cannon; shuriken pistol; fists",
-                "weapons": [
-                  0,
-                  1,
-                  2,
-                  4
-                ]
-              },
-              {
-                "label": "Shuriken pistol; wraithcannon ; fists",
-                "weapons": [
-                  2,
-                  3,
-                  4
-                ]
-              }
-            ]
-          ],
-          "fixed": []
-        }
+        "fixed": []
       }
     },
     {
@@ -342,14 +506,35 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\", Rending"
+          "special_rules": "Range 8\", Rending",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Range 8\", Rending"
+          }
         },
         {
           "name": "Dual power weapons",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Ceaseless, Lethal 5+"
+          "special_rules": "Ceaseless, Lethal 5+",
+          "type": "melee",
+          "weapon_rules": {
+            "Ceaseless": "You can re-roll any of your attack dice results of one result (e.g. results of 2)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/6",
+            "WR": "Ceaseless, Lethal 5+"
+          }
         }
       ],
       "passive_abilities": [
@@ -369,17 +554,24 @@
         "ANHRATHE",
         "KURNATHI"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Rending",
-          "Ceaseless"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 7,
+        "Save": 4,
+        "Wounds": 8,
+        "Base": 28
+      },
+      "abilities": [
+        {
+          "name": "Blademaster",
+          "text": "This operative can perform the Dash action during an activation in which it performed the Charge action, but can only use any remaining move distance it had from that Charge action (to a maximum of 3\")."
+        },
+        {
+          "name": "Bladed Stance",
+          "text": "Whenever this operative is fighting or retaliating, you can resolve one of your successes before the normal order. If you do, that success must be used to block."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "VOIDSCARRED KURNITE HUNTER",
@@ -394,21 +586,53 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "1/2",
-          "special_rules": "Rending, Saturate, Seek Light, Silent"
+          "special_rules": "Rending, Saturate, Seek Light, Silent",
+          "type": "ranged",
+          "weapon_rules": {
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead.",
+            "Saturate": "The defender cannot retain cover saves.",
+            "Seek": "When selecting a valid target, operatives with a Conceal order cannot use terrain for cover. If the rule is Seek Light, they cannot use Light terrain for cover. While this can allow operatives to be targeted (assuming they're visible), it doesn't remove their cover save (if any).",
+            "Silent": "An operative can perform the Shoot action with this weapon while it has a Conceal order."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "1/2",
+            "WR": "Rending, Saturate, Seek Light, Silent"
+          }
         },
         {
           "name": "Shuriken pistol",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\", Rending"
+          "special_rules": "Range 8\", Rending",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Range 8\", Rending"
+          }
         },
         {
           "name": "Power weapon",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Lethal 5+"
+          "special_rules": "Lethal 5+",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/6",
+            "WR": "Lethal 5+"
+          }
         }
       ],
       "passive_abilities": [
@@ -428,20 +652,24 @@
         "ANHRATHE",
         "KURNITE HUNTER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Rending",
-          "Saturate",
-          "Seek",
-          "Silent",
-          "Range x"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 7,
+        "Save": 4,
+        "Wounds": 8,
+        "Base": 28
+      },
+      "abilities": [
+        {
+          "name": "Faolchú's Bond",
+          "text": "The first time during each turning point that this operative is retaliating, if it's ready, in the Resolve Attack Dice step of that sequence, you resolve the first attack dice (i.e. defender instead of attacker)."
+        },
+        {
+          "name": "Erudite Hunter",
+          "text": "STRATEGIC GAMBIT. Select one enemy operative within 9\" of this operative. Once during this turning point, after that enemy operative performs an action in which it moves, you can interrupt to use this rule. If you do, this operative can immediately perform either a free Reposition action (it cannot end that move further away from that enemy operative), or a free Charge action (you can change its order to do so, and it must end that move within control range of that enemy operative). In a killzone that uses the close quarters rules (e.g. Killzone: Tomb World), ignore Wall terrain when determining further away."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "VOIDSCARRED SHADE RUNNER",
@@ -456,21 +684,53 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\", Rending"
+          "special_rules": "Range 8\", Rending",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Range 8\", Rending"
+          }
         },
         {
           "name": "Throwing blades",
           "attacks": "4",
           "hit": "3+",
           "damage": "2/4",
-          "special_rules": "Range 6\", Silent"
+          "special_rules": "Range 6\", Silent",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Silent": "An operative can perform the Shoot action with this weapon while it has a Conceal order."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "2/4",
+            "WR": "Range 6\", Silent"
+          }
         },
         {
           "name": "Hekatarii blades",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Ceaseless, Lethal 5+"
+          "special_rules": "Ceaseless, Lethal 5+",
+          "type": "melee",
+          "weapon_rules": {
+            "Ceaseless": "You can re-roll any of your attack dice results of one result (e.g. results of 2)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/5",
+            "WR": "Ceaseless, Lethal 5+"
+          }
         }
       ],
       "passive_abilities": [
@@ -490,19 +750,24 @@
         "ANHRATHE",
         "SHADE RUNNER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Rending",
-          "Silent",
-          "Ceaseless"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 7,
+        "Save": 4,
+        "Wounds": 8,
+        "Base": 28
+      },
+      "abilities": [
+        {
+          "name": "Blink Pack",
+          "text": "Whenever this operative performs the Charge, Fall Back or Reposition action, it can warp jump. If it does, don't move it. Instead, remove it from the killzone and set it back up wholly within 7\" horizontally of its original location (in a killzone that uses the close quarters rules, e.g. Killzone: Tomb World, this distance can be measured through Wall terrain). It must be set up in a location it can be placed, and unless it's the Charge action, it cannot be set up within control range of an enemy operative."
+        },
+        {
+          "name": "Slicing Attack",
+          "text": "Whenever this operative performs the Reposition action with a warp jump (see other side of card), you can use this rule. If you do, after it moves, draw an imaginary line 1mm in diameter and up to 7\" long between it and its previous location. Note this doesn't have to be a straight line. Inflict D3+2 damage on one enemy operative that line crosses. You cannot inflict damage on an enemy operative that was not visible to this operative at the start of that action. A 28mm round marker can be temporarily placed underneath this operative before it moves to help determine this."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "VOIDSCARRED SOUL WEAVER",
@@ -517,14 +782,33 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\", Rending"
+          "special_rules": "Range 8\", Rending",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Range 8\", Rending"
+          }
         },
         {
           "name": "Power weapon",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Lethal 5+"
+          "special_rules": "Lethal 5+",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/6",
+            "WR": "Lethal 5+"
+          }
         }
       ],
       "passive_abilities": [],
@@ -546,16 +830,24 @@
         "MEDIC",
         "SOUL WEAVER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Rending"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 7,
+        "Save": 4,
+        "Wounds": 8,
+        "Base": 28
+      },
+      "abilities": [],
+      "actions": [
+        {
+          "name": "SOUL CHANNEL (1AP)",
+          "text": "PSYCHIC. Select one other friendly CORSAIR VOIDSCARRED operative visible to and within 6\" of this operative. Until the end of that operative's next activation, add 1 to its APL stat. This operative cannot perform this action while within control range of an enemy operative."
+        },
+        {
+          "name": "SOUL HEAL (1AP)",
+          "text": "PSYCHIC. Select one friendly CORSAIR VOIDSCARRED operative visible to and within 6\" of this operative. That operative regains up to 2D3 lost wounds. This operative cannot perform this action while within control range of an enemy operative."
+        }
+      ]
     },
     {
       "name": "VOIDSCARRED STARSTORM DUELLIST",
@@ -570,20 +862,51 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "5/3",
-          "special_rules": "Range 3\", Devastating 3, Piercing 2"
+          "special_rules": "Range 3\", Devastating 3, Piercing 2",
+          "type": "ranged",
+          "weapon_rules": {
+            "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "5/3",
+            "WR": "Range 3\", Devastating 3, Piercing 2"
+          }
         },
         {
           "name": "Shuriken pistol",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\", Rending"
+          "special_rules": "Range 8\", Rending",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Range 8\", Rending"
+          }
         },
         {
           "name": "Fists",
           "attacks": "3",
           "hit": "3+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "3+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -595,7 +918,7 @@
       "unique_actions": [
         {
           "name": "PISTOL BARRAGE (1AP)",
-          "description": "Perform two free Shoot actions with this operative (this takes precedence over action restrictions). You must select its fusion pistol for one action and its shuriken pistol for the other (in any order). This operative cannot perform this action while it has a Conceal order, or during an activation in which it performed the Shoot action (or vice versa)."
+          "description": "Perform two free Shoot actions with this operative (this takes precedence over action restrictions). You must select its fusion pistol for one action and its shuriken pistol for the other (in any order). This operative cannot perform this action while it has a"
         }
       ],
       "keywords": [
@@ -604,19 +927,25 @@
         "ANHRATHE",
         "STARSTORM DUELLIST"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Devastating x",
-          "Piercing x",
-          "Range x",
-          "Rending"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 7,
+        "Save": 4,
+        "Wounds": 8,
+        "Base": 28
+      },
+      "abilities": [
+        {
+          "name": "Quick on the Trigger",
+          "text": "This operative can perform the Shoot action while within control range of an enemy operative. If it does, when selecting a valid target, you can only select an enemy operative within this operative's control range, and can do so even if other friendly operatives are within that enemy operative's control range."
+        }
+      ],
+      "actions": [
+        {
+          "name": "PISTOL BARRAGE (1AP)",
+          "text": "Perform two free Shoot actions with this operative (this takes precedence over action restrictions). You must select its fusion pistol for one action and its shuriken pistol for the other (in any order). This operative cannot perform this action while it has a"
+        }
+      ]
     },
     {
       "name": "VOIDSCARRED WARRIOR",
@@ -631,27 +960,64 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\", Rending"
+          "special_rules": "Range 8\", Rending",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Range 8\", Rending"
+          }
         },
         {
           "name": "Shuriken rifle",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Rending"
+          "special_rules": "Rending",
+          "type": "ranged",
+          "weapon_rules": {
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Rending"
+          }
         },
         {
           "name": "Power weapon",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Lethal 5+"
+          "special_rules": "Lethal 5+",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/6",
+            "WR": "Lethal 5+"
+          }
         },
         {
           "name": "Fists",
           "attacks": "3",
           "hit": "3+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "3+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -667,38 +1033,40 @@
         "ANHRATHE",
         "WARRIOR"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "melee",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Rending"
-        ],
-        "selection": {
-          "groups": [
-            [
-              {
-                "label": "Shuriken pistol; power weapon",
-                "weapons": [
-                  0,
-                  2
-                ]
-              },
-              {
-                "label": "Shuriken rifle; fists",
-                "weapons": [
-                  1,
-                  3
-                ]
-              }
-            ]
-          ],
-          "fixed": []
+      "stats": {
+        "APL": 2,
+        "Move": 7,
+        "Save": 4,
+        "Wounds": 8,
+        "Base": 28
+      },
+      "abilities": [
+        {
+          "name": "Prowling Raiders",
+          "text": "You can use the Capricious Flight and Light Fingers firefight ploys for 0CP each if a friendly WARRIOR operative is the specified CORSAIR VOIDSCARRED operative."
         }
+      ],
+      "actions": [],
+      "selection": {
+        "groups": [
+          [
+            {
+              "label": "Shuriken pistol; power weapon",
+              "weapons": [
+                0,
+                2
+              ]
+            },
+            {
+              "label": "Shuriken rifle; fists",
+              "weapons": [
+                1,
+                3
+              ]
+            }
+          ]
+        ],
+        "fixed": []
       }
     },
     {
@@ -714,28 +1082,71 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "1/2",
-          "special_rules": "PSYCHIC, Severe, Silent, Stun"
+          "special_rules": "PSYCHIC, Severe, Silent, Stun",
+          "type": "ranged",
+          "weapon_rules": {
+            "Severe": "If you don't retain any critical successes, you can change one of your normal successes to a critical success. The Devastating and Piercing Crits weapon rules still take effect, but Punishing and Rending don't.",
+            "Silent": "An operative can perform the Shoot action with this weapon while it has a Conceal order.",
+            "Stun": "If you retain any critical successes, subtract 1 from the APL stat of the operative this weapon is being used against until the end of its next activation."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "1/2",
+            "WR": "PSYCHIC, Severe, Silent, Stun"
+          }
         },
         {
           "name": "Lightning strike",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/3",
-          "special_rules": "PSYCHIC, 2\" Devastating 2"
+          "special_rules": "PSYCHIC, 2\" Devastating 2",
+          "type": "ranged",
+          "weapon_rules": {
+            "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/3",
+            "WR": "PSYCHIC, 2\" Devastating 2"
+          }
         },
         {
           "name": "Shuriken pistol",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\", Rending"
+          "special_rules": "Range 8\", Rending",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Range 8\", Rending"
+          }
         },
         {
           "name": "Witch staff",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "PSYCHIC, Shock"
+          "special_rules": "PSYCHIC, Shock",
+          "type": "melee",
+          "weapon_rules": {
+            "Shock": "The first time you strike with a critical success in each sequence, also discard one of your opponent's unresolved normal successes (or one of their critical successes if there are none)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/5",
+            "WR": "PSYCHIC, Shock"
+          }
         }
       ],
       "keywords": [
@@ -755,23 +1166,24 @@
           "description": "PSYCHIC. Select one friendly CORSAIR VOIDSCARRED operative visible to and within 6\" of this operative. Until the start of this operative’s next activation, until it’s incapacitated or until it performs this action again (whichever comes first), the first time an attack dice inflicts Normal Dmg on that friendly operative, ignore that inflicted damage. This operative cannot perform this action while within control range of an enemy operative."
         }
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Severe",
-          "Silent",
-          "Stun",
-          "Devastating x",
-          "Range x",
-          "Rending",
-          "Shock"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 7,
+        "Save": 4,
+        "Wounds": 8,
+        "Base": 28
+      },
+      "abilities": [],
+      "actions": [
+        {
+          "name": "WARP FOLD (1AP)",
+          "text": "PSYCHIC. Select two friendly CORSAIR VOIDSCARRED operatives visible to and within 5\" of this operative. Remove them both from the killzone and set them back up in each other's previous locations (in other words, swap their positions). If one of them performed the Charge, Fall Back or Reposition action during this turning point and the other is ready, the other cannot perform any of those actions in its activation during this turning point. This operative cannot perform this action while within control range of an enemy operative."
+        },
+        {
+          "name": "WARDING SHIELD (1AP)",
+          "text": "PSYCHIC. Select one friendly CORSAIR VOIDSCARRED operative visible to and within 6\" of this operative. Until the start of this operative's next activation, until it's incapacitated or until it performs this action again (whichever comes first), the first time an attack dice inflicts Normal Dmg on that friendly operative, ignore that inflicted damage. This operative cannot perform this action while within control range of an enemy operative."
+        }
+      ]
     }
   ],
   "equipment": [
@@ -823,40 +1235,7 @@
   "operatives_selection": [
     {
       "name": "OPERATIVE SELECTION",
-      "text": "CORSAIR VOIDSCARRED \nKILL TEAM\nARCHETYPES: INFILTRATION, RECON\nOPERATIVES\n \n↘ 1 CORSAIR VOIDSCARRED FELARCH \noperative with one of the following options:\n• Shuriken rifle; shuriken pistol; \npower weapon\n• Neuro disruptor; power weapon \n \n↘ 8 CORSAIR VOIDSCARRED operatives \nselected from the following list:\n• FATE DEALER\n• GUNNER with one of the following options:\n \n○ Blaster ; shuriken pistol; fists\n \n○ Shredder; shuriken pistol; fists\n• HEAVY GUNNER with one of the \nfollowing options:\n \n○ Shuriken cannon; shuriken pistol; fists\n \n○ Shuriken pistol; wraithcannon ; fists\n• KURNATHI\n• KURNITE HUNTER\n• SHADE RUNNER\n• SOUL WEAVER\nCONTINUES ON OTHER SIDE\n\n---\n\n• STARSTORM DUELLIST\n• WARRIOR with one of the following options:\n \n○ Shuriken pistol; power weapon\n \n○ Shuriken rifle; fists\n• WAY SEEKER\n \nOther than WARRIOR operatives, your kill team \ncan only include each operative on this list once.\n Your kill team cannot include both a blaster and \na wraithcannon.",
-      "selection": {
-        "VOIDSCARRED FELARCH": [
-          [
-            "Shuriken rifle; shuriken pistol; power weapon",
-            "Neuro disruptor; power weapon"
-          ]
-        ],
-        "VOIDSCARRED FATE DEALER": [],
-        "VOIDSCARRED HEAVY GUNNER": [
-          [
-            "Shuriken cannon; shuriken pistol; fists",
-            "Shuriken pistol; wraithcannon ; fists"
-          ]
-        ],
-        "VOIDSCARRED KURNITE HUNTER": [],
-        "VOIDSCARRED SHADE RUNNER": [],
-        "VOIDSCARRED SOUL WEAVER": [],
-        "VOIDSCARRED STARSTORM DUELLIST": [],
-        "VOIDSCARRED WAY SEEKER": [],
-        "VOIDSCARRED GUNNER": [
-          [
-            "Blaster ; shuriken pistol; fists",
-            "Shredder; shuriken pistol; fists"
-          ]
-        ],
-        "VOIDSCARRED KURNATHI": [],
-        "VOIDSCARRED WARRIOR": [
-          [
-            "Shuriken pistol; power weapon",
-            "Shuriken rifle; fists"
-          ]
-        ]
-      }
+      "text": "CORSAIR VOIDSCARRED \nKILL TEAM\nARCHETYPES: INFILTRATION, RECON\nOPERATIVES\n \n↘ 1 CORSAIR VOIDSCARRED FELARCH \noperative with one of the following options:\n• Shuriken rifle; shuriken pistol; \npower weapon\n• Neuro disruptor; power weapon \n \n↘ 8 CORSAIR VOIDSCARRED operatives \nselected from the following list:\n• FATE DEALER\n• GUNNER with one of the following options:\n \n○ Blaster ; shuriken pistol; fists\n \n○ Shredder; shuriken pistol; fists\n• HEAVY GUNNER with one of the \nfollowing options:\n \n○ Shuriken cannon; shuriken pistol; fists\n \n○ Shuriken pistol; wraithcannon ; fists\n• KURNATHI\n• KURNITE HUNTER\n• SHADE RUNNER\n• SOUL WEAVER\nCONTINUES ON OTHER SIDE\n\n---\n\n• STARSTORM DUELLIST\n• WARRIOR with one of the following options:\n \n○ Shuriken pistol; power weapon\n \n○ Shuriken rifle; fists\n• WAY SEEKER\n \nOther than WARRIOR operatives, your kill team \ncan only include each operative on this list once.\n Your kill team cannot include both a blaster and \na wraithcannon."
     }
   ],
   "strategy_ploys": [
@@ -877,19 +1256,5 @@
       "text": "CORSAIR VOIDSCARRED\nSTRATEGY PLOY\nOUTCASTS\nThose who walk the Path of the Outcast are no strangers \nto solitude. Some even fight better alone.\nWhenever a friendly CORSAIR VOIDSCARRED \noperative is more than 5\" from other friendly \noperatives, its weapons have the Punishing \nweapon rule."
     }
   ],
-  "node_weapon_rules": {
-    "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
-    "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
-    "Stun": "If you retain any critical successes, subtract 1 from the APL stat of the operative this weapon is being used against until the end of its next activation.",
-    "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead.",
-    "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
-    "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
-    "Silent": "An operative can perform the Shoot action with this weapon while it has a Conceal order.",
-    "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately).",
-    "Ceaseless": "You can re-roll any of your attack dice results of one result (e.g. results of 2).",
-    "Saturate": "The defender cannot retain cover saves.",
-    "Seek": "When selecting a valid target, operatives with a Conceal order cannot use terrain for cover. If the rule is Seek Light, they cannot use Light terrain for cover. While this can allow operatives to be targeted (assuming they're visible), it doesn't remove their cover save (if any).",
-    "Severe": "If you don't retain any critical successes, you can change one of your normal successes to a critical success. The Devastating and Piercing Crits weapon rules still take effect, but Punishing and Rending don't.",
-    "Shock": "The first time you strike with a critical success in each sequence, also discard one of your opponent's unresolved normal successes (or one of their critical successes if there are none)."
-  }
+  "model_data_version": 1
 }

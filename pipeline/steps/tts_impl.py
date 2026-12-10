@@ -1955,24 +1955,8 @@ def _match_card_to_operative(nickname: str, team: str, team_data: dict) -> Optio
     return None
 
 
-# ─── Weapon classification patterns ───
-_RANGED_RULES_PAT = re.compile(r"(range\s*\d|blast|torrent|silent)", re.IGNORECASE)
-_RANGED_NAME_PAT = re.compile(
-    r"(pistol|rifle|carbine|blaster|bolter|cannon|gun|launcher|"
-    r"flamer|melta|plasma|las(?:cutter|gun|cannon)|auto|bolt|stubber|grenade|"
-    r"needle|sniper|mortar|missile|photon|radium|phosphor|igniter|"
-    r"scattergun|bow|fusil|jezzail|splinter|shuriken|starcannon|"
-    r"deathspitter|strangler|devourer|fleshborer|spinefist)",
-    re.IGNORECASE,
-)
-_MELEE_NAME_PAT = re.compile(
-    r"(sword|blade|claw|fist|axe|hammer|mace|glaive|talons?|"
-    r"pincer|pike|spear|staff|whip|maul|scythe|gauntlet|"
-    r"bayonet|knife|dagger|spike|club|choppa|stave|fangs|"
-    r"halberd|trident|sabre|falchion|cleaver|maw|beak|sabres|"
-    r"claws|pincers|bonesword|lash|tendril|proboscis|crusher)",
-    re.IGNORECASE,
-)
+# ─── Weapon type ───
+
 _UNICODE_NORMALIZE_MAP = {
     "\u2019": "'", "\u2018": "'",
     "\u201c": '"', "\u201d": '"',
@@ -1990,16 +1974,13 @@ def _normalize_text(s: str) -> str:
     return s.strip()
 
 
-def _classify_weapon(weapon: dict) -> str:
-    rules = weapon.get('special_rules', '')
-    name = weapon.get('name', '')
-    if _MELEE_NAME_PAT.search(name) and not _RANGED_RULES_PAT.search(rules):
-        return 'melee'
-    if _RANGED_RULES_PAT.search(rules):
-        return 'ranged'
-    if _RANGED_NAME_PAT.search(name):
-        return 'ranged'
-    return 'melee'
+def _weapon_type(weapon: dict, operative: dict) -> str:
+    """Ranged or melee, read from the weapon's row icon by content_analysis."""
+    kind = weapon.get('type')
+    if kind not in ('ranged', 'melee'):
+        raise ValueError(f"No weapon type for {operative.get('name')}: {weapon.get('name')} "
+                         "(content_analysis reads it from the row icon; re-run it)")
+    return kind
 
 
 def _match_weapon_rules(special_rules: str, all_rules: dict) -> dict:
@@ -2251,7 +2232,7 @@ def _build_gm_notes(operative: dict, team_data: dict, weapon_rules: dict,
     for weapon in operative.get('weapons', []):
         weapon_name = weapon.get('name', '')
         special_rules = weapon.get('special_rules', '')
-        kind = weapon['type'] if 'type' in weapon else _classify_weapon(weapon)
+        kind = _weapon_type(weapon, operative)
         prefix = '[F4641D]M[-]' if kind == 'melee' else '[1E87FF]R[-]'
         full_name = f'{prefix} {weapon_name}'
         weapons.append({
@@ -2785,7 +2766,7 @@ function <<CHANGE>>(player, value, id)
   if not state.<<KEY>> then return end
   local current = state.<<KEY>>.current or <<DEFAULT_VALUE>>
   local maxv = state.<<KEY>>.max or <<MAX_VAL>>
-  local minv = state.<<KEY>>.min or <<MIN_VAL>>
+  local minv = state.<<KEY>>.min or <<MIN_VAL>><<TP_CAP>>
   if value == "-1" then
     if current > minv then current = current - 1 end
   elseif value == "-2" then
@@ -2795,7 +2776,7 @@ function <<CHANGE>>(player, value, id)
   if refreshUI then refreshUI() end
   local labels = <<LABELS>>
   broadcastToColor(<<NAME_PREFIX>> .. (labels[current] or "?"), player.color, Color.Yellow)
-end
+end<<TP_CODE>>
 
 if KT_UI_PARTS then
   table.insert(KT_UI_PARTS, {
@@ -2812,6 +2793,107 @@ if KT_UI_PARTS then
   })
 end
 -- END <<TAG>> --'''
+
+# Appended to a counter block with `turning_point`: the counter follows the turning
+# point on the base table's scoreboard (339b7f getCurrentRound: the highest
+# turning point with initiative entered, 0 before the game starts). Once per
+# turning point -- on Ready Operatives (KTUI_ReadyOperative) or, when Ready was
+# pressed before initiative was entered, on the next UI refresh (order change) --
+# the value becomes the turning point (+1 with a bonus keyword), up to max.
+# Manual changes go up to turning point + 1. No scoreboard: manual only.
+_COUNTER_TP_LUA = r'''
+
+function <<FOLLOW>>_tp()
+  local board = getObjectFromGUID("339b7f")
+  if board == nil then return nil end
+  local ok, round = pcall(function() return board.call("getCurrentRound") end)
+  if not ok or type(round) ~= "number" then return nil end
+  return math.max(1, round)
+end
+
+function <<FOLLOW>>_cap()
+  local tp = <<FOLLOW>>_tp()
+  return tp and tp + 1
+end
+
+function <<FOLLOW>>()
+  local counter = state and state.<<KEY>>
+  if not counter then return false end
+  local tp = <<FOLLOW>>_tp()
+  if not tp or counter.tp == tp then return false end
+  local bonus = 0
+  for _, keyword in ipairs((state.info or {}).categories or {}) do
+    if (<<BONUS_SET>>)[tostring(keyword):upper()] then bonus = 1 end
+  end
+  counter.tp = tp
+  counter.current = math.min(counter.max or <<MAX_VAL>>, tp + bonus)
+  return true
+end
+
+local <<FOLLOW>>_ready = KTUI_ReadyOperative
+function KTUI_ReadyOperative(...)
+  local changed = <<FOLLOW>>()
+  local result = <<FOLLOW>>_ready and <<FOLLOW>>_ready(...)
+  if changed and refreshUI then refreshUI() end
+  return result
+end
+
+local <<FOLLOW>>_refresh = refreshUI
+function refreshUI(...)
+  <<FOLLOW>>()
+  if <<FOLLOW>>_refresh then return <<FOLLOW>>_refresh(...) end
+end'''
+
+
+# Added to a counter block with `turning_point`: the counter follows the turning
+# point on the base table's scoreboard (339b7f getCurrentRound: the highest
+# turning point with initiative entered, 0 before the game starts). Once per
+# turning point -- on Ready Operatives (KTUI_ReadyOperative) or, when Ready was
+# pressed before initiative was entered, on the next UI refresh (order change) --
+# the value becomes the turning point (+1 with a bonus keyword), up to max.
+# Manual changes go up to turning point + 1. No scoreboard: manual only.
+_COUNTER_TP_LUA = r'''
+
+function <<FOLLOW>>_tp()
+  local board = getObjectFromGUID("339b7f")
+  if board == nil then return nil end
+  local ok, round = pcall(function() return board.call("getCurrentRound") end)
+  if not ok or type(round) ~= "number" then return nil end
+  return math.max(1, round)
+end
+
+function <<FOLLOW>>_cap()
+  local tp = <<FOLLOW>>_tp()
+  return tp and tp + 1
+end
+
+function <<FOLLOW>>()
+  local counter = state and state.<<KEY>>
+  if not counter then return false end
+  local tp = <<FOLLOW>>_tp()
+  if not tp or counter.tp == tp then return false end
+  local bonus = 0
+  for _, keyword in ipairs((state.info or {}).categories or {}) do
+    if (<<BONUS_SET>>)[tostring(keyword):upper()] then bonus = 1 end
+  end
+  counter.tp = tp
+  counter.current = math.min(counter.max or <<MAX_VAL>>, tp + bonus)
+  return true
+end
+
+local <<FOLLOW>>_ready = KTUI_ReadyOperative
+function KTUI_ReadyOperative(...)
+  local changed = <<FOLLOW>>()
+  local result = <<FOLLOW>>_ready and <<FOLLOW>>_ready(...)
+  if changed and refreshUI then refreshUI() end
+  return result
+end
+
+local <<FOLLOW>>_refresh = refreshUI
+function refreshUI(...)
+  <<FOLLOW>>()
+  if <<FOLLOW>>_refresh then return <<FOLLOW>>_refresh(...) end
+end'''
 
 
 # Lua shared by the counter installers (cards + command node): replace a tagged
@@ -2961,11 +3043,13 @@ def _lua_long(text: str) -> str:
 
 
 def _counter_block(*, name: str, slug: str, single: bool, states: list, min_val: int, max_val: int,
-                   default_val: int, asset_base: str, offset_x) -> str:
+                   default_val: int, asset_base: str, offset_x, turning_point: Optional[dict] = None) -> str:
     # One operative counter as a tagged block (KT_COUNTER_<SLUG>): its getter /
     # click handler and its panel + images, added through the extender's
     # KT_UI_PARTS. The single (operative_counter) and multi
     # (operative_counter_<slug>) forms keep their state keys and ids.
+    # turning_point ({bonus_keywords: [...]}) makes the counter follow the turning
+    # point on the base table's scoreboard (see _COUNTER_TP_LUA).
     def lua_str(s: str) -> str:
         return '"' + str(s).replace('\\', '\\\\').replace('"', '\\"') + '"'
 
@@ -2975,7 +3059,17 @@ def _counter_block(*, name: str, slug: str, single: bool, states: list, min_val:
     suffix = "" if single else f"_{slug}"
     values = [int(s["value"]) for s in states]
     default_val = default_val if default_val in values else values[0]
+    tp_cap = tp_code = ""
+    if turning_point is not None:
+        follow = f"ktCounterFollowTp{suffix}"
+        bonus = "{" + ", ".join(f"[{lua_str(str(k).upper())}]=true"
+                                for k in turning_point.get("bonus_keywords") or []) + "}"
+        tp_cap = (f"\n  local tpCap = {follow}_cap()\n"
+                  "  if tpCap and tpCap < maxv then maxv = tpCap end")
+        tp_code = _COUNTER_TP_LUA.replace("<<FOLLOW>>", follow).replace("<<BONUS_SET>>", bonus)
     replacements = {
+        "<<TP_CAP>>": tp_cap,
+        "<<TP_CODE>>": tp_code,
         "<<TAG>>": f"KT_COUNTER_{slug.upper()}",
         "<<NAME>>": name,
         "<<KEY>>": f"operative_counter{suffix}",
@@ -3038,7 +3132,7 @@ def _build_operative_counter_lua(team: str, counter_cfg: dict, url_branch: str) 
     default_value = int(states[0]["value"])
     block = _counter_block(
         name=name, slug=_oc_slug(name), single=True, states=states, min_val=min_val, max_val=max_val,
-        default_val=default_value, offset_x=0,
+        default_val=default_value, offset_x=0, turning_point=counter_cfg.get('turning_point'),
         asset_base=f"https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/{url_branch}/output/{team}/tokens",
     )
     return (
@@ -3177,6 +3271,7 @@ def _build_operative_counters_lua(team: str, counters: list, url_branch: str, me
         block = _counter_block(
             name=name, slug=slug, single=False, states=states, min_val=min_val, max_val=max_val,
             default_val=init_val, offset_x=offx, asset_base=_counter_asset_base(team, url_branch, cfg),
+            turning_point=cfg.get('turning_point'),
         )
         local_defs.append(f"    local block_{slug} = {_lua_long(block)}\n")
         inject_blocks.append(

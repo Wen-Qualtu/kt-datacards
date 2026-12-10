@@ -1,7 +1,7 @@
 {
   "team": "exodite-dragon-masters",
   "pipeline_version": "2.0",
-  "last_updated": "2026-12-09T19:28:54.783392+00:00",
+  "last_updated": "2026-12-10T19:14:09.244506+00:00",
   "steps": {
     "front_end": {
       "outputs": {},
@@ -427,13 +427,13 @@
       "outputs": {
         "content.json": {
           "path": "layers/integration/exodite-dragon-masters/content/exodite-dragon-masters-content.json",
-          "hash": "599d50a190fc033a0b2b88916d74a2c0f801ec4d7f4db27821fa02e0661034a4",
-          "modified": "2026-12-02T12:09:58.497891+00:00"
+          "hash": "309ce163f74850b8e2114de2f5a2695dd86d6331b1529ee040472eff0ff779ce",
+          "modified": "2026-12-10T19:08:13.745602+00:00"
         }
       },
       "inputs": {
         "layers/integration/exodite-dragon-masters/manifest.json": "2b6856d163d868d0894358e2988607469588bae384d5383cf75b105f9a0945da",
-        "config/team-config.yaml": "b1b298df3441797113db36d9524566fa76c836df085b140b54eaac01e26fd9f9",
+        "config/team-config.yaml": "c3af62123068e373c7b17b4f5e8bd9003244d99984db11255a25864da5293f89",
         "layers/integration/exodite-dragon-masters/exodite-dragon-masters-datacard-dragon-master-clanblade.pdf": "6822896323934580d9203723108520e010c5e457a260b2cabbb0448a1017110a",
         "layers/integration/exodite-dragon-masters/exodite-dragon-masters-datacard-dragon-master-leystalker.pdf": "b0d00d73e9cc67a27817c435c75b4bab1a826aa2ba57ddfa192636d835293403",
         "layers/integration/exodite-dragon-masters/exodite-dragon-masters-datacard-dragon-master-stonesinger.pdf": "0271e16e171d2b24aad7b4bfe781da2fdf922fec3f3d4a35b974adb42ccbf00a",
@@ -475,7 +475,7 @@
         "layers/integration/exodite-dragon-masters/exodite-dragon-masters-token-guide-token-guide-2.pdf": "a41fb492ca516e36e9aaa2e6d27c34b6714ab56db5ff281dd49bf3e6a5f5917b",
         "layers/integration/exodite-dragon-masters/exodite-dragon-masters-token-guide-token-guide.pdf": "f718890c4f3dba35a3745e721487920a078a2f43960d09fcf20543dc728b4b33"
       },
-      "completed": "2026-12-02T12:09:58.599300+00:00"
+      "completed": "2026-12-10T19:09:48.535066+00:00"
     },
     "extract_backsides": {
       "outputs": {
@@ -1375,28 +1375,28 @@
         "team-data.json": {
           "path": "output/exodite-dragon-masters/data/exodite-dragon-masters-team-data.json",
           "hash": "362603f074ed6f381b53fbe5d2e4f4db68146519169e2372e6804a38c9e6f8c8",
-          "modified": "2026-12-02T12:10:37.079705+00:00"
+          "modified": "2026-12-10T19:11:48.556528+00:00"
         }
       },
       "inputs": {
-        "layers/integration/exodite-dragon-masters/content/exodite-dragon-masters-content.json": "599d50a190fc033a0b2b88916d74a2c0f801ec4d7f4db27821fa02e0661034a4",
+        "layers/integration/exodite-dragon-masters/content/exodite-dragon-masters-content.json": "309ce163f74850b8e2114de2f5a2695dd86d6331b1529ee040472eff0ff779ce",
         "config/weapon_rules.json": "4dd2e044dbd2dfdc8d1e035bd31d1fa7e72c70b6424a733ea315a392368848b9",
-        "pipeline/steps/extract_stats.py": "83644c7cfb3aa569149b87cb9c765380049a597442547ba6a637f7233bb915ac",
-        "pipeline/steps/tts_impl.py": "cb285e1a64099126cae2ccbd42e5c5fb437f71214580443fbf24fcd9a7637338"
+        "pipeline/steps/extract_stats.py": "cde19d1e55db429285413a7b87baee5a56b9a94e5f5246e21dd5dee367ad8236",
+        "pipeline/steps/tts_impl.py": "03470fcb593cc7833bfe2044a60dc5420bcab18679b4ba3abc2db8ba72702673"
       },
-      "completed": "2026-12-02T12:10:37.091203+00:00"
+      "completed": "2026-12-10T19:11:48.565744+00:00"
     },
     "generate_tts": {
       "outputs": {
         "tts_objects/Exodite Dragon Masters.json": {
           "path": "output/exodite-dragon-masters/tts_objects/Exodite Dragon Masters.json",
-          "hash": "e8ca02c983fa77bcd7fa8b0edb309e6c1c33439c17e564d376f25335ffe1bc8f",
-          "modified": "2026-12-09T19:28:54.636723+00:00"
+          "hash": "94f7df3dfcc09d74d2c6b41352568bfab72d50235d8d0e2069bf575073a73ce9",
+          "modified": "2026-12-10T19:14:09.119672+00:00"
         },
         "tts_objects/exodite-dragon-masters-token-bag.json": {
           "path": "output/exodite-dragon-masters/tts_objects/exodite-dragon-masters-token-bag.json",
-          "hash": "81cfc98d6da85ef2ce5df3a706a7b12db50ca7fec43142e2cbb9893686dab653",
-          "modified": "2026-12-09T19:28:54.672913+00:00"
+          "hash": "0b0ae18ece7c253da5fd75e98f087b3c126e09f3f86cde05049834444e416d47",
+          "modified": "2026-12-10T19:14:09.155041+00:00"
         }
       },
       "inputs": {
@@ -1542,21 +1542,21 @@
         "config/defaults/tts-script/datacard-load-stats.lua": "4f2b5fb8d0db850857e603180c9712a4d5bed69c5201cdeb265e9f6b4e3fec9d",
         "config/defaults/tts-script/display-table-manager-script.lua": "4a2db35e0276b038baa740a9ee8b7ba84d9d551fdfaa0b8d5fcf08eb4da36dd3",
         "config/defaults/tts-script/intermediate-updater.lua": "1a2d6dbc1a8c9c57ba6a3e7a3d4bc4b7a38a6c242a93f6ef3dae698123384d35",
-        "config/defaults/tts-script/kt-hud.lua": "ac0b8c532ce88f24714eabc3c0869350b4345ce93d82be5de4886d287116fda1",
-        "config/defaults/tts-script/kt-model-base.lua": "44d4ceff189c204a0dfd91f84cce0ff922bc0f6446d0f9f39cdb51fafb5900b3",
+        "config/defaults/tts-script/kt-hud.lua": "3f00ba930849568f2826f79f18ff85322c4cdac6053d24ba62116978d8d2f8a3",
+        "config/defaults/tts-script/kt-model-base.lua": "82ed99edb93bb5894fcee0451064b0765151ded88a4e0ce42f896ece0b107106",
         "config/defaults/tts-script/kt-tools-connector.lua": "15df037ac5ab6c9ffbeeb90ee08ca3781d103167bfb15bbdfcaf5c0aa7194076",
         "config/defaults/tts-script/ktui-action-buttons.lua": "7509ca09ee5ff33dcc9ae05b4c93d579eda3dbd68965f51965cdbbe6bc46bc53",
         "config/defaults/tts-script/ktui-extender-board.lua": "d2f5a70fc9fdb36921256aabd69f53143c0f309a1f55ad7934c38a030f4c46e7",
         "config/defaults/tts-script/ktui-extender-modelscript.lua": "efaa258acaadc765e64e274a97c327161d6d9f3f1068582b8e097bdbb87318f7",
-        "config/defaults/tts-script/ktui-target-cone.lua": "0e2f287351bec2e8703cdfd0f201a86121eaf92332e1b5c2459e9b0578112f33",
+        "config/defaults/tts-script/ktui-target-cone.lua": "5c61e9b4437a443ab61011c459cb981aefebc3eeefc5c84b5198ac7e9534a88b",
         "config/defaults/tts-script/model-facing.lua": "371932a2ab90adce6672c746affe7955c955eed9351882f87782351db5930f8e",
-        "config/defaults/tts-script/move-tool.lua": "7d9ad9420f279364261634586cd611cb8e96ffb5b89e5963506c2373b278ddca",
-        "config/defaults/tts-script/shared-move-node.lua": "94e099a297dcbb89f0a1f9f4561b308c938d3c7b5965f016cfba332f4139db2e",
+        "config/defaults/tts-script/move-tool.lua": "23214fb4e6dfadc4083b2f57b93805a46b20cc07cf30cf849eef81395e441b2c",
+        "config/defaults/tts-script/shared-move-node.lua": "829783e993c67e87393a600c5d1df7ce2d126973e0675cb54ddee816e79ddacb",
         "config/defaults/tts-script/shared-node-updater.lua": "2354e4d22b4b308946d5a03da953ac578cf987ba107b8023199002be422cd542",
-        "config/defaults/tts-script/shared-targeting-node.lua": "e2d3e0e804cdb4430700a3a125d70499c9929c9438d0cafbc29f2f3c89877f1d",
+        "config/defaults/tts-script/shared-targeting-node.lua": "0d091efb15828119616fe992feb4e6159d70faa5a3a993f004f2589b5a4691f5",
         "config/defaults/tts-script/single-object-updater.lua": "3613b85169e986a8e50ebe221482079e27c18037e3f48920aa0f7e138c0ccacc",
-        "config/defaults/tts-script/sprint-movement-tool.lua": "67d5168b14aac70300b4421316f738f6f0b29ff9e73610efa98600f398f3a870",
-        "config/defaults/tts-script/team-spawner-clean-script.lua": "fc47265c188ae8a9819560dbd8cb96604d8d8f2d2da6ba2c0d85fa38952c9904",
+        "config/defaults/tts-script/sprint-movement-tool.lua": "e129f2bd73d91392d1f1147c7259ae12551b5e8750de70e14cad1fc6205ed8a1",
+        "config/defaults/tts-script/team-spawner-clean-script.lua": "39b182ccbf048f7782e24154f0f7b5d15c102fbe2a0a75d95fe1eb7ec327ce5b",
         "config/defaults/tts-script/team-spawner-script.lua": "a51ff45c8622923db909fb465781801511f235412f099f83dff728d4027650db",
         "config/defaults/tts-script/tts-update-rules-in-box-script.lua": "84f7f9b260f4e4968d208953b534bdbb7ab0b2f475e13264a2407f6c4d4d2b03",
         "config/defaults/tts-image/default-icon.png": "892aff2628b9685c813e77be05c66afc1dc4247bc1dc9ce6fe54f006c2608271",
@@ -1570,7 +1570,7 @@
         "config/defaults/tts-token/token-bg-sample.png": "f9f90664c7f1c877c6f050f6e85babde6523cdc0aed9c77de8c09214f44ee109",
         "config/defaults/tts-token/token-mesh.obj": "381bf5e083c56c569ee9eb6d48eb847bf94e4fe338a01afaae8bc8e77144e1cc"
       },
-      "completed": "2026-12-09T19:28:54.783392+00:00"
+      "completed": "2026-12-10T19:14:09.244506+00:00"
     }
   }
 }

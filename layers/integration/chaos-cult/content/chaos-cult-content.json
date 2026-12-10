@@ -1,6 +1,6 @@
 {
   "team": "chaos-cult",
-  "generated_at": "2026-12-02T12:09:53.073911+00:00",
+  "generated_at": "2026-12-10T19:05:28.531230+00:00",
   "datacards": [
     {
       "name": "CULT DEMAGOGUE",
@@ -15,28 +15,31 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "3/6",
-          "special_rules": "Range 2\", Stun"
+          "special_rules": "Range 2\", Stun",
+          "type": "ranged"
         },
         {
           "name": "Pistol",
           "attacks": "4",
           "hit": "4+",
           "damage": "2/3",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged"
         },
         {
           "name": "Diabolical stave (melee)",
           "attacks": "4",
           "hit": "4+",
           "damage": "3/6",
-          "special_rules": "Shock, Stun"
+          "special_rules": "Shock, Stun",
+          "type": "melee"
         }
       ],
       "passive_abilities": [],
       "unique_actions": [
         {
           "name": "INCITE SLAUGHTER (1AP)",
-          "description": "SUPPORT. One other friendly CHAOS CULT operative visible to and within 9\" of this operative can immediately perform a free Fight action. This operative cannot perform this action while within control range of an enemy operative."
+          "description": "SUPPORT. One other friendly CHAOS CULT operative visible to and within 9\" of this operative can immediately perform a free Fight action. This operative cannot perform this action while within control"
         },
         {
           "name": "INCITE URGENCY (1AP)",
@@ -64,7 +67,8 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "4/6",
-          "special_rules": "Lethal 5+"
+          "special_rules": "Lethal 5+",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -98,20 +102,23 @@
           "attacks": "4",
           "hit": "2+",
           "damage": "4/4",
-          "special_rules": "Range 5\", Saturate, Torrent 2\""
+          "special_rules": "Range 5\", Saturate, Torrent 2\"",
+          "type": "ranged"
         },
         {
           "name": "Pistol",
           "attacks": "4",
           "hit": "4+",
           "damage": "2/3",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged"
         },
         {
           "name": "Crude melee weapon",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -147,24 +154,26 @@
           "attacks": "5",
           "hit": "3+",
           "damage": "0/0",
-          "special_rules": "PSYCHIC, Range 6\", Devastating 2, Lethal 3+"
+          "special_rules": "PSYCHIC, Range 6\", Devastating 2, Lethal 3+",
+          "type": "ranged"
         },
         {
           "name": "Fists",
           "attacks": "3",
           "hit": "5+",
-          "damage": "1/2"
+          "damage": "1/2",
+          "type": "melee"
         }
       ],
       "passive_abilities": [],
       "unique_actions": [
         {
           "name": "HEINOUS DELUGE (1AP)",
-          "description": "PSYCHIC. Select one enemy operative that's a valid target for this operative. Until the end of that operative’s next activation, subtract 1 from its APL stat. This operative cannot perform this action while within control range of an enemy operative."
+          "description": "PSYCHIC. Select one enemy operative that's a valid target for this operative. Until the end of that operative’s next activation, subtract 1 from its APL stat. This operative cannot perform this"
         },
         {
           "name": "MALEFIC VORTEX (1AP)",
-          "description": "PSYCHIC. Remove your Malefic Vortex marker from the killzone (if any). Then place your Malefic Vortex marker visible to this operative, or on Vantage terrain of a terrain feature that’s visible to this operative. Inflict 1 damage on each enemy operative with that marker within its control range. In addition, in the Ready step of each Strategy phase, inflict 1 damage on each enemy operative with that marker within its control range. This operative cannot perform this action while within control range of an enemy operative."
+          "description": "PSYCHIC. Remove your Malefic Vortex marker from the killzone (if any). Then place your Malefic Vortex marker visible to this operative, or on Vantage terrain of a terrain feature that’s visible to this operative. Inflict 1 damage on each enemy operative with that marker within its control range. In addition, in the Ready step of each Strategy phase, inflict 1 damage on each enemy operative with that marker within its control range. This operative cannot perform this action while within control range of an"
         }
       ],
       "keywords": [
@@ -188,13 +197,15 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "2/3",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged"
         },
         {
           "name": "Crude melee weapon",
           "attacks": "4",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -223,7 +234,8 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "3/4",
-          "special_rules": "Ceaseless, Rending"
+          "special_rules": "Ceaseless, Rending",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -256,7 +268,8 @@
           "attacks": "5",
           "hit": "4+",
           "damage": "4/5",
-          "special_rules": "Ceaseless, Rending"
+          "special_rules": "Ceaseless, Rending",
+          "type": "melee"
         }
       ],
       "passive_abilities": [

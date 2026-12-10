@@ -1,6 +1,6 @@
 {
   "team": "hunter-clade",
-  "generated_at": "2026-10-28T13:54:51.865356+00:00",
+  "generated_at": "2026-12-10T19:08:24.460992+00:00",
   "datacards": [
     {
       "name": "SICARIAN RUSTSTALKER PRINCEPS",
@@ -15,7 +15,18 @@
           "attacks": "5",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Balanced, Rending"
+          "special_rules": "Balanced, Rending",
+          "type": "melee",
+          "weapon_rules": {
+            "Balanced": "You can re-roll one of your attack dice.",
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
+          },
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "4/6",
+            "WR": "Balanced, Rending"
+          }
         }
       ],
       "passive_abilities": [
@@ -42,15 +53,28 @@
         "RUSTSTALKER",
         "PRINCEPS"
       ],
-      "node": {
-        "weapon_types": [
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Balanced",
-          "Rending"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 4,
+        "Wounds": 11,
+        "Base": 40
+      },
+      "abilities": [
+        {
+          "name": "Canticle of Destruction",
+          "text": "Whenever a friendly HUNTER CLADE RUSTSTALKER operative within 3\" of this operative is fighting, the first time you strike with a critical success during that sequence, inflict 1 additional damage."
+        },
+        {
+          "name": "Wasteland Stalker",
+          "text": "Whenever an operative is shooting this operative, if you can retain any cover saves, you can retain one additional cover save, or you can retain one cover save as a critical success instead. This isn't cumulative with improved cover saves from Vantage terrain."
+        },
+        {
+          "name": "Control Protocol",
+          "text": "You can use the Command Override firefight ploy for 0CP if the specified friendly HUNTER CLADE operative is visible to this operative."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "SICARIAN INFILTRATOR PRINCEPS",
@@ -65,28 +89,68 @@
           "attacks": "5",
           "hit": "3+",
           "damage": "2/2",
-          "special_rules": "Range 8\", Saturate, Silent"
+          "special_rules": "Range 8\", Saturate, Silent",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Saturate": "The defender cannot retain cover saves.",
+            "Silent": "An operative can perform the Shoot action with this weapon while it has a Conceal order."
+          },
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "2/2",
+            "WR": "Range 8\", Saturate, Silent"
+          }
         },
         {
           "name": "Stubcarbine",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Ceaseless"
+          "special_rules": "Ceaseless",
+          "type": "ranged",
+          "weapon_rules": {
+            "Ceaseless": "You can re-roll any of your attack dice results of one result (e.g. results of 2)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Ceaseless"
+          }
         },
         {
           "name": "Power weapon",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Lethal 5+"
+          "special_rules": "Lethal 5+",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/6",
+            "WR": "Lethal 5+"
+          }
         },
         {
           "name": "Taser goad",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Lethal 5+, Shock"
+          "special_rules": "Lethal 5+, Shock",
+          "type": "melee",
+          "weapon_rules": {
+            "Shock": "The first time you strike with a critical success in each sequence, also discard one of your opponent's unresolved normal successes (or one of their critical successes if there are none)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Lethal 5+, Shock"
+          }
         }
       ],
       "passive_abilities": [
@@ -109,53 +173,56 @@
         "INFILTRATOR",
         "PRINCEPS"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "melee",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Saturate",
-          "Silent",
-          "Ceaseless",
-          "Shock"
-        ],
-        "selection": {
-          "groups": [
-            [
-              {
-                "label": "Flechette blaster",
-                "weapons": [
-                  0
-                ]
-              },
-              {
-                "label": "stubcarbine",
-                "weapons": [
-                  1
-                ]
-              }
-            ],
-            [
-              {
-                "label": "Power weapon",
-                "weapons": [
-                  2
-                ]
-              },
-              {
-                "label": "taser goad",
-                "weapons": [
-                  3
-                ]
-              }
-            ]
-          ],
-          "fixed": []
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 4,
+        "Wounds": 11,
+        "Base": 40
+      },
+      "abilities": [
+        {
+          "name": "Canticle of Shroudpsalm",
+          "text": "Whenever a friendly HUNTER CLADE INFILTRATOR operative is within 3\" of this operative, has a Conceal order and is in cover, that friendly operative cannot be selected as a valid target, taking precedence over all other rules (e.g. Seek, Vantage terrain) except being within 2\"."
+        },
+        {
+          "name": "Control Protocol",
+          "text": "You can use the Command Override firefight ploy for 0CP if the specified friendly HUNTER CLADE operative is visible to this operative."
         }
+      ],
+      "actions": [],
+      "selection": {
+        "groups": [
+          [
+            {
+              "label": "Flechette blaster",
+              "weapons": [
+                0
+              ]
+            },
+            {
+              "label": "stubcarbine",
+              "weapons": [
+                1
+              ]
+            }
+          ],
+          [
+            {
+              "label": "Power weapon",
+              "weapons": [
+                2
+              ]
+            },
+            {
+              "label": "taser goad",
+              "weapons": [
+                3
+              ]
+            }
+          ]
+        ],
+        "fixed": []
       }
     },
     {
@@ -171,55 +238,138 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Range 8\", Piercing 1, Stun"
+          "special_rules": "Range 8\", Piercing 1, Stun",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Stun": "If you retain any critical successes, subtract 1 from the APL stat of the operative this weapon is being used against until the end of its next activation."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": "Range 8\", Piercing 1, Stun"
+          }
         },
         {
           "name": "Galvanic rifle",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Heavy (Reposition only), Piercing Crits 1"
+          "special_rules": "Heavy (Reposition only), Piercing Crits 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Heavy (Reposition only), Piercing Crits 1"
+          }
         },
         {
           "name": "Master-crafted radium pistol",
           "attacks": "4",
           "hit": "3+",
           "damage": "2/4",
-          "special_rules": "Range 8\", Balanced, Rending"
+          "special_rules": "Range 8\", Balanced, Rending",
+          "type": "ranged",
+          "weapon_rules": {
+            "Balanced": "You can re-roll one of your attack dice.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "2/4",
+            "WR": "Range 8\", Balanced, Rending"
+          }
         },
         {
           "name": "Phosphor blast pistol",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\", Blast 1\", Severe"
+          "special_rules": "Range 8\", Blast 1\", Severe",
+          "type": "ranged",
+          "weapon_rules": {
+            "Blast x": "The target you select is the primary target. After shooting the primary target, shoot with this weapon against each secondary target in an order of your choice (roll each sequence separately). Secondary targets are other operatives visible to and within x of the primary target, e.g. Blast 2\" (they are all valid targets, regardless of a Conceal order). Secondary targets are in cover and obscured if the primary target was.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Severe": "If you don't retain any critical successes, you can change one of your normal successes to a critical success. The Devastating and Piercing Crits weapon rules still take effect, but Punishing and Rending don't."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Range 8\", Blast 1\", Severe"
+          }
         },
         {
           "name": "Arc maul",
           "attacks": "4",
           "hit": "4+",
           "damage": "4/5",
-          "special_rules": "Shock"
+          "special_rules": "Shock",
+          "type": "melee",
+          "weapon_rules": {
+            "Shock": "The first time you strike with a critical success in each sequence, also discard one of your opponent's unresolved normal successes (or one of their critical successes if there are none)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "4/5",
+            "WR": "Shock"
+          }
         },
         {
           "name": "Gun butt",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         },
         {
           "name": "Power weapon",
           "attacks": "4",
           "hit": "4+",
           "damage": "4/6",
-          "special_rules": "Lethal 5+"
+          "special_rules": "Lethal 5+",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "4/6",
+            "WR": "Lethal 5+"
+          }
         },
         {
           "name": "Taser goad",
           "attacks": "4",
           "hit": "4+",
           "damage": "3/4",
-          "special_rules": "Lethal 5+, Shock"
+          "special_rules": "Lethal 5+, Shock",
+          "type": "melee",
+          "weapon_rules": {
+            "Shock": "The first time you strike with a critical success in each sequence, also discard one of your opponent's unresolved normal successes (or one of their critical successes if there are none)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "3/4",
+            "WR": "Lethal 5+, Shock"
+          }
         }
       ],
       "keywords": [
@@ -245,86 +395,85 @@
           "description": "You can use the Command Override firefight ploy for 0CP if the specified friendly HUNTER CLADE operative is visible to this operative."
         }
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "ranged",
-          "ranged",
-          "melee",
-          "ranged",
-          "melee",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Piercing x",
-          "Range x",
-          "Stun",
-          "Heavy",
-          "Balanced",
-          "Rending",
-          "Blast x",
-          "Severe",
-          "Shock"
-        ],
-        "selection": {
-          "groups": [
-            [
-              {
-                "label": "Galvanic rifle; gun butt",
-                "weapons": [
-                  1,
-                  5
-                ]
-              },
-              {
-                "label": "Master-crafted radium pistol; power weapon",
-                "weapons": [
-                  2,
-                  6
-                ]
-              }
-            ],
-            [
-              {
-                "label": "Arc pistol",
-                "weapons": [
-                  0
-                ]
-              },
-              {
-                "label": "phosphor blast pistol",
-                "weapons": [
-                  3
-                ]
-              }
-            ],
-            [
-              {
-                "label": "Arc maul",
-                "weapons": [
-                  4
-                ]
-              },
-              {
-                "label": "taser goad",
-                "weapons": [
-                  7
-                ]
-              }
-            ]
-          ],
-          "fixed": [],
-          "exclusive_sets": [
-            [
-              0
-            ],
-            [
-              1,
-              2
-            ]
-          ]
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 4,
+        "Wounds": 8,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Canticle of Elimination",
+          "text": "Whenever a friendly HUNTER CLADE RANGER operative is within 3\" of this operative, that friendly operative's ranged weapons have the Punishing weapon rule."
+        },
+        {
+          "name": "Targeting Protocol",
+          "text": "Whenever this operative is shooting, if it hasn't moved during the activation, or if it's a counteraction, ranged weapons on its datacard have the Lethal 5+ weapon rule. Note this operative isn't restricted from moving after shooting."
+        },
+        {
+          "name": "Control Protocol",
+          "text": "You can use the Command Override firefight ploy for 0CP if the specified friendly HUNTER CLADE operative is visible to this operative."
         }
+      ],
+      "actions": [],
+      "selection": {
+        "groups": [
+          [
+            {
+              "label": "Galvanic rifle; gun butt",
+              "weapons": [
+                1,
+                5
+              ]
+            },
+            {
+              "label": "Master-crafted radium pistol; power weapon",
+              "weapons": [
+                2,
+                6
+              ]
+            }
+          ],
+          [
+            {
+              "label": "Arc pistol",
+              "weapons": [
+                0
+              ]
+            },
+            {
+              "label": "phosphor blast pistol",
+              "weapons": [
+                3
+              ]
+            }
+          ],
+          [
+            {
+              "label": "Arc maul",
+              "weapons": [
+                4
+              ]
+            },
+            {
+              "label": "taser goad",
+              "weapons": [
+                7
+              ]
+            }
+          ]
+        ],
+        "fixed": [],
+        "exclusive_sets": [
+          [
+            0
+          ],
+          [
+            1,
+            2
+          ]
+        ]
       }
     },
     {
@@ -340,55 +489,137 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Range 8\", Piercing 1, Stun"
+          "special_rules": "Range 8\", Piercing 1, Stun",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Stun": "If you retain any critical successes, subtract 1 from the APL stat of the operative this weapon is being used against until the end of its next activation."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": "Range 8\", Piercing 1, Stun"
+          }
         },
         {
           "name": "Master-crafted radium pistol",
           "attacks": "4",
           "hit": "3+",
           "damage": "2/4",
-          "special_rules": "Range 8\", Balanced, Rending"
+          "special_rules": "Range 8\", Balanced, Rending",
+          "type": "ranged",
+          "weapon_rules": {
+            "Balanced": "You can re-roll one of your attack dice.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "2/4",
+            "WR": "Range 8\", Balanced, Rending"
+          }
         },
         {
           "name": "Phosphor blast pistol",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\", Blast 1\", Severe"
+          "special_rules": "Range 8\", Blast 1\", Severe",
+          "type": "ranged",
+          "weapon_rules": {
+            "Blast x": "The target you select is the primary target. After shooting the primary target, shoot with this weapon against each secondary target in an order of your choice (roll each sequence separately). Secondary targets are other operatives visible to and within x of the primary target, e.g. Blast 2\" (they are all valid targets, regardless of a Conceal order). Secondary targets are in cover and obscured if the primary target was.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Severe": "If you don't retain any critical successes, you can change one of your normal successes to a critical success. The Devastating and Piercing Crits weapon rules still take effect, but Punishing and Rending don't."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Range 8\", Blast 1\", Severe"
+          }
         },
         {
           "name": "Radium carbine",
           "attacks": "4",
           "hit": "3+",
           "damage": "2/4",
-          "special_rules": "Rending"
+          "special_rules": "Rending",
+          "type": "ranged",
+          "weapon_rules": {
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "2/4",
+            "WR": "Rending"
+          }
         },
         {
           "name": "Arc maul",
           "attacks": "4",
           "hit": "4+",
           "damage": "4/5",
-          "special_rules": "Shock"
+          "special_rules": "Shock",
+          "type": "melee",
+          "weapon_rules": {
+            "Shock": "The first time you strike with a critical success in each sequence, also discard one of your opponent's unresolved normal successes (or one of their critical successes if there are none)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "4/5",
+            "WR": "Shock"
+          }
         },
         {
           "name": "Gun butt",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         },
         {
           "name": "Power weapon",
           "attacks": "4",
           "hit": "4+",
           "damage": "4/6",
-          "special_rules": "Lethal 5+"
+          "special_rules": "Lethal 5+",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "4/6",
+            "WR": "Lethal 5+"
+          }
         },
         {
           "name": "Taser goad",
           "attacks": "4",
           "hit": "4+",
           "damage": "3/4",
-          "special_rules": "Lethal 5+, Shock"
+          "special_rules": "Lethal 5+, Shock",
+          "type": "melee",
+          "weapon_rules": {
+            "Shock": "The first time you strike with a critical success in each sequence, also discard one of your opponent's unresolved normal successes (or one of their critical successes if there are none)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "3/4",
+            "WR": "Lethal 5+, Shock"
+          }
         }
       ],
       "keywords": [
@@ -414,85 +645,85 @@
           "description": "You can use the Command Override firefight ploy for 0CP if the specified friendly HUNTER CLADE operative is visible to this operative."
         }
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "ranged",
-          "ranged",
-          "melee",
-          "ranged",
-          "melee",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Piercing x",
-          "Range x",
-          "Stun",
-          "Balanced",
-          "Rending",
-          "Blast x",
-          "Severe",
-          "Shock"
-        ],
-        "selection": {
-          "groups": [
-            [
-              {
-                "label": "Radium carbine; gun butt",
-                "weapons": [
-                  3,
-                  5
-                ]
-              },
-              {
-                "label": "Master-crafted radium pistol; power weapon",
-                "weapons": [
-                  1,
-                  6
-                ]
-              }
-            ],
-            [
-              {
-                "label": "Arc pistol",
-                "weapons": [
-                  0
-                ]
-              },
-              {
-                "label": "phosphor blast pistol",
-                "weapons": [
-                  2
-                ]
-              }
-            ],
-            [
-              {
-                "label": "Arc maul",
-                "weapons": [
-                  4
-                ]
-              },
-              {
-                "label": "taser goad",
-                "weapons": [
-                  7
-                ]
-              }
-            ]
-          ],
-          "fixed": [],
-          "exclusive_sets": [
-            [
-              0
-            ],
-            [
-              1,
-              2
-            ]
-          ]
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 4,
+        "Wounds": 8,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Canticle of the Glow",
+          "text": "Whenever an enemy operative is within 3\" of this operative, if it's under the effects of the Rad- Saturation rule, also subtract 1 from the Atk stat of that enemy operative's weapons."
+        },
+        {
+          "name": "Rad-Saturation",
+          "text": "Whenever an enemy operative is within 2\" of friendly HUNTER CLADE VANGUARD operatives, worsen the Hit stat of that enemy operative's weapons by 1. This isn't cumulative with being injured."
+        },
+        {
+          "name": "Control Protocol",
+          "text": "You can use the Command Override firefight ploy for 0CP if the specified friendly HUNTER CLADE operative is visible to this operative."
         }
+      ],
+      "actions": [],
+      "selection": {
+        "groups": [
+          [
+            {
+              "label": "Radium carbine; gun butt",
+              "weapons": [
+                3,
+                5
+              ]
+            },
+            {
+              "label": "Master-crafted radium pistol; power weapon",
+              "weapons": [
+                1,
+                6
+              ]
+            }
+          ],
+          [
+            {
+              "label": "Arc pistol",
+              "weapons": [
+                0
+              ]
+            },
+            {
+              "label": "phosphor blast pistol",
+              "weapons": [
+                2
+              ]
+            }
+          ],
+          [
+            {
+              "label": "Arc maul",
+              "weapons": [
+                4
+              ]
+            },
+            {
+              "label": "taser goad",
+              "weapons": [
+                7
+              ]
+            }
+          ]
+        ],
+        "fixed": [],
+        "exclusive_sets": [
+          [
+            0
+          ],
+          [
+            1,
+            2
+          ]
+        ]
       }
     },
     {
@@ -508,28 +739,68 @@
           "attacks": "5",
           "hit": "3+",
           "damage": "2/2",
-          "special_rules": "Range 8\", Saturate, Silent"
+          "special_rules": "Range 8\", Saturate, Silent",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Saturate": "The defender cannot retain cover saves.",
+            "Silent": "An operative can perform the Shoot action with this weapon while it has a Conceal order."
+          },
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "2/2",
+            "WR": "Range 8\", Saturate, Silent"
+          }
         },
         {
           "name": "Stubcarbine",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Ceaseless"
+          "special_rules": "Ceaseless",
+          "type": "ranged",
+          "weapon_rules": {
+            "Ceaseless": "You can re-roll any of your attack dice results of one result (e.g. results of 2)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Ceaseless"
+          }
         },
         {
           "name": "Power weapon",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Lethal 5+"
+          "special_rules": "Lethal 5+",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/6",
+            "WR": "Lethal 5+"
+          }
         },
         {
           "name": "Taser goad",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Lethal 5+, Shock"
+          "special_rules": "Lethal 5+, Shock",
+          "type": "melee",
+          "weapon_rules": {
+            "Shock": "The first time you strike with a critical success in each sequence, also discard one of your opponent's unresolved normal successes (or one of their critical successes if there are none)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Lethal 5+, Shock"
+          }
         }
       ],
       "keywords": [
@@ -540,53 +811,47 @@
         "INFILTRATOR",
         "WARRIOR"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "melee",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Saturate",
-          "Silent",
-          "Ceaseless",
-          "Shock"
-        ],
-        "selection": {
-          "groups": [
-            [
-              {
-                "label": "Flechette blaster",
-                "weapons": [
-                  0
-                ]
-              },
-              {
-                "label": "stubcarbine",
-                "weapons": [
-                  1
-                ]
-              }
-            ],
-            [
-              {
-                "label": "Power weapon",
-                "weapons": [
-                  2
-                ]
-              },
-              {
-                "label": "taser goad",
-                "weapons": [
-                  3
-                ]
-              }
-            ]
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 4,
+        "Wounds": 10,
+        "Base": 40
+      },
+      "abilities": [],
+      "actions": [],
+      "selection": {
+        "groups": [
+          [
+            {
+              "label": "Flechette blaster",
+              "weapons": [
+                0
+              ]
+            },
+            {
+              "label": "stubcarbine",
+              "weapons": [
+                1
+              ]
+            }
           ],
-          "fixed": []
-        }
+          [
+            {
+              "label": "Power weapon",
+              "weapons": [
+                2
+              ]
+            },
+            {
+              "label": "taser goad",
+              "weapons": [
+                3
+              ]
+            }
+          ]
+        ],
+        "fixed": []
       }
     },
     {
@@ -602,14 +867,34 @@
           "attacks": "5",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Balanced"
+          "special_rules": "Balanced",
+          "type": "melee",
+          "weapon_rules": {
+            "Balanced": "You can re-roll one of your attack dice."
+          },
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": "Balanced"
+          }
         },
         {
           "name": "Transonic blades",
           "attacks": "5",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Rending"
+          "special_rules": "Rending",
+          "type": "melee",
+          "weapon_rules": {
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
+          },
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "4/6",
+            "WR": "Rending"
+          }
         }
       ],
       "passive_abilities": [
@@ -627,34 +912,38 @@
         "RUSTSTALKER",
         "WARRIOR"
       ],
-      "node": {
-        "weapon_types": [
-          "melee",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Balanced",
-          "Rending"
-        ],
-        "selection": {
-          "groups": [
-            [
-              {
-                "label": "Chordclaw and transonic razor",
-                "weapons": [
-                  0
-                ]
-              },
-              {
-                "label": "Transonic blades",
-                "weapons": [
-                  1
-                ]
-              }
-            ]
-          ],
-          "fixed": []
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 4,
+        "Wounds": 10,
+        "Base": 40
+      },
+      "abilities": [
+        {
+          "name": "Wasteland Stalker",
+          "text": "Whenever an operative is shooting this operative, if you can retain any cover saves, you can retain one additional cover save, or you can retain one cover save as a critical success instead. This isn't cumulative with improved cover saves from Vantage terrain."
         }
+      ],
+      "actions": [],
+      "selection": {
+        "groups": [
+          [
+            {
+              "label": "Chordclaw and transonic razor",
+              "weapons": [
+                0
+              ]
+            },
+            {
+              "label": "Transonic blades",
+              "weapons": [
+                1
+              ]
+            }
+          ]
+        ],
+        "fixed": []
       }
     },
     {
@@ -670,13 +959,32 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Heavy (Reposition only), Piercing Crits 1"
+          "special_rules": "Heavy (Reposition only), Piercing Crits 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Heavy (Reposition only), Piercing Crits 1"
+          }
         },
         {
           "name": "Gun butt",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -699,16 +1007,25 @@
         "RANGER",
         "DIKTAT"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged"
-        ],
-        "weapon_rule_names": [
-          "Heavy",
-          "Piercing x"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 4,
+        "Wounds": 7,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Targeting Protocol",
+          "text": "Whenever this operative is shooting, if it hasn't moved during the activation, or if it's a counteraction, ranged weapons on its datacard have the Lethal 5+ weapon rule. Note this operative isn't restricted from moving after shooting."
+        }
+      ],
+      "actions": [
+        {
+          "name": "SIGNAL (1AP)",
+          "text": "SUPPORT. Select one other friendly HUNTER CLADE operative visible to and within 6\" of this operative. Until the end of that operative's next activation, add 1 to its APL stat. This operative cannot perform this action while within control range of an enemy operative."
+        }
+      ]
     },
     {
       "name": "SKITARII RANGER GUNNER",
@@ -723,41 +1040,106 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Piercing 1, Stun"
+          "special_rules": "Piercing 1, Stun",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Stun": "If you retain any critical successes, subtract 1 from the APL stat of the operative this weapon is being used against until the end of its next activation."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": "Piercing 1, Stun"
+          }
         },
         {
           "name": "Plasma caliver (standard)1",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Piercing 1"
+          "special_rules": "Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/6",
+            "WR": "Piercing 1"
+          }
         },
         {
           "name": "Plasma caliver (supercharge)1",
           "attacks": "4",
           "hit": "3+",
           "damage": "5/6",
-          "special_rules": "Hot, Lethal 5+, Piercing 1"
+          "special_rules": "Hot, Lethal 5+, Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Hot": "After an operative uses this weapon, roll one D6: if the result is less than the weapon's Hit stat, inflict damage on that operative equal to the result multiplied by two. If it's used multiple times in one action (e.g. Blast), still only roll one D6.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "5/6",
+            "WR": "Hot, Lethal 5+, Piercing 1"
+          }
         },
         {
           "name": "Transuranic arquebus (mobile)2",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/3",
-          "special_rules": "Devastating 2, Heavy (Dash only), Piercing 1"
+          "special_rules": "Devastating 2, Heavy (Dash only), Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/3",
+            "WR": "Devastating 2, Heavy (Dash only), Piercing 1"
+          }
         },
         {
           "name": "Transuranic arquebus",
           "attacks": "4",
           "hit": "2+",
           "damage": "4/3",
-          "special_rules": "Devastating 3, Heavy, Piercing 1, Severe (stationary)2"
+          "special_rules": "Devastating 3, Heavy, Piercing 1, Severe (stationary)2",
+          "type": "ranged",
+          "weapon_rules": {
+            "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Severe": "If you don't retain any critical successes, you can change one of your normal successes to a critical success. The Devastating and Piercing Crits weapon rules still take effect, but Punishing and Rending don't."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "2+",
+            "DMG": "4/3",
+            "WR": "Devastating 3, Heavy, Piercing 1, Severe (stationary)2"
+          }
         },
         {
           "name": "Gun butt",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -775,52 +1157,47 @@
         "RANGER",
         "GUNNER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "ranged",
-          "melee",
-          "melee",
-          "ranged"
-        ],
-        "weapon_rule_names": [
-          "Piercing x",
-          "Stun",
-          "Hot",
-          "Devastating x",
-          "Heavy",
-          "Severe"
-        ],
-        "selection": {
-          "groups": [
-            [
-              {
-                "label": "Arc rifle",
-                "weapons": [
-                  0
-                ]
-              },
-              {
-                "label": "plasma caliver",
-                "weapons": [
-                  1,
-                  2
-                ]
-              },
-              {
-                "label": "transuranic arquebus",
-                "weapons": [
-                  3,
-                  4
-                ]
-              }
-            ]
-          ],
-          "fixed": [
-            5
-          ]
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 4,
+        "Wounds": 7
+      },
+      "abilities": [
+        {
+          "name": "Targeting Protocol",
+          "text": "Whenever this operative is shooting, if it hasn't moved during the activation, or if it's a counteraction, ranged weapons on its datacard have the Lethal 5+ weapon rule. Note this operative isn't restricted from moving after shooting."
         }
+      ],
+      "actions": [],
+      "selection": {
+        "groups": [
+          [
+            {
+              "label": "Arc rifle",
+              "weapons": [
+                0
+              ]
+            },
+            {
+              "label": "plasma caliver",
+              "weapons": [
+                1,
+                2
+              ]
+            },
+            {
+              "label": "transuranic arquebus",
+              "weapons": [
+                3,
+                4
+              ]
+            }
+          ]
+        ],
+        "fixed": [
+          5
+        ]
       }
     },
     {
@@ -836,13 +1213,32 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Heavy (Reposition only), Piercing Crits 1"
+          "special_rules": "Heavy (Reposition only), Piercing Crits 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Heavy (Reposition only), Piercing Crits 1"
+          }
         },
         {
           "name": "Gun butt",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -851,8 +1247,8 @@
           "description": "Whenever this operative is shooting, if it hasn’t moved during the activation, or if it’s a counteraction, ranged weapons on its datacard have the Lethal 5+ weapon rule. Note this operative isn’t restricted from moving after shooting. SPOT 1AP SUPPORT. Select one enemy operative visible to this operative. Until the end of the turning point, whenever a friendly"
         },
         {
-          "name": "HUNTER CLADE  operative within 3\" of this operative is shooting that enemy operative, you can use this effect. If you do",
-          "description": "• That friendly operative’s ranged weapons have the Seek Light weapon rule.\n• That enemy operative cannot be obscured."
+          "name": "HUNTER CLADE operative within 3\" of this operative is shooting that enemy operative, you can use this effect. If you do",
+          "description": "• That friendly operative’s ranged weapons have the Seek Light weapon rule.\n• That enemy operative cannot be obscured. This operative cannot perform this action while within control range of an enemy operative."
         }
       ],
       "unique_actions": [],
@@ -864,16 +1260,24 @@
         "RANGER",
         "SURVEYOR"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged"
-        ],
-        "weapon_rule_names": [
-          "Heavy",
-          "Piercing x"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 4,
+        "Wounds": 7,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Targeting Protocol",
+          "text": "Whenever this operative is shooting, if it hasn't moved during the activation, or if it's a counteraction, ranged weapons on its datacard have the Lethal 5+ weapon rule. Note this operative isn't restricted from moving after shooting. SPOT 1AP SUPPORT. Select one enemy operative visible to this operative. Until the end of the turning point, whenever a friendly"
+        },
+        {
+          "name": "HUNTER CLADE operative within 3\" of this operative is shooting that enemy operative, you can use this effect. If you do",
+          "text": "• That friendly operative's ranged weapons have the Seek Light weapon rule.\n• That enemy operative cannot be obscured. This operative cannot perform this action while within control range of an enemy operative."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "SKITARII RANGER WARRIOR",
@@ -888,13 +1292,32 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Heavy (Reposition only), Piercing Crits 1"
+          "special_rules": "Heavy (Reposition only), Piercing Crits 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Heavy (Reposition only), Piercing Crits 1"
+          }
         },
         {
           "name": "Gun butt",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -912,16 +1335,20 @@
         "RANGER",
         "WARRIOR"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged"
-        ],
-        "weapon_rule_names": [
-          "Heavy",
-          "Piercing x"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 4,
+        "Wounds": 7,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Targeting Protocol",
+          "text": "Whenever this operative is shooting, if it hasn't moved during the activation, or if it's a counteraction, ranged weapons on its datacard have the Lethal 5+ weapon rule. Note this operative isn't restricted from moving after shooting."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "SKITARII VANGUARD DIKTAT",
@@ -936,13 +1363,31 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "2/4",
-          "special_rules": "Rending"
+          "special_rules": "Rending",
+          "type": "ranged",
+          "weapon_rules": {
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "2/4",
+            "WR": "Rending"
+          }
         },
         {
           "name": "Gun butt",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -965,15 +1410,25 @@
         "VANGUARD",
         "DIKTAT"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged"
-        ],
-        "weapon_rule_names": [
-          "Rending"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 4,
+        "Wounds": 7,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Rad-Saturation",
+          "text": "Whenever an enemy operative is within 2\" of friendly HUNTER CLADE VANGUARD operatives, worsen the Hit stat of that enemy operative's weapons by 1. This isn't cumulative with being injured."
+        }
+      ],
+      "actions": [
+        {
+          "name": "SIGNAL (1AP)",
+          "text": "SUPPORT. Select one other friendly HUNTER CLADE operative visible to and within 6\" of this operative. Until the end of that operative's next activation, add 1 to its APL stat. This operative cannot perform this action while within control range of an enemy operative."
+        }
+      ]
     },
     {
       "name": "SKITARII VANGUARD GUNNER",
@@ -988,41 +1443,106 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Piercing 1, Stun"
+          "special_rules": "Piercing 1, Stun",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Stun": "If you retain any critical successes, subtract 1 from the APL stat of the operative this weapon is being used against until the end of its next activation."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": "Piercing 1, Stun"
+          }
         },
         {
           "name": "Plasma caliver (standard)1",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Piercing 1"
+          "special_rules": "Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/6",
+            "WR": "Piercing 1"
+          }
         },
         {
           "name": "Plasma caliver (supercharge)1",
           "attacks": "4",
           "hit": "3+",
           "damage": "5/6",
-          "special_rules": "Hot, Lethal 5+, Piercing 1"
+          "special_rules": "Hot, Lethal 5+, Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Hot": "After an operative uses this weapon, roll one D6: if the result is less than the weapon's Hit stat, inflict damage on that operative equal to the result multiplied by two. If it's used multiple times in one action (e.g. Blast), still only roll one D6.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "5/6",
+            "WR": "Hot, Lethal 5+, Piercing 1"
+          }
         },
         {
           "name": "Transuranic arquebus (mobile)2",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/3",
-          "special_rules": "Devastating 2, Heavy (Dash only), Piercing 1"
+          "special_rules": "Devastating 2, Heavy (Dash only), Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/3",
+            "WR": "Devastating 2, Heavy (Dash only), Piercing 1"
+          }
         },
         {
           "name": "Transuranic arquebus",
           "attacks": "4",
           "hit": "2+",
           "damage": "4/3",
-          "special_rules": "Devastating 3, Heavy, Piercing 1, Severe (stationary)2"
+          "special_rules": "Devastating 3, Heavy, Piercing 1, Severe (stationary)2",
+          "type": "ranged",
+          "weapon_rules": {
+            "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Severe": "If you don't retain any critical successes, you can change one of your normal successes to a critical success. The Devastating and Piercing Crits weapon rules still take effect, but Punishing and Rending don't."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "2+",
+            "DMG": "4/3",
+            "WR": "Devastating 3, Heavy, Piercing 1, Severe (stationary)2"
+          }
         },
         {
           "name": "Gun butt",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -1040,52 +1560,47 @@
         "VANGUARD",
         "GUNNER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "ranged",
-          "melee",
-          "melee",
-          "ranged"
-        ],
-        "weapon_rule_names": [
-          "Piercing x",
-          "Stun",
-          "Hot",
-          "Devastating x",
-          "Heavy",
-          "Severe"
-        ],
-        "selection": {
-          "groups": [
-            [
-              {
-                "label": "Arc rifle",
-                "weapons": [
-                  0
-                ]
-              },
-              {
-                "label": "plasma caliver",
-                "weapons": [
-                  1,
-                  2
-                ]
-              },
-              {
-                "label": "transuranic arquebus",
-                "weapons": [
-                  3,
-                  4
-                ]
-              }
-            ]
-          ],
-          "fixed": [
-            5
-          ]
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 4,
+        "Wounds": 7
+      },
+      "abilities": [
+        {
+          "name": "Rad-Saturation",
+          "text": "Whenever an enemy operative is within 2\" of friendly HUNTER CLADE VANGUARD operatives, worsen the Hit stat of that enemy operative's weapons by 1. This isn't cumulative with being injured."
         }
+      ],
+      "actions": [],
+      "selection": {
+        "groups": [
+          [
+            {
+              "label": "Arc rifle",
+              "weapons": [
+                0
+              ]
+            },
+            {
+              "label": "plasma caliver",
+              "weapons": [
+                1,
+                2
+              ]
+            },
+            {
+              "label": "transuranic arquebus",
+              "weapons": [
+                3,
+                4
+              ]
+            }
+          ]
+        ],
+        "fixed": [
+          5
+        ]
       }
     },
     {
@@ -1101,13 +1616,31 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "2/4",
-          "special_rules": "Rending"
+          "special_rules": "Rending",
+          "type": "ranged",
+          "weapon_rules": {
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "2/4",
+            "WR": "Rending"
+          }
         },
         {
           "name": "Gun butt",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -1116,8 +1649,8 @@
           "description": "Whenever an enemy operative is within 2\" of friendly HUNTER CLADE VANGUARD operatives, worsen the Hit stat of that enemy operative’s weapons by 1. This isn’t cumulative with being injured. SPOT 1AP SUPPORT. Select one enemy operative visible to this operative. Until the end of the turning point, whenever a friendly"
         },
         {
-          "name": "HUNTER CLADE  operative within 3\" of this operative is shooting that enemy operative, you can use this effect. If you do",
-          "description": "• That friendly operative’s ranged weapons have the Seek Light weapon rule.\n• That enemy operative cannot be obscured."
+          "name": "HUNTER CLADE operative within 3\" of this operative is shooting that enemy operative, you can use this effect. If you do",
+          "description": "• That friendly operative’s ranged weapons have the Seek Light weapon rule.\n• That enemy operative cannot be obscured. This operative cannot perform this action while within control range of an enemy operative."
         }
       ],
       "unique_actions": [],
@@ -1129,15 +1662,24 @@
         "VANGUARD",
         "SURVEYOR"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged"
-        ],
-        "weapon_rule_names": [
-          "Rending"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 4,
+        "Wounds": 7,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Rad-Saturation",
+          "text": "Whenever an enemy operative is within 2\" of friendly HUNTER CLADE VANGUARD operatives, worsen the Hit stat of that enemy operative's weapons by 1. This isn't cumulative with being injured. SPOT 1AP SUPPORT. Select one enemy operative visible to this operative. Until the end of the turning point, whenever a friendly"
+        },
+        {
+          "name": "HUNTER CLADE operative within 3\" of this operative is shooting that enemy operative, you can use this effect. If you do",
+          "text": "• That friendly operative's ranged weapons have the Seek Light weapon rule.\n• That enemy operative cannot be obscured. This operative cannot perform this action while within control range of an enemy operative."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "SKITARII VANGUARD WARRIOR",
@@ -1152,13 +1694,31 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "2/4",
-          "special_rules": "Rending"
+          "special_rules": "Rending",
+          "type": "ranged",
+          "weapon_rules": {
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "2/4",
+            "WR": "Rending"
+          }
         },
         {
           "name": "Gun butt",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -1176,15 +1736,20 @@
         "VANGUARD",
         "WARRIOR"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged"
-        ],
-        "weapon_rule_names": [
-          "Rending"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 4,
+        "Wounds": 7,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Rad-Saturation",
+          "text": "Whenever an enemy operative is within 2\" of friendly HUNTER CLADE VANGUARD operatives, worsen the Hit stat of that enemy operative's weapons by 1. This isn't cumulative with being injured."
+        }
+      ],
+      "actions": []
     }
   ],
   "equipment": [
@@ -1236,84 +1801,7 @@
   "operatives_selection": [
     {
       "name": "OPERATIVE SELECTION",
-      "text": "HUNTER CLADE KILL TEAM\nARCHETYPE: RECON, SEEK & DESTROY\nOPERATIVES\n \n↘ 1 HUNTER CLADE operative selected from \nthe following list:\n• SICARIAN INFILTRATOR PRINCEPS with one \noption from each of the following:\n \n○ Flechette blaster or stubcarbine\n \n○ Power weapon or taser goad\n• SICARIAN RUSTSTALKER PRINCEPS\n• SKITARII RANGER ALPHA with one of the \nfollowing options:\n \n○ Galvanic rifle; gun butt\n \n○ Master-crafted radium pistol; \npower weapon\n Or one option from each of the following:\n \n○ Arc pistol or phosphor blast pistol\n \n○ Arc maul or taser goad\n• SKITARII VANGUARD ALPHA with one of the \nfollowing options:\n \n○ Radium carbine; gun butt\n \n○ Master-crafted radium pistol; \npower weapon\nOr one option from each of the following:\n \n○ Arc pistol or phosphor blast pistol\n \n○ Arc maul or taser goad\nCONTINUES ON OTHER SIDE\n\n---\n\n↘ 9 HUNTER CLADE operatives selected from \nthe following list:\n• SICARIAN INFILTRATOR WARRIOR with \none option from each of the following:\n \n○ Flechette blaster or stubcarbine\n \n○ Power weapon or taser goad\n• SICARIAN RUSTSTALKER WARRIOR with \none of the following options:\n \n○ Chordclaw & transonic razor\n \n○ Transonic blades\n• SKITARII RANGER DIKTAT\n• SKITARII RANGER GUNNER with gun butt \nand one of the following options:\n \n○ Arc rifle, plasma caliver or \ntransuranic arquebus\n• SKITARII RANGER SURVEYOR\n• SKITARII RANGER WARRIOR\n• SKITARII VANGUARD DIKTAT\n• SKITARII VANGUARD GUNNER with gun \nbutt and one of the following options:\n \n○ Arc rifle, plasma caliver or transuranic \narquebus\n• SKITARII VANGUARD SURVEYOR\n• SKITARII VANGUARD WARRIOR\nCONTINUES ON OTHER SIDE\n\n---\n\nOther than GUNNER and WARRIOR operatives, \nyour kill team can only include each operative on \nthis list once. Your kill team can only include up \nto one DIKTAT operative, up to one SURVEYOR \noperative and up to five SICARIAN operatives. \nYour kill team can only include up to one arc \nrifle, up to one plasma caliver and up to one \ntransuranic arquebus.\n You cannot select more than seven of these \noperatives combined.",
-      "selection": {
-        "SICARIAN INFILTRATOR PRINCEPS": [
-          [
-            "Flechette blaster",
-            "stubcarbine"
-          ],
-          [
-            "Power weapon",
-            "taser goad"
-          ]
-        ],
-        "SICARIAN RUSTSTALKER PRINCEPS": [],
-        "SKITARII RANGER ALPHA": [
-          [
-            "Galvanic rifle; gun butt",
-            "Master-crafted radium pistol; power weapon"
-          ],
-          [
-            "Arc pistol",
-            "phosphor blast pistol"
-          ],
-          [
-            "Arc maul",
-            "taser goad"
-          ]
-        ],
-        "SKITARII VANGUARD ALPHA": [
-          [
-            "Radium carbine; gun butt",
-            "Master-crafted radium pistol; power weapon"
-          ],
-          [
-            "Arc pistol",
-            "phosphor blast pistol"
-          ],
-          [
-            "Arc maul",
-            "taser goad"
-          ]
-        ],
-        "SICARIAN INFILTRATOR WARRIOR": [
-          [
-            "Flechette blaster",
-            "stubcarbine"
-          ],
-          [
-            "Power weapon",
-            "taser goad"
-          ]
-        ],
-        "SICARIAN RUSTSTALKER WARRIOR": [
-          [
-            "Chordclaw & transonic razor",
-            "Transonic blades"
-          ]
-        ],
-        "SKITARII RANGER DIKTAT": [],
-        "SKITARII RANGER GUNNER": [
-          [
-            "Arc rifle",
-            "plasma caliver",
-            "transuranic arquebus"
-          ]
-        ],
-        "SKITARII RANGER SURVEYOR": [],
-        "SKITARII RANGER WARRIOR": [],
-        "SKITARII VANGUARD DIKTAT": [],
-        "SKITARII VANGUARD GUNNER": [
-          [
-            "Arc rifle",
-            "plasma caliver",
-            "transuranic arquebus"
-          ]
-        ],
-        "SKITARII VANGUARD SURVEYOR": [],
-        "SKITARII VANGUARD WARRIOR": []
-      }
+      "text": "HUNTER CLADE KILL TEAM\nARCHETYPE: RECON, SEEK & DESTROY\nOPERATIVES\n \n↘ 1 HUNTER CLADE operative selected from \nthe following list:\n• SICARIAN INFILTRATOR PRINCEPS with one \noption from each of the following:\n \n○ Flechette blaster or stubcarbine\n \n○ Power weapon or taser goad\n• SICARIAN RUSTSTALKER PRINCEPS\n• SKITARII RANGER ALPHA with one of the \nfollowing options:\n \n○ Galvanic rifle; gun butt\n \n○ Master-crafted radium pistol; \npower weapon\n Or one option from each of the following:\n \n○ Arc pistol or phosphor blast pistol\n \n○ Arc maul or taser goad\n• SKITARII VANGUARD ALPHA with one of the \nfollowing options:\n \n○ Radium carbine; gun butt\n \n○ Master-crafted radium pistol; \npower weapon\nOr one option from each of the following:\n \n○ Arc pistol or phosphor blast pistol\n \n○ Arc maul or taser goad\nCONTINUES ON OTHER SIDE\n\n---\n\n↘ 9 HUNTER CLADE operatives selected from \nthe following list:\n• SICARIAN INFILTRATOR WARRIOR with \none option from each of the following:\n \n○ Flechette blaster or stubcarbine\n \n○ Power weapon or taser goad\n• SICARIAN RUSTSTALKER WARRIOR with \none of the following options:\n \n○ Chordclaw & transonic razor\n \n○ Transonic blades\n• SKITARII RANGER DIKTAT\n• SKITARII RANGER GUNNER with gun butt \nand one of the following options:\n \n○ Arc rifle, plasma caliver or \ntransuranic arquebus\n• SKITARII RANGER SURVEYOR\n• SKITARII RANGER WARRIOR\n• SKITARII VANGUARD DIKTAT\n• SKITARII VANGUARD GUNNER with gun \nbutt and one of the following options:\n \n○ Arc rifle, plasma caliver or transuranic \narquebus\n• SKITARII VANGUARD SURVEYOR\n• SKITARII VANGUARD WARRIOR\nCONTINUES ON OTHER SIDE\n\n---\n\nOther than GUNNER and WARRIOR operatives, \nyour kill team can only include each operative on \nthis list once. Your kill team can only include up \nto one DIKTAT operative, up to one SURVEYOR \noperative and up to five SICARIAN operatives. \nYour kill team can only include up to one arc \nrifle, up to one plasma caliver and up to one \ntransuranic arquebus.\n You cannot select more than seven of these \noperatives combined."
     }
   ],
   "strategy_ploys": [
@@ -1334,20 +1822,5 @@
       "text": "HUNTER CLADE\nSTRATEGY PLOY\nACCELERANT AGENTS\nSicarian Ruststalkers are flooded with aggression-\ninducing binharic code, inciting within them a lust for \nviolence and enabling them to strike with blinding speed \nand nightmarish force.\nDuring each friendly HUNTER CLADE \nRUSTSTALKER operative’s activation, it can \nperform two Fight actions, and one of them can \nbe free."
     }
   ],
-  "node_weapon_rules": {
-    "Balanced": "You can re-roll one of your attack dice.",
-    "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead.",
-    "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
-    "Saturate": "The defender cannot retain cover saves.",
-    "Silent": "An operative can perform the Shoot action with this weapon while it has a Conceal order.",
-    "Ceaseless": "You can re-roll any of your attack dice results of one result (e.g. results of 2).",
-    "Shock": "The first time you strike with a critical success in each sequence, also discard one of your opponent's unresolved normal successes (or one of their critical successes if there are none).",
-    "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
-    "Stun": "If you retain any critical successes, subtract 1 from the APL stat of the operative this weapon is being used against until the end of its next activation.",
-    "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
-    "Blast x": "The target you select is the primary target. After shooting the primary target, shoot with this weapon against each secondary target in an order of your choice (roll each sequence separately). Secondary targets are other operatives visible to and within x of the primary target, e.g. Blast 2\" (they are all valid targets, regardless of a Conceal order). Secondary targets are in cover and obscured if the primary target was.",
-    "Severe": "If you don't retain any critical successes, you can change one of your normal successes to a critical success. The Devastating and Piercing Crits weapon rules still take effect, but Punishing and Rending don't.",
-    "Hot": "After an operative uses this weapon, roll one D6: if the result is less than the weapon's Hit stat, inflict damage on that operative equal to the result multiplied by two. If it's used multiple times in one action (e.g. Blast), still only roll one D6.",
-    "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence."
-  }
+  "model_data_version": 1
 }

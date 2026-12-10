@@ -1,6 +1,6 @@
 {
   "team": "blades-of-khaine",
-  "generated_at": "2026-08-15T18:36:17.398200+00:00",
+  "generated_at": "2026-12-10T19:05:28.534124+00:00",
   "datacards": [
     {
       "name": "DIRE AVENGER EXARCH",
@@ -15,47 +15,113 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Rending"
+          "special_rules": "Rending",
+          "type": "ranged",
+          "weapon_rules": {
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Rending"
+          }
         },
         {
           "name": "Shuriken pistol",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\", Rending"
+          "special_rules": "Range 8\", Rending",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Range 8\", Rending"
+          }
         },
         {
           "name": "Twin shuriken catapult",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Ceaseless, Rending"
+          "special_rules": "Ceaseless, Rending",
+          "type": "ranged",
+          "weapon_rules": {
+            "Ceaseless": "You can re-roll any of your attack dice results of one result (e.g. results of 2).",
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Ceaseless, Rending"
+          }
         },
         {
           "name": "Diresword",
           "attacks": "5",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Lethal 5+, Rending"
+          "special_rules": "Lethal 5+, Rending",
+          "type": "melee",
+          "weapon_rules": {
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
+          },
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": "Lethal 5+, Rending"
+          }
         },
         {
           "name": "Fists",
           "attacks": "4",
           "hit": "3+",
-          "damage": "2/4"
+          "damage": "2/4",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "2/4",
+            "WR": ""
+          }
         },
         {
           "name": "Gun butts",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         },
         {
           "name": "Power weapon",
           "attacks": "5",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Lethal 5+"
+          "special_rules": "Lethal 5+",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "4/6",
+            "WR": "Lethal 5+"
+          }
         }
       ],
       "keywords": [
@@ -80,77 +146,83 @@
           "description": "Whenever an operative is shooting a friendly BLADES OF KHAINE operative that’s visible to and within 2\" of this operative, ignore the Piercing weapon rule. This operative only has this rule if you select the shimmershield weapon option."
         }
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "ranged",
-          "melee",
-          "melee",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Rending",
-          "Range x",
-          "Ceaseless"
-        ],
-        "selection": {
-          "groups": [
-            [
-              {
-                "label": "Shuriken catapult; fists",
-                "weapons": [
-                  0,
-                  4
-                ]
-              },
-              {
-                "label": "Twin shuriken catapult; gun butts",
-                "weapons": [
-                  2,
-                  5
-                ]
-              }
-            ],
-            [
-              {
-                "label": "Diresword",
-                "weapons": [
-                  3
-                ]
-              },
-              {
-                "label": "power weapon",
-                "weapons": [
-                  6
-                ]
-              }
-            ],
-            [
-              {
-                "label": "Shuriken pistol",
-                "weapons": [
-                  1
-                ]
-              },
-              {
-                "label": "shimmershield",
-                "weapons": []
-              }
-            ]
-          ],
-          "fixed": [],
-          "exclusive_sets": [
-            [
-              0
-            ],
-            [
-              1,
-              2
-            ]
-          ]
+      "stats": {
+        "APL": 3,
+        "Move": 7,
+        "Save": 3,
+        "Wounds": 9,
+        "Base": 28
+      },
+      "abilities": [
+        {
+          "name": "Defence Tactics",
+          "text": "Whenever this operative contests an objective marker or one of your mission markers, or whenever it's shooting an enemy operative that does, this operative's weapons have the Balanced weapon rule."
+        },
+        {
+          "name": "Exarch",
+          "text": "This operative can perform two Shoot or two Fight actions during its activation."
+        },
+        {
+          "name": "Shimmershield",
+          "text": "Whenever an operative is shooting a friendly BLADES OF KHAINE operative that's visible to and within 2\" of this operative, ignore the Piercing weapon rule. This operative only has this rule if you select the shimmershield weapon option."
         }
+      ],
+      "actions": [],
+      "selection": {
+        "groups": [
+          [
+            {
+              "label": "Shuriken catapult; fists",
+              "weapons": [
+                0,
+                4
+              ]
+            },
+            {
+              "label": "Twin shuriken catapult; gun butts",
+              "weapons": [
+                2,
+                5
+              ]
+            }
+          ],
+          [
+            {
+              "label": "Diresword",
+              "weapons": [
+                3
+              ]
+            },
+            {
+              "label": "power weapon",
+              "weapons": [
+                6
+              ]
+            }
+          ],
+          [
+            {
+              "label": "Shuriken pistol",
+              "weapons": [
+                1
+              ]
+            },
+            {
+              "label": "shimmershield",
+              "weapons": []
+            }
+          ]
+        ],
+        "fixed": [],
+        "exclusive_sets": [
+          [
+            0
+          ],
+          [
+            1,
+            2
+          ]
+        ]
       }
     },
     {
@@ -166,13 +238,31 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Rending"
+          "special_rules": "Rending",
+          "type": "ranged",
+          "weapon_rules": {
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Rending"
+          }
         },
         {
           "name": "Fists",
           "attacks": "4",
           "hit": "3+",
-          "damage": "2/4"
+          "damage": "2/4",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "2/4",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -189,15 +279,20 @@
         "DIRE AVENGER",
         "WARRIOR"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Rending"
-        ]
-      }
+      "stats": {
+        "APL": 3,
+        "Move": 7,
+        "Save": 4,
+        "Wounds": 8,
+        "Base": 28
+      },
+      "abilities": [
+        {
+          "name": "Defence Tactics",
+          "text": "Whenever this operative contests an objective marker or one of your mission markers, or whenever it's shooting an enemy operative that does, this operative's weapons have the Balanced weapon rule."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "HOWLING BANSHEE EXARCH",
@@ -212,42 +307,101 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\", Rending"
+          "special_rules": "Range 8\", Rending",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Range 8\", Rending"
+          }
         },
         {
           "name": "Triskele (throw)",
           "attacks": "4",
           "hit": "3+",
           "damage": "2/3",
-          "special_rules": "Range 8\", Rending, Torrent 2\""
+          "special_rules": "Range 8\", Rending, Torrent 2\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead.",
+            "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "2/3",
+            "WR": "Range 8\", Rending, Torrent 2\""
+          }
         },
         {
           "name": "Executioner",
           "attacks": "5",
           "hit": "3+",
           "damage": "3/7",
-          "special_rules": "Lethal 5+"
+          "special_rules": "Lethal 5+",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "3/7",
+            "WR": "Lethal 5+"
+          }
         },
         {
           "name": "Mirrorswords",
           "attacks": "5",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Ceaseless, Lethal 5+"
+          "special_rules": "Ceaseless, Lethal 5+",
+          "type": "melee",
+          "weapon_rules": {
+            "Ceaseless": "You can re-roll any of your attack dice results of one result (e.g. results of 2)."
+          },
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "4/6",
+            "WR": "Ceaseless, Lethal 5+"
+          }
         },
         {
           "name": "Power weapon",
           "attacks": "5",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Lethal 5+"
+          "special_rules": "Lethal 5+",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "4/6",
+            "WR": "Lethal 5+"
+          }
         },
         {
           "name": "Triskele (slice)",
           "attacks": "5",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Rending"
+          "special_rules": "Rending",
+          "type": "melee",
+          "weapon_rules": {
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
+          },
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": "Rending"
+          }
         }
       ],
       "passive_abilities": [
@@ -269,64 +423,66 @@
         "HOWLING BANSHEE",
         "EXARCH"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "melee",
-          "melee",
-          "melee",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Rending",
-          "Torrent x",
-          "Ceaseless"
-        ],
-        "selection": {
-          "groups": [
-            [
-              {
-                "label": "Mirrorswords",
-                "weapons": [
-                  3
-                ]
-              },
-              {
-                "label": "Shuriken pistol; executioner",
-                "weapons": [
-                  0,
-                  2
-                ]
-              },
-              {
-                "label": "Shuriken pistol; power weapon",
-                "weapons": [
-                  0,
-                  4
-                ]
-              },
-              {
-                "label": "Shuriken pistol; triskele",
-                "weapons": [
-                  0,
-                  1,
-                  5
-                ]
-              },
-              {
-                "label": "Triskele; power weapon",
-                "weapons": [
-                  1,
-                  4,
-                  5
-                ]
-              }
-            ]
-          ],
-          "fixed": []
+      "stats": {
+        "APL": 3,
+        "Move": 7,
+        "Save": 3,
+        "Wounds": 9,
+        "Base": 28
+      },
+      "abilities": [
+        {
+          "name": "Banshee Mask",
+          "text": "Whenever this operative is fighting, worsen the Hit stat of the enemy operative's melee weapons by 1. This isn't cumulative with being injured."
+        },
+        {
+          "name": "Exarch",
+          "text": "This operative can perform two Shoot or two Fight actions during its activation."
         }
+      ],
+      "actions": [],
+      "selection": {
+        "groups": [
+          [
+            {
+              "label": "Mirrorswords",
+              "weapons": [
+                3
+              ]
+            },
+            {
+              "label": "Shuriken pistol; executioner",
+              "weapons": [
+                0,
+                2
+              ]
+            },
+            {
+              "label": "Shuriken pistol; power weapon",
+              "weapons": [
+                0,
+                4
+              ]
+            },
+            {
+              "label": "Shuriken pistol; triskele",
+              "weapons": [
+                0,
+                1,
+                5
+              ]
+            },
+            {
+              "label": "Triskele; power weapon",
+              "weapons": [
+                1,
+                4,
+                5
+              ]
+            }
+          ]
+        ],
+        "fixed": []
       }
     },
     {
@@ -342,14 +498,33 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\", Rending"
+          "special_rules": "Range 8\", Rending",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Range 8\", Rending"
+          }
         },
         {
           "name": "Power weapon",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Lethal 5+"
+          "special_rules": "Lethal 5+",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/6",
+            "WR": "Lethal 5+"
+          }
         }
       ],
       "passive_abilities": [
@@ -366,16 +541,20 @@
         "HOWLING BANSHEE",
         "WARRIOR"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Rending"
-        ]
-      }
+      "stats": {
+        "APL": 3,
+        "Move": 7,
+        "Save": 4,
+        "Wounds": 8,
+        "Base": 28
+      },
+      "abilities": [
+        {
+          "name": "Banshee Mask",
+          "text": "Whenever this operative is fighting, worsen the Hit stat of the enemy operative's melee weapons by 1. This isn't cumulative with being injured."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "STRIKING SCORPION EXARCH",
@@ -390,35 +569,89 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\", Rending"
+          "special_rules": "Range 8\", Rending",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Range 8\", Rending"
+          }
         },
         {
           "name": "Twin shuriken pistols",
           "attacks": "4",
           "hit": "4+",
           "damage": "3/4",
-          "special_rules": "Range 8\", Ceaseless, Rending"
+          "special_rules": "Range 8\", Ceaseless, Rending",
+          "type": "ranged",
+          "weapon_rules": {
+            "Ceaseless": "You can re-roll any of your attack dice results of one result (e.g. results of 2).",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "3/4",
+            "WR": "Range 8\", Ceaseless, Rending"
+          }
         },
         {
           "name": "Biting blade",
           "attacks": "5",
           "hit": "3+",
           "damage": "5/6",
-          "special_rules": "Rending"
+          "special_rules": "Rending",
+          "type": "melee",
+          "weapon_rules": {
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
+          },
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "5/6",
+            "WR": "Rending"
+          }
         },
         {
           "name": "Scorpion’s claw and chainsword",
           "attacks": "5",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Brutal, Lethal 5+"
+          "special_rules": "Brutal, Lethal 5+",
+          "type": "melee",
+          "weapon_rules": {
+            "Brutal": "Your opponent can only block with critical successes."
+          },
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "4/6",
+            "WR": "Brutal, Lethal 5+"
+          }
         },
         {
           "name": "Twin chainswords",
           "attacks": "5",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Ceaseless, Rending"
+          "special_rules": "Ceaseless, Rending",
+          "type": "melee",
+          "weapon_rules": {
+            "Ceaseless": "You can re-roll any of your attack dice results of one result (e.g. results of 2).",
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
+          },
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": "Ceaseless, Rending"
+          }
         }
       ],
       "passive_abilities": [
@@ -440,48 +673,51 @@
         "STRIKING SCORPION",
         "EXARCH"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "melee",
-          "melee",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Rending",
-          "Ceaseless",
-          "Brutal"
-        ],
-        "selection": {
-          "groups": [
-            [
-              {
-                "label": "Shuriken pistol; biting blade",
-                "weapons": [
-                  0,
-                  2
-                ]
-              },
-              {
-                "label": "Shuriken pistol; scorpion’s claw and chainsword",
-                "weapons": [
-                  0,
-                  3
-                ]
-              },
-              {
-                "label": "Twin shuriken pistols; twin chainswords",
-                "weapons": [
-                  1,
-                  4
-                ]
-              }
-            ]
-          ],
-          "fixed": []
+      "stats": {
+        "APL": 3,
+        "Move": 7,
+        "Save": 3,
+        "Wounds": 9,
+        "Base": 28
+      },
+      "abilities": [
+        {
+          "name": "Mandiblasters",
+          "text": "Whenever this operative performs the Fight action, at the start of the Roll Attack Dice step, you can use this rule. If you do, inflict 2 damage on the enemy operative in that sequence."
+        },
+        {
+          "name": "Exarch",
+          "text": "This operative can perform two Shoot or two Fight actions during its activation."
         }
+      ],
+      "actions": [],
+      "selection": {
+        "groups": [
+          [
+            {
+              "label": "Shuriken pistol; biting blade",
+              "weapons": [
+                0,
+                2
+              ]
+            },
+            {
+              "label": "Shuriken pistol; scorpion’s claw and chainsword",
+              "weapons": [
+                0,
+                3
+              ]
+            },
+            {
+              "label": "Twin shuriken pistols; twin chainswords",
+              "weapons": [
+                1,
+                4
+              ]
+            }
+          ]
+        ],
+        "fixed": []
       }
     },
     {
@@ -497,14 +733,35 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\", Rending"
+          "special_rules": "Range 8\", Rending",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Range 8\", Rending"
+          }
         },
         {
           "name": "Chainsword",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Rending"
+          "special_rules": "Rending",
+          "type": "melee",
+          "weapon_rules": {
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": "Rending"
+          }
         }
       ],
       "passive_abilities": [
@@ -521,16 +778,20 @@
         "STRIKING SCORPION",
         "WARRIOR"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Rending"
-        ]
-      }
+      "stats": {
+        "APL": 3,
+        "Move": 7,
+        "Save": 3,
+        "Wounds": 8,
+        "Base": 28
+      },
+      "abilities": [
+        {
+          "name": "Mandiblasters",
+          "text": "Whenever this operative performs the Fight action, at the start of the Roll Attack Dice step, you can use this rule. If you do, inflict 2 damage on the enemy operative in that sequence."
+        }
+      ],
+      "actions": []
     }
   ],
   "equipment": [
@@ -632,45 +893,7 @@
   "operatives_selection": [
     {
       "name": "OPERATIVE SELECTION",
-      "text": "BLADES OF KHAINE \nKILL TEAM\nARCHETYPES: SEE REVERSE\nOPERATIVES\n \n↘ 1 BLADES OF KHAINE operative selected \nfrom the following list:\n• DIRE AVENGER EXARCH with one of the \nfollowing options:\n \n○ Shuriken catapult; fists\n \n○ Twin shuriken catapult; gun butts\n Or one option from each of the following:\n \n○ Diresword or power weapon\n \n○ Shuriken pistol or shimmershield\n• HOWLING BANSHEE EXARCH with one of \nthe following options:\n \n○ Mirrorswords\n \n○ Shuriken pistol; executioner\n \n○ Shuriken pistol; power weapon\n \n○Shuriken pistol; triskele\n \n○ Triskele; power weapon\nCONTINUES ON OTHER SIDE\n\n---\n\n• STRIKING SCORPION EXARCH with one of \nthe following options:\n \n○ Shuriken pistol; biting blade\n \n○ Shuriken pistol; scorpion’s claw \nand chainsword\n \n○ Twin shuriken pistols; twin chainswords \n \n↘ 7 BLADES OF KHAINE operatives selected \nfrom the following list:\n• DIRE AVENGER WARRIOR\n• HOWLING BANSHEE WARRIOR\n• STRIKING SCORPION WARRIOR \nARCHETYPES\nSeek & Destroy, or the associated archetype of \nthe most common Aspect keyword in your kill \nteam (if two keywords are equally most common, \nyou can choose one of those keywords). Aspect \nkeywords and their associated archetypes are \nas follows:\n• DIRE AVENGER: Security\n• HOWLING BANSHEE: Recon\n• STRIKING SCORPION: Infiltration",
-      "selection": {
-        "DIRE AVENGER EXARCH": [
-          [
-            "Shuriken catapult; fists",
-            "Twin shuriken catapult; gun butts"
-          ],
-          [
-            "Diresword",
-            "power weapon"
-          ],
-          [
-            "Shuriken pistol",
-            "shimmershield"
-          ]
-        ],
-        "HOWLING BANSHEE EXARCH": [
-          [
-            "Mirrorswords",
-            "Shuriken pistol; executioner",
-            "Shuriken pistol; power weapon",
-            "Shuriken pistol; triskele",
-            "Triskele; power weapon"
-          ]
-        ],
-        "STRIKING SCORPION EXARCH": [
-          [
-            "Shuriken pistol; biting blade",
-            "Shuriken pistol; scorpion’s claw and chainsword",
-            "Twin shuriken pistols; twin chainswords"
-          ]
-        ],
-        "DIRE AVENGER WARRIOR": [],
-        "HOWLING BANSHEE WARRIOR": [],
-        "STRIKING SCORPION WARRIOR": [],
-        "DIRE AVENGER": [],
-        "HOWLING BANSHEE": [],
-        "STRIKING SCORPION": []
-      }
+      "text": "BLADES OF KHAINE \nKILL TEAM\nARCHETYPES: SEE REVERSE\nOPERATIVES\n \n↘ 1 BLADES OF KHAINE operative selected \nfrom the following list:\n• DIRE AVENGER EXARCH with one of the \nfollowing options:\n \n○ Shuriken catapult; fists\n \n○ Twin shuriken catapult; gun butts\n Or one option from each of the following:\n \n○ Diresword or power weapon\n \n○ Shuriken pistol or shimmershield\n• HOWLING BANSHEE EXARCH with one of \nthe following options:\n \n○ Mirrorswords\n \n○ Shuriken pistol; executioner\n \n○ Shuriken pistol; power weapon\n \n○Shuriken pistol; triskele\n \n○ Triskele; power weapon\nCONTINUES ON OTHER SIDE\n\n---\n\n• STRIKING SCORPION EXARCH with one of \nthe following options:\n \n○ Shuriken pistol; biting blade\n \n○ Shuriken pistol; scorpion’s claw \nand chainsword\n \n○ Twin shuriken pistols; twin chainswords \n \n↘ 7 BLADES OF KHAINE operatives selected \nfrom the following list:\n• DIRE AVENGER WARRIOR\n• HOWLING BANSHEE WARRIOR\n• STRIKING SCORPION WARRIOR \nARCHETYPES\nSeek & Destroy, or the associated archetype of \nthe most common Aspect keyword in your kill \nteam (if two keywords are equally most common, \nyou can choose one of those keywords). Aspect \nkeywords and their associated archetypes are \nas follows:\n• DIRE AVENGER: Security\n• HOWLING BANSHEE: Recon\n• STRIKING SCORPION: Infiltration"
     }
   ],
   "strategy_ploys": [
@@ -691,11 +914,5 @@
       "text": "BLADES OF KHAINE\nSTRATEGY PLOY\nDANCE OF DEATH\nLithe, acrobatic and utterly deadly, Aeldari Aspect \nWarriors exchange tactical positions with flawless grace.\nSelect two friendly BLADES OF KHAINE \noperatives visible to and within 6\" of each other. \nRemove them both from the killzone and set \nthem back up in each other’s previous locations \n(in other words, swap their positions)."
     }
   ],
-  "node_weapon_rules": {
-    "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead.",
-    "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
-    "Ceaseless": "You can re-roll any of your attack dice results of one result (e.g. results of 2).",
-    "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately).",
-    "Brutal": "Your opponent can only block with critical successes."
-  }
+  "model_data_version": 1
 }

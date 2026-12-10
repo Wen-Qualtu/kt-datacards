@@ -9402,7 +9402,7 @@ function loadStatsToModel(playerColor)
     proceedLoad(playerColor, data, model, false)
 end
 
-NODE_COUNTER_SETUP = [====[{"goremongers": {"name": "Gore Tank", "kind": "counter"}, "exodite-dragon-masters": {"name": "Exodite Counters", "kind": "counter"}, "angels-of-death": {"name": "Chapter Tactics", "select": 2, "options": [{"name": "Aggressive"}, {"name": "Dueller"}, {"name": "Resolute"}, {"name": "Stealthy"}, {"name": "Mobile"}, {"name": "Hardy"}, {"name": "Sharpshooter"}, {"name": "Siege Specialist"}], "kind": "choice"}, "chaos-cult": {"name": "Accursed Gifts", "select": 1, "applies_to": ["MUTANT", "TORMENT"], "operative_select_count": {"MUTANT": 1, "TORMENT": 2}, "options": [{"name": "Deformed Wings"}, {"name": "Fleet"}, {"name": "Chitinous"}, {"name": "Horned"}, {"name": "Sinewed"}, {"name": "Barbed"}], "kind": "choice"}, "legionaries": {"name": "Marks of Chaos", "select": 1, "options": [{"name": "Khorne"}, {"name": "Nurgle"}, {"name": "Slaanesh"}, {"name": "Tzeentch"}, {"name": "Undivided"}], "kind": "choice"}}]====]
+NODE_COUNTER_SETUP = [====[{"goremongers": {"name": "Gore Tank", "kind": "counter"}, "exodite-dragon-masters": {"name": "Exodite Counters", "kind": "counter"}, "legion-of-the-damned": {"name": "Pyromortis Level", "kind": "counter"}, "angels-of-death": {"name": "Chapter Tactics", "select": 2, "options": [{"name": "Aggressive"}, {"name": "Dueller"}, {"name": "Resolute"}, {"name": "Stealthy"}, {"name": "Mobile"}, {"name": "Hardy"}, {"name": "Sharpshooter"}, {"name": "Siege Specialist"}], "kind": "choice"}, "chaos-cult": {"name": "Accursed Gifts", "select": 1, "applies_to": ["MUTANT", "TORMENT"], "operative_select_count": {"MUTANT": 1, "TORMENT": 2}, "options": [{"name": "Deformed Wings"}, {"name": "Fleet"}, {"name": "Chitinous"}, {"name": "Horned"}, {"name": "Sinewed"}, {"name": "Barbed"}], "kind": "choice"}, "legionaries": {"name": "Marks of Chaos", "select": 1, "options": [{"name": "Khorne"}, {"name": "Nurgle"}, {"name": "Slaanesh"}, {"name": "Tzeentch"}, {"name": "Undivided"}], "kind": "choice"}}]====]
 
 function ktCommandNodeAddCounters(params)
     local findModelOnCard = function() return params.model end
@@ -9906,6 +9906,239 @@ end
         mState.operative_counter_remaining_actions = {name="Remaining Actions", current=cur, min=0, max=4}
     end
     table.insert(added, "Remaining Actions")
+    end
+
+    if #added == 0 then
+        broadcastToColor("No counters to apply for this operative.", playerColor, Color.White)
+        return
+    end
+    model.script_state = JSON.encode(mState)
+    model.setLuaScript(modelLua)
+    Wait.frames(function() model.reload() end, 10)
+    local verb = updated and "Updated: " or "Added: "
+    broadcastToColor(verb .. table.concat(added, ", "), playerColor, Color.Green)
+end
+
+local mocBaseOnLoad = onLoad
+function onLoad()
+    if mocBaseOnLoad then mocBaseOnLoad() end
+    self.addContextMenuItem(MOC_MENU_LABEL, addOperativeCountersToModel)
+end
+
+-- ===== END OPERATIVE COUNTERS =====
+
+        addOperativeCountersToModel(params.playerColor)
+        return true
+    end
+    if params.team == "legion-of-the-damned" then
+
+
+-- ===== OPERATIVE COUNTERS =====
+
+MOC_MENU_LABEL = "Add Pyromortis Level"
+
+-- A tagged block runs from its "-- START NAME" line to its "-- END NAME" line.
+function ocFindMarker(s, marker, from)
+    local i = from or 1
+    while true do
+        local a, b = s:find(marker, i, true)
+        if not a then return nil end
+        local c = s:sub(b + 1, b + 1)
+        if c == "" or c == " " or c == "\n" or c == "\r" then return a, b end
+        i = b + 1
+    end
+end
+
+function ocRemoveBlock(s, name)
+    while true do
+        local a = ocFindMarker(s, "-- START " .. name)
+        if not a then return s end
+        local _, e = ocFindMarker(s, "-- END " .. name, a)
+        if not e then return s:sub(1, a - 1) end
+        local nl = s:find("\n", e, true)
+        s = s:sub(1, a - 1) .. (nl and s:sub(nl + 1) or "")
+    end
+end
+
+-- Older builds wrote counters into the extender script: a <Panel> around the
+-- counter image, asset lines and helper functions between markers.
+function ocStrip(s, a, b)
+    while true do
+        local i = s:find(a, 1, true)
+        if not i then break end
+        local j = s:find(b, i, true)
+        if not j then return s:sub(1, i - 1) end
+        s = s:sub(1, i - 1) .. s:sub(j + #b)
+    end
+    return s
+end
+
+function ocStripPanelById(s, id)
+    while true do
+        local idpos = s:find(id, 1, true)
+        if not idpos then break end
+        local ps, from = nil, 1
+        while true do
+            local p = s:find("<Panel", from, true)
+            if not p or p > idpos then break end
+            ps, from = p, p + 1
+        end
+        local pe = s:find("</Panel>", idpos, true)
+        if not ps or not pe then break end
+        s = s:sub(1, ps - 1) .. s:sub(pe + 8)
+    end
+    return s
+end
+
+function ocStripLines(s, sub)
+    local out = {}
+    for line in (s .. "\n"):gmatch("([^\n]*)\n") do
+        if not line:find(sub, 1, true) then out[#out + 1] = line end
+    end
+    return table.concat(out, "\n")
+end
+
+function ocAppendBlock(s, block)
+    return (s:gsub("%s+$", "")) .. "\n\n" .. block .. "\n"
+end
+
+function addOperativeCountersToModel(playerColor)
+    local model = findModelOnCard()
+    if model == nil then
+        broadcastToColor("Place a KTUIMini model on this card first.", playerColor, Color.Orange)
+        return
+    end
+    local modelLua = model.getLuaScript() or ""
+    if modelLua == "" then
+        broadcastToColor("Model has no Lua script (not a KTUI model?).", playerColor, Color.Red)
+        return
+    end
+    if not modelLua:find("KT_UI_PARTS", 1, true) then
+        broadcastToColor("Use Load stats first: this model's script is too old for counters.", playerColor, Color.Orange)
+        return
+    end
+    local modelState = model.script_state or "{}"
+    local okS, mState = pcall(function() return JSON.decode(modelState) end)
+    if not okS or not mState then mState = {} end
+    local added = {}
+    local updated = false
+
+    local counterCount, counterPosition = 0, 0
+
+    local counterEnabled_pyromortis = true
+    for _, keyword in ipairs((mState.info or {}).categories or {}) do
+        if true then counterEnabled_pyromortis = true end
+    end
+    if counterEnabled_pyromortis then counterCount = counterCount + 1 end
+
+    local block_pyromortis = [==[
+-- START KT_COUNTER_PYROMORTIS --
+-- Pyromortis counter: its image cycles through its states (right-click up,
+-- left-click down). Adds its panel and images through the extender's KT_UI_PARTS.
+function getOperativeCounterImage_pyromortis()
+  if not state or not state.operative_counter_pyromortis then return "oc_pyromortis_asset_1" end
+  local v = state.operative_counter_pyromortis.current or 1
+  local assets = {[1]="oc_pyromortis_asset_1", [2]="oc_pyromortis_asset_2", [3]="oc_pyromortis_asset_3", [4]="oc_pyromortis_asset_4"}
+  return assets[v] or "oc_pyromortis_asset_1"
+end
+
+function change_operative_counter_pyromortis(player, value, id)
+  if not state.operative_counter_pyromortis then return end
+  local current = state.operative_counter_pyromortis.current or 1
+  local maxv = state.operative_counter_pyromortis.max or 4
+  local minv = state.operative_counter_pyromortis.min or 1
+  local tpCap = ktCounterFollowTp_pyromortis_cap()
+  if tpCap and tpCap < maxv then maxv = tpCap end
+  if value == "-1" then
+    if current > minv then current = current - 1 end
+  elseif value == "-2" then
+    if current < maxv then current = current + 1 end
+  end
+  state.operative_counter_pyromortis.current = current
+  if refreshUI then refreshUI() end
+  local labels = {[1]="1", [2]="2", [3]="3", [4]="4"}
+  broadcastToColor("Pyromortis: " .. (labels[current] or "?"), player.color, Color.Yellow)
+end
+
+function ktCounterFollowTp_pyromortis_tp()
+  local board = getObjectFromGUID("339b7f")
+  if board == nil then return nil end
+  local ok, round = pcall(function() return board.call("getCurrentRound") end)
+  if not ok or type(round) ~= "number" then return nil end
+  return math.max(1, round)
+end
+
+function ktCounterFollowTp_pyromortis_cap()
+  local tp = ktCounterFollowTp_pyromortis_tp()
+  return tp and tp + 1
+end
+
+function ktCounterFollowTp_pyromortis()
+  local counter = state and state.operative_counter_pyromortis
+  if not counter then return false end
+  local tp = ktCounterFollowTp_pyromortis_tp()
+  if not tp or counter.tp == tp then return false end
+  local bonus = 0
+  for _, keyword in ipairs((state.info or {}).categories or {}) do
+    if ({["SERGEANT"]=true})[tostring(keyword):upper()] then bonus = 1 end
+  end
+  counter.tp = tp
+  counter.current = math.min(counter.max or 4, tp + bonus)
+  return true
+end
+
+local ktCounterFollowTp_pyromortis_ready = KTUI_ReadyOperative
+function KTUI_ReadyOperative(...)
+  local changed = ktCounterFollowTp_pyromortis()
+  local result = ktCounterFollowTp_pyromortis_ready and ktCounterFollowTp_pyromortis_ready(...)
+  if changed and refreshUI then refreshUI() end
+  return result
+end
+
+local ktCounterFollowTp_pyromortis_refresh = refreshUI
+function refreshUI(...)
+  ktCounterFollowTp_pyromortis()
+  if ktCounterFollowTp_pyromortis_refresh then return ktCounterFollowTp_pyromortis_refresh(...) end
+end
+
+if KT_UI_PARTS then
+  table.insert(KT_UI_PARTS, {
+    assets = {
+      {name="oc_pyromortis_asset_1", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/acc/output/legion-of-the-damned/tokens/counters/pyromortis-1.png]=]},
+      {name="oc_pyromortis_asset_2", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/acc/output/legion-of-the-damned/tokens/counters/pyromortis-2.png]=]},
+      {name="oc_pyromortis_asset_3", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/acc/output/legion-of-the-damned/tokens/counters/pyromortis-3.png]=]},
+      {name="oc_pyromortis_asset_4", url=[=[https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/acc/output/legion-of-the-damned/tokens/counters/pyromortis-4.png]=]},
+    },
+    xml = function(xml)
+      local panel = '<Panel color="#80808000" outline="#FFFF00" outlineSize="3 3" width="45" height="45" offsetXY="0 -10">'
+        .. '<Image id="ktcnid-status-oc-pyromortis" image="' .. getOperativeCounterImage_pyromortis() .. '" preserveAspect="true" rectAlignment="MiddleCenter" onClick="change_operative_counter_pyromortis" /></Panel>'
+      return (xml:gsub('<HorizontalLayout spacing="3" width="[^"]*" height="30"', function(layout)
+        return panel .. "\n    " .. layout
+      end, 1))
+    end,
+  })
+end
+-- END KT_COUNTER_PYROMORTIS --]==]
+
+    if counterEnabled_pyromortis then
+        block_pyromortis = block_pyromortis:gsub('offsetXY="[^"]+"', 'offsetXY="' .. tostring((counterPosition - (counterCount - 1) / 2) * 50) .. ' -10"', 1)
+        counterPosition = counterPosition + 1
+    -- Pyromortis: replace its block (and a copy an older build wrote into the script).
+    if mState.operative_counter_pyromortis ~= nil or ocFindMarker(modelLua, "-- START KT_COUNTER_PYROMORTIS")
+        or modelLua:find('id="ktcnid-status-oc-pyromortis"', 1, true) then updated = true end
+    modelLua = ocRemoveBlock(modelLua, "KT_COUNTER_PYROMORTIS")
+    modelLua = ocStripPanelById(modelLua, 'id="ktcnid-status-oc-pyromortis"')
+    modelLua = ocStripLines(modelLua, 'name="oc_pyromortis_asset_')
+    modelLua = ocStrip(modelLua, "--OC_HELP:pyromortis:START", "--OC_HELP:pyromortis:END")
+    modelLua = ocAppendBlock(modelLua, block_pyromortis)
+    do
+        local prev = mState.operative_counter_pyromortis
+        local cur = (prev and prev.current) or 1
+        if cur < 1 then cur = 1 end
+        if cur > 4 then cur = 4 end
+        mState.operative_counter_pyromortis = {name="Pyromortis", current=cur, min=1, max=4}
+    end
+    table.insert(added, "Pyromortis")
     end
 
     if #added == 0 then

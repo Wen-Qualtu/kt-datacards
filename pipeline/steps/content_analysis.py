@@ -351,9 +351,27 @@ def _extract_base_size_from_blocks(blocks: list, page_width: float, page_height:
     return int(value) if value == int(value) else value
 
 
+def _weapon_icon_kind(block: dict, drawings: list) -> str | None:
+    """Ranged or melee from the icon in front of the weapon name: ranged is drawn
+    as several small bullet shapes, melee as one blade shape. None when no icon."""
+    name_span = next((s for line in block.get("lines", []) for s in line.get("spans", [])
+                      if s.get("text", "").strip()), None)
+    if not name_span:
+        return None
+    x0, y0, _, y1 = name_span["bbox"]
+    shapes = [d for d in drawings
+              if d.get("fill") and d["rect"].width < 20 and d["rect"].height < 12
+              and d["rect"].x1 <= x0 + 0.5 and d["rect"].x0 >= x0 - 25
+              and d["rect"].y0 >= y0 - 3 and d["rect"].y1 <= y1 + 3]
+    if not shapes:
+        return None
+    return "ranged" if len(shapes) >= 2 else "melee"
+
+
 def _extract_weapons_from_blocks(blocks: list, page_width: float, page_height: float,
-                                  y1: float, y2: float) -> list[dict] | None:
-    """Extract weapons from the weapon table region (left side, middle height)."""
+                                  y1: float, y2: float, drawings: list | None = None) -> list[dict] | None:
+    """Extract weapons from the weapon table region (left side, middle height).
+    With the page's drawings, each weapon gets its type from its row icon."""
     weapon_blocks = []
     for block in blocks:
         if block.get("type") != 0:
@@ -367,13 +385,13 @@ def _extract_weapons_from_blocks(blocks: list, page_width: float, page_height: f
                 block_text += "\n"
             block_text = block_text.strip()
             if block_text:
-                weapon_blocks.append(block_text)
+                weapon_blocks.append((block_text, block))
 
     if not weapon_blocks:
         return None
 
     weapons = []
-    for block_text in weapon_blocks:
+    for block_text, block in weapon_blocks:
         if "NAME" in block_text and "ATK" in block_text and len(block_text) < 50:
             continue
         if any(kw in block_text for kw in ['ACTIONS', 'PLOYS', 'RULES', 'EQUIPMENT']):
@@ -382,6 +400,10 @@ def _extract_weapons_from_blocks(blocks: list, page_width: float, page_height: f
             continue
         weapon = _parse_weapon_block(block_text)
         if weapon:
+            if drawings is not None:
+                kind = _weapon_icon_kind(block, drawings)
+                if kind:
+                    weapon["type"] = kind
             weapons.append(weapon)
     return weapons if weapons else None
 
@@ -676,7 +698,7 @@ def _extract_operative_from_page(page: fitz.Page, page_idx: int, pdf_name: str, 
     
     stats = _extract_stats_from_blocks(blocks, pw, ph)
     base_size = _extract_base_size_from_blocks(blocks, pw, ph)
-    weapons = _extract_weapons_from_blocks(blocks, pw, ph, ph * 0.15, ph * 0.80)
+    weapons = _extract_weapons_from_blocks(blocks, pw, ph, ph * 0.15, ph * 0.80, page.get_drawings())
     rules = _extract_rules_from_blocks(blocks, pw, ph, ph * 0.15)
     keywords = _extract_keywords_from_blocks(blocks, pw, ph)
 

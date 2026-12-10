@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
 
 concurrency:
   group: promote
@@ -24,6 +25,9 @@ jobs:
         with:
           python-version: "3.11"
       - name: Promote
+        # main only takes pull requests: this pushes promote/<acc sha> and merges it with a PR.
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

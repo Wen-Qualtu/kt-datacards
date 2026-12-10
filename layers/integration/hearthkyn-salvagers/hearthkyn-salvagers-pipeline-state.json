@@ -1,20 +1,20 @@
 {
   "team": "hearthkyn-salvagers",
   "pipeline_version": "2.0",
-  "last_updated": "2026-12-09T18:56:17.897358+00:00",
+  "last_updated": "2026-12-10T19:14:09.958439+00:00",
   "steps": {
     "content_analysis": {
       "outputs": {
         "content.json": {
           "path": "layers/integration/hearthkyn-salvagers/content/hearthkyn-salvagers-content.json",
-          "hash": "022060850322987e506691306f65783f4ab45dd886503e09368090ed211b94a4",
-          "modified": "2026-08-15T18:38:24.101823+00:00"
+          "hash": "3ce9ea4cc47afa74b59a71e58bb7ca6645dabf7ffb23d3cdb9af27a42a970210",
+          "modified": "2026-12-10T19:08:15.309114+00:00"
         }
       },
-      "completed": "2026-08-15T18:38:24.424021+00:00",
+      "completed": "2026-12-10T19:08:16.274525+00:00",
       "inputs": {
         "layers/integration/hearthkyn-salvagers/manifest.json": "a4a7a46b52eb60cad9f652c021648c4a26c7f560cdcebb0f5fd1b0516d12dd13",
-        "config/team-config.yaml": "3866486652c388d422dbad96f89458bc2172fbe12dfc202355763a69d3f798f5",
+        "config/team-config.yaml": "c3af62123068e373c7b17b4f5e8bd9003244d99984db11255a25864da5293f89",
         "layers/integration/hearthkyn-salvagers/hearthkyn-salvagers-datacard-hearthkyn-dozr.pdf": "d9c37f7f193ca06961bca0e109be7b7df5759365e04f2081593e01ea79fe3ef9",
         "layers/integration/hearthkyn-salvagers/hearthkyn-salvagers-datacard-hearthkyn-field-medic.pdf": "0caf528eb28e1c3d792fbbc99224d03073b87c10b5909b56331d95bd3b8bdc10",
         "layers/integration/hearthkyn-salvagers/hearthkyn-salvagers-datacard-hearthkyn-grenadier.pdf": "4f8fb7641cfd3c0818a2049f279fddc48ef7d48877479ea85563d37724ed74b9",
@@ -636,34 +636,34 @@
       "outputs": {
         "team-data.json": {
           "path": "output/hearthkyn-salvagers/data/hearthkyn-salvagers-team-data.json",
-          "hash": "7ef8db696e44d24d5dc61abd518dc3a1920f56b31db69316bce4e5d722d50a17",
-          "modified": "2026-11-13T21:18:53.570127+00:00"
+          "hash": "7bb7f609e563e505310b9bb8001ca49ba20969e8564e07ddd56a875708eb4e98",
+          "modified": "2026-12-10T19:11:48.802299+00:00"
         }
       },
-      "completed": "2026-11-13T21:18:53.582705+00:00",
+      "completed": "2026-12-10T19:11:48.870183+00:00",
       "inputs": {
-        "layers/integration/hearthkyn-salvagers/content/hearthkyn-salvagers-content.json": "022060850322987e506691306f65783f4ab45dd886503e09368090ed211b94a4",
+        "layers/integration/hearthkyn-salvagers/content/hearthkyn-salvagers-content.json": "3ce9ea4cc47afa74b59a71e58bb7ca6645dabf7ffb23d3cdb9af27a42a970210",
         "config/weapon_rules.json": "4dd2e044dbd2dfdc8d1e035bd31d1fa7e72c70b6424a733ea315a392368848b9",
-        "pipeline/steps/extract_stats.py": "f29227a25a76a7f9e1a74c882454f13539c4733462e64abd034469eb2a3bef83",
-        "pipeline/steps/tts_impl.py": "2fd98b5d7b04687525be043fa87b3adb0d8d90763305755aa8c6e0c062f4320b"
+        "pipeline/steps/extract_stats.py": "cde19d1e55db429285413a7b87baee5a56b9a94e5f5246e21dd5dee367ad8236",
+        "pipeline/steps/tts_impl.py": "03470fcb593cc7833bfe2044a60dc5420bcab18679b4ba3abc2db8ba72702673"
       }
     },
     "generate_tts": {
       "outputs": {
         "tts_objects/Hearthkyn Salvagers.json": {
           "path": "output/hearthkyn-salvagers/tts_objects/Hearthkyn Salvagers.json",
-          "hash": "0ce6e52389bd408840eb25493ba4bb1494b3a637d92ba47282c940c3032834e5",
-          "modified": "2026-12-09T18:56:17.779140+00:00"
+          "hash": "c836365749ea21be8f38396d430a934c2da6cded6812db803a62068628bd8692",
+          "modified": "2026-12-10T19:14:09.849515+00:00"
         },
         "tts_objects/hearthkyn-salvagers-token-bag.json": {
           "path": "output/hearthkyn-salvagers/tts_objects/hearthkyn-salvagers-token-bag.json",
-          "hash": "3aa7d999bcd251d308641531b2d57948bc81e68dd44724614941c8431ec216b8",
-          "modified": "2026-12-09T18:56:17.807407+00:00"
+          "hash": "60da2539eae8758aa99b6617a2564d3455d5a8374828aebf84f116487e7947d0",
+          "modified": "2026-12-10T19:14:09.878074+00:00"
         }
       },
-      "completed": "2026-12-09T18:56:17.897358+00:00",
+      "completed": "2026-12-10T19:14:09.958439+00:00",
       "inputs": {
-        "config/team-config.yaml": "44c03aee7031fbc1ddc525f17a7c4e5b1cef0c0e6a1b1b873c2e541adbddbc8f",
+        "config/team-config.yaml": "c3af62123068e373c7b17b4f5e8bd9003244d99984db11255a25864da5293f89",
         "config/team-guids.json": "740d5c6c3dc465f79d52338ac56237ce19a1b44e134d5194ec00d69e4dacae9e",
         "output/hearthkyn-salvagers/cards/datacards/hearthkyn-dozr-back.jpg": "6322ed0ab7acce26d739697f7312ed5405c658ae2e1508adf68cb88188f1d46a",
         "output/hearthkyn-salvagers/cards/datacards/hearthkyn-dozr-front.jpg": "7c813e628616f9b5bb526dde1bdd4a7693eeafae98246a9d613bc12f2439085e",
@@ -748,27 +748,27 @@
         "output/hearthkyn-salvagers/dice/hearthkyn-salvagers-dice-dark.jpg": "292e82108cba0010282ebf7b2f31bb53a937aeb6a05e4dd47dc5a360188fa66d",
         "output/hearthkyn-salvagers/dice/hearthkyn-salvagers-dice-light.jpg": "9c936d95e5a5b337e18d80e98c7845b93b1800f12157eb9e62af1df5858069ba",
         "output/hearthkyn-salvagers/dice/hearthkyn-salvagers-dice-team.jpg": "b0810e00768b1267b2b51d029d28e51c24b96c20ab971566474634864a8ef800",
-        "output/hearthkyn-salvagers/data/hearthkyn-salvagers-team-data.json": "7ef8db696e44d24d5dc61abd518dc3a1920f56b31db69316bce4e5d722d50a17",
+        "output/hearthkyn-salvagers/data/hearthkyn-salvagers-team-data.json": "7bb7f609e563e505310b9bb8001ca49ba20969e8564e07ddd56a875708eb4e98",
         "config/defaults/tts-script/bag-of-bags-reload-script.lua": "0568079805699a7d3b5f6e93807c0420a7c9fe2c3b297f2273f4dcc4e2aea2b0",
-        "config/defaults/tts-script/command-node-custom.lua": "6fd6ffff1ee16c058bc4eccf41f6f2932e2286cd70f2ba281083e62846e03679",
+        "config/defaults/tts-script/command-node-custom.lua": "93cd6c7d18759a5b835d3a9f0f3430404b5a6aff324df0aad1bc6309c26d6a6c",
         "config/defaults/tts-script/datacard-load-stats.lua": "4f2b5fb8d0db850857e603180c9712a4d5bed69c5201cdeb265e9f6b4e3fec9d",
         "config/defaults/tts-script/display-table-manager-script.lua": "4a2db35e0276b038baa740a9ee8b7ba84d9d551fdfaa0b8d5fcf08eb4da36dd3",
         "config/defaults/tts-script/intermediate-updater.lua": "1a2d6dbc1a8c9c57ba6a3e7a3d4bc4b7a38a6c242a93f6ef3dae698123384d35",
-        "config/defaults/tts-script/kt-hud.lua": "ac0b8c532ce88f24714eabc3c0869350b4345ce93d82be5de4886d287116fda1",
-        "config/defaults/tts-script/kt-model-base.lua": "44d4ceff189c204a0dfd91f84cce0ff922bc0f6446d0f9f39cdb51fafb5900b3",
+        "config/defaults/tts-script/kt-hud.lua": "3f00ba930849568f2826f79f18ff85322c4cdac6053d24ba62116978d8d2f8a3",
+        "config/defaults/tts-script/kt-model-base.lua": "82ed99edb93bb5894fcee0451064b0765151ded88a4e0ce42f896ece0b107106",
         "config/defaults/tts-script/kt-tools-connector.lua": "15df037ac5ab6c9ffbeeb90ee08ca3781d103167bfb15bbdfcaf5c0aa7194076",
         "config/defaults/tts-script/ktui-action-buttons.lua": "7509ca09ee5ff33dcc9ae05b4c93d579eda3dbd68965f51965cdbbe6bc46bc53",
         "config/defaults/tts-script/ktui-extender-board.lua": "d2f5a70fc9fdb36921256aabd69f53143c0f309a1f55ad7934c38a030f4c46e7",
         "config/defaults/tts-script/ktui-extender-modelscript.lua": "efaa258acaadc765e64e274a97c327161d6d9f3f1068582b8e097bdbb87318f7",
-        "config/defaults/tts-script/ktui-target-cone.lua": "0e2f287351bec2e8703cdfd0f201a86121eaf92332e1b5c2459e9b0578112f33",
+        "config/defaults/tts-script/ktui-target-cone.lua": "5c61e9b4437a443ab61011c459cb981aefebc3eeefc5c84b5198ac7e9534a88b",
         "config/defaults/tts-script/model-facing.lua": "371932a2ab90adce6672c746affe7955c955eed9351882f87782351db5930f8e",
-        "config/defaults/tts-script/move-tool.lua": "59c2fd5a27244a4a126d2a742b055336b303fb126b519788404304b91557ecd8",
-        "config/defaults/tts-script/shared-move-node.lua": "47d2910c25ac0f32e4b8328df12ef5dee01ccb48986b3ee63e3f60cf4a810e3c",
+        "config/defaults/tts-script/move-tool.lua": "23214fb4e6dfadc4083b2f57b93805a46b20cc07cf30cf849eef81395e441b2c",
+        "config/defaults/tts-script/shared-move-node.lua": "829783e993c67e87393a600c5d1df7ce2d126973e0675cb54ddee816e79ddacb",
         "config/defaults/tts-script/shared-node-updater.lua": "2354e4d22b4b308946d5a03da953ac578cf987ba107b8023199002be422cd542",
-        "config/defaults/tts-script/shared-targeting-node.lua": "e2d3e0e804cdb4430700a3a125d70499c9929c9438d0cafbc29f2f3c89877f1d",
+        "config/defaults/tts-script/shared-targeting-node.lua": "0d091efb15828119616fe992feb4e6159d70faa5a3a993f004f2589b5a4691f5",
         "config/defaults/tts-script/single-object-updater.lua": "3613b85169e986a8e50ebe221482079e27c18037e3f48920aa0f7e138c0ccacc",
-        "config/defaults/tts-script/sprint-movement-tool.lua": "a9b27fbfe4b05d478d7213b0ea93f1370e10bd683218f6a4ef9fcb738500c2c8",
-        "config/defaults/tts-script/team-spawner-clean-script.lua": "fc47265c188ae8a9819560dbd8cb96604d8d8f2d2da6ba2c0d85fa38952c9904",
+        "config/defaults/tts-script/sprint-movement-tool.lua": "e129f2bd73d91392d1f1147c7259ae12551b5e8750de70e14cad1fc6205ed8a1",
+        "config/defaults/tts-script/team-spawner-clean-script.lua": "39b182ccbf048f7782e24154f0f7b5d15c102fbe2a0a75d95fe1eb7ec327ce5b",
         "config/defaults/tts-script/team-spawner-script.lua": "a51ff45c8622923db909fb465781801511f235412f099f83dff728d4027650db",
         "config/defaults/tts-script/tts-update-rules-in-box-script.lua": "84f7f9b260f4e4968d208953b534bdbb7ab0b2f475e13264a2407f6c4d4d2b03",
         "config/defaults/tts-image/default-icon.png": "892aff2628b9685c813e77be05c66afc1dc4247bc1dc9ce6fe54f006c2608271",

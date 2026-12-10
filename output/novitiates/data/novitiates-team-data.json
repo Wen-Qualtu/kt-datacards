@@ -1,6 +1,6 @@
 {
   "team": "novitiates",
-  "generated_at": "2026-08-26T15:18:08.446537+00:00",
+  "generated_at": "2026-12-10T19:10:08.313925+00:00",
   "datacards": [
     {
       "name": "NOVITIATE SUPERIOR",
@@ -15,41 +15,98 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Range 8\", Piercing 1"
+          "special_rules": "Range 8\", Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/5",
+            "WR": "Range 8\", Piercing 1"
+          }
         },
         {
           "name": "Plasma pistol (supercharge)",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Range 8\", Hot, Lethal 5+, Piercing 1"
+          "special_rules": "Range 8\", Hot, Lethal 5+, Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Hot": "After an operative uses this weapon, roll one D6: if the result is less than the weapon's Hit stat, inflict damage on that operative equal to the result multiplied by two. If it's used multiple times in one action (e.g. Blast), still only roll one D6.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": "Range 8\", Hot, Lethal 5+, Piercing 1"
+          }
         },
         {
           "name": "Relic bolt pistol",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Range 8\", Lethal 5+"
+          "special_rules": "Range 8\", Lethal 5+",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/5",
+            "WR": "Range 8\", Lethal 5+"
+          }
         },
         {
           "name": "Relic boltgun",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Lethal 5+"
+          "special_rules": "Lethal 5+",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/5",
+            "WR": "Lethal 5+"
+          }
         },
         {
           "name": "Gun butt",
           "attacks": "3",
           "hit": "3+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "3+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         },
         {
           "name": "Power weapon",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Lethal 5+"
+          "special_rules": "Lethal 5+",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/6",
+            "WR": "Lethal 5+"
+          }
         }
       ],
       "passive_abilities": [
@@ -66,49 +123,48 @@
         "LEADER",
         "SUPERIOR"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "ranged",
-          "ranged",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Piercing x",
-          "Range x",
-          "Hot"
-        ],
-        "selection": {
-          "groups": [
-            [
-              {
-                "label": "Plasma pistol; power weapon",
-                "weapons": [
-                  0,
-                  1,
-                  5
-                ]
-              },
-              {
-                "label": "Relic boltgun; gun butt",
-                "weapons": [
-                  3,
-                  4
-                ]
-              },
-              {
-                "label": "Relic bolt pistol; power weapon",
-                "weapons": [
-                  2,
-                  5
-                ]
-              }
-            ]
-          ],
-          "fixed": []
+      "stats": {
+        "APL": 3,
+        "Move": 6,
+        "Save": 3,
+        "Wounds": 9,
+        "Base": 32
+      },
+      "abilities": [
+        {
+          "name": "Inspirational Example",
+          "text": "Whenever this operative incapacitates an enemy operative, you gain 1 Faith point, or 2 Faith points if that enemy operative had a Wounds stat of 12 or more. This rule has no effect when using the Glorious Martyrdom firefight ploy."
         }
+      ],
+      "actions": [],
+      "selection": {
+        "groups": [
+          [
+            {
+              "label": "Plasma pistol; power weapon",
+              "weapons": [
+                0,
+                1,
+                5
+              ]
+            },
+            {
+              "label": "Relic boltgun; gun butt",
+              "weapons": [
+                3,
+                4
+              ]
+            },
+            {
+              "label": "Relic bolt pistol; power weapon",
+              "weapons": [
+                2,
+                5
+              ]
+            }
+          ]
+        ],
+        "fixed": []
       }
     },
     {
@@ -124,14 +180,36 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/3",
-          "special_rules": "Anti-PSYKER*, Devastating 2, Piercing Crits 1, Silent"
+          "special_rules": "Anti-PSYKER*, Devastating 2, Piercing Crits 1, Silent",
+          "type": "ranged",
+          "weapon_rules": {
+            "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Silent": "An operative can perform the Shoot action with this weapon while it has a Conceal order."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/3",
+            "WR": "Anti-PSYKER*, Devastating 2, Piercing Crits 1, Silent"
+          }
         },
         {
           "name": "Null rod",
           "attacks": "4",
           "hit": "4+",
           "damage": "3/3",
-          "special_rules": "Anti-PSYKER*, Shock"
+          "special_rules": "Anti-PSYKER*, Shock",
+          "type": "melee",
+          "weapon_rules": {
+            "Shock": "The first time you strike with a critical success in each sequence, also discard one of your opponent's unresolved normal successes (or one of their critical successes if there are none)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "3/3",
+            "WR": "Anti-PSYKER*, Shock"
+          }
         }
       ],
       "passive_abilities": [
@@ -151,18 +229,24 @@
         "ADEPTA SORORITAS",
         "CONDEMNOR"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Devastating x",
-          "Piercing x",
-          "Silent",
-          "Shock"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 4,
+        "Wounds": 7,
+        "Base": 28
+      },
+      "abilities": [
+        {
+          "name": "Null Rod",
+          "text": "PSYCHIC ranged weapons cannot inflict damage on this operative. For the effects of PSYCHIC actions, this operative cannot be selected and is never treated as being within those actions' required distances. Whenever an operative is within 6\" of this operative:\n• That operative cannot perform PSYCHIC actions or use PSYCHIC additional rules.\n• That operative cannot use PSYCHIC ranged weapons.\n• PSYCHIC melee weapons have no weapon rules and cannot have Dmg stats higher than 3/4."
+        },
+        {
+          "name": "*Anti-PSYKER",
+          "text": "Whenever this weapon is being used against an operative that has the PSYKER keyword, add 1 to both Dmg stats of this weapon and it has the Lethal 5+ weapon rule."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "NOVITIATE DIALOGUS",
@@ -177,14 +261,34 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "2/3",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": "Range 8\""
+          }
         },
         {
           "name": "Dialogus stave",
           "attacks": "4",
           "hit": "4+",
           "damage": "3/3",
-          "special_rules": "Shock"
+          "special_rules": "Shock",
+          "type": "melee",
+          "weapon_rules": {
+            "Shock": "The first time you strike with a critical success in each sequence, also discard one of your opponent's unresolved normal successes (or one of their critical successes if there are none)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "3/3",
+            "WR": "Shock"
+          }
         }
       ],
       "passive_abilities": [
@@ -205,16 +309,25 @@
         "ADEPTA SORORITAS",
         "DIALOGUS"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Shock"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 4,
+        "Wounds": 7,
+        "Base": 28
+      },
+      "abilities": [
+        {
+          "name": "AUTO-BROADCASTER",
+          "text": "If your Auto-broadcaster marker isn't in the killzone, place it within 8\" horizontally of this operative; otherwise, move your Auto- broadcaster marker up to 8\" horizontally. If this operative is removed from the killzone, remove your Auto-broadcaster marker from the killzone. Whenever an enemy operative within 3\" of your Auto-broadcaster marker is shooting, fighting or retaliating, your opponent cannot re-roll their attack dice. This operative cannot perform this action while within control range of an enemy operative."
+        }
+      ],
+      "actions": [
+        {
+          "name": "STIRRING RHETORIC (1AP)",
+          "text": "SUPPORT. Select one other friendly NOVITIATE operative visible to and within 6\" of this operative, or within 6\" of your Auto-broadcaster marker. Until the end of that operative's next activation, add 1 to its APL stat (to a maximum of 3 after all APL stat changes have been totalled). This operative cannot perform this action while within control range of an enemy operative."
+        }
+      ]
     },
     {
       "name": "NOVITIATE DUELLIST",
@@ -229,14 +342,34 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "2/3",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": "Range 8\""
+          }
         },
         {
           "name": "Duelling blades",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Ceaseless, Riposte*"
+          "special_rules": "Ceaseless, Riposte*",
+          "type": "melee",
+          "weapon_rules": {
+            "Ceaseless": "You can re-roll any of your attack dice results of one result (e.g. results of 2)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": "Ceaseless, Riposte*"
+          }
         }
       ],
       "passive_abilities": [
@@ -252,16 +385,20 @@
         "ADEPTA SORORITAS",
         "DUELLIST"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Ceaseless"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 4,
+        "Wounds": 7,
+        "Base": 28
+      },
+      "abilities": [
+        {
+          "name": "*Riposte",
+          "text": "Whenever you block with a critical success, you can also inflict damage equal to the weapon's Critical Dmg stat on the enemy operative in that sequence."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "NOVITIATE EXACTOR",
@@ -276,14 +413,35 @@
           "attacks": "5",
           "hit": "3+",
           "damage": "2/3",
-          "special_rules": "Range 3\", Lethal 5+, Stun"
+          "special_rules": "Range 3\", Lethal 5+, Stun",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Stun": "If you retain any critical successes, subtract 1 from the APL stat of the operative this weapon is being used against until the end of its next activation."
+          },
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "2/3",
+            "WR": "Range 3\", Lethal 5+, Stun"
+          }
         },
         {
           "name": "Neural whips (melee)",
           "attacks": "5",
           "hit": "3+",
           "damage": "2/3",
-          "special_rules": "Lethal 5+, Shock"
+          "special_rules": "Lethal 5+, Shock",
+          "type": "melee",
+          "weapon_rules": {
+            "Shock": "The first time you strike with a critical success in each sequence, also discard one of your opponent's unresolved normal successes (or one of their critical successes if there are none)."
+          },
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "2/3",
+            "WR": "Lethal 5+, Shock"
+          }
         }
       ],
       "passive_abilities": [],
@@ -299,17 +457,20 @@
         "ADEPTA SORORITAS",
         "EXACTOR"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Stun",
-          "Shock"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 4,
+        "Wounds": 7,
+        "Base": 28
+      },
+      "abilities": [],
+      "actions": [
+        {
+          "name": "WHIP INTO FRENZY (1AP)",
+          "text": "Select one other friendly NOVITIATE operative (excluding SUPERIOR) visible to and within 3\" of this operative that isn't currently benefitting from the effects of this action. Until the end of that operative's next activation, add 1 to its APL stat, add 1\" to its Move stat, and it can perform two Fight actions during its next activation. This operative cannot perform this action while within control range of an enemy operative."
+        }
+      ]
     },
     {
       "name": "NOVITIATE HOSPITALLER",
@@ -324,14 +485,34 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "2/3",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": "Range 8\""
+          }
         },
         {
           "name": "Surgical saw",
           "attacks": "4",
           "hit": "4+",
           "damage": "2/3",
-          "special_rules": "Lethal 5+, Rending"
+          "special_rules": "Lethal 5+, Rending",
+          "type": "melee",
+          "weapon_rules": {
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": "Lethal 5+, Rending"
+          }
         }
       ],
       "passive_abilities": [
@@ -353,16 +534,25 @@
         "MEDIC",
         "HOSPITALLER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Rending"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 4,
+        "Wounds": 7,
+        "Base": 28
+      },
+      "abilities": [
+        {
+          "name": "Medic!",
+          "text": "The first time during each turning point that another friendly NOVITIATE operative would be incapacitated while visible to and within 3\" of this operative, you can use this rule, providing neither this nor that operative is within control range of an enemy operative. If you do, that friendly operative isn't incapacitated, has 1 wound remaining and cannot be incapacitated for the remainder of the action. After that action, that friendly operative can immediately perform a free Dash action, but must end that move within this operative's control range. Subtract 1 from this and that operative's APL stats until the end of their next activations respectively, and if this rule was used during that friendly operative's activation, that activation ends. You cannot use this rule if this operative is incapacitated, or if it's a Shoot action and this operative would be a primary or secondary target."
+        }
+      ],
+      "actions": [
+        {
+          "name": "CHIRURGEON'S TOOLS (1AP)",
+          "text": "Select one friendly NOVITIATE operative within this operative's control range to regain up to 2D3 lost wounds. It cannot be an operative that the Medic! rule was used on during this turning point. This operative cannot perform this action while within control range of an enemy operative."
+        }
+      ]
     },
     {
       "name": "NOVITIATE MILITANT",
@@ -376,26 +566,60 @@
           "name": "Autogun",
           "attacks": "4",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         },
         {
           "name": "Autopistol",
           "attacks": "4",
           "hit": "4+",
           "damage": "2/3",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": "Range 8\""
+          }
         },
         {
           "name": "Gun butt",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         },
         {
           "name": "Novitiate blade",
           "attacks": "4",
           "hit": "4+",
-          "damage": "4/5"
+          "damage": "4/5",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "4/5",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -411,37 +635,40 @@
         "ADEPTA SORORITAS",
         "MILITANT"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x"
-        ],
-        "selection": {
-          "groups": [
-            [
-              {
-                "label": "Autopistol; Novitiate blade",
-                "weapons": [
-                  1,
-                  3
-                ]
-              },
-              {
-                "label": "Autogun; gun butt",
-                "weapons": [
-                  0,
-                  2
-                ]
-              }
-            ]
-          ],
-          "fixed": []
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 4,
+        "Wounds": 7,
+        "Base": 28
+      },
+      "abilities": [
+        {
+          "name": "Militant Faith",
+          "text": "Whenever this operative is shooting, fighting or retaliating, if you use an ACT OF FAITH during that sequence and an enemy operative is incapacitated, the Faith points spent on that ACT OF FAITH are refunded. If you use the Icon of Faith equipment, Faith points are only refunded for one of those ACTS OF FAITH (your choice)."
         }
+      ],
+      "actions": [],
+      "selection": {
+        "groups": [
+          [
+            {
+              "label": "Autopistol; Novitiate blade",
+              "weapons": [
+                1,
+                3
+              ]
+            },
+            {
+              "label": "Autogun; gun butt",
+              "weapons": [
+                0,
+                2
+              ]
+            }
+          ]
+        ],
+        "fixed": []
       }
     },
     {
@@ -457,14 +684,34 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "2/3",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": "Range 8\""
+          }
         },
         {
           "name": "Penitent eviscerator",
           "attacks": "4",
           "hit": "4+",
           "damage": "5/6",
-          "special_rules": "Brutal, Zealous Rage*"
+          "special_rules": "Brutal, Zealous Rage*",
+          "type": "melee",
+          "weapon_rules": {
+            "Brutal": "Your opponent can only block with critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "5/6",
+            "WR": "Brutal, Zealous Rage*"
+          }
         }
       ],
       "passive_abilities": [
@@ -484,16 +731,24 @@
         "ADEPTA SORORITAS",
         "PENITENT"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Brutal"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 4,
+        "Wounds": 7,
+        "Base": 28
+      },
+      "abilities": [
+        {
+          "name": "*Zealous Rage",
+          "text": "Whenever this operative is fighting with this weapon, it has the Ceaseless weapon rule."
+        },
+        {
+          "name": "Absolution Through Destruction",
+          "text": "Whenever this operative performs the Fight action, if it isn't incapacitated, it can immediately perform a free Fight action afterwards. This takes precedence over action restrictions, and you cannot perform more than two Fight actions in succession as a result of this rule. If this operative is benefitting from the effects of the Whip Into Frenzy action (see EXACTOR), this applies to each of the Fight actions from those effects."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "NOVITIATE PRECEPTOR",
@@ -508,7 +763,18 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "5/5",
-          "special_rules": "Brutal, Severe"
+          "special_rules": "Brutal, Severe",
+          "type": "melee",
+          "weapon_rules": {
+            "Brutal": "Your opponent can only block with critical successes.",
+            "Severe": "If you don't retain any critical successes, you can change one of your normal successes to a critical success. The Devastating and Piercing Crits weapon rules still take effect, but Punishing and Rending don't."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "5/5",
+            "WR": "Brutal, Severe"
+          }
         }
       ],
       "passive_abilities": [
@@ -528,15 +794,24 @@
         "ADEPTA SORORITAS",
         "PRECEPTOR"
       ],
-      "node": {
-        "weapon_types": [
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Brutal",
-          "Severe"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 4,
+        "Wounds": 7,
+        "Base": 28
+      },
+      "abilities": [
+        {
+          "name": "Unflinching Example",
+          "text": "Whenever this operative incapacitates a ready enemy operative within its control range, you gain 1 Faith point, or 2 Faith points if that enemy operative had a Wounds stat of 12 or more."
+        },
+        {
+          "name": "Glorious Hymnal",
+          "text": "SUPPORT. Whenever a friendly NOVITIATE operative is within 3\" of this operative, that friendly operative's weapons have the Severe weapon rule."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "NOVITIATE PRONATUS",
@@ -551,13 +826,31 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "2/3",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": "Range 8\""
+          }
         },
         {
           "name": "Gun butt",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -577,15 +870,24 @@
         "ADEPTA SORORITAS",
         "PRONATUS"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged"
-        ],
-        "weapon_rule_names": [
-          "Range x"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 4,
+        "Wounds": 7,
+        "Base": 28
+      },
+      "abilities": [
+        {
+          "name": "Relic Seeker",
+          "text": "Once during each of this operative's activations, it can perform the Pick Up Marker, Place Marker or a mission action for 1 less AP."
+        },
+        {
+          "name": "Divine Acquisition",
+          "text": "Once per turning point, when this operative performs a mission action that requires it to control an objective or mission marker, you gain a number of Faith points equal to the turning point number."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "NOVITIATE PURGATUS",
@@ -600,13 +902,33 @@
           "attacks": "4",
           "hit": "2+",
           "damage": "4/4",
-          "special_rules": "Range 8\", Saturate, Torrent 2\""
+          "special_rules": "Range 8\", Saturate, Torrent 2\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Saturate": "The defender cannot retain cover saves.",
+            "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "2+",
+            "DMG": "4/4",
+            "WR": "Range 8\", Saturate, Torrent 2\""
+          }
         },
         {
           "name": "Gun butt",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -622,17 +944,20 @@
         "ADEPTA SORORITAS",
         "PURGATUS"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Saturate",
-          "Torrent x"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 4,
+        "Wounds": 7,
+        "Base": 28
+      },
+      "abilities": [
+        {
+          "name": "Purge with Flame",
+          "text": "Once per turning point, you can use the Inferno firefight ploy for 0CP if this is the specified friendly NOVITIATE operative."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "NOVITIATE RELIQUARIUS",
@@ -647,13 +972,31 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "2/3",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": "Range 8\""
+          }
         },
         {
           "name": "Gun butt",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -674,15 +1017,25 @@
         "ADEPTA SORORITAS",
         "RELIQUARIUS"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged"
-        ],
-        "weapon_rule_names": [
-          "Range x"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 4,
+        "Wounds": 7,
+        "Base": 28
+      },
+      "abilities": [
+        {
+          "name": "Icon Bearer",
+          "text": "Whenever determining control of a marker, treat this operative's APL stat as 1 higher. Note this isn't a change to its APL stat, so any changes are cumulative with this."
+        }
+      ],
+      "actions": [
+        {
+          "name": "RAISE ICON (1AP)",
+          "text": "You gain 1 Faith point. If this operative controls an objective marker, you also gain a number of Faith points equal to the turning point number. This operative cannot perform this action more than once per turning point, and cannot perform it while within control range of an enemy operative."
+        }
+      ]
     }
   ],
   "equipment": [
@@ -740,32 +1093,7 @@
   "operatives_selection": [
     {
       "name": "OPERATIVE SELECTION",
-      "text": "NOVITIATES \nKILL TEAM\nARCHETYPES: RECON, SECURITY\nOPERATIVES\n \n↘ 1 NOVITIATE SUPERIOR operative with one of \nthe following options:\n• Plasma pistol; power weapon\n• Relic boltgun; gun butt\n• Relic bolt pistol; power weapon \n \n↘ 9 NOVITIATE operatives selected from the \nfollowing list:\n• CONDEMNOR\n• DIALOGUS\n• DUELLIST\n• EXACTOR\n• HOSPITALLER\n• PENITENT\n• PRECEPTOR\n• PRONATUS\n• PURGATUS\n• RELIQUARIUS\n• MILITANT with \none of the \nfollowing options:\n \n○ Autopistol; \nNovitiate blade\n \n○ Autogun; \ngun butt\n \nOther than MILITANT and PURGATUS operatives, \nyour kill team can only include each operative on \nthis list once. Your kill team can only include up to \ntwo PURGATUS operatives.",
-      "selection": {
-        "NOVITIATE SUPERIOR": [
-          [
-            "Plasma pistol; power weapon",
-            "Relic boltgun; gun butt",
-            "Relic bolt pistol; power weapon"
-          ]
-        ],
-        "NOVITIATE CONDEMNOR": [],
-        "NOVITIATE DIALOGUS": [],
-        "NOVITIATE DUELLIST": [],
-        "NOVITIATE EXACTOR": [],
-        "NOVITIATE HOSPITALLER": [],
-        "NOVITIATE PENITENT": [],
-        "NOVITIATE PRECEPTOR": [],
-        "NOVITIATE PRONATUS": [],
-        "NOVITIATE PURGATUS": [],
-        "NOVITIATE RELIQUARIUS": [],
-        "NOVITIATE MILITANT": [
-          [
-            "Autopistol; Novitiate blade",
-            "Autogun; gun butt"
-          ]
-        ]
-      }
+      "text": "NOVITIATES \nKILL TEAM\nARCHETYPES: RECON, SECURITY\nOPERATIVES\n \n↘ 1 NOVITIATE SUPERIOR operative with one of \nthe following options:\n• Plasma pistol; power weapon\n• Relic boltgun; gun butt\n• Relic bolt pistol; power weapon \n \n↘ 9 NOVITIATE operatives selected from the \nfollowing list:\n• CONDEMNOR\n• DIALOGUS\n• DUELLIST\n• EXACTOR\n• HOSPITALLER\n• PENITENT\n• PRECEPTOR\n• PRONATUS\n• PURGATUS\n• RELIQUARIUS\n• MILITANT with \none of the \nfollowing options:\n \n○ Autopistol; \nNovitiate blade\n \n○ Autogun; \ngun butt\n \nOther than MILITANT and PURGATUS operatives, \nyour kill team can only include each operative on \nthis list once. Your kill team can only include up to \ntwo PURGATUS operatives."
     }
   ],
   "strategy_ploys": [
@@ -786,19 +1114,5 @@
       "text": "NOVITIATE\nSTRATEGY PLOY\nRIGHTEOUS ADVANCE\nEager to prove themselves worthy, Sisters Novitiate \nhurl themselves into combat with scant regard for their \nown lives.\nUp to one third of the friendly NOVITIATE \noperatives in the killzone (rounding down, to a \nminimum of 1) can immediately perform a free \nDash action in an order of your choice, but each \nthat does so must end that move closer to its \nclosest enemy operative, its closest objective \nmarker or your opponent’s drop zone (you can \nchoose separately for each). You cannot use this \nploy during the first turning point."
     }
   ],
-  "node_weapon_rules": {
-    "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
-    "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
-    "Hot": "After an operative uses this weapon, roll one D6: if the result is less than the weapon's Hit stat, inflict damage on that operative equal to the result multiplied by two. If it's used multiple times in one action (e.g. Blast), still only roll one D6.",
-    "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
-    "Silent": "An operative can perform the Shoot action with this weapon while it has a Conceal order.",
-    "Shock": "The first time you strike with a critical success in each sequence, also discard one of your opponent's unresolved normal successes (or one of their critical successes if there are none).",
-    "Ceaseless": "You can re-roll any of your attack dice results of one result (e.g. results of 2).",
-    "Stun": "If you retain any critical successes, subtract 1 from the APL stat of the operative this weapon is being used against until the end of its next activation.",
-    "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead.",
-    "Brutal": "Your opponent can only block with critical successes.",
-    "Severe": "If you don't retain any critical successes, you can change one of your normal successes to a critical success. The Devastating and Piercing Crits weapon rules still take effect, but Punishing and Rending don't.",
-    "Saturate": "The defender cannot retain cover saves.",
-    "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately)."
-  }
+  "model_data_version": 1
 }
