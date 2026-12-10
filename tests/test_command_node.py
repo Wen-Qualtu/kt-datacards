@@ -992,7 +992,6 @@ def test_shared_helper_includes_composed_model_and_card_loader():
 
 
 def test_pipeline_shared_loader_matches_existing_composition(tmp_path, monkeypatch):
-    monkeypatch.setattr(tts_impl, "RELEASE_PIN_DIR", Path("no-release-pin"))  # composition, not the pin
     target = tts_impl.write_command_node_loader(CONFIG, tmp_path)
     assert target.read_text(encoding="utf-8") == compose_command_node_loader(CONFIG)
     timestamp = target.stat().st_mtime_ns
@@ -2492,7 +2491,6 @@ print("cover and obscured passed")
 
 
 def test_model_scripts_bundle_is_tagged_and_published(tmp_path, monkeypatch):
-    monkeypatch.setattr(tts_impl, "RELEASE_PIN_DIR", Path("no-release-pin"))  # composition, not the pin
     from pipeline.utils.ktui_model_script import compose_model_scripts_bundle
     bundle = compose_model_scripts_bundle(CONFIG)
     model = bundle["model"]
@@ -2742,7 +2740,6 @@ print("ui hook passed")
 
 @pytest.mark.skipif(not shutil.which("npx"), reason="npx is required for Lua integration")
 def test_extender_board_updates_itself_from_the_manifest(tmp_path, monkeypatch):
-    monkeypatch.setattr(tts_impl, "RELEASE_PIN_DIR", Path("no-release-pin"))  # composition, not the pin
     from tools.build_ktui_extender import build_board
     static = tts_impl.write_ktui_extender_static(CONFIG, tmp_path)
     manifest = json.loads((static / "manifest.json").read_text(encoding="utf-8"))
@@ -2806,7 +2803,6 @@ print("extender update passed")
 
 @pytest.mark.skipif(not shutil.which("npx"), reason="npx is required for Lua integration")
 def test_command_node_updates_itself_from_the_manifest(tmp_path, monkeypatch):
-    monkeypatch.setattr(tts_impl, "RELEASE_PIN_DIR", Path("no-release-pin"))  # composition, not the pin
     from pipeline.utils.tts_saved_objects import build_command_node_save, compose_command_node_static
     tts_impl.write_ktui_extender_static(CONFIG, tmp_path)
     static = tmp_path / "_generic-tts-objects" / "scripts" / "command-node"
@@ -3006,20 +3002,39 @@ def test_standalone_token_bag_mirrors_mesh_into_collider(tmp_path):
 
 
 
-def test_main_publishes_the_pinned_release_files(tmp_path):
-    """Until the big release, the self-updating objects download what the last
-    release published (own tools on the models); see config/defaults/release-pin."""
-    pin = CONFIG / tts_impl.RELEASE_PIN_DIR
-    tts_impl.write_ktui_extender_static(CONFIG, tmp_path)
-    tts_impl.write_command_node_loader(CONFIG, tmp_path)
-    tts_impl.write_ktui_model_scripts(CONFIG, tmp_path)
-    tts_impl.write_generic_saved_objects(CONFIG, tmp_path, "main")
-    pinned = [f for f in pin.rglob("*") if f.is_file()]
-    assert len(pinned) == 15
-    for f in pinned:
-        published = tmp_path / "_generic-tts-objects" / f.relative_to(pin)
-        assert published.read_bytes() == f.read_bytes().replace(b"\r\n", b"\n"), f.name
-    assert "-- START KT_MOVE_TOOL" in (pin / "scripts" / "ktui-extender" / "move.lua").read_text(encoding="utf-8")
-    assert "-- START KT_TOOLS --" not in (pin / "scripts" / "ktui-extender" / "move.lua").read_text(encoding="utf-8")
-    branch = tts_impl.write_generic_saved_objects(CONFIG, tmp_path / "branch", "release/big-upgrade")
-    assert "refs/heads/release/big-upgrade" in branch[0].read_text(encoding="utf-8"), "branch builds are not pinned"
+def test_prod_is_only_written_by_promote_and_acc_points_at_the_branch(tmp_path):
+    """Live tables download output/_generic-tts-objects: nothing but --promote
+    writes it. Branch builds publish to acc/_generic-tts-objects and point there."""
+    import pytest as _pytest
+    output = ROOT / "output"
+    for write in (lambda: tts_impl.write_ktui_extender_static(CONFIG, output, "x"),
+                  lambda: tts_impl.write_command_node_loader(CONFIG, output),
+                  lambda: tts_impl.write_ktui_model_scripts(CONFIG, output),
+                  lambda: tts_impl.write_generic_saved_objects(CONFIG, output, "main")):
+        with _pytest.raises(RuntimeError, match="prod"):
+            write()
+    generate = (ROOT / "pipeline" / "steps" / "generate_tts.py").read_text(encoding="utf-8")
+    assert "write_ktui_extender_static(" not in generate and "write_command_node_loader(" not in generate
+    acc = tmp_path / "acc"
+    branch = "release/big-upgrade"
+    base = f"https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/refs/heads/{branch}/acc/_generic-tts-objects/"
+    tts_impl.write_ktui_extender_static(CONFIG, acc, branch)
+    tts_impl.write_command_node_loader(CONFIG, acc)
+    objects = tts_impl.write_generic_saved_objects(CONFIG, acc, branch, acc / "objects")
+    published = acc / "_generic-tts-objects"
+    for folder in ("ktui-extender", "command-node", "team-spawner", "move-node", "targeting-node", "card-tools"):
+        assert (published / "scripts" / folder).is_dir(), folder
+    assert (published / "command-node-loader.lua").exists() and (published / "icons").is_dir()
+    assert base + "icons/" in (published / "scripts" / "move-node" / "move.lua").read_text(encoding="utf-8")
+    assert base + "meshes/" in (published / "scripts" / "targeting-node" / "targeting.lua").read_text(encoding="utf-8")
+    assert [p.name for p in objects] == ["KT UI Extender (acc).json", "Kill Team Command Node (acc).json",
+                                         "Kill Team Spawner (acc).json", "KT Move Node (acc).json",
+                                         "KT Targeting Node (acc).json"]
+    for path in objects:
+        obj = json.loads(path.read_text(encoding="utf-8"))["ObjectStates"][0]
+        header = [line for line in obj["LuaScript"].split("\n")[:5] if "MANIFEST_URL" in line]
+        assert len(header) == 1 and base + "scripts/" in header[0], (path.name, header)
+        image = obj.get("CustomImage", {}).get("ImageURL", "")
+        assert "steamusercontent" in image or image.startswith(base) or not image, (path.name, image)
+    # The card boxes keep pointing at prod's card tools; the ACC spawner rewrites them.
+    assert shared_tools.CARD_TOOLS_URL.endswith("/main/output/_generic-tts-objects/scripts/card-tools/")

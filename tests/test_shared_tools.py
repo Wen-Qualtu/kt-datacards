@@ -1037,14 +1037,17 @@ def test_saved_objects_compile():
         run_lua(f"assert(load({lua_long(script.replace('!=', '~='))}))\nprint('{name} ok')", f"{name} ok")
 
 
-def test_branch_spawner_points_cards_at_its_branch_card_tools():
+def test_acc_spawner_points_cards_at_the_acc_card_tools():
     spawner = (CONFIG / "defaults" / "tts-script" / "team-spawner-clean-script.lua").read_text(encoding="utf-8")
     main_tools = shared_tools.CARD_TOOLS_URL
     box = '{"Name":"Bag","LuaScript":"KT_CARD_TOOLS_URL = \\"' + main_tools + '\\"","Other":"' + main_tools + 'x"}'
-    for branch, expected in (("release/big-upgrade", main_tools.replace("/main/", "/release/big-upgrade/")),
-                             ("main", main_tools)):
+    acc_tools = shared_tools.published_url("release/big-upgrade") + "scripts/card-tools/"
+    assert "/release/big-upgrade/acc/_generic-tts-objects/" in acc_tools
+    for branch, expected in (("release/big-upgrade", acc_tools), ("main", main_tools)):
+        manifest = tts_saved_objects.spawner_header(branch, "v").split("\n")[1]
         run_lua(f"""
 SPAWNER_REPO_BASE_URL = "https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/refs/heads/{branch}"
+{manifest}
 local spawned
 WebRequest = {{get = function(url, cb) cb({{is_error = false, response_code = 200, text = {lua_long(box)}}}) end}}
 Physics = {{cast = function() return {{}} end}}

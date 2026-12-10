@@ -40,14 +40,19 @@ integration layer and are source-agnostic.
 Output assets are referenced by TTS via `main`-branch raw URLs:
 `https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/{team}/...`
 
-### main vs. the release branch
-`main` keeps the LAST RELEASE's tools until the big release: the self-updating UI
-Extender, Command Node (+ `command-node-loader.lua`) and Spawner download files pinned in
-`config/defaults/release-pin/` (published as is by `tts_impl._release_pinned`), and the cards
-download `config/defaults/card-tools-release/`. Own tools on the models, no KT Move /
-Targeting node needed. New tool work (shared nodes, custom teams, HUD, ...) goes to
-`release/big-upgrade` (its test objects: `(acc)` in ACC); that branch drops both pin folders.
-Team data, cards and balance updates still ship from `main`.
+### Prod vs. ACC (never change the scripts live tables download)
+**Prod** = `output/_generic-tts-objects/` on `main`: what every table's self-updating objects
+(UI Extender, Command Node + `command-node-loader.lua`, Spawner, KT Move / Targeting nodes) and
+the cards (`scripts/card-tools/`) download. It holds the last release and is written ONLY by
+`python -m tools.build_generic_objects --promote` on `main` (the big release): `generate_tts`
+doesn't touch it and every writer raises for that folder without `promote=True`
+(`tts_impl._published_dir`). **ACC** = `acc/_generic-tts-objects/` (same layout) + `acc/objects/`
+`(acc)` saved objects pointing at that folder on the active branch (`release/big-upgrade`),
+built by `build_generic_objects --branch X` (`acc/README.md`). URLs come from
+`shared_tools.published_url(branch)`; the Command Node / Spawner find the loader / card tools
+next to their own manifest, and an ACC spawner rewrites the boxes' prod card-tools URL to ACC.
+So any tool change -- even one merged to `main` by accident -- only reaches ACC objects. Team data,
+card boxes and balance updates ship from `main` as usual (boxes always point at prod card tools).
 
 ### Config Structure
 - `config/team-config.yaml` — Master team registry (canonical names, factions, aliases, token definitions)
@@ -228,9 +233,8 @@ Order prefix (`[FF5500]E[-]`) + wounds (`{8/8}`) + operative name
   The Command Node (`scripts/command-node/`, `docs/command-node.md`) and Kill Team Spawner
   (`scripts/team-spawner/`) self-update the same way, but only on their first click (Start /
   Spawn Team), never on load. Saved objects + their downloaded scripts/icons:
-  `python -m tools.build_generic_objects [--branch X]` -- use it (not `generate_tts`, which re-runs
-  all teams) for shared-tool-only changes; it also writes `command-node-loader.lua`. A non-main
-  `--branch` writes ACC test objects to `acc/<branch>/` (never `output/`, which is prod; `acc/README.md`).
+  `python -m tools.build_generic_objects [--branch X]` writes them to `acc/` for the branch (see
+  "Prod vs. ACC"); `--promote` on `main` is the only way to update prod.
 - **Shared Move / Targeting nodes (switched on everywhere on `release/big-upgrade`)** — `KT Move Node` / `KT Targeting
   Node` (orange tiles, tags `KTMoveNode` / `KTTargetingNode`, self-updating from
   `scripts/move-node/` / `scripts/targeting-node/`; `pipeline/utils/shared_tools.py`). In shared
@@ -245,11 +249,10 @@ Order prefix (`[FF5500]E[-]`) + wounds (`{8/8}`) + operative name
   `KT_NODE_MODEL/MOVE/SPRINT` (every Command Node downloads it from main, so this ships with the
   release). `CARD_SHARED_TOOLS = True`: cards don't embed what they stamp; they carry only
   `KT_CARD_TOOLS_URL` and download `scripts/card-tools/model.lua` + `move.lua` / `sprint.lua`
-  (`compose_card_tools`: the shared parts; with the switch off, the scripts pinned in
-  `config/defaults/card-tools-release/` if present, else the own tools) on first use, shared
+  (`compose_card_tools`: the shared parts; with the switch off the own tools) on first use, shared
   between cards through `Global.getVar("KT_CARD_TOOLS_<key>")` (embedded they were ~150 KB per card
-  and a full table went over the Workshop upload limit). A spawner on another branch points the
-  boxes' `KT_CARD_TOOLS_URL` at its branch. The card finds the movement block by the
+  and a full table went over the Workshop upload limit). An ACC spawner points the
+  boxes' `KT_CARD_TOOLS_URL` at `acc/_generic-tts-objects/scripts/card-tools/`. The card finds the movement block by the
   tag of that code. Boards from
   before the part split (`model-scripts.json`) still stamp the own tools. Targeting is select-first: Attack / "Targeting
   lines" puts the player in "select a target" (HUD); the player clicks the target (`onObjectPickUp`; the pick is put

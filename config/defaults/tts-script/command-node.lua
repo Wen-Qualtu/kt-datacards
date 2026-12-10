@@ -168,7 +168,12 @@ end
 
 local REPO_BASE_URL = NODE_REPO_BASE_URL or "https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main"
 local TEAM_INDEX_URL = REPO_BASE_URL .. "/output/team-urls.json"
-local NODE_LOADER_URL = REPO_BASE_URL .. "/output/_generic-tts-objects/command-node-loader.lua"
+-- The loader sits in the same published folder as this node's manifest:
+-- output/_generic-tts-objects (prod) or acc/_generic-tts-objects (ACC test copies).
+local PUBLISHED_URL = type(KT_NODE_MANIFEST_URL) == "string"
+    and KT_NODE_MANIFEST_URL:match("^(.*/)scripts/command%-node/manifest%.json")
+    or (REPO_BASE_URL .. "/output/_generic-tts-objects/")
+local NODE_LOADER_URL = PUBLISHED_URL .. "command-node-loader.lua"
 local WEAPON_RULES_URL = REPO_BASE_URL .. "/config/weapon_rules.json"
 local WEAPON_RULE_TYPES_URL = REPO_BASE_URL .. "/config/weapon_rule_types.json"
 local teams = {}

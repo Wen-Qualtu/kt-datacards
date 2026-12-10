@@ -1,38 +1,63 @@
-"""Write the shared saved objects (KT UI Extender board, Command Node, Kill Team
-Spawner, KT Move / KT Targeting nodes) plus the scripts, icons and meshes they
-download (output/_generic-tts-objects/scripts/, icons/, meshes/). Use this
-instead of a full generate_tts run when only the shared tools changed:
-generate_tts hashes every tts-script file, so it would re-run all teams. Also writes the Command Node's command-node-loader.lua.
-Card boxes and ktui-model-scripts.json are left to generate_tts.
+"""Publish the shared tools (KT UI Extender board, Command Node + its loader,
+Kill Team Spawner, KT Move / KT Targeting nodes, card tools) and their saved objects.
 
---branch main (default) writes the prod objects to output/_generic-tts-objects.
-Any other branch writes ACC test objects, pointing at that branch, to
-acc/<branch>/ (never into output/, which is prod). Push the branch first: the
-objects download their logic from it."""
+Default (ACC): build from the current sources for the active git branch (or
+--branch X) into acc/:
+  acc/_generic-tts-objects/   scripts, loader, icons and meshes the objects download
+  acc/objects/                "(acc)" saved objects pointing at that folder on the branch
+Push the branch first: the objects download their logic from it. Nothing in
+output/ is touched, so live tables never see these files, even after a merge.
+
+--promote (the big release only, on main): write the same build to prod,
+output/_generic-tts-objects, with objects pointing at main. Every table's
+self-updating objects pick it up on their next load / first use.
+
+Card boxes are left to generate_tts; they always point at prod's card tools
+(the ACC spawner points the boxes it spawns at acc/)."""
 
 from __future__ import annotations
 
 import argparse
 import re
+import subprocess
 from pathlib import Path
 
-from pipeline.steps.tts_impl import write_command_node_loader, write_generic_saved_objects, write_ktui_extender_static
+from pipeline.steps.tts_impl import (write_command_node_loader, write_generic_saved_objects,
+                                     write_ktui_extender_static, write_ktui_model_scripts)
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def current_branch() -> str:
+    return subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "--abbrev-ref", "HEAD"], text=True).strip()
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--branch", default="main")
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--branch", help="branch the ACC objects point at (default: the active branch)")
+    parser.add_argument("--promote", action="store_true", help="write prod (output/) for main: the big release")
     args = parser.parse_args()
-    if not re.fullmatch(r"[A-Za-z0-9._/-]+", args.branch):
-        parser.error("branch must contain only letters, numbers, '.', '_', '-' or '/'")
-    config, output = ROOT / "config", ROOT / "output"
-    print(f"Wrote {write_ktui_extender_static(config, output)}")
-    print(f"Wrote {write_command_node_loader(config, output)}")
-    target = None if args.branch == "main" else ROOT / "acc" / args.branch.replace("/", "-")
-    for path in write_generic_saved_objects(config, output, args.branch, target):
+    config = ROOT / "config"
+    if args.promote:
+        if args.branch not in (None, "main") or current_branch() != "main":
+            parser.error("--promote publishes prod for main: run it on main, without --branch")
+        output = ROOT / "output"
+        print(f"Wrote {write_ktui_extender_static(config, output, 'main', promote=True)}")
+        print(f"Wrote {write_command_node_loader(config, output, promote=True)}")
+        print(f"Wrote {write_ktui_model_scripts(config, output, promote=True)}")
+        for path in write_generic_saved_objects(config, output, "main", promote=True):
+            print(f"Wrote {path.relative_to(ROOT).as_posix()}")
+        return
+    branch = args.branch or current_branch()
+    if branch in ("main", "HEAD") or not re.fullmatch(r"[A-Za-z0-9._/-]+", branch):
+        parser.error(f"ACC objects need a pushed branch other than main (got {branch!r}); "
+                     "use --promote to publish prod")
+    acc = ROOT / "acc"
+    print(f"Wrote {write_ktui_extender_static(config, acc, branch)}")
+    print(f"Wrote {write_command_node_loader(config, acc)}")
+    for path in write_generic_saved_objects(config, acc, branch, acc / "objects"):
         print(f"Wrote {path.relative_to(ROOT).as_posix()}")
+    print(f"ACC objects point at {branch}: push it, then copy acc/objects/ to Saved Objects\\ACC.")
 
 
 if __name__ == "__main__":

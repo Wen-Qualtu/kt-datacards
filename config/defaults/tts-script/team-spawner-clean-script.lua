@@ -18,14 +18,17 @@
 local REPO_BASE_URL = type(SPAWNER_REPO_BASE_URL) == "string" and SPAWNER_REPO_BASE_URL
     or "https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main"
 local TEAM_URLS_URL = REPO_BASE_URL .. "/output/team-urls.json"
--- Cards download what they stamp from main's card-tools. A spawner on another
--- branch (an ACC test copy) points the boxes it spawns at its own branch's.
+-- Cards download what they stamp from main's card-tools. A spawner published
+-- elsewhere (an ACC test copy: acc/_generic-tts-objects on its branch) points the
+-- boxes it spawns at the card tools next to its own manifest.
 local MAIN_CARD_TOOLS = "https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/refs/heads/main/output/_generic-tts-objects/scripts/card-tools/"
-local CARD_TOOLS = REPO_BASE_URL .. "/output/_generic-tts-objects/scripts/card-tools/"
+local PUBLISHED_URL = type(KT_SPAWNER_MANIFEST_URL) == "string"
+    and KT_SPAWNER_MANIFEST_URL:match("^(.*/)scripts/team%-spawner/manifest%.json")
+    or (REPO_BASE_URL .. "/output/_generic-tts-objects/")
+local CARD_TOOLS = PUBLISHED_URL .. "scripts/card-tools/"
 
 local function withBranchCardTools(json)
-    local branch = REPO_BASE_URL:match("kt%-datacards/refs/heads/(.+)$") or REPO_BASE_URL:match("kt%-datacards/(.+)$")
-    if branch == "main" or CARD_TOOLS == MAIN_CARD_TOOLS then return json end
+    if CARD_TOOLS == MAIN_CARD_TOOLS then return json end
     local parts, from = {}, 1
     while true do
         local a, b = json:find(MAIN_CARD_TOOLS, from, true)

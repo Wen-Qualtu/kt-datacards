@@ -461,17 +461,19 @@ without merging that branch.
 ---
 
 ## Cross-cutting reminders
-- **RESUME (2026-12-09): cards download what they stamp; big upgrade = unpin.**
+- **RESUME (2026-12-10): prod vs. ACC.** Prod (`output/_generic-tts-objects/` on `main`) holds the
+  last release and only changes with `build_generic_objects --promote` on `main` at the big
+  release; `generate_tts` never writes it. New tool work is tested with `acc/objects/` `(acc)`
+  saved objects reading `acc/_generic-tts-objects/` on `release/big-upgrade`
+  (`build_generic_objects --branch release/big-upgrade`; `acc/README.md`). The release pins
+  (`config/defaults/release-pin/`, `card-tools-release/`) are gone on the release branch: prod is
+  simply never rewritten. Tool PRs target `release/big-upgrade`; team-data PRs target `main`.
+- **RESUME (2026-12-09): cards download what they stamp.**
   #125-#127: card boxes no longer embed `KTUI_MODELSCRIPT` / `MOVE_TOOL_CODE` / `SPRINT_TOOL_CODE`
   (~150 KB per card; a full table went over the Workshop upload limit, manager bag 85 -> 30 MB).
-  Cards carry `KT_CARD_TOOLS_URL` and download `output/_generic-tts-objects/scripts/card-tools/
-  {model,move,sprint}.lua`, PINNED to the live release scripts in `config/defaults/card-tools-release/`
-  (model 7ec7e3e41bd1, no Move/Attack buttons). Big upgrade (after Spaghetty has the nodes): delete
-  that folder (own current tools) and/or set `CARD_SHARED_TOOLS = True` (node connector), then
-  `build_generic_objects` -- no box rebuild. Cards cache downloads for the session: reload the table
-  after an update. Open: PR #123 (Sprint catcher like Move, weapon R/M prefix, Exodite 0 action),
-  rebased on main, awaiting the user's TTS test. Then: finalize + test the new extender / Move /
-  Targeting nodes for the big upgrade.
+  Cards carry `KT_CARD_TOOLS_URL` (prod) and download `scripts/card-tools/{model,move,sprint}.lua`;
+  an ACC spawner points the boxes it spawns at the ACC card tools. Cards cache downloads for the
+  session: reload the table after an update.
 - **RESUME (2026-12-05): two-step release (#110).**
   Step 2 now also carries xSpaghettyx's Move/Attack buttons (`KT_ACTION_BUTTONS`), select-first
   targeting and HUD-only feedback, and keeps the Command Node on the own tools

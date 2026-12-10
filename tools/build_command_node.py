@@ -13,7 +13,7 @@ from pipeline.utils.tts_saved_objects import build_command_node_save, build_save
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "config" / "defaults" / "tts-script" / "command-node.lua"
-DEFAULT_OUTPUT = ROOT / "dev" / "command-node.json"
+DEFAULT_OUTPUT = ROOT / "acc" / "objects" / "command-node.json"
 
 
 def main() -> None:

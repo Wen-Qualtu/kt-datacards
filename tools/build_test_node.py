@@ -147,7 +147,7 @@ def main() -> None:
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     tool = TOOLS[args.tool]
-    output = args.output or ROOT / "dev" / f"{args.tool}-test-node.json"
+    output = args.output or ROOT / "acc" / "objects" / f"{args.tool}-test-node.json"
     label = build_label(tool["sources"])
     save = build_save(build_script(tool, label))
     obj = save["ObjectStates"][0]
