@@ -1192,16 +1192,30 @@ local function mini(guid, name, x, z)
     o.getPosition = function() return {x = x, y = 1, z = z} end
     o.getRotation = function() return {x = 0, y = 0, z = 0} end
     o.getTable = function() return {base = {x = 32, z = 32}} end
+    o.getBounds = function() return {center = {x = x, y = 1.5, z = z}, size = {x = 1.26, y = 1, z = 1.26}} end
     o.highlightOn = function() o.highlighted = true end
     o.highlightOff = function() o.highlighted = false end
     return o
 end
 local shooter = mini("boss", "[FF5500]E[-] {8/8} Skorcha Boss", 0, 0)
-local near = mini("near", "Near", 0.4, 2.5)
+local near = mini("near", "[FF5500]C[-] {8/8} Near", 0.4, 2.5)
 local far = mini("far", "Far", -0.3, 5.5)
 local beside = mini("beside", "Beside", 4, 3)
 local all = {shooter, near, far, beside}
 function getObjectsWithTag(tag) assert(tag == "KTUIMini"); return all end
+-- A wall at z = 3 between the shooter and Far: Heavy, 1"+ from both bases.
+local wall = {type = "Generic", getName = function() return wallName end, getDescription = function() return "" end,
+    getTags = function() return {} end, getGUID = function() return "wall" end}
+wallName = "Heavy Wall"
+Physics = {cast = function(c)
+    if c.direction.y == -1 then return {} end
+    local from, to = c.origin.z, c.origin.z + c.direction.z
+    if math.min(from, to) < 3 and math.max(from, to) > 3 then
+        local s = (3 - c.origin.z) / c.direction.z
+        return {{hit_object = wall, point = {x = c.origin.x + c.direction.x * s, y = c.origin.y, z = 3}}}
+    end
+    return {}
+end}
 function getObjectFromGUID(guid) for _, o in ipairs(all) do if o.guid == guid then return o end end end
 self = {getGUID = function() return "node" end, addContextMenuItem = function() end,
     positionToLocal = function(p) return p end, getScale = function() return {x = 1, y = 1, z = 1} end,
@@ -1231,7 +1245,7 @@ assert(buttons[1].width > 2 * 6 * 450, "covers the 6\" reach")
 -- Click: everyone sees the targets, closest first, names without order/wounds; the zone goes.
 ktBurnClick(self, "Red", false)
 local shown = rows.ktmove_txt_Red
-assert(shown:find("2 operatives burned, shoot each closest first:\n1. Near", 1, true) and shown:find("\n2. Far", 1, true), shown)
+assert(shown:find("Burn\nNear\nFar (obscured)", 1, true) and not shown:find('"', 1, true), shown)
 assert(not near.highlighted and not far.highlighted and #lines == 0 and #buttons == 0, "applied: zone removed")
 pointer = {x = 4, y = 1, z = 3}
 tick()
@@ -1244,6 +1258,14 @@ tick()
 assert(beside.highlighted and not near.highlighted, "zone follows the marker")
 onScriptingButtonDown(10, "Red")
 assert(not beside.highlighted and rows.kttip_txt_Red:find("Burn cancelled", 1, true))
+-- A Light wall doesn't obscure.
+wallName = "Light Wall"
+sharedStartBurn({guid = "boss", color = "Red"})
+pointer = {x = 0, y = 1, z = 10}
+tick()
+ktBurnClick(self, "Red", false)
+assert(rows.ktmove_txt_Red:find("Burn\nNear\nFar", 1, true) and not rows.ktmove_txt_Red:find("obscured", 1, true), rows.ktmove_txt_Red)
+pointer = {x = 4, y = 1, z = 3}
 -- Right-click cancels too.
 sharedStartBurn({guid = "boss", color = "Red"})
 tick()
