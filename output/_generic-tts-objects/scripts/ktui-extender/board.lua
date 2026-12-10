@@ -18,8 +18,7 @@ KT_EXTENDER_XML = [[<Button position="520 670 -60"   rotation="0 0 -90"  width="
 -- composed KTUI model script -- tagged START/END blocks, oval-aware targeting
 -- with cover/obscured, and our Move/Dash (or Sprint/Turn/Leap for MOUNTED
 -- operatives) instead of the KTMT Movement tool -- downloaded from the
--- kt-datacards repo. With the shared nodes every model gets the same default
--- (KT_TOOLS connector); MOUNTED extras from our cards / Command Node are kept.
+-- kt-datacards repo.
 --
 -- Self-updating: the saved object only keeps two lines in front of this logic,
 --   KT_EXTENDER_MANIFEST_URL  = the manifest (output/_generic-tts-objects/scripts/ktui-extender)
@@ -32,10 +31,10 @@ KT_EXTENDER_XML = [[<Button position="520 670 -60"   rotation="0 0 -90"  width="
 -- contract is described in docs/ktui-extender.md.
 -- KT_EXTENDER_BOARD_LOGIC (marker: a downloaded board must contain it)
 
--- Non-player operatives leaving an "_NPO bag" are extended too (this board
--- replaces the base table's separate NPO autoextender), after the same short
--- wait so the operative is out of the bag first.
-local NPO_DELAY = 0.3
+-- Non-player operatives leaving an "_NPO bag" are extended too. The original
+-- NPO autoextender may also be on the table and re-stamps them ~0.3 s + a
+-- download later, so ours runs after it.
+local NPO_DELAY = 2.5
 local MANIFEST_SCHEMA = 1
 -- The manifest is read when the table loads and then at most this often (s);
 -- in between, Extend uses the scripts downloaded for this session.
@@ -211,15 +210,9 @@ end
 -- kept. Movement and targeting are listed so a model switching Move <-> Sprint,
 -- or between its own tools and the shared nodes' KT_TOOLS, drops the other.
 local REPLACED_BLOCKS = {
-  KT_MOVE_TOOL = true, KT_SPRINT_TOOL = true, KT_TOOLS = true, KT_TOOLS_MOUNTED = true, KT_TARGETING_LINES = true,
+  KT_MOVE_TOOL = true, KT_SPRINT_TOOL = true, KT_TOOLS = true, KT_TARGETING_LINES = true,
   KT_MODELSCRIPT = true, KT_TARGETING = true, KT_EXTENSION = true, KT_NODE_OVAL = true,
 }
--- With the shared nodes every model gets the same KT_TOOLS connector, which
--- replaces the operatives' own movement blocks (KT_MOVE_TOOL, and KT_SPRINT_TOOL
--- on MOUNTED operatives: the Move node runs Sprint / Turn / Leap for them).
-local function sharedTools()
-  return scripts ~= nil and scripts.move:find("-- START KT_TOOLS --", 1, true) ~= nil
-end
 
 -- "-- START NAME" / "-- END NAME" as a whole word (not "-- START NAME_2").
 local function findMarker(s, marker, from)
@@ -265,7 +258,7 @@ local function upToDate(model, movement)
 end
 
 function extendModel(model, steamId)
-  local movement = (not sharedTools() and isMounted(model)) and scripts.sprint or scripts.move
+  local movement = isMounted(model) and scripts.sprint or scripts.move
   local old = model.getLuaScript() or ""
   local script = keepOtherBlocks(old, scripts.model .. "\n\n" .. movement)
   local reloaded = not upToDate(model, movement) and old ~= script
@@ -364,11 +357,7 @@ function onObjectLeaveContainer(container, object)
     Wait.time(function()
       withScripts(function()
         local npo = getObjectFromGUID(guid)
-        -- NPOs are one team of their own for the movement tools (control range).
-        if npo then
-          npo.addTag("NPO")
-          extendModel(npo, nil)
-        end
+        if npo then extendModel(npo, nil) end
       end)
     end, NPO_DELAY)
   end
