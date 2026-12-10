@@ -1,6 +1,6 @@
 {
   "team": "blooded",
-  "generated_at": "2026-10-28T13:54:05.845690+00:00",
+  "generated_at": "2026-12-10T19:05:29.718425+00:00",
   "datacards": [
     {
       "name": "TRAITOR CHIEFTAIN",
@@ -15,66 +15,159 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "2/3",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "2/3",
+            "WR": "Range 8\""
+          }
         },
         {
           "name": "Bolt pistol",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Range 8\""
+          }
         },
         {
           "name": "Boltgun",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": ""
+          }
         },
         {
           "name": "Laspistol",
           "attacks": "4",
           "hit": "3+",
           "damage": "2/3",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "2/3",
+            "WR": "Range 8\""
+          }
         },
         {
           "name": "Plasma pistol (standard)",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Range 8\", Piercing 1"
+          "special_rules": "Range 8\", Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/5",
+            "WR": "Range 8\", Piercing 1"
+          }
         },
         {
           "name": "Plasma pistol (supercharge)",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Range 8\", Hot, Lethal 5+, Piercing 1"
+          "special_rules": "Range 8\", Hot, Lethal 5+, Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Hot": "After an operative uses this weapon, roll one D6: if the result is less than the weapon's Hit stat, inflict damage on that operative equal to the result multiplied by two. If it's used multiple times in one action (e.g. Blast), still only roll one D6.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": "Range 8\", Hot, Lethal 5+, Piercing 1"
+          }
         },
         {
           "name": "Bayonet",
           "attacks": "3",
           "hit": "3+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "3+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         },
         {
           "name": "Chainsword",
           "attacks": "4",
           "hit": "3+",
-          "damage": "4/5"
+          "damage": "4/5",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": ""
+          }
         },
         {
           "name": "Improvised blade",
           "attacks": "4",
           "hit": "3+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         },
         {
           "name": "Power weapon",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Lethal 5+"
+          "special_rules": "Lethal 5+",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/6",
+            "WR": "Lethal 5+"
+          }
         }
       ],
       "keywords": [
@@ -93,81 +186,80 @@
           "description": "Whenever this operative has one of your Blooded tokens or is wholly within your opponent’s territory, treat it as if it’s under the GAZE OF THE GODS."
         }
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "ranged",
-          "ranged",
-          "ranged",
-          "ranged",
-          "melee",
-          "melee",
-          "melee",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Piercing x",
-          "Hot"
-        ],
-        "selection": {
-          "groups": [
-            [
-              {
-                "label": "Autopistol; chainsword",
-                "weapons": [
-                  0,
-                  7
-                ]
-              },
-              {
-                "label": "Autopistol; power weapon",
-                "weapons": [
-                  0,
-                  9
-                ]
-              },
-              {
-                "label": "laspistol; chainsword",
-                "weapons": [
-                  3,
-                  7
-                ]
-              },
-              {
-                "label": "laspistol; power weapon",
-                "weapons": [
-                  3,
-                  9
-                ]
-              },
-              {
-                "label": "Bolt pistol; chainsword",
-                "weapons": [
-                  1,
-                  7
-                ]
-              },
-              {
-                "label": "Boltgun; bayonet",
-                "weapons": [
-                  2,
-                  6
-                ]
-              },
-              {
-                "label": "Plasma pistol; improvised blade",
-                "weapons": [
-                  4,
-                  5,
-                  8
-                ]
-              }
-            ]
-          ],
-          "fixed": []
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 8,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Blooded Icon",
+          "text": "Once per turning point, when a friendly BLOODED operative that has one of your Blooded tokens is incapacitated, if this operative is within 6\" of it, you can regain that token."
+        },
+        {
+          "name": "Lead With Strength",
+          "text": "Whenever this operative has one of your Blooded tokens or is wholly within your opponent's territory, treat it as if it's under the GAZE OF THE GODS."
         }
+      ],
+      "actions": [],
+      "selection": {
+        "groups": [
+          [
+            {
+              "label": "Autopistol; chainsword",
+              "weapons": [
+                0,
+                7
+              ]
+            },
+            {
+              "label": "Autopistol; power weapon",
+              "weapons": [
+                0,
+                9
+              ]
+            },
+            {
+              "label": "laspistol; chainsword",
+              "weapons": [
+                3,
+                7
+              ]
+            },
+            {
+              "label": "laspistol; power weapon",
+              "weapons": [
+                3,
+                9
+              ]
+            },
+            {
+              "label": "Bolt pistol; chainsword",
+              "weapons": [
+                1,
+                7
+              ]
+            },
+            {
+              "label": "Boltgun; bayonet",
+              "weapons": [
+                2,
+                6
+              ]
+            },
+            {
+              "label": "Plasma pistol; improvised blade",
+              "weapons": [
+                4,
+                5,
+                8
+              ]
+            }
+          ]
+        ],
+        "fixed": []
       }
     },
     {
@@ -183,19 +275,51 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "4/3",
-          "special_rules": "Range 6\", Blast 2\", Devastating 2, Limited 1, Heavy (Reposition only), Piercing 1, Saturate"
+          "special_rules": "Range 6\", Blast 2\", Devastating 2, Limited 1, Heavy (Reposition only), Piercing 1, Saturate",
+          "type": "ranged",
+          "weapon_rules": {
+            "Blast x": "The target you select is the primary target. After shooting the primary target, shoot with this weapon against each secondary target in an order of your choice (roll each sequence separately). Secondary targets are other operatives visible to and within x of the primary target, e.g. Blast 2\" (they are all valid targets, regardless of a Conceal order). Secondary targets are in cover and obscured if the primary target was.",
+            "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
+            "Limited x": "After an operative uses this weapon a number of times in the battle equal to x, they no longer have it. If it's used multiple times in one action (e.g. Blast), treat this as one use.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Saturate": "The defender cannot retain cover saves."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/3",
+            "WR": "Range 6\", Blast 2\", Devastating 2, Limited 1, Heavy (Reposition only), Piercing 1, Saturate"
+          }
         },
         {
           "name": "Lasgun",
           "attacks": "4",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         },
         {
           "name": "Bayonet",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -214,22 +338,24 @@
         "CHAOS",
         "BRIMSTONE GRENADIER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Blast x",
-          "Devastating x",
-          "Heavy",
-          "Limited x",
-          "Piercing x",
-          "Range x",
-          "Saturate"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 7,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Grenadier",
+          "text": "This operative can use frag and krak grenades (see universal equipment). Doing so doesn't count towards any limited uses you have (i.e. if you also select those grenades from equipment for other operatives). Whenever it's doing so, improve the Hit stat of that weapon by 1."
+        },
+        {
+          "name": "Explosive Demise",
+          "text": "If this operative is incapacitated, before it's removed from the killzone, you can use this rule. If you do, roll two D6, or one D6 if this operative is within control range of an enemy operative. If any result is a 4+, inflict D3+2 damage on each operative visible to and within 2\" of this operative (roll separately for each). If this operative hasn't used its diabolyk bomb during the battle, inflict D6+2 damage instead."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "TRAITOR BUTCHER",
@@ -244,7 +370,17 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Ceaseless, Lethal 5+,  Blood Offering*"
+          "special_rules": "Ceaseless, Lethal 5+,  Blood Offering*",
+          "type": "melee",
+          "weapon_rules": {
+            "Ceaseless": "You can re-roll any of your attack dice results of one result (e.g. results of 2)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/6",
+            "WR": "Ceaseless, Lethal 5+,  Blood Offering*"
+          }
         }
       ],
       "passive_abilities": [
@@ -263,14 +399,24 @@
         "CHAOS",
         "BUTCHER"
       ],
-      "node": {
-        "weapon_types": [
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Ceaseless"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 8,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Unholy Sustenance",
+          "text": "Whenever this operative is fighting or retaliating, if it incapacitates the enemy operative in that sequence, it regains up to D3 lost wounds. This is cumulative with the Symbols of Bloody Worship equipment."
+        },
+        {
+          "name": "*Blood Offering",
+          "text": "Whenever this operative is fighting or retaliating with this weapon, the first time you strike with a critical success during that sequence, you gain one Blooded token."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "TRAITOR CORPSEMAN",
@@ -284,20 +430,44 @@
           "name": "Lasgun",
           "attacks": "4",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         },
         {
           "name": "Bayonet",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         },
         {
           "name": "Stimm needle",
           "attacks": "3",
           "hit": "5+",
           "damage": "1/4",
-          "special_rules": "Lethal 5+"
+          "special_rules": "Lethal 5+",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "5+",
+            "DMG": "1/4",
+            "WR": "Lethal 5+"
+          }
         }
       ],
       "passive_abilities": [
@@ -333,14 +503,41 @@
         "CHAOS",
         "CORPSEMAN"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee",
-          "ranged"
-        ],
-        "weapon_rule_names": []
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 7,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Regular Dosage",
+          "text": "At the end of the Select Operatives step, if this operative is selected for deployment, you can select one other friendly BLOODED operative to gain one STIMM rule for the battle (excluding Rejuvenated)."
+        },
+        {
+          "name": "STIMM Rules",
+          "text": ""
+        },
+        {
+          "name": "Rejuvenated",
+          "text": "The operative regains up to 2D3 lost wounds."
+        },
+        {
+          "name": "Enraged",
+          "text": "The operative's melee weapons have the Relentless weapon rule."
+        },
+        {
+          "name": "Fortified",
+          "text": "Whenever an attack dice inflicts damage of 3 or more on the operative, roll one D6: on a 5+, subtract 1 from that inflicted damage."
+        }
+      ],
+      "actions": [
+        {
+          "name": "STIMMS (1AP)",
+          "text": "Select one friendly BLOODED operative within this operative's control range, then select the Rejuvenated STIMM rule, or one other STIMM rule for that operative to have for the battle. You cannot select each STIMM rule for each operative more than once per battle. This operative cannot perform this action while within control range of an enemy operative."
+        }
+      ]
     },
     {
       "name": "TRAITOR COMMSMAN",
@@ -354,13 +551,29 @@
           "name": "Lasgun",
           "attacks": "4",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         },
         {
           "name": "Bayonet",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [],
@@ -379,13 +592,24 @@
         "CHAOS",
         "COMMSMAN"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": []
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 7,
+        "Base": 25
+      },
+      "abilities": [],
+      "actions": [
+        {
+          "name": "SIGNAL (1AP)",
+          "text": "SUPPORT. Select one other friendly BLOODED operative (excluding OGRYN) visible to and within 6\" of this operative. Until the end of that operative's next activation, add 1 to its APL stat. This operative cannot perform this action while within control range of an enemy operative."
+        },
+        {
+          "name": "SACRILEGIOUS ACTUATION (1AP)",
+          "text": "You gain one Blooded token. This operative cannot perform this action while within control range of an enemy operative, or if it doesn't have one of your Blooded tokens."
+        }
+      ]
     },
     {
       "name": "TRAITOR ENFORCER",
@@ -400,14 +624,34 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Range 8\""
+          }
         },
         {
           "name": "Power fist",
           "attacks": "4",
           "hit": "4+",
           "damage": "5/7",
-          "special_rules": "Brutal"
+          "special_rules": "Brutal",
+          "type": "melee",
+          "weapon_rules": {
+            "Brutal": "Your opponent can only block with critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "5/7",
+            "WR": "Brutal"
+          }
         }
       ],
       "passive_abilities": [
@@ -427,16 +671,25 @@
         "CHAOS",
         "ENFORCER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Brutal"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 4,
+        "Wounds": 9,
+        "Base": 32
+      },
+      "abilities": [
+        {
+          "name": "Gruelling Disciplinarian",
+          "text": "• Whenever a friendly BLOODED operative is within 6\" of this operative, you can ignore any changes to that operative's stats from being injured (including its weapons' stats).\n• Whenever a friendly BLOODED operative is activated within 6\" of this operative, you can ignore any changes to that operative's stats from being injured until the end of its activation (including its weapons' stats)."
+        }
+      ],
+      "actions": [
+        {
+          "name": "ENFORCE (1AP)",
+          "text": "Select one other friendly BLOODED operative visible to and within 3\" of this operative. That operative can immediately perform a 1AP action for free, but it cannot move more than 2\" during that action. If the selected friendly operative is a COMMSMAN, it cannot perform the Sacrilegious Actuation or Signal actions."
+        }
+      ]
     },
     {
       "name": "TRAITOR FLENSER",
@@ -451,7 +704,17 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Ceaseless, Stalk*"
+          "special_rules": "Ceaseless, Stalk*",
+          "type": "melee",
+          "weapon_rules": {
+            "Ceaseless": "You can re-roll any of your attack dice results of one result (e.g. results of 2)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Ceaseless, Stalk*"
+          }
         }
       ],
       "passive_abilities": [
@@ -470,14 +733,24 @@
         "CHAOS",
         "FLENSER"
       ],
-      "node": {
-        "weapon_types": [
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Ceaseless"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 7,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "*Stalk",
+          "text": "Whenever this operative is fighting or retaliating with this weapon, if Light or Heavy terrain is within its control range, this weapon has the Lethal 5+ weapon rule."
+        },
+        {
+          "name": "Wretched",
+          "text": "This operative can perform the Charge action while it has a Conceal order. If this operative is incapacitated during the Fight action, you can strike the enemy operative in that sequence with one of your unresolved successes before this operative is removed from the killzone."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "TRAITOR GUNNER",
@@ -492,48 +765,121 @@
           "attacks": "4",
           "hit": "2+",
           "damage": "3/3",
-          "special_rules": "Range 8\", Saturate, Torrent 2\""
+          "special_rules": "Range 8\", Saturate, Torrent 2\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Saturate": "The defender cannot retain cover saves.",
+            "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "2+",
+            "DMG": "3/3",
+            "WR": "Range 8\", Saturate, Torrent 2\""
+          }
         },
         {
           "name": "Grenade launcher (frag)",
           "attacks": "4",
           "hit": "4+",
           "damage": "2/4",
-          "special_rules": "Blast 2\""
+          "special_rules": "Blast 2\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Blast x": "The target you select is the primary target. After shooting the primary target, shoot with this weapon against each secondary target in an order of your choice (roll each sequence separately). Secondary targets are other operatives visible to and within x of the primary target, e.g. Blast 2\" (they are all valid targets, regardless of a Conceal order). Secondary targets are in cover and obscured if the primary target was."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "2/4",
+            "WR": "Blast 2\""
+          }
         },
         {
           "name": "Grenade launcher (krak)",
           "attacks": "4",
           "hit": "4+",
           "damage": "4/5",
-          "special_rules": "Piercing 1"
+          "special_rules": "Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "4/5",
+            "WR": "Piercing 1"
+          }
         },
         {
           "name": "Meltagun",
           "attacks": "4",
           "hit": "4+",
           "damage": "6/3",
-          "special_rules": "Range 6\", Devastating 4, Piercing 2"
+          "special_rules": "Range 6\", Devastating 4, Piercing 2",
+          "type": "ranged",
+          "weapon_rules": {
+            "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "6/3",
+            "WR": "Range 6\", Devastating 4, Piercing 2"
+          }
         },
         {
           "name": "Plasma gun (standard)",
           "attacks": "4",
           "hit": "4+",
           "damage": "4/6",
-          "special_rules": "Piercing 1"
+          "special_rules": "Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "4/6",
+            "WR": "Piercing 1"
+          }
         },
         {
           "name": "Plasma gun (supercharge)",
           "attacks": "4",
           "hit": "4+",
           "damage": "5/6",
-          "special_rules": "Hot, Lethal 5+, Piercing 1"
+          "special_rules": "Hot, Lethal 5+, Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Hot": "After an operative uses this weapon, roll one D6: if the result is less than the weapon's Hit stat, inflict damage on that operative equal to the result multiplied by two. If it's used multiple times in one action (e.g. Blast), still only roll one D6.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "5/6",
+            "WR": "Hot, Lethal 5+, Piercing 1"
+          }
         },
         {
           "name": "Bayonet",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "keywords": [
@@ -541,63 +887,52 @@
         "CHAOS",
         "GUNNER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "ranged",
-          "ranged",
-          "ranged",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Saturate",
-          "Torrent x",
-          "Blast x",
-          "Piercing x",
-          "Devastating x",
-          "Hot"
-        ],
-        "selection": {
-          "groups": [
-            [
-              {
-                "label": "bayonet and flamer",
-                "weapons": [
-                  0,
-                  6
-                ]
-              },
-              {
-                "label": "bayonet and grenade launcher",
-                "weapons": [
-                  1,
-                  2,
-                  6
-                ]
-              },
-              {
-                "label": "bayonet and meltagun",
-                "weapons": [
-                  3,
-                  6
-                ]
-              },
-              {
-                "label": "bayonet and plasma gun,2",
-                "weapons": [
-                  6
-                ]
-              }
-            ]
-          ],
-          "fixed": [
-            4,
-            5
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 7,
+        "Base": 25
+      },
+      "abilities": [],
+      "actions": [],
+      "selection": {
+        "groups": [
+          [
+            {
+              "label": "bayonet and flamer",
+              "weapons": [
+                0,
+                6
+              ]
+            },
+            {
+              "label": "bayonet and grenade launcher",
+              "weapons": [
+                1,
+                2,
+                6
+              ]
+            },
+            {
+              "label": "bayonet and meltagun",
+              "weapons": [
+                3,
+                6
+              ]
+            },
+            {
+              "label": "bayonet and plasma gun,2",
+              "weapons": [
+                6
+              ]
+            }
           ]
-        }
+        ],
+        "fixed": [
+          4,
+          5
+        ]
       }
     },
     {
@@ -613,7 +948,18 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "5/6",
-          "special_rules": "Rending, Shock"
+          "special_rules": "Rending, Shock",
+          "type": "melee",
+          "weapon_rules": {
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead.",
+            "Shock": "The first time you strike with a critical success in each sequence, also discard one of your opponent's unresolved normal successes (or one of their critical successes if there are none)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "5/6",
+            "WR": "Rending, Shock"
+          }
         }
       ],
       "passive_abilities": [
@@ -640,15 +986,32 @@
         "CHAOS",
         "OGRYN"
       ],
-      "node": {
-        "weapon_types": [
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Rending",
-          "Shock"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 16,
+        "Base": 40
+      },
+      "abilities": [
+        {
+          "name": "Avalanche of Muscle",
+          "text": "Whenever this operative ends its move during the Charge action, you can inflict D3 damage on one enemy operative within its control range."
+        },
+        {
+          "name": "Chem-enhanced",
+          "text": "You can ignore any changes to this operative's APL stat and it's not affected by enemy operatives' Shock and Stun weapon rules."
+        },
+        {
+          "name": "Brute",
+          "text": "Whenever your opponent is selecting a valid target, if this operative has a Conceal order, it cannot use Light terrain for cover. While this can allow this operative to be targeted (assuming it's visible), it doesn't remove its cover save (if any)."
+        },
+        {
+          "name": "Slow-witted",
+          "text": "You must spend 1 additional AP for this operative to perform the Pick Up Marker and mission actions (excluding Breach and Operate Hatch)."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "TRAITOR SHARPSHOOTER",
@@ -662,20 +1025,48 @@
           "name": "Long-las (mobile)",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": ""
+          }
         },
         {
           "name": "Long-las (stationary)",
           "attacks": "4",
           "hit": "2+",
           "damage": "3/3",
-          "special_rules": "Devastating 1, Heavy (Dash only), Silent"
+          "special_rules": "Devastating 1, Heavy (Dash only), Silent",
+          "type": "ranged",
+          "weapon_rules": {
+            "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
+            "Silent": "An operative can perform the Shoot action with this weapon while it has a Conceal order."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "2+",
+            "DMG": "3/3",
+            "WR": "Devastating 1, Heavy (Dash only), Silent"
+          }
         },
         {
           "name": "Bayonet",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -694,18 +1085,24 @@
         "CHAOS",
         "SHARPSHOOTER"
       ],
-      "node": {
-        "weapon_types": [
-          "melee",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Devastating x",
-          "Heavy",
-          "Silent"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 7,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Camo Cloak",
+          "text": "Whenever an operative is shooting this operative, if you can retain any cover saves, you can retain one additional cover save. This isn't cumulative with improved cover saves from Vantage terrain."
+        },
+        {
+          "name": "A Name Whispered In Blood",
+          "text": "STRATEGIC GAMBIT in the first turning point. Select one enemy operative. Whenever this operative is shooting that enemy operative, treat this operative as if it has one of your Blooded tokens and is under the GAZE OF THE GODS."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "TRAITOR THUG",
@@ -720,7 +1117,17 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "4/4",
-          "special_rules": "Brutal"
+          "special_rules": "Brutal",
+          "type": "melee",
+          "weapon_rules": {
+            "Brutal": "Your opponent can only block with critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/4",
+            "WR": "Brutal"
+          }
         }
       ],
       "passive_abilities": [
@@ -735,14 +1142,20 @@
         "CHAOS",
         "THUG"
       ],
-      "node": {
-        "weapon_types": [
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Brutal"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 4,
+        "Wounds": 7,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Tough",
+          "text": "Whenever this operative is fighting or retaliating, or an operative is shooting it, Normal Dmg of 3 or more inflicts 1 less damage on it. This isn't cumulative with the Fortified STIMM rule (see CORPSEMAN)."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "TRAITOR TRENCH SWEEPER",
@@ -757,14 +1170,32 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/3",
-          "special_rules": "Range 6\""
+          "special_rules": "Range 6\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/3",
+            "WR": "Range 6\""
+          }
         },
         {
           "name": "Bayonet & shield",
           "attacks": "3",
           "hit": "3+",
           "damage": "2/3",
-          "special_rules": "Shield*"
+          "special_rules": "Shield*",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "3+",
+            "DMG": "2/3",
+            "WR": "Shield*"
+          }
         }
       ],
       "passive_abilities": [
@@ -783,15 +1214,24 @@
         "CHAOS",
         "TRENCH SWEEPER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 4,
+        "Wounds": 9,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "*Shield",
+          "text": "Whenever this operative is fighting or retaliating with this weapon, each of your blocks can be allocated to block two unresolved successes (instead of one)."
+        },
+        {
+          "name": "Shielding",
+          "text": "Whenever this operative is activated, you can use this rule. If you do, until the start of this operative's next activation:\n• Subtract 2\" from its Move stat.\n• Whenever an operative is shooting this operative, you can re-roll any of your defence dice."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "TRAITOR TROOPER",
@@ -805,13 +1245,29 @@
           "name": "Lasgun",
           "attacks": "4",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         },
         {
           "name": "Bayonet",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -826,13 +1282,20 @@
         "CHAOS",
         "TROOPER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": []
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 7,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Group Activation",
+          "text": "Whenever this operative is expended, you must then activate one other ready friendly BLOODED TROOPER operative (if able) before your opponent activates. When that other operative is expended, your opponent then activates as normal (in other words, you cannot activate more than two operatives in succession with this rule)."
+        }
+      ],
+      "actions": []
     }
   ],
   "equipment": [
@@ -886,36 +1349,7 @@
   "operatives_selection": [
     {
       "name": "OPERATIVE SELECTION",
-      "text": "BLOODED \nKILL TEAM\nARCHETYPES: INFILTRATION, SEEK & DESTROY\nOPERATIVES\n \n↘ 1 BLOODED CHIEFTAIN operative with one of \nthe following options:\n• Autopistol or laspistol; chainsword or \npower weapon\n• Bolt pistol; chainsword\n• Boltgun; bayonet\n• Plasma pistol; improvised blade2 \n \n↘ 9 BLOODED operatives selected from the \nfollowing list:\n• BRIMSTONE GRENADIER\n• BUTCHER\n• COMMSMAN\n• CORPSEMAN\n• FLENSER\n• GUNNER with bayonet and flamer1\n• GUNNER with bayonet and \ngrenade launcher1\n• GUNNER with bayonet and meltagun1\n• GUNNER with bayonet and plasma gun1,2\nCONTINUES ON OTHER SIDE\n\n---\n\n• SHARPSHOOTER1\n• THUG\n• TRENCH SWEEPER\n• TROOPER \n \n↘ 4 BLOODED operatives selected from the \nfollowing list:\n• ENFORCER (counts as two selections)\n• OGRYN (counts as two selections)\n• TROOPER \nOther than TROOPER operatives, your kill team \ncan only include each operative on this list once.\n1 You cannot select more than three of these \noperatives combined.\n2 You cannot select this option and this operative. \nIn other words, you can only have one operative \nwith a plasma weapon.",
-      "selection": {
-        "TRAITOR CHIEFTAIN": [
-          [
-            "Autopistol or laspistol; chainsword or power weapon",
-            "Bolt pistol; chainsword",
-            "Boltgun; bayonet",
-            "Plasma pistol; improvised blade2"
-          ]
-        ],
-        "TRAITOR BRIMSTONE GRENADIER": [],
-        "TRAITOR TRENCH SWEEPER": [],
-        "TRAITOR BUTCHER": [],
-        "TRAITOR COMMSMAN": [],
-        "TRAITOR CORPSEMAN": [],
-        "TRAITOR FLENSER": [],
-        "TRAITOR SHARPSHOOTER": [],
-        "TRAITOR THUG": [],
-        "TRAITOR TROOPER": [],
-        "TRAITOR ENFORCER": [],
-        "TRAITOR OGRYN": [],
-        "TRAITOR GUNNER": [
-          [
-            "bayonet and flamer1",
-            "bayonet and grenade launcher1",
-            "bayonet and meltagun1",
-            "bayonet and plasma gun1,2"
-          ]
-        ]
-      }
+      "text": "BLOODED \nKILL TEAM\nARCHETYPES: INFILTRATION, SEEK & DESTROY\nOPERATIVES\n \n↘ 1 BLOODED CHIEFTAIN operative with one of \nthe following options:\n• Autopistol or laspistol; chainsword or \npower weapon\n• Bolt pistol; chainsword\n• Boltgun; bayonet\n• Plasma pistol; improvised blade2 \n \n↘ 9 BLOODED operatives selected from the \nfollowing list:\n• BRIMSTONE GRENADIER\n• BUTCHER\n• COMMSMAN\n• CORPSEMAN\n• FLENSER\n• GUNNER with bayonet and flamer1\n• GUNNER with bayonet and \ngrenade launcher1\n• GUNNER with bayonet and meltagun1\n• GUNNER with bayonet and plasma gun1,2\nCONTINUES ON OTHER SIDE\n\n---\n\n• SHARPSHOOTER1\n• THUG\n• TRENCH SWEEPER\n• TROOPER \n \n↘ 4 BLOODED operatives selected from the \nfollowing list:\n• ENFORCER (counts as two selections)\n• OGRYN (counts as two selections)\n• TROOPER \nOther than TROOPER operatives, your kill team \ncan only include each operative on this list once.\n1 You cannot select more than three of these \noperatives combined.\n2 You cannot select this option and this operative. \nIn other words, you can only have one operative \nwith a plasma weapon."
     }
   ],
   "strategy_ploys": [
@@ -936,20 +1370,5 @@
       "text": "BLOODED\nSTRATEGY PLOY\nBITTER DEMISE\nConsumed by hatred, the Blooded spit, curse and lash \nout as they die, screaming aggrieved words of heresy as \nthey land a final strike upon the foe.\nWhenever a friendly BLOODED operative is \nincapacitated, before it’s removed from the \nkillzone, roll one D3: on a 3 (or 2+ if that friendly \noperative has one of your Blooded tokens), \ninflict damage equal to the result on one \nenemy operative visible to and within 2\" of that \nfriendly operative."
     }
   ],
-  "node_weapon_rules": {
-    "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
-    "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
-    "Hot": "After an operative uses this weapon, roll one D6: if the result is less than the weapon's Hit stat, inflict damage on that operative equal to the result multiplied by two. If it's used multiple times in one action (e.g. Blast), still only roll one D6.",
-    "Blast x": "The target you select is the primary target. After shooting the primary target, shoot with this weapon against each secondary target in an order of your choice (roll each sequence separately). Secondary targets are other operatives visible to and within x of the primary target, e.g. Blast 2\" (they are all valid targets, regardless of a Conceal order). Secondary targets are in cover and obscured if the primary target was.",
-    "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
-    "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
-    "Limited x": "After an operative uses this weapon a number of times in the battle equal to x, they no longer have it. If it's used multiple times in one action (e.g. Blast), treat this as one use.",
-    "Saturate": "The defender cannot retain cover saves.",
-    "Ceaseless": "You can re-roll any of your attack dice results of one result (e.g. results of 2).",
-    "Brutal": "Your opponent can only block with critical successes.",
-    "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately).",
-    "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead.",
-    "Shock": "The first time you strike with a critical success in each sequence, also discard one of your opponent's unresolved normal successes (or one of their critical successes if there are none).",
-    "Silent": "An operative can perform the Shoot action with this weapon while it has a Conceal order."
-  }
+  "model_data_version": 1
 }

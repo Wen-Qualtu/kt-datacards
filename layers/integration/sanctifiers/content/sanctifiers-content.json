@@ -1,6 +1,6 @@
 {
   "team": "sanctifiers",
-  "generated_at": "2026-07-25T17:15:02.841827+00:00",
+  "generated_at": "2026-12-10T19:10:53.538714+00:00",
   "datacards": [
     {
       "name": "SANCTIFIER CONFESSOR",
@@ -15,7 +15,8 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "5/5",
-          "special_rules": "Brutal, Shock"
+          "special_rules": "Brutal, Shock",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -50,7 +51,8 @@
           "attacks": "3",
           "hit": "5+",
           "damage": "1/3",
-          "special_rules": "Shock"
+          "special_rules": "Shock",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -89,20 +91,23 @@
           "attacks": "4",
           "hit": "2+",
           "damage": "3/3",
-          "special_rules": "Range 6\", Saturate, Torrent 2\", Blaze*"
+          "special_rules": "Range 6\", Saturate, Torrent 2\", Blaze*",
+          "type": "ranged"
         },
         {
           "name": "Twin hand flamers (twin torrent)",
           "attacks": "4",
           "hit": "2+",
           "damage": "3/3",
-          "special_rules": "Range 6\", Saturate, Torrent 0\", Twin Torrent¹, Blaze*"
+          "special_rules": "Range 6\", Saturate, Torrent 0\", Twin Torrent¹, Blaze*",
+          "type": "ranged"
         },
         {
           "name": "Gun butts",
           "attacks": "4",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -136,13 +141,15 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "2/5",
-          "special_rules": "Range 6\", Silent"
+          "special_rules": "Range 6\", Silent",
+          "type": "ranged"
         },
         {
           "name": "Ritual blades",
           "attacks": "4",
           "hit": "2+",
-          "damage": "4/6"
+          "damage": "4/6",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -177,7 +184,8 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "4/4",
-          "special_rules": "Brutal, Shock"
+          "special_rules": "Brutal, Shock",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -211,14 +219,16 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/3",
-          "special_rules": "Range 6\", Saturate, Torrent 1\", Blaze*"
+          "special_rules": "Range 6\", Saturate, Torrent 1\", Blaze*",
+          "type": "ranged"
         },
         {
           "name": "Eviscerator",
           "attacks": "4",
           "hit": "4+",
           "damage": "5/6",
-          "special_rules": "Brutal"
+          "special_rules": "Brutal",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -252,27 +262,31 @@
           "attacks": "4",
           "hit": "2+",
           "damage": "4/3",
-          "special_rules": "Range 8\", Devastating 3, Limited 1, Piercing 1, Saturate, Blaze*"
+          "special_rules": "Range 8\", Devastating 3, Limited 1, Piercing 1, Saturate, Blaze*",
+          "type": "ranged"
         },
         {
           "name": "Wreathe in fire",
           "attacks": "4",
           "hit": "2+",
           "damage": "4/4",
-          "special_rules": "Blast 1\", Limited 1, Wreathed¹, Blaze*"
+          "special_rules": "Blast 1\", Limited 1, Wreathed¹, Blaze*",
+          "type": "ranged"
         },
         {
           "name": "Burning hands",
           "attacks": "1",
           "hit": "2+",
           "damage": "7/8",
-          "special_rules": "Brutal, Limited 1, Blaze*"
+          "special_rules": "Brutal, Limited 1, Blaze*",
+          "type": "melee"
         },
         {
           "name": "Fists",
           "attacks": "2",
           "hit": "5+",
-          "damage": "1/2"
+          "damage": "1/2",
+          "type": "melee"
         }
       ],
       "keywords": [
@@ -305,54 +319,62 @@
           "attacks": "4",
           "hit": "2+",
           "damage": "4/4",
-          "special_rules": "Range 4\", Saturate, Torrent 1\", Blaze*"
+          "special_rules": "Range 4\", Saturate, Torrent 1\", Blaze*",
+          "type": "ranged"
         },
         {
           "name": "Meltagun",
           "attacks": "4",
           "hit": "4+",
           "damage": "6/3",
-          "special_rules": "Range 6\", Devastating 4, Piercing 2"
+          "special_rules": "Range 6\", Devastating 4, Piercing 2",
+          "type": "ranged"
         },
         {
           "name": "Ministorum flamer",
           "attacks": "4",
           "hit": "2+",
           "damage": "4/4",
-          "special_rules": "Range 8\", Saturate, Torrent 2\", Blaze*"
+          "special_rules": "Range 8\", Saturate, Torrent 2\", Blaze*",
+          "type": "ranged"
         },
         {
           "name": "Plasma gun (standard)",
           "attacks": "4",
           "hit": "4+",
           "damage": "4/6",
-          "special_rules": "Piercing 1"
+          "special_rules": "Piercing 1",
+          "type": "ranged"
         },
         {
           "name": "Plasma gun (supercharge)",
           "attacks": "4",
           "hit": "4+",
           "damage": "5/6",
-          "special_rules": "Hot, Lethal 5+, Piercing 1"
+          "special_rules": "Hot, Lethal 5+, Piercing 1",
+          "type": "ranged"
         },
         {
           "name": "Brazier of holy fire",
           "attacks": "4",
           "hit": "4+",
           "damage": "4/4",
-          "special_rules": "Shock, Blaze*"
+          "special_rules": "Shock, Blaze*",
+          "type": "melee"
         },
         {
           "name": "Chainsword",
           "attacks": "4",
           "hit": "4+",
-          "damage": "4/5"
+          "damage": "4/5",
+          "type": "melee"
         },
         {
           "name": "Gun butt",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee"
         }
       ],
       "keywords": [
@@ -385,13 +407,15 @@
           "attacks": "4",
           "hit": "2+",
           "damage": "3/3",
-          "special_rules": "Range 6\", Saturate, Torrent 1\", Blaze*"
+          "special_rules": "Range 6\", Saturate, Torrent 1\", Blaze*",
+          "type": "ranged"
         },
         {
           "name": "Chainsword",
           "attacks": "4",
           "hit": "4+",
-          "damage": "4/5"
+          "damage": "4/5",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -421,13 +445,15 @@
           "attacks": "4",
           "hit": "2+",
           "damage": "3/3",
-          "special_rules": "Range 6\", Saturate, Torrent 1\", Blaze*"
+          "special_rules": "Range 6\", Saturate, Torrent 1\", Blaze*",
+          "type": "ranged"
         },
         {
           "name": "Gun butt",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -460,7 +486,8 @@
           "name": "Soulstave",
           "attacks": "3",
           "hit": "5+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee"
         }
       ],
       "passive_abilities": [

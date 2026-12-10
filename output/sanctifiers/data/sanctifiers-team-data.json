@@ -1,6 +1,6 @@
 {
   "team": "sanctifiers",
-  "generated_at": "2026-07-25T17:15:02.841827+00:00",
+  "generated_at": "2026-12-10T19:10:53.538714+00:00",
   "datacards": [
     {
       "name": "SANCTIFIER CONFESSOR",
@@ -15,7 +15,18 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "5/5",
-          "special_rules": "Brutal, Shock"
+          "special_rules": "Brutal, Shock",
+          "type": "melee",
+          "weapon_rules": {
+            "Brutal": "Your opponent can only block with critical successes.",
+            "Shock": "The first time you strike with a critical success in each sequence, also discard one of your opponent's unresolved normal successes (or one of their critical successes if there are none)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "5/5",
+            "WR": "Brutal, Shock"
+          }
         }
       ],
       "passive_abilities": [
@@ -36,15 +47,24 @@
         "LEADER",
         "CONFESSOR"
       ],
-      "node": {
-        "weapon_types": [
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Brutal",
-          "Shock"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 10,
+        "Base": 32
+      },
+      "abilities": [
+        {
+          "name": "Lead the Procession",
+          "text": "In each turning point after the first, whenever this operative is an ORATOR and performs the Charge, Fall Back or Reposition action during its activation, you can use this rule before it moves. If you do, determine each other friendly SANCTIFIER operative that's benefitting from the SERMON and is visible to this operative (or vice versa). After this operative ends that action, each of those friendly SANCTIFIER operatives can immediately perform a free Charge, Fall Back or Reposition action in an order of your choice (choose separately for each), but each cannot move more than or be removed and set up more than 3\" and must end that move in a location where they are still benefitting from the SERMON. If this operative is incapacitated before this rule is fully resolved, e.g. from the Guard action's interruption (see close quarters rules, Kill Team Core Book), don't remove it from the killzone until this rule has been resolved."
+        },
+        {
+          "name": "Commanding Declamation",
+          "text": "Whenever an enemy operative would perform an action during an activation or counteraction while visible to and within 6\" of this operative, you can use this rule. If you do, roll one D6: if the result is higher than that enemy operative's APL stat:\n• It cannot perform that action during that activation/ counteraction (the AP spent on it isn't refunded). If it's a counteraction, that counteraction ends.\n• You cannot use this rule again during the battle."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "SANCTIFIER CHERUB",
@@ -59,7 +79,17 @@
           "attacks": "3",
           "hit": "5+",
           "damage": "1/3",
-          "special_rules": "Shock"
+          "special_rules": "Shock",
+          "type": "melee",
+          "weapon_rules": {
+            "Shock": "The first time you strike with a critical success in each sequence, also discard one of your opponent's unresolved normal successes (or one of their critical successes if there are none)."
+          },
+          "stats": {
+            "ATK": "3",
+            "HIT": "5+",
+            "DMG": "1/3",
+            "WR": "Shock"
+          }
         }
       ],
       "passive_abilities": [
@@ -84,14 +114,29 @@
         "ADEPTUS MINISTORUM",
         "CHERUB"
       ],
-      "node": {
-        "weapon_types": [
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Shock"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 7,
+        "Save": 5,
+        "Wounds": 5,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Cherub",
+          "text": "• Whenever determining control of an objective marker, treat this operative's APL stat as 1 lower. Note this isn't a change to its APL stat, so any changes are cumulative with this.\n• Whenever this operative has a Conceal order and is in cover, it cannot be selected as a valid target, taking precedence over all other rules (e.g. Seek, Vantage terrain) except being within 2\".\n• This operative cannot use any weapons that aren't on its datacard, or perform unique actions other than Incentivise."
+        },
+        {
+          "name": "Fly",
+          "text": "Whenever this operative is performing the Charge, Fall Back or Reposition action, it can FLY. If it does, don't move it. Instead, remove it from the killzone and set it back up wholly within a distance equal to its Move stat horizontally of its original location (in a killzone that uses the close quarters rules, e.g. Killzone: Tomb World, this distance cannot be measured over or through Wall terrain). Note that it gains no additional distance when performing the Charge action. It must be set up in a location it can be placed, and unless it's the Charge action, it cannot be set up within control range of an enemy operative."
+        }
+      ],
+      "actions": [
+        {
+          "name": "INCENTIVISE (1AP)",
+          "text": "SUPPORT. Select one other friendly SANCTIFIER operative (excluding CONFESSOR, DEATH CULT ASSASSIN, MIRACULIST and ORATOR) visible to and within 2\" of this operative. Until the end of that operative's next activation, add 1 to its APL stat. This operative cannot perform this action while within control range of an enemy operative."
+        }
+      ]
     },
     {
       "name": "SANCTIFIER CONFLAGRATOR",
@@ -106,20 +151,52 @@
           "attacks": "4",
           "hit": "2+",
           "damage": "3/3",
-          "special_rules": "Range 6\", Saturate, Torrent 2\", Blaze*"
+          "special_rules": "Range 6\", Saturate, Torrent 2\", Blaze*",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Saturate": "The defender cannot retain cover saves.",
+            "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "2+",
+            "DMG": "3/3",
+            "WR": "Range 6\", Saturate, Torrent 2\", Blaze*"
+          }
         },
         {
           "name": "Twin hand flamers (twin torrent)",
           "attacks": "4",
           "hit": "2+",
           "damage": "3/3",
-          "special_rules": "Range 6\", Saturate, Torrent 0\", Twin Torrent¹, Blaze*"
+          "special_rules": "Range 6\", Saturate, Torrent 0\", Twin Torrent¹, Blaze*",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Saturate": "The defender cannot retain cover saves.",
+            "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "2+",
+            "DMG": "3/3",
+            "WR": "Range 6\", Saturate, Torrent 0\", Twin Torrent¹, Blaze*"
+          }
         },
         {
           "name": "Gun butts",
           "attacks": "4",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -139,18 +216,24 @@
         "ADEPTUS MINISTORUM",
         "CONFLAGRATOR"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "ranged"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Saturate",
-          "Torrent x"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 7,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "¹Twin Torrent",
+          "text": "Select up to two different valid targets that aren't within control range of friendly operatives. Shoot with this weapon against both of them in an order of your choice (roll each sequence separately). Torrent 0\" means you cannot select secondary targets, but this weapon still has the Torrent weapon rule for all other rules purposes, e.g. the Condensed Stronghold rule (see Killzone: Volkus, Kill Team Core Book)."
+        },
+        {
+          "name": "Sanctification Rack",
+          "text": "This operative can perform the Sanctification Orb action (see faction equipment). Doing so in this manner doesn't count towards the once per turning point limit (i.e. if you also select that equipment for other operatives)."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "SANCTIFIER DEATH CULT ASSASSIN",
@@ -165,13 +248,32 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "2/5",
-          "special_rules": "Range 6\", Silent"
+          "special_rules": "Range 6\", Silent",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Silent": "An operative can perform the Shoot action with this weapon while it has a Conceal order."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "2/5",
+            "WR": "Range 6\", Silent"
+          }
         },
         {
           "name": "Ritual blades",
           "attacks": "4",
           "hit": "2+",
-          "damage": "4/6"
+          "damage": "4/6",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "2+",
+            "DMG": "4/6",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -192,16 +294,25 @@
         "ADEPTUS MINISTORUM",
         "DEATH CULT ASSASSIN"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Silent"
-        ]
-      }
+      "stats": {
+        "APL": 3,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 8,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Bladed Stance",
+          "text": "Whenever this operative is fighting or retaliating, you can resolve one of your successes before the normal order. If you do, that success must be used to block."
+        }
+      ],
+      "actions": [
+        {
+          "name": "TRAINED ASSASSIN (1AP)",
+          "text": "Change this operative's order. This operative cannot perform this action while within control range of an enemy operative."
+        }
+      ]
     },
     {
       "name": "SANCTIFIER DRILL ABBOT",
@@ -216,7 +327,18 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "4/4",
-          "special_rules": "Brutal, Shock"
+          "special_rules": "Brutal, Shock",
+          "type": "melee",
+          "weapon_rules": {
+            "Brutal": "Your opponent can only block with critical successes.",
+            "Shock": "The first time you strike with a critical success in each sequence, also discard one of your opponent's unresolved normal successes (or one of their critical successes if there are none)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "4/4",
+            "WR": "Brutal, Shock"
+          }
         }
       ],
       "passive_abilities": [
@@ -236,15 +358,24 @@
         "ADEPTUS MINISTORUM",
         "DRILL ABBOT"
       ],
-      "node": {
-        "weapon_types": [
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Brutal",
-          "Shock"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 7,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Schola Progenium Disciplinarian",
+          "text": "Whenever a friendly SANCTIFIER operative is within 6\" of this operative, you can ignore any changes to that operative's stats from being injured (including its weapons' stats)."
+        },
+        {
+          "name": "Null Skull",
+          "text": "Whenever an enemy operative is within 4\" of this operative, that enemy operative's APL stat cannot be added to (remove all positive APL stat changes it has). If an enemy operative that's more than 4\" from this operative has a positive APL stat change and your opponent spends its final AP to move that operative within 4\" of this operative, this can cause your opponent to have spent more AP than its APL stat - this is permitted in this situation."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "SANCTIFIER PERSECUTOR",
@@ -259,14 +390,36 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/3",
-          "special_rules": "Range 6\", Saturate, Torrent 1\", Blaze*"
+          "special_rules": "Range 6\", Saturate, Torrent 1\", Blaze*",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Saturate": "The defender cannot retain cover saves.",
+            "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/3",
+            "WR": "Range 6\", Saturate, Torrent 1\", Blaze*"
+          }
         },
         {
           "name": "Eviscerator",
           "attacks": "4",
           "hit": "4+",
           "damage": "5/6",
-          "special_rules": "Brutal"
+          "special_rules": "Brutal",
+          "type": "melee",
+          "weapon_rules": {
+            "Brutal": "Your opponent can only block with critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "5/6",
+            "WR": "Brutal"
+          }
         }
       ],
       "passive_abilities": [
@@ -286,18 +439,24 @@
         "ADEPTUS MINISTORUM",
         "PERSECUTOR"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Saturate",
-          "Torrent x",
-          "Brutal"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 7,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Merciless Castigation",
+          "text": "The first time this operative performs the Fight action during each of its activations, if neither it nor the enemy operative in that sequence is incapacitated, this operative can immediately perform a free Fight action afterwards, but you cannot select any other enemy operative to fight against during that action (and only if it's still valid to fight against). This takes precedence over action restrictions."
+        },
+        {
+          "name": "Fanatical Retribution",
+          "text": "If this operative is incapacitated during the Fight action, you can strike the enemy operative in that sequence with one of your unresolved successes before this operative is removed from the killzone."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "SANCTIFIER MIRACULIST",
@@ -312,27 +471,71 @@
           "attacks": "4",
           "hit": "2+",
           "damage": "4/3",
-          "special_rules": "Range 8\", Devastating 3, Limited 1, Piercing 1, Saturate, Blaze*"
+          "special_rules": "Range 8\", Devastating 3, Limited 1, Piercing 1, Saturate, Blaze*",
+          "type": "ranged",
+          "weapon_rules": {
+            "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
+            "Limited x": "After an operative uses this weapon a number of times in the battle equal to x, they no longer have it. If it's used multiple times in one action (e.g. Blast), treat this as one use.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Saturate": "The defender cannot retain cover saves."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "2+",
+            "DMG": "4/3",
+            "WR": "Range 8\", Devastating 3, Limited 1, Piercing 1, Saturate, Blaze*"
+          }
         },
         {
           "name": "Wreathe in fire",
           "attacks": "4",
           "hit": "2+",
           "damage": "4/4",
-          "special_rules": "Blast 1\", Limited 1, Wreathed¹, Blaze*"
+          "special_rules": "Blast 1\", Limited 1, Wreathed¹, Blaze*",
+          "type": "ranged",
+          "weapon_rules": {
+            "Blast x": "The target you select is the primary target. After shooting the primary target, shoot with this weapon against each secondary target in an order of your choice (roll each sequence separately). Secondary targets are other operatives visible to and within x of the primary target, e.g. Blast 2\" (they are all valid targets, regardless of a Conceal order). Secondary targets are in cover and obscured if the primary target was.",
+            "Limited x": "After an operative uses this weapon a number of times in the battle equal to x, they no longer have it. If it's used multiple times in one action (e.g. Blast), treat this as one use."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "2+",
+            "DMG": "4/4",
+            "WR": "Blast 1\", Limited 1, Wreathed¹, Blaze*"
+          }
         },
         {
           "name": "Burning hands",
           "attacks": "1",
           "hit": "2+",
           "damage": "7/8",
-          "special_rules": "Brutal, Limited 1, Blaze*"
+          "special_rules": "Brutal, Limited 1, Blaze*",
+          "type": "melee",
+          "weapon_rules": {
+            "Brutal": "Your opponent can only block with critical successes.",
+            "Limited x": "After an operative uses this weapon a number of times in the battle equal to x, they no longer have it. If it's used multiple times in one action (e.g. Blast), treat this as one use."
+          },
+          "stats": {
+            "ATK": "1",
+            "HIT": "2+",
+            "DMG": "7/8",
+            "WR": "Brutal, Limited 1, Blaze*"
+          }
         },
         {
           "name": "Fists",
           "attacks": "2",
           "hit": "5+",
-          "damage": "1/2"
+          "damage": "1/2",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "2",
+            "HIT": "5+",
+            "DMG": "1/2",
+            "WR": ""
+          }
         }
       ],
       "keywords": [
@@ -351,23 +554,24 @@
           "description": "The first time this operative would be incapacitated during the battle, it’s not incapacitated, has 1 wound remaining and cannot be incapacitated for the remainder of the action. All remaining attack dice are discarded (including yours if this operative is fighting or retaliating), then this operative can immediately perform a free Dash or Fall Back action (for the latter, it cannot move more than 3\"), even if it’s performed an action that prevents it from performing those actions."
         }
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "melee",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Devastating x",
-          "Limited x",
-          "Piercing x",
-          "Range x",
-          "Saturate",
-          "Blast x",
-          "Brutal"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 4,
+        "Wounds": 7,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "¹Wreathed",
+          "text": "This operative can perform the Shoot action with this weapon while within control range of an enemy operative. Don't select a valid target. Instead, this operative is always the primary target, but only shoot against secondary targets and they cannot be in cover or obscured (in other words, determine Blast from this operative, but this operative isn't affected)."
+        },
+        {
+          "name": "Miracle",
+          "text": "The first time this operative would be incapacitated during the battle, it's not incapacitated, has 1 wound remaining and cannot be incapacitated for the remainder of the action. All remaining attack dice are discarded (including yours if this operative is fighting or retaliating), then this operative can immediately perform a free Dash or Fall Back action (for the latter, it cannot move more than 3\"), even if it's performed an action that prevents it from performing those actions."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "SANCTIFIER MISSIONARY",
@@ -382,54 +586,137 @@
           "attacks": "4",
           "hit": "2+",
           "damage": "4/4",
-          "special_rules": "Range 4\", Saturate, Torrent 1\", Blaze*"
+          "special_rules": "Range 4\", Saturate, Torrent 1\", Blaze*",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Saturate": "The defender cannot retain cover saves.",
+            "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "2+",
+            "DMG": "4/4",
+            "WR": "Range 4\", Saturate, Torrent 1\", Blaze*"
+          }
         },
         {
           "name": "Meltagun",
           "attacks": "4",
           "hit": "4+",
           "damage": "6/3",
-          "special_rules": "Range 6\", Devastating 4, Piercing 2"
+          "special_rules": "Range 6\", Devastating 4, Piercing 2",
+          "type": "ranged",
+          "weapon_rules": {
+            "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "6/3",
+            "WR": "Range 6\", Devastating 4, Piercing 2"
+          }
         },
         {
           "name": "Ministorum flamer",
           "attacks": "4",
           "hit": "2+",
           "damage": "4/4",
-          "special_rules": "Range 8\", Saturate, Torrent 2\", Blaze*"
+          "special_rules": "Range 8\", Saturate, Torrent 2\", Blaze*",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Saturate": "The defender cannot retain cover saves.",
+            "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "2+",
+            "DMG": "4/4",
+            "WR": "Range 8\", Saturate, Torrent 2\", Blaze*"
+          }
         },
         {
           "name": "Plasma gun (standard)",
           "attacks": "4",
           "hit": "4+",
           "damage": "4/6",
-          "special_rules": "Piercing 1"
+          "special_rules": "Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "4/6",
+            "WR": "Piercing 1"
+          }
         },
         {
           "name": "Plasma gun (supercharge)",
           "attacks": "4",
           "hit": "4+",
           "damage": "5/6",
-          "special_rules": "Hot, Lethal 5+, Piercing 1"
+          "special_rules": "Hot, Lethal 5+, Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Hot": "After an operative uses this weapon, roll one D6: if the result is less than the weapon's Hit stat, inflict damage on that operative equal to the result multiplied by two. If it's used multiple times in one action (e.g. Blast), still only roll one D6.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "5/6",
+            "WR": "Hot, Lethal 5+, Piercing 1"
+          }
         },
         {
           "name": "Brazier of holy fire",
           "attacks": "4",
           "hit": "4+",
           "damage": "4/4",
-          "special_rules": "Shock, Blaze*"
+          "special_rules": "Shock, Blaze*",
+          "type": "melee",
+          "weapon_rules": {
+            "Shock": "The first time you strike with a critical success in each sequence, also discard one of your opponent's unresolved normal successes (or one of their critical successes if there are none)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "4/4",
+            "WR": "Shock, Blaze*"
+          }
         },
         {
           "name": "Chainsword",
           "attacks": "4",
           "hit": "4+",
-          "damage": "4/5"
+          "damage": "4/5",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "4/5",
+            "WR": ""
+          }
         },
         {
           "name": "Gun butt",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "keywords": [
@@ -448,65 +735,62 @@
           "description": "Whenever this operative is more than 6\" from other friendly operatives, its weapons have the Severe weapon rule."
         }
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "ranged",
-          "ranged",
-          "ranged",
-          "melee",
-          "melee",
-          "ranged"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Saturate",
-          "Torrent x",
-          "Devastating x",
-          "Piercing x",
-          "Hot",
-          "Shock"
-        ],
-        "selection": {
-          "groups": [
-            [
-              {
-                "label": "Ministorum flamer; brazier of holy fire",
-                "weapons": [
-                  0,
-                  2,
-                  5
-                ]
-              },
-              {
-                "label": "Ministorum flamer; gun butt; holy relic",
-                "weapons": [
-                  2,
-                  7
-                ]
-              },
-              {
-                "label": "Meltagun; chainsword; holy relic",
-                "weapons": [
-                  1,
-                  6
-                ]
-              },
-              {
-                "label": "Plasma gun; chainsword; brazier of holy fire",
-                "weapons": [
-                  0,
-                  3,
-                  4,
-                  5,
-                  6
-                ]
-              }
-            ]
-          ],
-          "fixed": []
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 8,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Holy Relic",
+          "text": "If this operative has a holy relic, it's always benefitting from the SERMON."
+        },
+        {
+          "name": "Spread the Word of the God-Emperor",
+          "text": "Whenever this operative is more than 6\" from other friendly operatives, its weapons have the Severe weapon rule."
         }
+      ],
+      "actions": [],
+      "selection": {
+        "groups": [
+          [
+            {
+              "label": "Ministorum flamer; brazier of holy fire",
+              "weapons": [
+                0,
+                2,
+                5
+              ]
+            },
+            {
+              "label": "Ministorum flamer; gun butt; holy relic",
+              "weapons": [
+                2,
+                7
+              ]
+            },
+            {
+              "label": "Meltagun; chainsword; holy relic",
+              "weapons": [
+                1,
+                6
+              ]
+            },
+            {
+              "label": "Plasma gun; chainsword; brazier of holy fire",
+              "weapons": [
+                0,
+                3,
+                4,
+                5,
+                6
+              ]
+            }
+          ]
+        ],
+        "fixed": []
       }
     },
     {
@@ -522,13 +806,33 @@
           "attacks": "4",
           "hit": "2+",
           "damage": "3/3",
-          "special_rules": "Range 6\", Saturate, Torrent 1\", Blaze*"
+          "special_rules": "Range 6\", Saturate, Torrent 1\", Blaze*",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Saturate": "The defender cannot retain cover saves.",
+            "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "2+",
+            "DMG": "3/3",
+            "WR": "Range 6\", Saturate, Torrent 1\", Blaze*"
+          }
         },
         {
           "name": "Chainsword",
           "attacks": "4",
           "hit": "4+",
-          "damage": "4/5"
+          "damage": "4/5",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "4/5",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -544,17 +848,20 @@
         "ADEPTUS MINISTORUM",
         "PREACHER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Saturate",
-          "Torrent x"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 7,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Defend the Faith",
+          "text": "Whenever this operative controls an objective marker, it's benefitting from the SERMON."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "SANCTIFIER RELIQUANT",
@@ -569,13 +876,33 @@
           "attacks": "4",
           "hit": "2+",
           "damage": "3/3",
-          "special_rules": "Range 6\", Saturate, Torrent 1\", Blaze*"
+          "special_rules": "Range 6\", Saturate, Torrent 1\", Blaze*",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Saturate": "The defender cannot retain cover saves.",
+            "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "2+",
+            "DMG": "3/3",
+            "WR": "Range 6\", Saturate, Torrent 1\", Blaze*"
+          }
         },
         {
           "name": "Gun butt",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -595,17 +922,24 @@
         "ADEPTUS MINISTORUM",
         "RELIQUANT"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Saturate",
-          "Torrent x"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 7,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Cult Icon",
+          "text": "Whenever determining control of a marker within 4\" of this operative, treat the total APL stat of friendly SANCTIFIER operatives that contest it as 1 higher if at least one friendly SANCTIFIER operative contests that marker. Note this isn't a change to the APL stat, so any changes are cumulative with this."
+        },
+        {
+          "name": "Imperial Cult Devotion",
+          "text": "Once per turning point, when a ready friendly SANCTIFIER operative is incapacitated while visible to and within 6\" of this operative, you can use this rule. If you do, before that operative is removed from the killzone, it can perform one free action (excluding Fight), and you can change its order to do so. It's then removed from the killzone as normal."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "SANCTIFIER SALVATIONIST",
@@ -619,7 +953,15 @@
           "name": "Soulstave",
           "attacks": "3",
           "hit": "5+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "5+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -641,12 +983,25 @@
         "MEDIC",
         "SALVATIONIST"
       ],
-      "node": {
-        "weapon_types": [
-          "melee"
-        ],
-        "weapon_rule_names": []
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 7,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Conversion Field",
+          "text": "Whenever an operative more than 6\" from this operative is shooting a friendly SANCTIFIER operative within 6\" of this operative, improve that friendly operative's Save stat by 1."
+        }
+      ],
+      "actions": [
+        {
+          "name": "MEDIKIT (1AP)",
+          "text": "Select one friendly SANCTIFIER operative within this operative's control range to regain up to 2D3 lost wounds. This operative cannot perform this action while within control range of an enemy operative."
+        }
+      ]
     }
   ],
   "equipment": [
@@ -704,25 +1059,7 @@
   "operatives_selection": [
     {
       "name": "OPERATIVE SELECTION",
-      "text": "SANCTIFIERS KILL TEAM\nARCHETYPES: SECURITY, SEEK & DESTROY\nOPERATIVES\n \n↘ 1 SANCTIFIER CONFESSOR operative\n \n↘1 SANCTIFIER CHERUB operative\n \n↘ 9 SANCTIFIER operatives selected from the \nfollowing list:\n• CONFLAGRATOR\n• DEATH CULT ASSASSIN\n• DRILL ABBOT\n• MIRACULIST\n• MISSIONARY with one of the \nfollowing options:\n \n○Ministorum flamer; brazier of holy fire\n \n○Ministorum flamer; gun butt; holy relic\n• MISSIONARY with one of the \nfollowing options:\n \n○Meltagun; chainsword; holy relic\n \n○ Plasma gun; chainsword; brazier of \nholy fire\n• PERSECUTOR\n• PREACHER\n• RELIQUANT\n• SALVATIONIST\nCONTINUES ON OTHER SIDE\n\n---\n\nOther than PREACHER operatives, your kill \nteam can only include each operative on this list \nonce. Your kill team can only include up to four \nPREACHER operatives.\n You cannot select an option that includes a \nbrazier of holy fire more than once per battle.",
-      "selection": {
-        "SANCTIFIER DEATH CULT ASSASSIN": [],
-        "SANCTIFIER DRILL ABBOT": [],
-        "SANCTIFIER CONFLAGRATOR": [],
-        "SANCTIFIER MIRACULIST": [],
-        "SANCTIFIER MISSIONARY": [
-          [
-            "Ministorum flamer; brazier of holy fire",
-            "Ministorum flamer; gun butt; holy relic",
-            "Meltagun; chainsword; holy relic",
-            "Plasma gun; chainsword; brazier of holy fire"
-          ]
-        ],
-        "SANCTIFIER PERSECUTOR": [],
-        "SANCTIFIER PREACHER": [],
-        "SANCTIFIER RELIQUANT": [],
-        "SANCTIFIER SALVATIONIST": []
-      }
+      "text": "SANCTIFIERS KILL TEAM\nARCHETYPES: SECURITY, SEEK & DESTROY\nOPERATIVES\n \n↘ 1 SANCTIFIER CONFESSOR operative\n \n↘1 SANCTIFIER CHERUB operative\n \n↘ 9 SANCTIFIER operatives selected from the \nfollowing list:\n• CONFLAGRATOR\n• DEATH CULT ASSASSIN\n• DRILL ABBOT\n• MIRACULIST\n• MISSIONARY with one of the \nfollowing options:\n \n○Ministorum flamer; brazier of holy fire\n \n○Ministorum flamer; gun butt; holy relic\n• MISSIONARY with one of the \nfollowing options:\n \n○Meltagun; chainsword; holy relic\n \n○ Plasma gun; chainsword; brazier of \nholy fire\n• PERSECUTOR\n• PREACHER\n• RELIQUANT\n• SALVATIONIST\nCONTINUES ON OTHER SIDE\n\n---\n\nOther than PREACHER operatives, your kill \nteam can only include each operative on this list \nonce. Your kill team can only include up to four \nPREACHER operatives.\n You cannot select an option that includes a \nbrazier of holy fire more than once per battle."
     }
   ],
   "strategy_ploys": [
@@ -743,17 +1080,5 @@
       "text": "SANCTIFIER\nSTRATEGY PLOY\nRALLY THE FLOCK\nAn orator’s voice booms above the thunderous din of \ncombat, drawing the faithful back into formation.\nEach friendly SANCTIFIER operative (excluding \nORATOR) that’s benefitting from the SERMON \ncan immediately perform a free Dash or Fall \nBack action in an order of your choice (choose \nseparately for each and, for the latter, it cannot \nmove more than 3\"). Each that does so must end \nthat move closer and visible to (or vice versa) a \nfriendly ORATOR operative. You cannot use this \nploy during the first turning point."
     }
   ],
-  "node_weapon_rules": {
-    "Brutal": "Your opponent can only block with critical successes.",
-    "Shock": "The first time you strike with a critical success in each sequence, also discard one of your opponent's unresolved normal successes (or one of their critical successes if there are none).",
-    "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
-    "Saturate": "The defender cannot retain cover saves.",
-    "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately).",
-    "Silent": "An operative can perform the Shoot action with this weapon while it has a Conceal order.",
-    "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
-    "Limited x": "After an operative uses this weapon a number of times in the battle equal to x, they no longer have it. If it's used multiple times in one action (e.g. Blast), treat this as one use.",
-    "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
-    "Blast x": "The target you select is the primary target. After shooting the primary target, shoot with this weapon against each secondary target in an order of your choice (roll each sequence separately). Secondary targets are other operatives visible to and within x of the primary target, e.g. Blast 2\" (they are all valid targets, regardless of a Conceal order). Secondary targets are in cover and obscured if the primary target was.",
-    "Hot": "After an operative uses this weapon, roll one D6: if the result is less than the weapon's Hit stat, inflict damage on that operative equal to the result multiplied by two. If it's used multiple times in one action (e.g. Blast), still only roll one D6."
-  }
+  "model_data_version": 1
 }

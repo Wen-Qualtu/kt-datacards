@@ -1,6 +1,6 @@
 {
   "team": "novitiates",
-  "generated_at": "2026-08-26T15:18:08.446537+00:00",
+  "generated_at": "2026-12-10T19:10:08.313925+00:00",
   "datacards": [
     {
       "name": "NOVITIATE SUPERIOR",
@@ -15,41 +15,47 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Range 8\", Piercing 1"
+          "special_rules": "Range 8\", Piercing 1",
+          "type": "ranged"
         },
         {
           "name": "Plasma pistol (supercharge)",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Range 8\", Hot, Lethal 5+, Piercing 1"
+          "special_rules": "Range 8\", Hot, Lethal 5+, Piercing 1",
+          "type": "ranged"
         },
         {
           "name": "Relic bolt pistol",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Range 8\", Lethal 5+"
+          "special_rules": "Range 8\", Lethal 5+",
+          "type": "ranged"
         },
         {
           "name": "Relic boltgun",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Lethal 5+"
+          "special_rules": "Lethal 5+",
+          "type": "ranged"
         },
         {
           "name": "Gun butt",
           "attacks": "3",
           "hit": "3+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee"
         },
         {
           "name": "Power weapon",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Lethal 5+"
+          "special_rules": "Lethal 5+",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -80,14 +86,16 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/3",
-          "special_rules": "Anti-PSYKER*, Devastating 2, Piercing Crits 1, Silent"
+          "special_rules": "Anti-PSYKER*, Devastating 2, Piercing Crits 1, Silent",
+          "type": "ranged"
         },
         {
           "name": "Null rod",
           "attacks": "4",
           "hit": "4+",
           "damage": "3/3",
-          "special_rules": "Anti-PSYKER*, Shock"
+          "special_rules": "Anti-PSYKER*, Shock",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -121,14 +129,16 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "2/3",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged"
         },
         {
           "name": "Dialogus stave",
           "attacks": "4",
           "hit": "4+",
           "damage": "3/3",
-          "special_rules": "Shock"
+          "special_rules": "Shock",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -163,14 +173,16 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "2/3",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged"
         },
         {
           "name": "Duelling blades",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Ceaseless, Riposte*"
+          "special_rules": "Ceaseless, Riposte*",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -200,14 +212,16 @@
           "attacks": "5",
           "hit": "3+",
           "damage": "2/3",
-          "special_rules": "Range 3\", Lethal 5+, Stun"
+          "special_rules": "Range 3\", Lethal 5+, Stun",
+          "type": "ranged"
         },
         {
           "name": "Neural whips (melee)",
           "attacks": "5",
           "hit": "3+",
           "damage": "2/3",
-          "special_rules": "Lethal 5+, Shock"
+          "special_rules": "Lethal 5+, Shock",
+          "type": "melee"
         }
       ],
       "passive_abilities": [],
@@ -237,14 +251,16 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "2/3",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged"
         },
         {
           "name": "Surgical saw",
           "attacks": "4",
           "hit": "4+",
           "damage": "2/3",
-          "special_rules": "Lethal 5+, Rending"
+          "special_rules": "Lethal 5+, Rending",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -279,26 +295,30 @@
           "name": "Autogun",
           "attacks": "4",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "ranged"
         },
         {
           "name": "Autopistol",
           "attacks": "4",
           "hit": "4+",
           "damage": "2/3",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged"
         },
         {
           "name": "Gun butt",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee"
         },
         {
           "name": "Novitiate blade",
           "attacks": "4",
           "hit": "4+",
-          "damage": "4/5"
+          "damage": "4/5",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -328,14 +348,16 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "2/3",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged"
         },
         {
           "name": "Penitent eviscerator",
           "attacks": "4",
           "hit": "4+",
           "damage": "5/6",
-          "special_rules": "Brutal, Zealous Rage*"
+          "special_rules": "Brutal, Zealous Rage*",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -369,7 +391,8 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "5/5",
-          "special_rules": "Brutal, Severe"
+          "special_rules": "Brutal, Severe",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -403,13 +426,15 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "2/3",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged"
         },
         {
           "name": "Gun butt",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -443,13 +468,15 @@
           "attacks": "4",
           "hit": "2+",
           "damage": "4/4",
-          "special_rules": "Range 8\", Saturate, Torrent 2\""
+          "special_rules": "Range 8\", Saturate, Torrent 2\"",
+          "type": "ranged"
         },
         {
           "name": "Gun butt",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -479,13 +506,15 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "2/3",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged"
         },
         {
           "name": "Gun butt",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee"
         }
       ],
       "passive_abilities": [

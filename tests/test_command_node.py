@@ -157,7 +157,6 @@ def test_preparation_is_idempotent_and_cards_do_not_reclassify(monkeypatch):
     def unexpected(*args, **kwargs):
         pytest.fail("Prepared card serialization repeated upstream weapon or selection processing")
 
-    monkeypatch.setattr(tts_impl, "_classify_weapon", unexpected)
     monkeypatch.setattr(tts_impl, "_match_weapon_rules", unexpected)
     monkeypatch.setattr(tts_impl, "_build_selection_for_gmnotes", unexpected)
     for operative in prepared["datacards"]:

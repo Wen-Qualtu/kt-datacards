@@ -1,6 +1,6 @@
 {
   "team": "battleclade",
-  "generated_at": "2026-08-26T15:17:53.930551+00:00",
+  "generated_at": "2026-12-10T19:05:28.530674+00:00",
   "datacards": [
     {
       "name": "BATTLECLADE TECHNOARCHEOLOGIST",
@@ -15,14 +15,16 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "4/2",
-          "special_rules": "Range 8\", 1\" Devastating 3, Lethal 5+"
+          "special_rules": "Range 8\", 1\" Devastating 3, Lethal 5+",
+          "type": "ranged"
         },
         {
           "name": "Servo-arc claw",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Severe, Shock"
+          "special_rules": "Severe, Shock",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -59,7 +61,8 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "3/4",
-          "special_rules": "Lethal 5+, Shock"
+          "special_rules": "Lethal 5+, Shock",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -95,21 +98,24 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Range 2\", Lethal 5+, Piercing 2"
+          "special_rules": "Range 2\", Lethal 5+, Piercing 2",
+          "type": "ranged"
         },
         {
           "name": "Lascutter (short range)",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Range 6\", Lethal 5+"
+          "special_rules": "Range 6\", Lethal 5+",
+          "type": "ranged"
         },
         {
           "name": "Hydraulic pincer & lascutter",
           "attacks": "4",
           "hit": "4+",
           "damage": "4/6",
-          "special_rules": "Lethal 5+"
+          "special_rules": "Lethal 5+",
+          "type": "melee"
         }
       ],
       "passive_abilities": [],
@@ -140,27 +146,31 @@
           "attacks": "4",
           "hit": "2+",
           "damage": "4/4",
-          "special_rules": "Range 6\", Saturate, Torrent 1\""
+          "special_rules": "Range 6\", Saturate, Torrent 1\"",
+          "type": "ranged"
         },
         {
           "name": "Meltagun",
           "attacks": "4",
           "hit": "4+",
           "damage": "6/3",
-          "special_rules": "Range 6\", Devastating 4, Piercing 2"
+          "special_rules": "Range 6\", Devastating 4, Piercing 2",
+          "type": "ranged"
         },
         {
           "name": "Phosphor blaster",
           "attacks": "4",
           "hit": "4+",
           "damage": "3/4",
-          "special_rules": "Blast 1\", Severe"
+          "special_rules": "Blast 1\", Severe",
+          "type": "ranged"
         },
         {
           "name": "Servo-claw",
           "attacks": "3",
           "hit": "4+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee"
         }
       ],
       "keywords": [
@@ -184,28 +194,32 @@
           "attacks": "5",
           "hit": "4+",
           "damage": "4/6",
-          "special_rules": "Heavy (Dash only), Piercing 1, Stun"
+          "special_rules": "Heavy (Dash only), Piercing 1, Stun",
+          "type": "ranged"
         },
         {
           "name": "Heavy bolter (focused)",
           "attacks": "5",
           "hit": "4+",
           "damage": "4/5",
-          "special_rules": "Heavy (Dash only), Piercing Crits 1"
+          "special_rules": "Heavy (Dash only), Piercing Crits 1",
+          "type": "ranged"
         },
         {
           "name": "Heavy bolter (sweeping)",
           "attacks": "4",
           "hit": "4+",
           "damage": "4/5",
-          "special_rules": "Heavy (Dash only), Piercing Crits 1, Torrent 1\""
+          "special_rules": "Heavy (Dash only), Piercing Crits 1, Torrent 1\"",
+          "type": "ranged"
         },
         {
           "name": "Augmetic claw",
           "attacks": "3",
           "hit": "4+",
           "damage": "4/5",
-          "special_rules": "Brutal"
+          "special_rules": "Brutal",
+          "type": "melee"
         }
       ],
       "keywords": [
@@ -229,13 +243,15 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "2/4",
-          "special_rules": "Range 8\", Balanced, Rending"
+          "special_rules": "Range 8\", Balanced, Rending",
+          "type": "ranged"
         },
         {
           "name": "Dataspikes",
           "attacks": "3",
           "hit": "5+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee"
         }
       ],
       "passive_abilities": [],
@@ -270,7 +286,8 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "3/4",
-          "special_rules": "Rending"
+          "special_rules": "Rending",
+          "type": "melee"
         }
       ],
       "passive_abilities": [

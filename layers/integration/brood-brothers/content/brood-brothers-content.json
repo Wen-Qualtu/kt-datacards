@@ -1,6 +1,6 @@
 {
   "team": "brood-brothers",
-  "generated_at": "2026-12-02T12:09:55.825756+00:00",
+  "generated_at": "2026-12-10T19:05:29.728493+00:00",
   "datacards": [
     {
       "name": "BROOD BROTHER COMMANDER",
@@ -15,41 +15,47 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged"
         },
         {
           "name": "Drum-fed autogun",
           "attacks": "4",
           "hit": "3+",
           "damage": "2/3",
-          "special_rules": "Ceaseless"
+          "special_rules": "Ceaseless",
+          "type": "ranged"
         },
         {
           "name": "Laspistol",
           "attacks": "4",
           "hit": "3+",
           "damage": "2/3",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged"
         },
         {
           "name": "Bayonet",
           "attacks": "3",
           "hit": "3+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee"
         },
         {
           "name": "Chainsword and claw",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Balanced, Rending"
+          "special_rules": "Balanced, Rending",
+          "type": "melee"
         },
         {
           "name": "Power weapon and claw",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Balanced , Lethal 5+"
+          "special_rules": "Balanced , Lethal 5+",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -81,7 +87,8 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "4/4",
-          "special_rules": "Shock"
+          "special_rules": "Shock",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -116,48 +123,55 @@
           "attacks": "4",
           "hit": "2+",
           "damage": "3/3",
-          "special_rules": "Range 8\", Saturate, Torrent 2\""
+          "special_rules": "Range 8\", Saturate, Torrent 2\"",
+          "type": "ranged"
         },
         {
           "name": "Grenade launcher (frag)",
           "attacks": "4",
           "hit": "4+",
           "damage": "2/4",
-          "special_rules": "Blast 2\""
+          "special_rules": "Blast 2\"",
+          "type": "ranged"
         },
         {
           "name": "Grenade launcher (krak)",
           "attacks": "4",
           "hit": "4+",
           "damage": "4/5",
-          "special_rules": "Piercing 1"
+          "special_rules": "Piercing 1",
+          "type": "ranged"
         },
         {
           "name": "Meltagun",
           "attacks": "4",
           "hit": "4+",
           "damage": "6/3",
-          "special_rules": "Range 6\", Devastating 4, Piercing 2"
+          "special_rules": "Range 6\", Devastating 4, Piercing 2",
+          "type": "ranged"
         },
         {
           "name": "Plasma gun (standard)",
           "attacks": "4",
           "hit": "4+",
           "damage": "4/6",
-          "special_rules": "Piercing 1"
+          "special_rules": "Piercing 1",
+          "type": "ranged"
         },
         {
           "name": "Plasma gun (supercharge)",
           "attacks": "4",
           "hit": "4+",
           "damage": "5/6",
-          "special_rules": "Hot, Lethal 5+, Piercing 1"
+          "special_rules": "Hot, Lethal 5+, Piercing 1",
+          "type": "ranged"
         },
         {
           "name": "Bayonet",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee"
         }
       ],
       "keywords": [
@@ -180,7 +194,8 @@
           "name": "Large knife",
           "attacks": "4",
           "hit": "4+",
-          "damage": "3/5"
+          "damage": "3/5",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -215,7 +230,8 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Ceaseless, Lethal 5+"
+          "special_rules": "Ceaseless, Lethal 5+",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -249,20 +265,23 @@
           "name": "Lasgun",
           "attacks": "4",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "ranged"
         },
         {
           "name": "Bayonet",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee"
         },
         {
           "name": "Gene-needler",
           "attacks": "1",
           "hit": "4+",
           "damage": "5/7",
-          "special_rules": "Lethal 5+, Limited 1"
+          "special_rules": "Lethal 5+, Limited 1",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -298,13 +317,15 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Range 3\", Blast 2\", Heavy (Reposition only), Limited 1, Piercing 1, Saturate"
+          "special_rules": "Range 3\", Blast 2\", Heavy (Reposition only), Limited 1, Piercing 1, Saturate",
+          "type": "ranged"
         },
         {
           "name": "Bayonet",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -344,26 +365,30 @@
           "attacks": "4",
           "hit": "2+",
           "damage": "3/3",
-          "special_rules": "Devastating 3, Heavy, Silent, Concealed Position*"
+          "special_rules": "Devastating 3, Heavy, Silent, Concealed Position*",
+          "type": "ranged"
         },
         {
           "name": "Sniper rifle (mobile)",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "ranged"
         },
         {
           "name": "Sniper rifle (stationary)",
           "attacks": "4",
           "hit": "2+",
           "damage": "3/3",
-          "special_rules": "Devastating 3, Heavy"
+          "special_rules": "Devastating 3, Heavy",
+          "type": "ranged"
         },
         {
           "name": "Fists",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -393,13 +418,15 @@
           "name": "Lasgun",
           "attacks": "4",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "ranged"
         },
         {
           "name": "Bayonet",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -430,20 +457,23 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "4/4",
-          "special_rules": "Range 6\""
+          "special_rules": "Range 6\"",
+          "type": "ranged"
         },
         {
           "name": "Combat shotgun (long range)",
           "attacks": "4",
           "hit": "5+",
-          "damage": "2/2"
+          "damage": "2/2",
+          "type": "ranged"
         },
         {
           "name": "Bayonet & claw",
           "attacks": "3",
           "hit": "4+",
           "damage": "2/3",
-          "special_rules": "Balanced"
+          "special_rules": "Balanced",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -477,13 +507,15 @@
           "name": "Lasgun",
           "attacks": "4",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "ranged"
         },
         {
           "name": "Bayonet",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee"
         }
       ],
       "passive_abilities": [],
@@ -518,21 +550,24 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "2/3",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged"
         },
         {
           "name": "Bio dagger",
           "attacks": "2",
           "hit": "4+",
           "damage": "3/6",
-          "special_rules": "Lethal 4+"
+          "special_rules": "Lethal 4+",
+          "type": "melee"
         },
         {
           "name": "Force stave",
           "attacks": "4",
           "hit": "4+",
           "damage": "4/6",
-          "special_rules": "PSYCHIC, Shock"
+          "special_rules": "PSYCHIC, Shock",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -541,7 +576,7 @@
           "description": "STRATEGIC GAMBIT if this operative is in the killzone. Select one of the following for friendly BROOD"
         },
         {
-          "name": "BROTHER  operatives to have until the end of the turning point or until this operative is incapacitated (whichever comes first)",
+          "name": "BROTHER operatives to have until the end of the turning point or until this operative is incapacitated (whichever comes first)",
           "description": "• You can ignore any changes to friendly BROOD BROTHER operatives’ stats from being injured (including their weapons’ stats).\n• You can ignore any changes to the APL stat of friendly BROOD BROTHER operatives."
         }
       ],
@@ -552,7 +587,7 @@
         },
         {
           "name": "MENTAL ONSLAUGHT (1AP)",
-          "description": "PSYCHIC. Select one enemy operative that’s a valid target for this operative. Inflict 2 damage on it, or 4 damage instead if it’s within 6\" of this operative. Then roll one D6: if the result is higher than that enemy operative’s APL stat, inflict an additional 2 damage on it, or 4 damage instead if it’s within 6\" of this operative. Keep rolling one D6 in this manner until you roll equal to or less than that enemy operative’s APL stat, until it’s incapacitated, or until you inflict 8 damage on it during this action (whichever comes first). This operative cannot perform this action while within control range of an enemy operative."
+          "description": "PSYCHIC. Select one enemy operative that’s a valid target for this operative. Inflict 2 damage on it, or 4 damage instead if it’s within 6\" of this operative. Then roll one D6: if the result is higher than that enemy operative’s APL stat, inflict an additional 2 damage on it, or 4 damage instead if it’s within 6\" of this operative. Keep rolling one D6 in this manner until you roll equal to or less than that enemy operative’s APL stat, until it’s incapacitated, or until you inflict 8 damage on it during this action (whichever comes first). This operative cannot perform this action while within control"
         }
       ],
       "keywords": [
@@ -578,7 +613,8 @@
           "attacks": "5",
           "hit": "3+",
           "damage": "5/6",
-          "special_rules": "Relentless, Rending"
+          "special_rules": "Relentless, Rending",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -624,7 +660,8 @@
           "attacks": "3",
           "hit": "4+",
           "damage": "2/3",
-          "special_rules": "Rending"
+          "special_rules": "Rending",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -662,21 +699,24 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "2/4",
-          "special_rules": "Range 8\", Lethal 5+, Silent"
+          "special_rules": "Range 8\", Lethal 5+, Silent",
+          "type": "ranged"
         },
         {
           "name": "Scoped needle pistol (long range)",
           "attacks": "4",
           "hit": "3+",
           "damage": "2/4",
-          "special_rules": "Silent"
+          "special_rules": "Silent",
+          "type": "ranged"
         },
         {
           "name": "Bonesword and toxin injector claw",
           "attacks": "5",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Lethal 5+, Rending"
+          "special_rules": "Lethal 5+, Rending",
+          "type": "melee"
         }
       ],
       "passive_abilities": [

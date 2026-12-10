@@ -1,6 +1,6 @@
 {
   "team": "fellgor-ravagers",
-  "generated_at": "2026-10-28T13:54:04.959819+00:00",
+  "generated_at": "2026-12-10T19:07:30.003170+00:00",
   "datacards": [
     {
       "name": "FELLGOR IRONHORN",
@@ -15,35 +15,40 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "3/5",
-          "special_rules": "Range 8\", Rending"
+          "special_rules": "Range 8\", Rending",
+          "type": "ranged"
         },
         {
           "name": "Plasma pistol (standard)",
           "attacks": "4",
           "hit": "4+",
           "damage": "3/5",
-          "special_rules": "Range 8\", Piercing 1"
+          "special_rules": "Range 8\", Piercing 1",
+          "type": "ranged"
         },
         {
           "name": "Plasma pistol (supercharge)",
           "attacks": "4",
           "hit": "4+",
           "damage": "4/5",
-          "special_rules": "Range 8\", Hot, Lethal 5+, Piercing 1"
+          "special_rules": "Range 8\", Hot, Lethal 5+, Piercing 1",
+          "type": "ranged"
         },
         {
           "name": "Bludgeon",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/4",
-          "special_rules": "Brutal"
+          "special_rules": "Brutal",
+          "type": "melee"
         },
         {
           "name": "Corrupted chainsword",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Rending"
+          "special_rules": "Rending",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -73,14 +78,16 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "2/3",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged"
         },
         {
           "name": "Bludgeon",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/4",
-          "special_rules": "Brutal"
+          "special_rules": "Brutal",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -118,7 +125,8 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Ceaseless"
+          "special_rules": "Ceaseless",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -152,14 +160,16 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "2/3",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged"
         },
         {
           "name": "Bionic fist",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Brutal"
+          "special_rules": "Brutal",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -193,14 +203,16 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "2/3",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged"
         },
         {
           "name": "Skullcleaver",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Lethal 5+,  Headtaker*"
+          "special_rules": "Lethal 5+,  Headtaker*",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -233,21 +245,24 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "2/3",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged"
         },
         {
           "name": "Crackthorn whip (ranged)",
           "attacks": "4",
           "hit": "2+",
           "damage": "2/3",
-          "special_rules": "Range 3\", Lethal 4+, Stun"
+          "special_rules": "Range 3\", Lethal 4+, Stun",
+          "type": "ranged"
         },
         {
           "name": "Crackthorn whip (melee)",
           "attacks": "4",
           "hit": "3+",
           "damage": "2/3",
-          "special_rules": "Lethal 4+, Shock"
+          "special_rules": "Lethal 4+, Shock",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -281,7 +296,8 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "4/6",
-          "special_rules": "Ceaseless, Tactual Hunter*"
+          "special_rules": "Ceaseless, Tactual Hunter*",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -318,21 +334,24 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "2/3",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged"
         },
         {
           "name": "Tech-curse",
           "attacks": "4",
           "hit": "3+",
           "damage": "1/3",
-          "special_rules": "PSYCHIC, Rending,  Saturate, Seek Light"
+          "special_rules": "PSYCHIC, Rending,  Saturate, Seek Light",
+          "type": "ranged"
         },
         {
           "name": "Braystave",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Shock"
+          "special_rules": "Shock",
+          "type": "melee"
         }
       ],
       "passive_abilities": [],
@@ -366,13 +385,15 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "2/3",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged"
         },
         {
           "name": "Cleaver",
           "attacks": "4",
           "hit": "3+",
-          "damage": "4/5"
+          "damage": "4/5",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -405,7 +426,8 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "5/5",
-          "special_rules": "Brutal, Vicious Blows*"
+          "special_rules": "Brutal, Vicious Blows*",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -439,20 +461,23 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "2/3",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged"
         },
         {
           "name": "Bludgeon",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/4",
-          "special_rules": "Brutal"
+          "special_rules": "Brutal",
+          "type": "melee"
         },
         {
           "name": "Cleaver",
           "attacks": "4",
           "hit": "3+",
-          "damage": "4/5"
+          "damage": "4/5",
+          "type": "melee"
         }
       ],
       "passive_abilities": [

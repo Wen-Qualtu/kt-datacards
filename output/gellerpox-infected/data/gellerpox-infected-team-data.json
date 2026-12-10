@@ -1,6 +1,6 @@
 {
   "team": "gellerpox-infected",
-  "generated_at": "2026-10-28T13:54:07.273932+00:00",
+  "generated_at": "2026-12-10T19:07:39.979981+00:00",
   "datacards": [
     {
       "name": "VULGRAR THRICE-CURSED",
@@ -15,21 +15,53 @@
           "attacks": "5",
           "hit": "2+",
           "damage": "3/3",
-          "special_rules": "Range 6”, Saturate, Torrent 2”"
+          "special_rules": "Range 6”, Saturate, Torrent 2”",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Saturate": "The defender cannot retain cover saves.",
+            "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately)."
+          },
+          "stats": {
+            "ATK": "5",
+            "HIT": "2+",
+            "DMG": "3/3",
+            "WR": "Range 6”, Saturate, Torrent 2”"
+          }
         },
         {
           "name": "Pyregut (deluge)",
           "attacks": "5",
           "hit": "2+",
           "damage": "3/3",
-          "special_rules": "Range 4”, Saturate, Seek Light"
+          "special_rules": "Range 4”, Saturate, Seek Light",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Saturate": "The defender cannot retain cover saves.",
+            "Seek": "When selecting a valid target, operatives with a Conceal order cannot use terrain for cover. If the rule is Seek Light, they cannot use Light terrain for cover. While this can allow operatives to be targeted (assuming they're visible), it doesn't remove their cover save (if any)."
+          },
+          "stats": {
+            "ATK": "5",
+            "HIT": "2+",
+            "DMG": "3/3",
+            "WR": "Range 4”, Saturate, Seek Light"
+          }
         },
         {
           "name": "Fleshmelded weapons",
           "attacks": "5",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Engineered*"
+          "special_rules": "Engineered*",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": "Engineered*"
+          }
         }
       ],
       "passive_abilities": [
@@ -54,19 +86,28 @@
         "LEADER",
         "VULGRAR THRICE-CURSED"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Saturate",
-          "Torrent x",
-          "Seek"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 5,
+        "Save": 5,
+        "Wounds": 21,
+        "Base": 40
+      },
+      "abilities": [
+        {
+          "name": "Spread the Glorious Gifts",
+          "text": "Once per battle STRATEGIC GAMBIT. Select one objective marker this operative controls to gain one of your Techno-curse tokens. It cannot be an objective marker within control range of an enemy operative. Whenever that objective marker is within control range of an enemy operative, that operative is affected by your selected TECHNO-CURSE rule and an additional rule determined by your TECHNO-CURSE, as shown opposite. You cannot use this STRATEGIC GAMBIT while this operative is within control range of an enemy operative.\n• Barrelwarp: No additional effect."
+        },
+        {
+          "name": "Screaming Rustspikes",
+          "text": "This TECHNO-CURSE inflicts 2 damage on that enemy operative (instead of 1).\n• Viral Vox-static: Whenever that enemy operative is activated, subtract 1 from its APL stat until the end of its activation."
+        },
+        {
+          "name": "*Engineered",
+          "text": "At the end of the Select Operatives step, if this operative is selected for deployment, select up to two of the following improvements or weapon rules for this weapon to have for the battle: Add 1 to the Normal Dmg stat, add 1 to the Critical Dmg stat, Balanced, Brutal, Lethal 5+, Rending. VULGRAR THRICE-"
+        }
+      ],
+      "actions": []
     },
     {
       "name": "BLOATSPAWN",
@@ -81,21 +122,48 @@
           "attacks": "5",
           "hit": "4+",
           "damage": "3/4",
-          "special_rules": "Range 3\", Torrent 1\""
+          "special_rules": "Range 3\", Torrent 1\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately)."
+          },
+          "stats": {
+            "ATK": "5",
+            "HIT": "4+",
+            "DMG": "3/4",
+            "WR": "Range 3\", Torrent 1\""
+          }
         },
         {
           "name": "Mutant claw & tentacles",
           "attacks": "6",
           "hit": "4+",
           "damage": "3/4",
-          "special_rules": "- (slashing)"
+          "special_rules": "- (slashing)",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "6",
+            "HIT": "4+",
+            "DMG": "3/4",
+            "WR": "- (slashing)"
+          }
         },
         {
           "name": "Mutant claw & tentacles",
           "attacks": "4",
           "hit": "4+",
           "damage": "3/4",
-          "special_rules": "Swipe* (swiping)"
+          "special_rules": "Swipe* (swiping)",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "3/4",
+            "WR": "Swipe* (swiping)"
+          }
         }
       ],
       "passive_abilities": [
@@ -115,17 +183,24 @@
         "NIGHTMARE HULK",
         "BLOATSPAWN"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Torrent x"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 5,
+        "Save": 5,
+        "Wounds": 20,
+        "Base": 40
+      },
+      "abilities": [
+        {
+          "name": "*Swipe",
+          "text": "Whenever this operative performs the Fight action and you select this weapon profile, if it isn't incapacitated, it can immediately perform a free Fight action afterwards, but you must select this weapon profile and it can only fight against each enemy operative within its control range once per activation or counteraction using this weapon profile. This takes precedence over action restrictions, and you can continue to perform free Fight actions until this operative is incapacitated or has fought against every enemy operative within its control range."
+        },
+        {
+          "name": "Tentacled Grasp",
+          "text": "Whenever an enemy operative would perform the Fall Back action while within control range of this operative, you can use this rule. If you do, roll one D6, adding 1 to the result if that enemy operative has a Wounds stat of 8 or less: on a 4+, that enemy operative cannot perform that action during that activation/counteraction (the AP spent on it isn't refunded)."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "FLESHSCREAMER",
@@ -140,14 +215,30 @@
           "attacks": "1",
           "hit": "3+",
           "damage": "8/9",
-          "special_rules": "Lethal 5+ (lopping blow)"
+          "special_rules": "Lethal 5+ (lopping blow)",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "1",
+            "HIT": "3+",
+            "DMG": "8/9",
+            "WR": "Lethal 5+ (lopping blow)"
+          }
         },
         {
           "name": "Mutant fist and cleaver",
           "attacks": "5",
           "hit": "4+",
           "damage": "5/6",
-          "special_rules": "- (slashing)"
+          "special_rules": "- (slashing)",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "5",
+            "HIT": "4+",
+            "DMG": "5/6",
+            "WR": "- (slashing)"
+          }
         }
       ],
       "passive_abilities": [
@@ -163,13 +254,20 @@
         "NIGHTMARE HULK",
         "FLESHSCREAMER"
       ],
-      "node": {
-        "weapon_types": [
-          "melee",
-          "melee"
-        ],
-        "weapon_rule_names": []
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 5,
+        "Save": 5,
+        "Wounds": 20,
+        "Base": 40
+      },
+      "abilities": [
+        {
+          "name": "Horrifying Shrieking",
+          "text": "Whenever an enemy operative is within 3\" of this operative, your opponent must spend 1 additional AP for that enemy operative to perform the Pick Up Marker and mission actions. Whenever determining control of a marker, treat the total APL stat of enemy operatives that contest it as 1 lower if at least one of those enemy operatives is within 3\" of this operative. Note this isn't a change to the APL stat, so any changes are cumulative with this."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "LUMBERGHAST",
@@ -184,7 +282,17 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "6/7",
-          "special_rules": "Brutal"
+          "special_rules": "Brutal",
+          "type": "melee",
+          "weapon_rules": {
+            "Brutal": "Your opponent can only block with critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "6/7",
+            "WR": "Brutal"
+          }
         }
       ],
       "passive_abilities": [
@@ -200,14 +308,20 @@
         "NIGHTMARE HULK",
         "LUMBERGHAST"
       ],
-      "node": {
-        "weapon_types": [
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Brutal"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 5,
+        "Save": 5,
+        "Wounds": 20,
+        "Base": 40
+      },
+      "abilities": [
+        {
+          "name": "Spiked Charger",
+          "text": "Whenever this operative finishes moving during the Charge action, you can inflict D3 damage on each enemy operative within its control range (roll separately for each)."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "MUTANT",
@@ -222,21 +336,54 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "2/4",
-          "special_rules": "Range 6\", Blast 2\", Limited 1, Saturate"
+          "special_rules": "Range 6\", Blast 2\", Limited 1, Saturate",
+          "type": "ranged",
+          "weapon_rules": {
+            "Blast x": "The target you select is the primary target. After shooting the primary target, shoot with this weapon against each secondary target in an order of your choice (roll each sequence separately). Secondary targets are other operatives visible to and within x of the primary target, e.g. Blast 2\" (they are all valid targets, regardless of a Conceal order). Secondary targets are in cover and obscured if the primary target was.",
+            "Limited x": "After an operative uses this weapon a number of times in the battle equal to x, they no longer have it. If it's used multiple times in one action (e.g. Blast), treat this as one use.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Saturate": "The defender cannot retain cover saves."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "2/4",
+            "WR": "Range 6\", Blast 2\", Limited 1, Saturate"
+          }
         },
         {
           "name": "Heavy axe",
           "attacks": "3",
           "hit": "4+",
           "damage": "4/5",
-          "special_rules": "Brutal"
+          "special_rules": "Brutal",
+          "type": "melee",
+          "weapon_rules": {
+            "Brutal": "Your opponent can only block with critical successes."
+          },
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "4/5",
+            "WR": "Brutal"
+          }
         },
         {
           "name": "Improvised weapon",
           "attacks": "4",
           "hit": "4+",
           "damage": "3/4",
-          "special_rules": "Ceaseless"
+          "special_rules": "Ceaseless",
+          "type": "melee",
+          "weapon_rules": {
+            "Ceaseless": "You can re-roll any of your attack dice results of one result (e.g. results of 2)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "3/4",
+            "WR": "Ceaseless"
+          }
         }
       ],
       "passive_abilities": [
@@ -255,41 +402,44 @@
         "CHAOS",
         "MUTANT"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Blast x",
-          "Limited x",
-          "Range x",
-          "Saturate",
-          "Brutal",
-          "Ceaseless"
-        ],
-        "selection": {
-          "groups": [
-            [
-              {
-                "label": "frag grenade and heavy axe",
-                "weapons": [
-                  0,
-                  1
-                ]
-              },
-              {
-                "label": "frag grenade and improvised weapon",
-                "weapons": [
-                  0,
-                  2
-                ]
-              }
-            ]
-          ],
-          "fixed": []
+      "stats": {
+        "APL": 2,
+        "Move": 5,
+        "Save": 5,
+        "Wounds": 7,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Group Activation",
+          "text": "Whenever this operative is expended, you must then activate one other ready friendly GELLERPOX INFECTED MUTANT operative (if able) before your opponent activates. When that other operative is expended, your opponent then activates as normal (in other words, you cannot activate more than two operatives in succession with this rule)."
+        },
+        {
+          "name": "Gellercaust Masks",
+          "text": "Whenever an attack dice would inflict Critical Dmg on this operative, you can choose for that attack dice to inflict Normal Dmg instead."
         }
+      ],
+      "actions": [],
+      "selection": {
+        "groups": [
+          [
+            {
+              "label": "frag grenade and heavy axe",
+              "weapons": [
+                0,
+                1
+              ]
+            },
+            {
+              "label": "frag grenade and improvised weapon",
+              "weapons": [
+                0,
+                2
+              ]
+            }
+          ]
+        ],
+        "fixed": []
       }
     },
     {
@@ -305,13 +455,31 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "2/2",
-          "special_rules": "Range 6\""
+          "special_rules": "Range 6\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "2/2",
+            "WR": "Range 6\""
+          }
         },
         {
           "name": "Diseased nippers",
           "attacks": "3",
           "hit": "4+",
-          "damage": "1/2"
+          "damage": "1/2",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "1/2",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -334,15 +502,28 @@
         "CHAOS",
         "GLITCHLING"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 6,
+        "Wounds": 3,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Daemonic",
+          "text": "Whenever an operative is shooting this operative, ignore the Piercing weapon rule."
+        },
+        {
+          "name": "Small",
+          "text": "This operative cannot use any weapons that aren't on its datacard, or perform unique actions. Whenever this operative has a Conceal order and is in cover, it cannot be selected as a valid target, taking precedence over all other rules (e.g. Seek, Vantage terrain) except being within 2\"."
+        },
+        {
+          "name": "Group Activation",
+          "text": "Whenever this operative is expended, you must then activate one other ready friendly GELLERPOX INFECTED GLITCHLING operative (if able) before your opponent activates. When that other operative is expended, your opponent then activates as normal (in other words, you cannot activate more than two operatives in succession with this rule)."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "CURSEMITE",
@@ -357,7 +538,17 @@
           "attacks": "2",
           "hit": "4+",
           "damage": "2/3",
-          "special_rules": "Rending, Feast*"
+          "special_rules": "Rending, Feast*",
+          "type": "melee",
+          "weapon_rules": {
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead."
+          },
+          "stats": {
+            "ATK": "2",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": "Rending, Feast*"
+          }
         }
       ],
       "passive_abilities": [
@@ -377,14 +568,24 @@
         "MUTOID VERMIN",
         "CURSEMITE"
       ],
-      "node": {
-        "weapon_types": [
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Rending"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 6,
+        "Wounds": 2,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "*Feast",
+          "text": "Whenever this operative is using this weapon against a wounded operative, add 1 to the Atk stat of this weapon and it has the Lethal 5+ weapon rule."
+        },
+        {
+          "name": "Group Activation",
+          "text": "Whenever this operative is expended, you must then activate one other ready friendly GELLERPOX INFECTED MUTOID VERMIN operative (if able) before your opponent activates. When that other operative is expended, your opponent then activates as normal (in other words, you cannot activate more than two operatives in succession with this rule)."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "EYESTINGER SWARM",
@@ -399,14 +600,35 @@
           "attacks": "5",
           "hit": "6+",
           "damage": "0/0",
-          "special_rules": "Range 6\", Stun"
+          "special_rules": "Range 6\", Stun",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Stun": "If you retain any critical successes, subtract 1 from the APL stat of the operative this weapon is being used against until the end of its next activation."
+          },
+          "stats": {
+            "ATK": "5",
+            "HIT": "6+",
+            "DMG": "0/0",
+            "WR": "Range 6\", Stun"
+          }
         },
         {
           "name": "Sting",
           "attacks": "5",
           "hit": "5+",
           "damage": "1/2",
-          "special_rules": "Shock"
+          "special_rules": "Shock",
+          "type": "melee",
+          "weapon_rules": {
+            "Shock": "The first time you strike with a critical success in each sequence, also discard one of your opponent's unresolved normal successes (or one of their critical successes if there are none)."
+          },
+          "stats": {
+            "ATK": "5",
+            "HIT": "5+",
+            "DMG": "1/2",
+            "WR": "Shock"
+          }
         }
       ],
       "passive_abilities": [
@@ -422,17 +644,20 @@
         "MUTOID VERMIN",
         "EYESTINGER SWARM"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Stun",
-          "Shock"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 6,
+        "Wounds": 2,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Group Activation",
+          "text": "Whenever this operative is expended, you must then activate one other ready friendly GELLERPOX INFECTED MUTOID VERMIN operative (if able) before your opponent activates. When that other operative is expended, your opponent then activates as normal (in other words, you cannot activate more than two operatives in succession with this rule)."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "SLUDGE-GRUB",
@@ -447,13 +672,33 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "2/2",
-          "special_rules": "Range 6\", 1\" Devastating 1, Piercing 1"
+          "special_rules": "Range 6\", 1\" Devastating 1, Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "2/2",
+            "WR": "Range 6\", 1\" Devastating 1, Piercing 1"
+          }
         },
         {
           "name": "Fanged maw",
           "attacks": "2",
           "hit": "4+",
-          "damage": "1/3"
+          "damage": "1/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "2",
+            "HIT": "4+",
+            "DMG": "1/3",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -473,17 +718,24 @@
         "MUTOID VERMIN",
         "SLUDGE-GRUB"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Devastating x",
-          "Piercing x",
-          "Range x"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 4,
+        "Save": 6,
+        "Wounds": 2,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Group Activation",
+          "text": "Whenever this operative is expended, you must then activate one other ready friendly GELLERPOX INFECTED MUTOID VERMIN operative (if able) before your opponent activates. When that other operative is expended, your opponent then activates as normal (in other words, you cannot activate more than two operatives in succession with this rule)."
+        },
+        {
+          "name": "Caustic Demise",
+          "text": "When this operative is incapacitated, before it's removed from the killzone, roll one D6 separately for each enemy operative visible to and within 2\" of it: on a 4+, inflict 1 damage on that operative."
+        }
+      ],
+      "actions": []
     }
   ],
   "equipment": [
@@ -569,23 +821,7 @@
   "operatives_selection": [
     {
       "name": "OPERATIVE SELECTION",
-      "text": "GELLERPOX INFECTED \nKILL TEAM\nARCHETYPE: SECURITY, SEEK & DESTROY\nOPERATIVES\n \n↘ Every GELLERPOX INFECTED operative in the \nfollowing list:\n• 1 VULGRAR THRICE-CURSED\n• 1 BLOATSPAWN\n• 1 FLESHSCREAMER\n• 1 LUMBERGHAST\n• 4 GLITCHLING\n• 1 MUTANT with frag grenade and heavy axe\n• 2 MUTANT with frag grenade and \nimprovised weapon\nIf you selected the Mutoid Vermin \nfaction equipment:\n \n↘ Specified number of GELLERPOX INFECTED \noperatives selected from the following list:\n• CURSEMITE\n• EYESTINGER SWARM\n• SLUDGE-GRUB",
-      "selection": {
-        "VULGRAR THRICE-CURSED": [],
-        "EYESTINGER SWARM": [],
-        "BLOATSPAWN": [],
-        "FLESHSCREAMER": [],
-        "LUMBERGHAST": [],
-        "GLITCHLING": [],
-        "CURSEMITE": [],
-        "SLUDGE-GRUB": [],
-        "MUTANT": [
-          [
-            "frag grenade and heavy axe",
-            "frag grenade and improvised weapon"
-          ]
-        ]
-      }
+      "text": "GELLERPOX INFECTED \nKILL TEAM\nARCHETYPE: SECURITY, SEEK & DESTROY\nOPERATIVES\n \n↘ Every GELLERPOX INFECTED operative in the \nfollowing list:\n• 1 VULGRAR THRICE-CURSED\n• 1 BLOATSPAWN\n• 1 FLESHSCREAMER\n• 1 LUMBERGHAST\n• 4 GLITCHLING\n• 1 MUTANT with frag grenade and heavy axe\n• 2 MUTANT with frag grenade and \nimprovised weapon\nIf you selected the Mutoid Vermin \nfaction equipment:\n \n↘ Specified number of GELLERPOX INFECTED \noperatives selected from the following list:\n• CURSEMITE\n• EYESTINGER SWARM\n• SLUDGE-GRUB"
     }
   ],
   "strategy_ploys": [
@@ -606,19 +842,5 @@
       "text": "GELLERPOX INFECTED\nSTRATEGY PLOY\nRUST EMANATIONS\nBloated Nightmare Hulks are redolent with infection, \nsurrounded by a halo of foetid energy that corrodes and \ncorrupts the weaponry of nearby assailants.\nWhenever a friendly GELLERPOX INFECTED \noperative (excluding MUTOID VERMIN) is fighting \nor retaliating, your opponent cannot retain results \nof 3 as successes."
     }
   ],
-  "node_weapon_rules": {
-    "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
-    "Saturate": "The defender cannot retain cover saves.",
-    "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately).",
-    "Seek": "When selecting a valid target, operatives with a Conceal order cannot use terrain for cover. If the rule is Seek Light, they cannot use Light terrain for cover. While this can allow operatives to be targeted (assuming they're visible), it doesn't remove their cover save (if any).",
-    "Brutal": "Your opponent can only block with critical successes.",
-    "Blast x": "The target you select is the primary target. After shooting the primary target, shoot with this weapon against each secondary target in an order of your choice (roll each sequence separately). Secondary targets are other operatives visible to and within x of the primary target, e.g. Blast 2\" (they are all valid targets, regardless of a Conceal order). Secondary targets are in cover and obscured if the primary target was.",
-    "Limited x": "After an operative uses this weapon a number of times in the battle equal to x, they no longer have it. If it's used multiple times in one action (e.g. Blast), treat this as one use.",
-    "Ceaseless": "You can re-roll any of your attack dice results of one result (e.g. results of 2).",
-    "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead.",
-    "Stun": "If you retain any critical successes, subtract 1 from the APL stat of the operative this weapon is being used against until the end of its next activation.",
-    "Shock": "The first time you strike with a critical success in each sequence, also discard one of your opponent's unresolved normal successes (or one of their critical successes if there are none).",
-    "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
-    "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
-  }
+  "model_data_version": 1
 }

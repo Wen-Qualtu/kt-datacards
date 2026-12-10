@@ -1,6 +1,6 @@
 {
   "team": "angels-of-death",
-  "generated_at": "2026-08-26T15:17:54.578598+00:00",
+  "generated_at": "2026-12-10T19:05:28.534124+00:00",
   "datacards": [
     {
       "name": "SPACE MARINE CAPTAIN",
@@ -15,21 +15,54 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Range 8\", Piercing 1"
+          "special_rules": "Range 8\", Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/5",
+            "WR": "Range 8\", Piercing 1"
+          }
         },
         {
           "name": "Plasma pistol (supercharge)",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Range 8\", Hot, Lethal 5+, Piercing 1"
+          "special_rules": "Range 8\", Hot, Lethal 5+, Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Hot": "After an operative uses this weapon, roll one D6: if the result is less than the weapon's Hit stat, inflict damage on that operative equal to the result multiplied by two. If it's used multiple times in one action (e.g. Blast), still only roll one D6.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": "Range 8\", Hot, Lethal 5+, Piercing 1"
+          }
         },
         {
           "name": "Power fist",
           "attacks": "5",
           "hit": "3+",
           "damage": "5/7",
-          "special_rules": "Brutal"
+          "special_rules": "Brutal",
+          "type": "melee",
+          "weapon_rules": {
+            "Brutal": "Your opponent can only block with critical successes."
+          },
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "5/7",
+            "WR": "Brutal"
+          }
         }
       ],
       "passive_abilities": [
@@ -46,19 +79,20 @@
         "LEADER",
         "SPACE MARINE CAPTAIN"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Piercing x",
-          "Range x",
-          "Hot",
-          "Brutal"
-        ]
-      }
+      "stats": {
+        "APL": 3,
+        "Move": 6,
+        "Save": 3,
+        "Wounds": 15,
+        "Base": 40
+      },
+      "abilities": [
+        {
+          "name": "Heroic Leader",
+          "text": "Once per turning point, you can do one of the following:\n• Use a firefight ploy for 0CP if this is the specified ANGEL OF DEATH operative (excluding Command Re-roll).\n• Use the Combat Doctrine strategy ploy when you activate a friendly ANGEL OF DEATH operative if this operative is in the killzone and isn't within control range of enemy operatives (pay its CP cost as normal). Note that you cannot do so if you've already used that ploy during this turning point.\n• Use the Adjust Doctrine firefight ploy for 0CP if this operative is in the killzone and isn't within control range of enemy operatives."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "ASSAULT INTERCESSOR SERGEANT",
@@ -73,55 +107,138 @@
           "attacks": "4",
           "hit": "2+",
           "damage": "3/3",
-          "special_rules": "Range 6\", Saturate, Torrent 1\""
+          "special_rules": "Range 6\", Saturate, Torrent 1\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Saturate": "The defender cannot retain cover saves.",
+            "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "2+",
+            "DMG": "3/3",
+            "WR": "Range 6\", Saturate, Torrent 1\""
+          }
         },
         {
           "name": "Heavy bolt pistol",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\", Piercing Crits 1"
+          "special_rules": "Range 8\", Piercing Crits 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Range 8\", Piercing Crits 1"
+          }
         },
         {
           "name": "Plasma pistol (standard)",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Range 8\", Piercing 1"
+          "special_rules": "Range 8\", Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/5",
+            "WR": "Range 8\", Piercing 1"
+          }
         },
         {
           "name": "Plasma pistol (supercharge)",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Range 8\", Hot, Lethal 5+, Piercing 1"
+          "special_rules": "Range 8\", Hot, Lethal 5+, Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Hot": "After an operative uses this weapon, roll one D6: if the result is less than the weapon's Hit stat, inflict damage on that operative equal to the result multiplied by two. If it's used multiple times in one action (e.g. Blast), still only roll one D6.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": "Range 8\", Hot, Lethal 5+, Piercing 1"
+          }
         },
         {
           "name": "Chainsword",
           "attacks": "5",
           "hit": "3+",
-          "damage": "4/5"
+          "damage": "4/5",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": ""
+          }
         },
         {
           "name": "Power fist",
           "attacks": "5",
           "hit": "4+",
           "damage": "5/7",
-          "special_rules": "Brutal"
+          "special_rules": "Brutal",
+          "type": "melee",
+          "weapon_rules": {
+            "Brutal": "Your opponent can only block with critical successes."
+          },
+          "stats": {
+            "ATK": "5",
+            "HIT": "4+",
+            "DMG": "5/7",
+            "WR": "Brutal"
+          }
         },
         {
           "name": "Power weapon",
           "attacks": "5",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Lethal 5+"
+          "special_rules": "Lethal 5+",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "4/6",
+            "WR": "Lethal 5+"
+          }
         },
         {
           "name": "Thunder hammer",
           "attacks": "5",
           "hit": "4+",
           "damage": "5/6",
-          "special_rules": "Shock, Stun"
+          "special_rules": "Shock, Stun",
+          "type": "melee",
+          "weapon_rules": {
+            "Shock": "The first time you strike with a critical success in each sequence, also discard one of your opponent's unresolved normal successes (or one of their critical successes if there are none).",
+            "Stun": "If you retain any critical successes, subtract 1 from the APL stat of the operative this weapon is being used against until the end of its next activation."
+          },
+          "stats": {
+            "ATK": "5",
+            "HIT": "4+",
+            "DMG": "5/6",
+            "WR": "Shock, Stun"
+          }
         }
       ],
       "keywords": [
@@ -142,91 +259,87 @@
           "description": "At the end of the Select Operatives step, if this operative is selected for deployment, select one additional CHAPTER TACTIC for it to have for the battle. Unlike primary and secondary CHAPTER TACTICS, you don’t have to select the same one for each battle in a campaign or tournament."
         }
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "ranged",
-          "ranged",
-          "melee",
-          "melee",
-          "melee",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Saturate",
-          "Torrent x",
-          "Piercing x",
-          "Hot",
-          "Brutal",
-          "Shock",
-          "Stun"
-        ],
-        "selection": {
-          "groups": [
-            [
-              {
-                "label": "Hand flamer",
-                "weapons": [
-                  0
-                ]
-              },
-              {
-                "label": "heavy bolt pistol",
-                "weapons": [
-                  1
-                ]
-              }
-            ],
-            [
-              {
-                "label": "Chainsword",
-                "weapons": [
-                  4
-                ]
-              },
-              {
-                "label": "power fist",
-                "weapons": [
-                  5
-                ]
-              },
-              {
-                "label": "power weapon",
-                "weapons": [
-                  6
-                ]
-              },
-              {
-                "label": "thunder hammer",
-                "weapons": [
-                  7
-                ]
-              }
-            ],
-            [
-              {
-                "label": "Plasma pistol; chainsword",
-                "weapons": [
-                  2,
-                  3,
-                  4
-                ]
-              }
-            ]
-          ],
-          "fixed": [],
-          "exclusive_sets": [
-            [
-              0,
-              1
-            ],
-            [
-              2
-            ]
-          ]
+      "stats": {
+        "APL": 3,
+        "Move": 6,
+        "Save": 3,
+        "Wounds": 15,
+        "Base": 32
+      },
+      "abilities": [
+        {
+          "name": "Doctrine Warfare",
+          "text": "You can do each of the following once per battle:\n• Whenever you would use the Combat Doctrine strategy ploy and then select Assault, if this operative is in the killzone, it costs you 0CP.\n• Whenever you would use the Combat Doctrine strategy ploy and then select Tactical, if this operative is in the killzone, it costs you 0CP."
+        },
+        {
+          "name": "Chapter Veteran",
+          "text": "At the end of the Select Operatives step, if this operative is selected for deployment, select one additional CHAPTER TACTIC for it to have for the battle. Unlike primary and secondary CHAPTER TACTICS, you don't have to select the same one for each battle in a campaign or tournament."
         }
+      ],
+      "actions": [],
+      "selection": {
+        "groups": [
+          [
+            {
+              "label": "Hand flamer",
+              "weapons": [
+                0
+              ]
+            },
+            {
+              "label": "heavy bolt pistol",
+              "weapons": [
+                1
+              ]
+            }
+          ],
+          [
+            {
+              "label": "Chainsword",
+              "weapons": [
+                4
+              ]
+            },
+            {
+              "label": "power fist",
+              "weapons": [
+                5
+              ]
+            },
+            {
+              "label": "power weapon",
+              "weapons": [
+                6
+              ]
+            },
+            {
+              "label": "thunder hammer",
+              "weapons": [
+                7
+              ]
+            }
+          ],
+          [
+            {
+              "label": "Plasma pistol; chainsword",
+              "weapons": [
+                2,
+                3,
+                4
+              ]
+            }
+          ]
+        ],
+        "fixed": [],
+        "exclusive_sets": [
+          [
+            0,
+            1
+          ],
+          [
+            2
+          ]
+        ]
       }
     },
     {
@@ -242,60 +355,144 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Torrent 1\""
+          "special_rules": "Torrent 1\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Torrent 1\""
+          }
         },
         {
           "name": "Bolt rifle",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Piercing Crits 1"
+          "special_rules": "Piercing Crits 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Piercing Crits 1"
+          }
         },
         {
           "name": "Stalker bolt rifle (heavy)",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Heavy (Dash only), Lethal 5+, Piercing Crits 1"
+          "special_rules": "Heavy (Dash only), Lethal 5+, Piercing Crits 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/5",
+            "WR": "Heavy (Dash only), Lethal 5+, Piercing Crits 1"
+          }
         },
         {
           "name": "Stalker bolt rifle (mobile)",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": ""
+          }
         },
         {
           "name": "Chainsword",
           "attacks": "4",
           "hit": "3+",
-          "damage": "4/5"
+          "damage": "4/5",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": ""
+          }
         },
         {
           "name": "Fists",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": ""
+          }
         },
         {
           "name": "Power fist",
           "attacks": "4",
           "hit": "4+",
           "damage": "5/7",
-          "special_rules": "Brutal"
+          "special_rules": "Brutal",
+          "type": "melee",
+          "weapon_rules": {
+            "Brutal": "Your opponent can only block with critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "5/7",
+            "WR": "Brutal"
+          }
         },
         {
           "name": "Power weapon",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Lethal 5+"
+          "special_rules": "Lethal 5+",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/6",
+            "WR": "Lethal 5+"
+          }
         },
         {
           "name": "Thunder hammer",
           "attacks": "4",
           "hit": "4+",
           "damage": "5/6",
-          "special_rules": "Shock, Stun"
+          "special_rules": "Shock, Stun",
+          "type": "melee",
+          "weapon_rules": {
+            "Shock": "The first time you strike with a critical success in each sequence, also discard one of your opponent's unresolved normal successes (or one of their critical successes if there are none).",
+            "Stun": "If you retain any critical successes, subtract 1 from the APL stat of the operative this weapon is being used against until the end of its next activation."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "5/6",
+            "WR": "Shock, Stun"
+          }
         }
       ],
       "keywords": [
@@ -316,84 +513,81 @@
           "description": "At the end of the Select Operatives step, if this operative is selected for deployment, select one additional CHAPTER TACTIC for it to have for the battle. Unlike primary and secondary CHAPTER TACTICS, you don’t have to select the same one for each battle in a campaign or tournament."
         }
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "ranged",
-          "ranged",
-          "melee",
-          "melee",
-          "melee",
-          "melee",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Torrent x",
-          "Piercing x",
-          "Heavy",
-          "Brutal",
-          "Shock",
-          "Stun"
-        ],
-        "selection": {
-          "groups": [
-            [
-              {
-                "label": "Auto bolt rifle",
-                "weapons": [
-                  0
-                ]
-              },
-              {
-                "label": "bolt rifle",
-                "weapons": [
-                  1
-                ]
-              },
-              {
-                "label": "stalker bolt rifle",
-                "weapons": [
-                  2,
-                  3
-                ]
-              }
-            ],
-            [
-              {
-                "label": "Chainsword",
-                "weapons": [
-                  4
-                ]
-              },
-              {
-                "label": "fists",
-                "weapons": [
-                  5
-                ]
-              },
-              {
-                "label": "power fist",
-                "weapons": [
-                  6
-                ]
-              },
-              {
-                "label": "power weapon",
-                "weapons": [
-                  7
-                ]
-              },
-              {
-                "label": "thunder hammer",
-                "weapons": [
-                  8
-                ]
-              }
-            ]
-          ],
-          "fixed": []
+      "stats": {
+        "APL": 3,
+        "Move": 6,
+        "Save": 3,
+        "Wounds": 15,
+        "Base": 32
+      },
+      "abilities": [
+        {
+          "name": "Doctrine Warfare",
+          "text": "You can do each of the following once per battle:\n• Whenever you would use the Combat Doctrine strategy ploy and then select Devastator, if this operative is in the killzone, it costs you 0CP.\n• Whenever you would use the Combat Doctrine strategy ploy and then select Tactical, if this operative is in the killzone, it costs you 0CP."
+        },
+        {
+          "name": "Chapter Veteran",
+          "text": "At the end of the Select Operatives step, if this operative is selected for deployment, select one additional CHAPTER TACTIC for it to have for the battle. Unlike primary and secondary CHAPTER TACTICS, you don't have to select the same one for each battle in a campaign or tournament."
         }
+      ],
+      "actions": [],
+      "selection": {
+        "groups": [
+          [
+            {
+              "label": "Auto bolt rifle",
+              "weapons": [
+                0
+              ]
+            },
+            {
+              "label": "bolt rifle",
+              "weapons": [
+                1
+              ]
+            },
+            {
+              "label": "stalker bolt rifle",
+              "weapons": [
+                2,
+                3
+              ]
+            }
+          ],
+          [
+            {
+              "label": "Chainsword",
+              "weapons": [
+                4
+              ]
+            },
+            {
+              "label": "fists",
+              "weapons": [
+                5
+              ]
+            },
+            {
+              "label": "power fist",
+              "weapons": [
+                6
+              ]
+            },
+            {
+              "label": "power weapon",
+              "weapons": [
+                7
+              ]
+            },
+            {
+              "label": "thunder hammer",
+              "weapons": [
+                8
+              ]
+            }
+          ]
+        ],
+        "fixed": []
       }
     },
     {
@@ -409,13 +603,32 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\", Piercing Crits 1"
+          "special_rules": "Range 8\", Piercing Crits 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Range 8\", Piercing Crits 1"
+          }
         },
         {
           "name": "Chainsword",
           "attacks": "5",
           "hit": "3+",
-          "damage": "4/5"
+          "damage": "4/5",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -432,16 +645,20 @@
         "ASSAULT INTERCESSOR",
         "GRENADIER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Piercing x",
-          "Range x"
-        ]
-      }
+      "stats": {
+        "APL": 3,
+        "Move": 6,
+        "Save": 3,
+        "Wounds": 14,
+        "Base": 32
+      },
+      "abilities": [
+        {
+          "name": "Grenadier",
+          "text": "This operative can use frag and krak grenades (see universal equipment). Doing so doesn't count towards any limited uses you have (i.e. if you also select those grenades from equipment for other operatives). Whenever it's doing so, improve the Hit stat of that weapon by 1."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "ASSAULT INTERCESSOR WARRIOR",
@@ -456,13 +673,32 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\", Piercing Crits 1"
+          "special_rules": "Range 8\", Piercing Crits 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Range 8\", Piercing Crits 1"
+          }
         },
         {
           "name": "Chainsword",
           "attacks": "5",
           "hit": "3+",
-          "damage": "4/5"
+          "damage": "4/5",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": ""
+          }
         }
       ],
       "keywords": [
@@ -472,16 +708,15 @@
         "ASSAULT INTERCESSOR",
         "WARRIOR"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Piercing x",
-          "Range x"
-        ]
-      }
+      "stats": {
+        "APL": 3,
+        "Move": 6,
+        "Save": 3,
+        "Wounds": 14,
+        "Base": 32
+      },
+      "abilities": [],
+      "actions": []
     },
     {
       "name": "HEAVY INTERCESSOR GUNNER",
@@ -496,27 +731,66 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Range 8\""
+          }
         },
         {
           "name": "Heavy bolter (focused)",
           "attacks": "5",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Piercing Crits 1"
+          "special_rules": "Piercing Crits 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": "Piercing Crits 1"
+          }
         },
         {
           "name": "Heavy bolter (sweeping)",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Piercing Crits 1, Torrent 1\""
+          "special_rules": "Piercing Crits 1, Torrent 1\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": "Piercing Crits 1, Torrent 1\""
+          }
         },
         {
           "name": "Fists",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": ""
+          }
         }
       ],
       "keywords": [
@@ -526,19 +800,15 @@
         "HEAVY INTERCESSOR",
         "GUNNER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Piercing x",
-          "Torrent x"
-        ]
-      }
+      "stats": {
+        "APL": 3,
+        "Move": 5,
+        "Save": 3,
+        "Wounds": 18,
+        "Base": 40
+      },
+      "abilities": [],
+      "actions": []
     },
     {
       "name": "INTERCESSOR GUNNER",
@@ -553,47 +823,114 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Torrent 1\""
+          "special_rules": "Torrent 1\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Torrent 1\""
+          }
         },
         {
           "name": "Auxiliary grenade launcher (frag)",
           "attacks": "4",
           "hit": "3+",
           "damage": "2/4",
-          "special_rules": "Blast 2\""
+          "special_rules": "Blast 2\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Blast x": "The target you select is the primary target. After shooting the primary target, shoot with this weapon against each secondary target in an order of your choice (roll each sequence separately). Secondary targets are other operatives visible to and within x of the primary target, e.g. Blast 2\" (they are all valid targets, regardless of a Conceal order). Secondary targets are in cover and obscured if the primary target was."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "2/4",
+            "WR": "Blast 2\""
+          }
         },
         {
           "name": "Auxiliary grenade launcher (krak)",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Piercing 1"
+          "special_rules": "Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": "Piercing 1"
+          }
         },
         {
           "name": "Bolt rifle",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Piercing Crits 1"
+          "special_rules": "Piercing Crits 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Piercing Crits 1"
+          }
         },
         {
           "name": "Stalker bolt rifle (heavy)",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Heavy (Dash only), Lethal 5+, Piercing Crits 1"
+          "special_rules": "Heavy (Dash only), Lethal 5+, Piercing Crits 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/5",
+            "WR": "Heavy (Dash only), Lethal 5+, Piercing Crits 1"
+          }
         },
         {
           "name": "Stalker bolt rifle (mobile)",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": ""
+          }
         },
         {
           "name": "Fists",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": ""
+          }
         }
       ],
       "keywords": [
@@ -603,54 +940,46 @@
         "INTERCESSOR",
         "GUNNER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "ranged",
-          "ranged",
-          "ranged",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Torrent x",
-          "Blast x",
-          "Piercing x",
-          "Heavy"
-        ],
-        "selection": {
-          "groups": [
-            [
-              {
-                "label": "Auto bolt rifle; fists",
-                "weapons": [
-                  0,
-                  6
-                ]
-              },
-              {
-                "label": "Bolt rifle; fists",
-                "weapons": [
-                  3,
-                  6
-                ]
-              },
-              {
-                "label": "Stalker bolt rifle; fists",
-                "weapons": [
-                  4,
-                  5,
-                  6
-                ]
-              }
-            ]
-          ],
-          "fixed": [
-            1,
-            2
+      "stats": {
+        "APL": 3,
+        "Move": 6,
+        "Save": 3,
+        "Wounds": 14,
+        "Base": 32
+      },
+      "abilities": [],
+      "actions": [],
+      "selection": {
+        "groups": [
+          [
+            {
+              "label": "Auto bolt rifle; fists",
+              "weapons": [
+                0,
+                6
+              ]
+            },
+            {
+              "label": "Bolt rifle; fists",
+              "weapons": [
+                3,
+                6
+              ]
+            },
+            {
+              "label": "Stalker bolt rifle; fists",
+              "weapons": [
+                4,
+                5,
+                6
+              ]
+            }
           ]
-        }
+        ],
+        "fixed": [
+          1,
+          2
+        ]
       }
     },
     {
@@ -666,33 +995,80 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Torrent 1\""
+          "special_rules": "Torrent 1\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Torrent 1\""
+          }
         },
         {
           "name": "Bolt rifle",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Piercing Crits 1"
+          "special_rules": "Piercing Crits 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Piercing Crits 1"
+          }
         },
         {
           "name": "Stalker bolt rifle (heavy)",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Heavy (Dash only), Lethal 5+, Piercing Crits 1"
+          "special_rules": "Heavy (Dash only), Lethal 5+, Piercing Crits 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/5",
+            "WR": "Heavy (Dash only), Lethal 5+, Piercing Crits 1"
+          }
         },
         {
           "name": "Stalker bolt rifle (mobile)",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": ""
+          }
         },
         {
           "name": "Fists",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": ""
+          }
         }
       ],
       "keywords": [
@@ -702,48 +1078,43 @@
         "INTERCESSOR",
         "WARRIOR"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "ranged",
-          "ranged",
-          "melee"
+      "stats": {
+        "APL": 3,
+        "Move": 6,
+        "Save": 3,
+        "Wounds": 14,
+        "Base": 32
+      },
+      "abilities": [],
+      "actions": [],
+      "selection": {
+        "groups": [
+          [
+            {
+              "label": "Auto bolt rifle; fists",
+              "weapons": [
+                0,
+                4
+              ]
+            },
+            {
+              "label": "Bolt rifle; fists",
+              "weapons": [
+                1,
+                4
+              ]
+            },
+            {
+              "label": "Stalker bolt rifle; fists",
+              "weapons": [
+                2,
+                3,
+                4
+              ]
+            }
+          ]
         ],
-        "weapon_rule_names": [
-          "Torrent x",
-          "Piercing x",
-          "Heavy"
-        ],
-        "selection": {
-          "groups": [
-            [
-              {
-                "label": "Auto bolt rifle; fists",
-                "weapons": [
-                  0,
-                  4
-                ]
-              },
-              {
-                "label": "Bolt rifle; fists",
-                "weapons": [
-                  1,
-                  4
-                ]
-              },
-              {
-                "label": "Stalker bolt rifle; fists",
-                "weapons": [
-                  2,
-                  3,
-                  4
-                ]
-              }
-            ]
-          ],
-          "fixed": []
-        }
+        "fixed": []
       }
     },
     {
@@ -759,34 +1130,90 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Range 8\""
+          }
         },
         {
           "name": "Bolt sniper rifle (executioner)",
           "attacks": "4",
           "hit": "2+",
           "damage": "3/4",
-          "special_rules": "Heavy (Dash only), Saturate, Seek Light, Silent"
+          "special_rules": "Heavy (Dash only), Saturate, Seek Light, Silent",
+          "type": "ranged",
+          "weapon_rules": {
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
+            "Saturate": "The defender cannot retain cover saves.",
+            "Seek": "When selecting a valid target, operatives with a Conceal order cannot use terrain for cover. If the rule is Seek Light, they cannot use Light terrain for cover. While this can allow operatives to be targeted (assuming they're visible), it doesn't remove their cover save (if any).",
+            "Silent": "An operative can perform the Shoot action with this weapon while it has a Conceal order."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "2+",
+            "DMG": "3/4",
+            "WR": "Heavy (Dash only), Saturate, Seek Light, Silent"
+          }
         },
         {
           "name": "Bolt sniper rifle (hyperfrag)",
           "attacks": "4",
           "hit": "2+",
           "damage": "2/4",
-          "special_rules": "Blast 1\", Heavy (Dash only), Silent"
+          "special_rules": "Blast 1\", Heavy (Dash only), Silent",
+          "type": "ranged",
+          "weapon_rules": {
+            "Blast x": "The target you select is the primary target. After shooting the primary target, shoot with this weapon against each secondary target in an order of your choice (roll each sequence separately). Secondary targets are other operatives visible to and within x of the primary target, e.g. Blast 2\" (they are all valid targets, regardless of a Conceal order). Secondary targets are in cover and obscured if the primary target was.",
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
+            "Silent": "An operative can perform the Shoot action with this weapon while it has a Conceal order."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "2+",
+            "DMG": "2/4",
+            "WR": "Blast 1\", Heavy (Dash only), Silent"
+          }
         },
         {
           "name": "Bolt sniper rifle (mortis)",
           "attacks": "4",
           "hit": "2+",
           "damage": "3/3",
-          "special_rules": "Devastating 3, Heavy (Dash only), Piercing 1, Silent"
+          "special_rules": "Devastating 3, Heavy (Dash only), Piercing 1, Silent",
+          "type": "ranged",
+          "weapon_rules": {
+            "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Silent": "An operative can perform the Shoot action with this weapon while it has a Conceal order."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "2+",
+            "DMG": "3/3",
+            "WR": "Devastating 3, Heavy (Dash only), Piercing 1, Silent"
+          }
         },
         {
           "name": "Fists",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": ""
+          }
         }
       ],
       "keywords": [
@@ -808,25 +1235,25 @@
           "description": "Until the start of this operative’s next activation, whenever it’s shooting, enemy operatives cannot be obscured. This operative cannot perform this action while within control range of an enemy operative."
         }
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "ranged",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Heavy",
-          "Saturate",
-          "Seek",
-          "Silent",
-          "Blast x",
-          "Devastating x",
-          "Piercing x"
-        ]
-      }
+      "stats": {
+        "APL": 3,
+        "Move": 7,
+        "Save": 3,
+        "Wounds": 12,
+        "Base": 40
+      },
+      "abilities": [
+        {
+          "name": "Camo Cloak",
+          "text": "Whenever an operative is shooting this operative, ignore the Saturate weapon rule. This operative has the Stealthy CHAPTER TACTIC. If you selected that CHAPTER TACTIC, you can do both of its options (i.e. retain two cover saves - one normal and one critical success)."
+        }
+      ],
+      "actions": [
+        {
+          "name": "OPTICS (1AP)",
+          "text": "Until the start of this operative's next activation, whenever it's shooting, enemy operatives cannot be obscured. This operative cannot perform this action while within control range of an enemy operative."
+        }
+      ]
     }
   ],
   "equipment": [
@@ -912,57 +1339,7 @@
   "operatives_selection": [
     {
       "name": "OPERATIVE SELECTION",
-      "text": "ANGELS OF DEATH \nKILL TEAM\nARCHETYPE: SECURITY, SEEK & DESTROY\nOPERATIVES\n \n↘ 1 ANGEL OF DEATH operative selected from \nthe following list:\n• ASSAULT INTERCESSOR SERGEANT with \none option from each of the following:\n \n○ Hand flamer or heavy bolt pistol\n \n○ Chainsword, power fist, power weapon or \nthunder hammer\n Or the following option:\n \n○ Plasma pistol; chainsword\n• INTERCESSOR SERGEANT with one option \nfrom each of the following:\n \n○ Auto bolt rifle, bolt rifle or stalker \nbolt rifle\n \n○ Chainsword, fists, power fist, power \nweapon or thunder hammer\n• SPACE MARINE CAPTAIN\nCONTINUES ON OTHER SIDE\n\n---\n\n↘ 5 ANGEL OF DEATH operatives selected from \nthe following list:\n• ASSAULT INTERCESSOR GRENADIER\n• ASSAULT INTERCESSOR WARRIOR\n• ELIMINATOR SNIPER\n• HEAVY INTERCESSOR GUNNER\n• INTERCESSOR GUNNER with auxiliary \ngrenade launcher and one of the \nfollowing options:\n \n○ Auto bolt rifle; fists\n \n○ Bolt rifle; fists\n \n○ Stalker bolt rifle; fists\n• INTERCESSOR WARRIOR with one of the \nfollowing options:\n \n○ Auto bolt rifle; fists\n \n○ Bolt rifle; fists\n \n○ Stalker bolt rifle; fists \nOther than WARRIOR operatives, your kill team \ncan only include each operative on this list once.\nSome ANGEL OF DEATH rules refer to a \n‘bolt weapon’. This is a ranged weapon that \nincludes ‘bolt’ in its name, e.g. stalker bolt \nrifle, heavy bolt pistol, etc.",
-      "selection": {
-        "ASSAULT INTERCESSOR SERGEANT": [
-          [
-            "Hand flamer",
-            "heavy bolt pistol"
-          ],
-          [
-            "Chainsword",
-            "power fist",
-            "power weapon",
-            "thunder hammer"
-          ],
-          [
-            "Plasma pistol; chainsword"
-          ]
-        ],
-        "SPACE MARINE CAPTAIN": [],
-        "ASSAULT INTERCESSOR GRENADIER": [],
-        "ASSAULT INTERCESSOR WARRIOR": [],
-        "HEAVY INTERCESSOR GUNNER": [],
-        "INTERCESSOR SERGEANT": [
-          [
-            "Auto bolt rifle",
-            "bolt rifle",
-            "stalker bolt rifle"
-          ],
-          [
-            "Chainsword",
-            "fists",
-            "power fist",
-            "power weapon",
-            "thunder hammer"
-          ]
-        ],
-        "ELIMINATOR SNIPER": [],
-        "INTERCESSOR GUNNER": [
-          [
-            "Auto bolt rifle; fists",
-            "Bolt rifle; fists",
-            "Stalker bolt rifle; fists"
-          ]
-        ],
-        "INTERCESSOR WARRIOR": [
-          [
-            "Auto bolt rifle; fists",
-            "Bolt rifle; fists",
-            "Stalker bolt rifle; fists"
-          ]
-        ]
-      }
+      "text": "ANGELS OF DEATH \nKILL TEAM\nARCHETYPE: SECURITY, SEEK & DESTROY\nOPERATIVES\n \n↘ 1 ANGEL OF DEATH operative selected from \nthe following list:\n• ASSAULT INTERCESSOR SERGEANT with \none option from each of the following:\n \n○ Hand flamer or heavy bolt pistol\n \n○ Chainsword, power fist, power weapon or \nthunder hammer\n Or the following option:\n \n○ Plasma pistol; chainsword\n• INTERCESSOR SERGEANT with one option \nfrom each of the following:\n \n○ Auto bolt rifle, bolt rifle or stalker \nbolt rifle\n \n○ Chainsword, fists, power fist, power \nweapon or thunder hammer\n• SPACE MARINE CAPTAIN\nCONTINUES ON OTHER SIDE\n\n---\n\n↘ 5 ANGEL OF DEATH operatives selected from \nthe following list:\n• ASSAULT INTERCESSOR GRENADIER\n• ASSAULT INTERCESSOR WARRIOR\n• ELIMINATOR SNIPER\n• HEAVY INTERCESSOR GUNNER\n• INTERCESSOR GUNNER with auxiliary \ngrenade launcher and one of the \nfollowing options:\n \n○ Auto bolt rifle; fists\n \n○ Bolt rifle; fists\n \n○ Stalker bolt rifle; fists\n• INTERCESSOR WARRIOR with one of the \nfollowing options:\n \n○ Auto bolt rifle; fists\n \n○ Bolt rifle; fists\n \n○ Stalker bolt rifle; fists \nOther than WARRIOR operatives, your kill team \ncan only include each operative on this list once.\nSome ANGEL OF DEATH rules refer to a \n‘bolt weapon’. This is a ranged weapon that \nincludes ‘bolt’ in its name, e.g. stalker bolt \nrifle, heavy bolt pistol, etc."
     }
   ],
   "strategy_ploys": [
@@ -983,19 +1360,5 @@
       "text": "ANGEL OF DEATH\nSTRATEGY PLOY\nINDOMITUS\nThis is the Era Indomitus. The Imperium wages \ngalaxy-spanning crusades to drive back the horrors \nthat plague it, and the battle-brothers of the Adeptus \nAstartes are spurred on by this righteous purpose.\nWhenever an operative is shooting a friendly \nANGEL OF DEATH operative, if you roll two or \nmore fails, you can discard one of them to retain \nanother as a normal success instead."
     }
   ],
-  "node_weapon_rules": {
-    "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
-    "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
-    "Hot": "After an operative uses this weapon, roll one D6: if the result is less than the weapon's Hit stat, inflict damage on that operative equal to the result multiplied by two. If it's used multiple times in one action (e.g. Blast), still only roll one D6.",
-    "Brutal": "Your opponent can only block with critical successes.",
-    "Saturate": "The defender cannot retain cover saves.",
-    "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately).",
-    "Shock": "The first time you strike with a critical success in each sequence, also discard one of your opponent's unresolved normal successes (or one of their critical successes if there are none).",
-    "Stun": "If you retain any critical successes, subtract 1 from the APL stat of the operative this weapon is being used against until the end of its next activation.",
-    "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
-    "Blast x": "The target you select is the primary target. After shooting the primary target, shoot with this weapon against each secondary target in an order of your choice (roll each sequence separately). Secondary targets are other operatives visible to and within x of the primary target, e.g. Blast 2\" (they are all valid targets, regardless of a Conceal order). Secondary targets are in cover and obscured if the primary target was.",
-    "Seek": "When selecting a valid target, operatives with a Conceal order cannot use terrain for cover. If the rule is Seek Light, they cannot use Light terrain for cover. While this can allow operatives to be targeted (assuming they're visible), it doesn't remove their cover save (if any).",
-    "Silent": "An operative can perform the Shoot action with this weapon while it has a Conceal order.",
-    "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence."
-  }
+  "model_data_version": 1
 }
