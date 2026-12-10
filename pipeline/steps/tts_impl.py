@@ -982,7 +982,15 @@ def _build_token_tags_map(team_name: str, config_dir: Path) -> dict:
 
 # In-game scale of a standard 20mm round token (the dispensed Custom_Token).
 _TOKEN_BASE_SCALE = 0.21
-_TOKEN_BASE_MM = 20.0
+# Measured in TTS: a round Custom_Token's cut-out shape is 36.4mm across at
+# scale 0.42, so a token with an explicit `size` (mm) gets size / this.
+_TOKEN_MM_PER_SCALE = 36.4 / 0.42
+
+
+def _token_scale(size_mm) -> float:
+    if size_mm is None:
+        return _TOKEN_BASE_SCALE
+    return round(size_mm / _TOKEN_MM_PER_SCALE, 4)
 
 
 def _build_token_sizes_map(team_name: str, config_dir: Path) -> dict:
@@ -1277,11 +1285,10 @@ def load_token_bag(team_name: str, faction: str, sample_url: str, config_dir: Pa
         is_stackable = token_stackable_by_name.get(normalized_name, False)
         if is_stackable and "KTUIStackable" not in token_tags:
             token_tags.append("KTUIStackable")
-        # Per-token size (mm) -> DISPENSED Custom_Token scale (0.21 == 20mm). The
-        # dispenser bag and its on-bag preview stay at the standard size, so only
-        # the token you pull out is larger (e.g. Skytorch 28mm).
-        size_mm = token_sizes_by_name.get(normalized_name, _TOKEN_BASE_MM)
-        token_scale = round(_TOKEN_BASE_SCALE * size_mm / _TOKEN_BASE_MM, 6)
+        # Per-token size (mm) -> DISPENSED Custom_Token scale. The dispenser bag
+        # and its on-bag preview stay at the standard size, so only the token you
+        # pull out is larger (e.g. Skytorch 28mm, Burn 40mm).
+        token_scale = _token_scale(token_sizes_by_name.get(normalized_name))
         
         mesh_url = _stable_asset_url(
             team_name, f"{github_base}/output/{team_name}/tokens/{obj_path.name}", obj_path)
