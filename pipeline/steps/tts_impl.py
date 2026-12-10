@@ -1853,10 +1853,28 @@ def _find_datacards(tts_data: dict) -> list:
     return datacards
 
 
+# Files the self-updating objects download, pinned to what the last release
+# published: main keeps serving the released tools (own tools on the models)
+# while the new ones are built on the release branch. A file under
+# config/defaults/release-pin/ (same path as under output/_generic-tts-objects/)
+# is published as is instead of the composed one; delete the folder in the
+# release that ships the new tools.
+RELEASE_PIN_DIR = Path("defaults") / "release-pin"
+
+
+def _release_pinned(config_dir: Path, output_dir: Path, target: Path, contents: bytes) -> bytes:
+    try:
+        relative = target.relative_to(output_dir / "_generic-tts-objects")
+    except ValueError:
+        return contents
+    pinned = config_dir / RELEASE_PIN_DIR / relative
+    return pinned.read_bytes().replace(b"\r\n", b"\n") if pinned.is_file() else contents
+
+
 def write_command_node_loader(config_dir: Path, output_dir: Path) -> Path:
     target = output_dir / "_generic-tts-objects" / "command-node-loader.lua"
     target.parent.mkdir(parents=True, exist_ok=True)
-    contents = compose_command_node_loader(config_dir).encode("utf-8")
+    contents = _release_pinned(config_dir, output_dir, target, compose_command_node_loader(config_dir).encode("utf-8"))
     if not target.exists() or target.read_bytes() != contents:
         target.write_bytes(contents)
     return target
@@ -1867,7 +1885,8 @@ def write_ktui_model_scripts(config_dir: Path, output_dir: Path) -> Path:
     Kept so boards saved before the static manifest keep working."""
     target = output_dir / "_generic-tts-objects" / "ktui-model-scripts.json"
     target.parent.mkdir(parents=True, exist_ok=True)
-    contents = (json.dumps(compose_model_scripts_bundle(config_dir), ensure_ascii=False, indent=1) + "\n").encode("utf-8")
+    contents = _release_pinned(config_dir, output_dir, target, (
+        json.dumps(compose_model_scripts_bundle(config_dir), ensure_ascii=False, indent=1) + "\n").encode("utf-8"))
     if not target.exists() or target.read_bytes() != contents:
         target.write_bytes(contents)
     return target
@@ -1895,7 +1914,7 @@ def write_ktui_extender_static(config_dir: Path, output_dir: Path) -> Path:
             target.write_bytes(source.read_bytes())
     for target, text in files.items():
         target.parent.mkdir(parents=True, exist_ok=True)
-        contents = text.encode("utf-8")
+        contents = _release_pinned(config_dir, output_dir, target, text.encode("utf-8"))
         if not target.exists() or target.read_bytes() != contents:
             target.write_bytes(contents)
     return output_dir / EXTENDER_STATIC_DIR
@@ -1920,6 +1939,8 @@ def write_generic_saved_objects(config_dir: Path, output_dir: Path, branch: str 
             name = name.replace(".json", " (acc).json")
         target = target_dir / name
         contents = tts_saved_objects.dump_save(save).encode("utf-8")
+        if branch == "main":
+            contents = _release_pinned(config_dir, output_dir, target, contents)
         if not target.exists() or target.read_bytes() != contents:
             target.write_bytes(contents)
         written.append(target)
