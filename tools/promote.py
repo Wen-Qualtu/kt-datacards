@@ -8,7 +8,9 @@ with acc's links in output/ rewritten to main and the shared saved objects'
 "(acc)" names dropped. So main is always "acc + the
 link rewrite": no merge conflicts, and the history shows every promotion.
 Run it in a clean checkout (the "Promote acc to main" workflow does). It
-checks out main; --push pushes it. Stdlib + git only.
+checks out main; --push pushes it to a promote/<acc sha> branch and merges that
+into main with a pull request (main only takes pull requests). Stdlib, git and
+the GitHub CLI (gh) only.
 """
 from __future__ import annotations
 
@@ -21,6 +23,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from pipeline.utils.url_branch import ACC, MAIN, rewrite_links, strip_acc_names  # noqa: E402
+
+
+def _gh(root: Path, *args: str) -> None:
+    subprocess.run(["gh", *args], cwd=root, check=True)
 
 
 def promote(push: bool, remote: str = "origin", root: Path = ROOT) -> str:
@@ -39,10 +45,14 @@ def promote(push: bool, remote: str = "origin", root: Path = ROOT) -> str:
     changed = rewrite_links(root, ACC, MAIN)
     changed += strip_acc_names(root)
     git("add", "-A")
-    git("commit", "-m", f"Promote acc {source[:9]} to main",
-        "-m", f"main = acc {source} with its links rewritten to main ({len(changed)} files).")
+    title = f"Promote acc {source[:9]} to main"
+    body = f"main = acc {source} with its links rewritten to main ({len(changed)} files)."
+    git("commit", "-m", title, "-m", body)
     if push:
-        git("push", remote, MAIN)
+        branch = f"promote/{source[:9]}"
+        git("push", "-f", remote, f"HEAD:refs/heads/{branch}")
+        _gh(root, "pr", "create", "--base", MAIN, "--head", branch, "--title", title, "--body", body)
+        _gh(root, "pr", "merge", branch, "--merge", "--delete-branch")
     return source
 
 
@@ -52,7 +62,7 @@ def main() -> None:
     rewrite = sub.add_parser("rewrite", help="rewrite generated links in output/ (e.g. when seeding acc)")
     rewrite.add_argument("--from", dest="src", required=True)
     rewrite.add_argument("--to", dest="dst", required=True)
-    parser.add_argument("--push", action="store_true", help="push main after promoting")
+    parser.add_argument("--push", action="store_true", help="merge the promotion into main with a pull request")
     args = parser.parse_args()
     if args.command == "rewrite":
         changed = rewrite_links(ROOT, args.src, args.dst)

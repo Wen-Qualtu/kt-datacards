@@ -34,7 +34,7 @@ def _git(cwd, *args):
     return subprocess.run(["git", "-C", str(cwd), *args], check=True, capture_output=True, text=True).stdout.strip()
 
 
-def test_promote_makes_main_exactly_acc_with_main_links(tmp_path):
+def test_promote_makes_main_exactly_acc_with_main_links(tmp_path, monkeypatch):
     origin, work = tmp_path / "origin.git", tmp_path / "work"
     _git(tmp_path, "init", "-q", "--bare", str(origin))
     _git(tmp_path, "clone", "-q", str(origin), str(work))
@@ -68,8 +68,25 @@ def test_promote_makes_main_exactly_acc_with_main_links(tmp_path):
     _git(work, "push", "-q", "origin", "main")
     _git(work, "checkout", "-q", "acc")
 
+    # main only takes pull requests: the promotion goes to promote/<acc sha>, then
+    # gh opens and merges the PR (here: a merge into main, like GitHub's).
+    from tools import promote as promote_module
+    calls = []
+
+    def fake_gh(root, *args):
+        calls.append(args)
+        if args[:2] == ("pr", "merge"):
+            _git(work, "fetch", "-q", "origin", args[2])
+            _git(work, "push", "-q", "origin", f"origin/{args[2]}:refs/heads/main")
+            _git(work, "push", "-q", "origin", "--delete", args[2])
+
+    monkeypatch.setattr(promote_module, "_gh", fake_gh)
     assert promote(push=True, root=work) == acc
-    _git(work, "fetch", "-q", "origin")
+    branch = f"promote/{acc[:9]}"
+    assert calls[0][:6] == ("pr", "create", "--base", "main", "--head", branch)
+    assert calls[1] == ("pr", "merge", branch, "--merge", "--delete-branch")
+    _git(work, "fetch", "-q", "--prune", "origin")
+    assert branch not in _git(work, "branch", "-r")
     head = "origin/main"
     assert _git(work, "show", f"{head}:output/box.json") == f'"{RAW}main/output/new.png"'
     assert _git(work, "show", f"{head}:tool.lua") == "new tool"
