@@ -16,15 +16,16 @@
 -- Composed into the model's action buttons block, the KT nodes and the cone.
 -- Wrapped in do/end: its locals don't add to the model chunk's 200-local limit.
 do
-local KT_HUD_VERSION = "ktmove_hud_v4"
-local KT_TIP_VERSION = "kttip_hud_v3"
+local KT_HUD_VERSION = "ktmove_hud_v5"
+local KT_TIP_VERSION = "kttip_hud_v4"
 local KT_HUD_COLORS = { "White", "Brown", "Red", "Orange", "Yellow",
                         "Green", "Teal", "Blue", "Purple", "Pink" }
 -- Lines per player row. Every line is its own Text with its own colour: Global UI
 -- values must be plain text, because Global.UI.getXml() returns them unescaped,
 -- so rich text (<color=...>) in a value broke every later getXml -> setXml round
 -- trip on the table (ours, and the base table's datacard overlay).
-local KT_HUD_LINES = 6
+-- 12: a Burn lists one operative per line.
+local KT_HUD_LINES = 12
 
 local function ktHudHex(c)
 	local ok, hex = pcall(function()
@@ -134,7 +135,7 @@ local function ktHudPanel(panelId, version, rowPrefix, private)
 		.. 'resizeTextForBestFit="true" resizeTextMinSize="14" resizeTextMaxSize="26" '
 		.. 'outline="#000000" outlineSize="2 -2" raycastTarget="false" /></Defaults>'
 		.. '<Panel id="' .. panelId .. '" class="' .. version .. '" active="true" rectAlignment="UpperCenter" '
-		.. 'width="1000" height="260" offsetXY="0 -80" color="#00000000" raycastTarget="false">'
+		.. 'width="1000" height="400" offsetXY="0 -80" color="#00000000" raycastTarget="false">'
 		.. '<VerticalLayout childAlignment="UpperCenter" childForceExpandWidth="true" '
 		.. 'childForceExpandHeight="false" spacing="0" raycastTarget="false">'
 		.. table.concat(rows) .. '</VerticalLayout></Panel>'
@@ -175,13 +176,14 @@ local function ktHudEnsurePanel(panelId, version, rowPrefix, private)
 end
 
 function ktHudEnsureShared()
-	return ktHudEnsurePanel("ktmove_hud", KT_HUD_VERSION .. " ktmove_hud_v3", "ktmove_txt_", false)
+	-- Older versions stay in the class: their scripts accept this panel and keep it.
+	return ktHudEnsurePanel("ktmove_hud", KT_HUD_VERSION .. " ktmove_hud_v4 ktmove_hud_v3", "ktmove_txt_", false)
 end
 
 local function ktHudEnsure() return ktHudEnsureShared() end
 
 local function ktTipEnsure()
-	return ktHudEnsurePanel("kttip_hud", KT_TIP_VERSION, "kttip_txt_", true)
+	return ktHudEnsurePanel("kttip_hud", KT_TIP_VERSION .. " kttip_hud_v3", "kttip_txt_", true)
 end
 
 local function ktHudSet(id, text)

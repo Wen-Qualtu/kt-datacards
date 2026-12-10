@@ -1,11 +1,11 @@
 -- KT_SHARED_ROLE targeting --
 SHARED_TARGET_CONE_CODE = [[
 do
-local KT_HUD_VERSION = "ktmove_hud_v4"
-local KT_TIP_VERSION = "kttip_hud_v3"
+local KT_HUD_VERSION = "ktmove_hud_v5"
+local KT_TIP_VERSION = "kttip_hud_v4"
 local KT_HUD_COLORS = { "White", "Brown", "Red", "Orange", "Yellow",
                         "Green", "Teal", "Blue", "Purple", "Pink" }
-local KT_HUD_LINES = 6
+local KT_HUD_LINES = 12
 local function ktHudHex(c)
 	local ok, hex = pcall(function()
 		return "#" .. Color.fromString(c):lerp(Color.White, 0.25):toHex(false)
@@ -103,7 +103,7 @@ local function ktHudPanel(panelId, version, rowPrefix, private)
 		.. 'resizeTextForBestFit="true" resizeTextMinSize="14" resizeTextMaxSize="26" '
 		.. 'outline="#000000" outlineSize="2 -2" raycastTarget="false" /></Defaults>'
 		.. '<Panel id="' .. panelId .. '" class="' .. version .. '" active="true" rectAlignment="UpperCenter" '
-		.. 'width="1000" height="260" offsetXY="0 -80" color="#00000000" raycastTarget="false">'
+		.. 'width="1000" height="400" offsetXY="0 -80" color="#00000000" raycastTarget="false">'
 		.. '<VerticalLayout childAlignment="UpperCenter" childForceExpandWidth="true" '
 		.. 'childForceExpandHeight="false" spacing="0" raycastTarget="false">'
 		.. table.concat(rows) .. '</VerticalLayout></Panel>'
@@ -136,11 +136,11 @@ local function ktHudEnsurePanel(panelId, version, rowPrefix, private)
 	return true
 end
 function ktHudEnsureShared()
-	return ktHudEnsurePanel("ktmove_hud", KT_HUD_VERSION .. " ktmove_hud_v3", "ktmove_txt_", false)
+	return ktHudEnsurePanel("ktmove_hud", KT_HUD_VERSION .. " ktmove_hud_v4 ktmove_hud_v3", "ktmove_txt_", false)
 end
 local function ktHudEnsure() return ktHudEnsureShared() end
 local function ktTipEnsure()
-	return ktHudEnsurePanel("kttip_hud", KT_TIP_VERSION, "kttip_txt_", true)
+	return ktHudEnsurePanel("kttip_hud", KT_TIP_VERSION .. " kttip_hud_v3", "kttip_txt_", true)
 end
 local function ktHudSet(id, text)
 	ktHudWrite(id, text)
@@ -1029,11 +1029,11 @@ KT_TARGET_CONE_ASSETS = {
   diffuse = "https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/refs/heads/acc/output/_generic-tts-objects/meshes/target-cone.png?v=e6f0f3bf",
 }
 do
-local KT_HUD_VERSION = "ktmove_hud_v4"
-local KT_TIP_VERSION = "kttip_hud_v3"
+local KT_HUD_VERSION = "ktmove_hud_v5"
+local KT_TIP_VERSION = "kttip_hud_v4"
 local KT_HUD_COLORS = { "White", "Brown", "Red", "Orange", "Yellow",
                         "Green", "Teal", "Blue", "Purple", "Pink" }
-local KT_HUD_LINES = 6
+local KT_HUD_LINES = 12
 local function ktHudHex(c)
 	local ok, hex = pcall(function()
 		return "#" .. Color.fromString(c):lerp(Color.White, 0.25):toHex(false)
@@ -1131,7 +1131,7 @@ local function ktHudPanel(panelId, version, rowPrefix, private)
 		.. 'resizeTextForBestFit="true" resizeTextMinSize="14" resizeTextMaxSize="26" '
 		.. 'outline="#000000" outlineSize="2 -2" raycastTarget="false" /></Defaults>'
 		.. '<Panel id="' .. panelId .. '" class="' .. version .. '" active="true" rectAlignment="UpperCenter" '
-		.. 'width="1000" height="260" offsetXY="0 -80" color="#00000000" raycastTarget="false">'
+		.. 'width="1000" height="400" offsetXY="0 -80" color="#00000000" raycastTarget="false">'
 		.. '<VerticalLayout childAlignment="UpperCenter" childForceExpandWidth="true" '
 		.. 'childForceExpandHeight="false" spacing="0" raycastTarget="false">'
 		.. table.concat(rows) .. '</VerticalLayout></Panel>'
@@ -1164,11 +1164,11 @@ local function ktHudEnsurePanel(panelId, version, rowPrefix, private)
 	return true
 end
 function ktHudEnsureShared()
-	return ktHudEnsurePanel("ktmove_hud", KT_HUD_VERSION .. " ktmove_hud_v3", "ktmove_txt_", false)
+	return ktHudEnsurePanel("ktmove_hud", KT_HUD_VERSION .. " ktmove_hud_v4 ktmove_hud_v3", "ktmove_txt_", false)
 end
 local function ktHudEnsure() return ktHudEnsureShared() end
 local function ktTipEnsure()
-	return ktHudEnsurePanel("kttip_hud", KT_TIP_VERSION, "kttip_txt_", true)
+	return ktHudEnsurePanel("kttip_hud", KT_TIP_VERSION .. " kttip_hud_v3", "kttip_txt_", true)
 end
 local function ktHudSet(id, text)
 	ktHudWrite(id, text)
@@ -1337,6 +1337,8 @@ local BURN_TICK = 0.05
 local BURN_HIGHLIGHT = {1, 0.35, 0}
 local BURN_BUTTON_UNITS_PER_IN = 450
 local BURN_HUD_SECONDS = 10
+local BURN_FOLLOW_SIZE = 2
+local BURN_FOLLOW_RECENTER = 0.6
 local MM = 1 / 25.4
 local burns = {}
 local function burnHud(text, seconds, shared, notes)
@@ -1458,29 +1460,38 @@ local function burnSetTargets(b, targets)
         b.inZone[t.obj.getGUID()] = t.obj
     end
 end
-function burnButtons()
-    local idx = {}
+local function burnButtonIndex(color)
     for _, b in ipairs(self.getButtons() or {}) do
-        if b.click_function == "ktBurnClick" then idx[#idx + 1] = b.index end
+        if b.click_function == "ktBurnClick" and b.label == color then return b.index end
     end
-    table.sort(idx, function(p, q) return p > q end)
-    for _, i in ipairs(idx) do self.removeButton(i) end
+    return nil
+end
+local function burnFollow(color, pointer)
+    local b = burns[color]
+    if not b or not pointer then return end
+    if b.followAt then
+        local dx, dz = pointer.x - b.followAt.x, pointer.z - b.followAt.z
+        if dx * dx + dz * dz < BURN_FOLLOW_RECENTER ^ 2 then return end
+    end
+    b.followAt = {x = pointer.x, z = pointer.z}
+    local lp = self.positionToLocal(Vector(pointer.x, pointer.y + 0.7, pointer.z))
+    local pos = {-lp.x, lp.y, lp.z}
+    local idx = burnButtonIndex(color)
+    if idx then return self.editButton({index = idx, position = pos}) end
     local sc = self.getScale()
-    for _, b in pairs(burns) do
-        local shooterObj = getObjectFromGUID(b.shooter)
-        if shooterObj then
-            local s = burnBase(shooterObj)
-            local span = 2 * (math.max(s.a, s.b) + BURN_RANGE + 1) * BURN_BUTTON_UNITS_PER_IN
-            local lp = self.positionToLocal(Vector(s.x, s.y + 0.6, s.z))
-            self.createButton({
-                click_function = "ktBurnClick", function_owner = self, label = "",
-                position = {-lp.x, lp.y, lp.z}, rotation = {0, 0, 0},
-                width = span / (sc.x ~= 0 and sc.x or 1), height = span / (sc.z ~= 0 and sc.z or 1),
-                font_size = 100, color = {0, 0, 0, 0}, hover_color = {0, 0, 0, 0},
-                press_color = {0, 0, 0, 0}, tooltip = "Click: apply Burn\nRight-click: cancel",
-            })
-        end
-    end
+    local span = BURN_FOLLOW_SIZE * BURN_BUTTON_UNITS_PER_IN
+    local clear = {0, 0, 0, 0}
+    self.createButton({
+        click_function = "ktBurnClick", function_owner = self, label = color, font_color = clear,
+        position = pos, rotation = {0, 0, 0},
+        width = span / (sc.x ~= 0 and sc.x or 1), height = span / (sc.z ~= 0 and sc.z or 1),
+        font_size = 100, color = clear, hover_color = clear, press_color = clear,
+        tooltip = "Click: apply Burn\nRight-click: cancel",
+    })
+end
+local function burnRemoveButton(color)
+    local idx = burnButtonIndex(color)
+    if idx then self.removeButton(idx) end
 end
 local function burnClear(color, text)
     local b = burns[color]
@@ -1491,7 +1502,7 @@ local function burnClear(color, text)
     end
     burns[color] = nil
     burnDrawAll()
-    burnButtons()
+    burnRemoveButton(color)
     ktHudHide(color, true)
     ktHudHide(color)
     if text then ktHud(color, burnHud(text, 3)) end
@@ -1503,6 +1514,7 @@ local function burnTick(color)
     local pointer = Player[color] and Player[color].getPointerPosition()
     if shooterObj == nil then return burnClear(color, "The operative is gone.") end
     if not pointer then return end
+    burnFollow(color, pointer)
     local shooter = burnBase(shooterObj)
     local mx, mz = burnClamp(shooter, pointer.x, pointer.z)
     local key = string.format("%.2f|%.2f|%.2f|%.2f", mx, mz, shooter.x, shooter.z)
@@ -1612,11 +1624,7 @@ local function burnPlace(color)
     if #names == 0 then
         return ktHud(color, burnHud("No operatives in the burn zone", BURN_HUD_SECONDS, true))
     end
-    if #names <= 5 then
-        ktHud(color, burnHud(names[1], BURN_HUD_SECONDS, true, {(table.unpack or unpack)(names, 2)}))
-    else
-        ktHud(color, burnHud(table.concat(names, ", "), BURN_HUD_SECONDS, true))
-    end
+    ktHud(color, burnHud(names[1], BURN_HUD_SECONDS, true, {(table.unpack or unpack)(names, 2)}))
 end
 function ktBurnClick(obj, color, alt)
     if not burns[color] then return end
@@ -1637,7 +1645,6 @@ function sharedStartBurn(params)
     pending[color] = nil
     burns[color] = {shooter = model.getGUID(), inZone = {}}
     burns[color].loop = Wait.time(function() burnTick(color) end, BURN_TICK, -1)
-    burnButtons()
     ktHud(color, burnHud("Aim the Burn marker, click to apply"))
 end
 function onScriptingButtonDown(index, color)

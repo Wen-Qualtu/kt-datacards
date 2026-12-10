@@ -1,4 +1,4 @@
-KT_MODELSCRIPT_VERSION = "819dcba31810"
+KT_MODELSCRIPT_VERSION = "455fdee5e4e2"
 
 -- START KTUI_EXTENDER_BASE --
 self.clearContextMenu()
@@ -630,11 +630,11 @@ end
 
 -- START KT_ACTION_BUTTONS --
 do
-local KT_HUD_VERSION = "ktmove_hud_v4"
-local KT_TIP_VERSION = "kttip_hud_v3"
+local KT_HUD_VERSION = "ktmove_hud_v5"
+local KT_TIP_VERSION = "kttip_hud_v4"
 local KT_HUD_COLORS = { "White", "Brown", "Red", "Orange", "Yellow",
                         "Green", "Teal", "Blue", "Purple", "Pink" }
-local KT_HUD_LINES = 6
+local KT_HUD_LINES = 12
 local function ktHudHex(c)
 	local ok, hex = pcall(function()
 		return "#" .. Color.fromString(c):lerp(Color.White, 0.25):toHex(false)
@@ -732,7 +732,7 @@ local function ktHudPanel(panelId, version, rowPrefix, private)
 		.. 'resizeTextForBestFit="true" resizeTextMinSize="14" resizeTextMaxSize="26" '
 		.. 'outline="#000000" outlineSize="2 -2" raycastTarget="false" /></Defaults>'
 		.. '<Panel id="' .. panelId .. '" class="' .. version .. '" active="true" rectAlignment="UpperCenter" '
-		.. 'width="1000" height="260" offsetXY="0 -80" color="#00000000" raycastTarget="false">'
+		.. 'width="1000" height="400" offsetXY="0 -80" color="#00000000" raycastTarget="false">'
 		.. '<VerticalLayout childAlignment="UpperCenter" childForceExpandWidth="true" '
 		.. 'childForceExpandHeight="false" spacing="0" raycastTarget="false">'
 		.. table.concat(rows) .. '</VerticalLayout></Panel>'
@@ -765,11 +765,11 @@ local function ktHudEnsurePanel(panelId, version, rowPrefix, private)
 	return true
 end
 function ktHudEnsureShared()
-	return ktHudEnsurePanel("ktmove_hud", KT_HUD_VERSION .. " ktmove_hud_v3", "ktmove_txt_", false)
+	return ktHudEnsurePanel("ktmove_hud", KT_HUD_VERSION .. " ktmove_hud_v4 ktmove_hud_v3", "ktmove_txt_", false)
 end
 local function ktHudEnsure() return ktHudEnsureShared() end
 local function ktTipEnsure()
-	return ktHudEnsurePanel("kttip_hud", KT_TIP_VERSION, "kttip_txt_", true)
+	return ktHudEnsurePanel("kttip_hud", KT_TIP_VERSION .. " kttip_hud_v3", "kttip_txt_", true)
 end
 local function ktHudSet(id, text)
 	ktHudWrite(id, text)
