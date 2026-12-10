@@ -1,6 +1,6 @@
 {
   "team": "ratlings",
-  "generated_at": "2026-12-02T12:10:54.119163+00:00",
+  "generated_at": "2026-12-10T19:10:44.603781+00:00",
   "datacards": [
     {
       "name": "RATLING FIXER",
@@ -14,26 +14,30 @@
           "name": "Battle rifle",
           "attacks": "4",
           "hit": "2+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "ranged"
         },
         {
           "name": "Sniper rifle (mobile)",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "ranged"
         },
         {
           "name": "Sniper rifle (stationary)",
           "attacks": "4",
           "hit": "2+",
           "damage": "3/3",
-          "special_rules": "Devastating 3, Heavy"
+          "special_rules": "Devastating 3, Heavy",
+          "type": "ranged"
         },
         {
           "name": "Fists",
           "attacks": "3",
           "hit": "5+",
-          "damage": "1/2"
+          "damage": "1/2",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -67,7 +71,8 @@
           "name": "Bite",
           "attacks": "4",
           "hit": "3+",
-          "damage": "2/4"
+          "damage": "2/4",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -101,26 +106,30 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "3/5",
-          "special_rules": "Blast 2\""
+          "special_rules": "Blast 2\"",
+          "type": "ranged"
         },
         {
           "name": "Power maul",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Shock"
+          "special_rules": "Shock",
+          "type": "melee"
         },
         {
           "name": "Brute shield",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee"
         },
         {
           "name": "Slabshield",
           "attacks": "4",
           "hit": "4+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -158,13 +167,15 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Range 8\", Punishing"
+          "special_rules": "Range 8\", Punishing",
+          "type": "ranged"
         },
         {
           "name": "Bayonet",
           "attacks": "4",
           "hit": "3+",
-          "damage": "4/5"
+          "damage": "4/5",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -202,20 +213,23 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "4/4",
-          "special_rules": "Devastating 1, Heavy (Dash only), Piercing 1"
+          "special_rules": "Devastating 1, Heavy (Dash only), Piercing 1",
+          "type": "ranged"
         },
         {
           "name": "Tankstopper rifle (stationary)",
           "attacks": "4",
           "hit": "2+",
           "damage": "4/2",
-          "special_rules": "Devastating 4, Heavy, Piercing 1, Severe"
+          "special_rules": "Devastating 4, Heavy, Piercing 1, Severe",
+          "type": "ranged"
         },
         {
           "name": "Fists",
           "attacks": "3",
           "hit": "5+",
-          "damage": "1/2"
+          "damage": "1/2",
+          "type": "melee"
         }
       ],
       "keywords": [
@@ -238,26 +252,30 @@
           "attacks": "5",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Range 3\", Blast 1\", Heavy (Reposition only), Limited 1, Piercing 1, Saturate"
+          "special_rules": "Range 3\", Blast 1\", Heavy (Reposition only), Limited 1, Piercing 1, Saturate",
+          "type": "ranged"
         },
         {
           "name": "Sniper rifle (mobile)",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "ranged"
         },
         {
           "name": "Sniper rifle (stationary)",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/3",
-          "special_rules": "Devastating 3, Heavy"
+          "special_rules": "Devastating 3, Heavy",
+          "type": "ranged"
         },
         {
           "name": "Bionic arm",
           "attacks": "3",
           "hit": "5+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -290,14 +308,16 @@
           "name": "Battle rifle",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "ranged"
         },
         {
           "name": "Combat knife",
           "attacks": "3",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Balanced"
+          "special_rules": "Balanced",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -331,20 +351,23 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Silent"
+          "special_rules": "Silent",
+          "type": "ranged"
         },
         {
           "name": "Suppressed sniper rifle (stationary)",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/3",
-          "special_rules": "Devastating 2, Heavy, Silent"
+          "special_rules": "Devastating 2, Heavy, Silent",
+          "type": "ranged"
         },
         {
           "name": "Dagger",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee"
         }
       ],
       "keywords": [
@@ -373,20 +396,23 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Silent"
+          "special_rules": "Silent",
+          "type": "ranged"
         },
         {
           "name": "Suppressed sniper rifle (stationary)",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/3",
-          "special_rules": "Devastating 2, Heavy, Silent"
+          "special_rules": "Devastating 2, Heavy, Silent",
+          "type": "ranged"
         },
         {
           "name": "Fists",
           "attacks": "3",
           "hit": "5+",
-          "damage": "1/2"
+          "damage": "1/2",
+          "type": "melee"
         }
       ],
       "passive_abilities": [],
@@ -415,20 +441,23 @@
           "name": "Sniper rifle (mobile)",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "ranged"
         },
         {
           "name": "Sniper rifle (stationary)",
           "attacks": "4",
           "hit": "2+",
           "damage": "3/3",
-          "special_rules": "Devastating 3, Heavy"
+          "special_rules": "Devastating 3, Heavy",
+          "type": "ranged"
         },
         {
           "name": "Fists",
           "attacks": "3",
           "hit": "5+",
-          "damage": "1/2"
+          "damage": "1/2",
+          "type": "melee"
         }
       ],
       "keywords": [
@@ -450,20 +479,23 @@
           "name": "Sniper rifle (mobile)",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "ranged"
         },
         {
           "name": "Sniper rifle (stationary)",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/3",
-          "special_rules": "Devastating 3, Heavy"
+          "special_rules": "Devastating 3, Heavy",
+          "type": "ranged"
         },
         {
           "name": "Fists",
           "attacks": "3",
           "hit": "5+",
-          "damage": "1/2"
+          "damage": "1/2",
+          "type": "melee"
         }
       ],
       "passive_abilities": [],
@@ -492,20 +524,23 @@
           "name": "Sniper rifle (mobile)",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "ranged"
         },
         {
           "name": "Sniper rifle (stationary)",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/3",
-          "special_rules": "Devastating 3, Heavy"
+          "special_rules": "Devastating 3, Heavy",
+          "type": "ranged"
         },
         {
           "name": "Fists",
           "attacks": "3",
           "hit": "5+",
-          "damage": "1/2"
+          "damage": "1/2",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -538,27 +573,30 @@
           "name": "Sniper rifle (mobile)",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "ranged"
         },
         {
           "name": "Sniper rifle (stationary)",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/3",
-          "special_rules": "Devastating 3, Heavy"
+          "special_rules": "Devastating 3, Heavy",
+          "type": "ranged"
         },
         {
           "name": "Fists",
           "attacks": "3",
           "hit": "5+",
-          "damage": "1/2"
+          "damage": "1/2",
+          "type": "melee"
         }
       ],
       "passive_abilities": [],
       "unique_actions": [
         {
           "name": "INTERCEPT COMMUNICATIONS (1AP)",
-          "description": "SUPPORT. Select one other friendly RATLING operative visible to and within 6\" of this operative. Until the end of its next activation, add 1 to that operative’s APL stat. This operative cannot perform this action while within control range of an enemy operative."
+          "description": "SUPPORT. Select one other friendly RATLING operative visible to and within 6\" of this operative. Until the end of its next activation, add 1 to that operative’s APL stat. This operative cannot perform this action while within control"
         }
       ],
       "keywords": [

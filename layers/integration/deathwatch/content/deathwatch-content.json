@@ -1,6 +1,6 @@
 {
   "team": "deathwatch",
-  "generated_at": "2026-12-02T12:09:53.521920+00:00",
+  "generated_at": "2026-12-10T19:07:15.228971+00:00",
   "datacards": [
     {
       "name": "DEATHWATCH WATCH SERGEANT",
@@ -15,21 +15,24 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Range 8\", Piercing 1"
+          "special_rules": "Range 8\", Piercing 1",
+          "type": "ranged"
         },
         {
           "name": "Plasma pistol (supercharge)",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Range 8\", Hot, Lethal 5+, Piercing 1"
+          "special_rules": "Range 8\", Hot, Lethal 5+, Piercing 1",
+          "type": "ranged"
         },
         {
           "name": "Power weapon",
           "attacks": "5",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Lethal 5+"
+          "special_rules": "Lethal 5+",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -64,14 +67,16 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged"
         },
         {
           "name": "Power maul & storm shield",
           "attacks": "5",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Shock, Shield*"
+          "special_rules": "Shock, Shield*",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -105,21 +110,24 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\", Piercing 1"
+          "special_rules": "Range 8\", Piercing 1",
+          "type": "ranged"
         },
         {
           "name": "Xenophase blade (duel)",
           "attacks": "5",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Brutal, Lethal 5+"
+          "special_rules": "Brutal, Lethal 5+",
+          "type": "melee"
         },
         {
           "name": "Xenophase blade (phase sweep)",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Brutal, Lethal 5+, Phase Sweep*"
+          "special_rules": "Brutal, Lethal 5+, Phase Sweep*",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -153,27 +161,31 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged"
         },
         {
           "name": "Frag cannon (shell)",
           "attacks": "4",
           "hit": "3+",
           "damage": "5/7",
-          "special_rules": "Piercing 1, Rending"
+          "special_rules": "Piercing 1, Rending",
+          "type": "ranged"
         },
         {
           "name": "Frag cannon (shrapnel)",
           "attacks": "5",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Torrent 2\""
+          "special_rules": "Torrent 2\"",
+          "type": "ranged"
         },
         {
           "name": "Fists",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee"
         }
       ],
       "keywords": [
@@ -197,34 +209,39 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "2/4",
-          "special_rules": "Blast 2\" (frag)"
+          "special_rules": "Blast 2\" (frag)",
+          "type": "ranged"
         },
         {
           "name": "Auxiliary grenade launcher",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Piercing 1 (krak)"
+          "special_rules": "Piercing 1 (krak)",
+          "type": "ranged"
         },
         {
           "name": "Hellstorm bolt rifle",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Torrent 1\""
+          "special_rules": "Torrent 1\"",
+          "type": "ranged"
         },
         {
           "name": "Melta bomb",
           "attacks": "4",
           "hit": "3+",
           "damage": "5/3",
-          "special_rules": "Range 3\", Devastating 3, Heavy (Reposition only), Limited 1, Piercing 2"
+          "special_rules": "Range 3\", Devastating 3, Heavy (Reposition only), Limited 1, Piercing 2",
+          "type": "ranged"
         },
         {
           "name": "Fists",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee"
         }
       ],
       "keywords": [
@@ -248,14 +265,16 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged"
         },
         {
           "name": "Heavy thunder hammer",
           "attacks": "5",
           "hit": "4+",
           "damage": "6/7",
-          "special_rules": "Shock, Stun"
+          "special_rules": "Shock, Stun",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -289,13 +308,15 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Lethal 5+"
+          "special_rules": "Lethal 5+",
+          "type": "ranged"
         },
         {
           "name": "Fists",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -329,27 +350,31 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged"
         },
         {
           "name": "Heavy plasma incinerator",
           "attacks": "5",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Piercing 1 (standard)"
+          "special_rules": "Piercing 1 (standard)",
+          "type": "ranged"
         },
         {
           "name": "Heavy plasma incinerator",
           "attacks": "5",
           "hit": "3+",
           "damage": "5/6",
-          "special_rules": "Hot, Lethal 5+, Piercing 1 (supercharge)"
+          "special_rules": "Hot, Lethal 5+, Piercing 1 (supercharge)",
+          "type": "ranged"
         },
         {
           "name": "Fists",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee"
         }
       ],
       "keywords": [
@@ -372,13 +397,15 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\", Piercing 1"
+          "special_rules": "Range 8\", Piercing 1",
+          "type": "ranged"
         },
         {
           "name": "Combat knives",
           "attacks": "5",
           "hit": "3+",
-          "damage": "4/5"
+          "damage": "4/5",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -412,34 +439,39 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged"
         },
         {
           "name": "Infernus heavy bolter (flame)",
           "attacks": "5",
           "hit": "2+",
           "damage": "3/3",
-          "special_rules": "Range 8\", Saturate, Torrent 2\""
+          "special_rules": "Range 8\", Saturate, Torrent 2\"",
+          "type": "ranged"
         },
         {
           "name": "Infernus heavy bolter",
           "attacks": "5",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Piercing Crits 1 (focused bolt)"
+          "special_rules": "Piercing Crits 1 (focused bolt)",
+          "type": "ranged"
         },
         {
           "name": "Infernus heavy bolter",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Piercing Crits 1, Torrent 1\" (sweeping bolt)"
+          "special_rules": "Piercing Crits 1, Torrent 1\" (sweeping bolt)",
+          "type": "ranged"
         },
         {
           "name": "Fists",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee"
         }
       ],
       "keywords": [
@@ -462,20 +494,23 @@
           "name": "Stalker bolt rifle (mobile)",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "ranged"
         },
         {
           "name": "Stalker bolt rifle (heavy)",
           "attacks": "4",
           "hit": "2+",
           "damage": "3/5",
-          "special_rules": "Heavy (Dash only), Lethal 5+, Piercing Crits 1"
+          "special_rules": "Heavy (Dash only), Lethal 5+, Piercing Crits 1",
+          "type": "ranged"
         },
         {
           "name": "Fists",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee"
         }
       ],
       "passive_abilities": [

@@ -1,6 +1,6 @@
 {
   "team": "inquisitorial-agents",
-  "generated_at": "2026-12-02T12:09:57.317348+00:00",
+  "generated_at": "2026-12-10T19:09:00.059207+00:00",
   "datacards": [
     {
       "name": "INTERROGATOR AGENT",
@@ -15,13 +15,15 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "2/4",
-          "special_rules": "Range 12\", Lethal 5+"
+          "special_rules": "Range 12\", Lethal 5+",
+          "type": "ranged"
         },
         {
           "name": "Fists",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -92,7 +94,8 @@
           "name": "Mechanical appendages",
           "attacks": "3",
           "hit": "5+",
-          "damage": "1/2"
+          "damage": "1/2",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -130,20 +133,23 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "2/3",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged"
         },
         {
           "name": "Knife",
           "attacks": "1",
           "hit": "2+",
           "damage": "5/7",
-          "special_rules": "Lethal 5+"
+          "special_rules": "Lethal 5+",
+          "type": "melee"
         },
         {
           "name": "Polearm",
           "attacks": "4",
           "hit": "3+",
-          "damage": "4/5"
+          "damage": "4/5",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -177,14 +183,16 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "2/3",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged"
         },
         {
           "name": "Paired blades",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Balanced, Rending"
+          "special_rules": "Balanced, Rending",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -218,13 +226,15 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/3",
-          "special_rules": "Range 6\""
+          "special_rules": "Range 6\"",
+          "type": "ranged"
         },
         {
           "name": "Fists",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -236,7 +246,7 @@
       "unique_actions": [
         {
           "name": "CHASTEN (1AP)",
-          "description": "Select one enemy operative that's a valid target for this operative and within 6\" of it, then select one additional rule (including a unique action) that enemy operative has on its datacard (excluding a weapon rule or a rule that states it is ignored for the kill/ elimination op). Until the end of that enemy operative’s next activation, it’s treated as not having that additional rule. This operative cannot perform this action while within control range of an enemy operative."
+          "description": "Select one enemy operative that's a valid target for this operative and within 6\" of it, then select one additional rule (including a unique action) that enemy operative has on its datacard (excluding a weapon rule or a rule that states it is ignored for the kill/ elimination op). Until the end of that enemy operative’s next activation, it’s treated as not having that additional rule. This operative cannot perform this action while within control range of an"
         }
       ],
       "keywords": [
@@ -259,13 +269,15 @@
           "attacks": "4",
           "hit": "2+",
           "damage": "2/3",
-          "special_rules": "Range 8\", Seek"
+          "special_rules": "Range 8\", Seek",
+          "type": "ranged"
         },
         {
           "name": "Fists",
           "attacks": "3",
           "hit": "5+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -305,13 +317,15 @@
           "attacks": "4",
           "hit": "2+",
           "damage": "3/3",
-          "special_rules": "Range 6\", Saturate, Torrent 1\""
+          "special_rules": "Range 6\", Saturate, Torrent 1\"",
+          "type": "ranged"
         },
         {
           "name": "Chainsword",
           "attacks": "4",
           "hit": "4+",
-          "damage": "4/5"
+          "damage": "4/5",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -345,27 +359,31 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Range 12\", Piercing 1"
+          "special_rules": "Range 12\", Piercing 1",
+          "type": "ranged"
         },
         {
           "name": "Scoped plasma pistol (supercharge)",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Range 12\", Hot, Lethal 5+, Piercing 1"
+          "special_rules": "Range 12\", Hot, Lethal 5+, Piercing 1",
+          "type": "ranged"
         },
         {
           "name": "Suppressed autopistol",
           "attacks": "4",
           "hit": "3+",
           "damage": "2/3",
-          "special_rules": "Range 8\", Silent"
+          "special_rules": "Range 8\", Silent",
+          "type": "ranged"
         },
         {
           "name": "Fists",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -400,14 +418,16 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "2/3",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged"
         },
         {
           "name": "Eviscerator",
           "attacks": "4",
           "hit": "4+",
           "damage": "5/6",
-          "special_rules": "Brutal"
+          "special_rules": "Brutal",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -441,41 +461,47 @@
           "attacks": "5",
           "hit": "4+",
           "damage": "4/5",
-          "special_rules": "Heavy (Dash only), Piercing Crits 1"
+          "special_rules": "Heavy (Dash only), Piercing Crits 1",
+          "type": "ranged"
         },
         {
           "name": "Heavy bolter (sweeping)",
           "attacks": "4",
           "hit": "4+",
           "damage": "4/5",
-          "special_rules": "Heavy (Dash only), Piercing Crits 1, Torrent 1\""
+          "special_rules": "Heavy (Dash only), Piercing Crits 1, Torrent 1\"",
+          "type": "ranged"
         },
         {
           "name": "Multi-melta",
           "attacks": "4",
           "hit": "4+",
           "damage": "6/3",
-          "special_rules": "Devastating 4, Heavy (Dash only), Piercing 2"
+          "special_rules": "Devastating 4, Heavy (Dash only), Piercing 2",
+          "type": "ranged"
         },
         {
           "name": "Plasma cannon (standard)",
           "attacks": "4",
           "hit": "4+",
           "damage": "4/6",
-          "special_rules": "Blast 2\", Heavy (Dash only), Piercing 1"
+          "special_rules": "Blast 2\", Heavy (Dash only), Piercing 1",
+          "type": "ranged"
         },
         {
           "name": "Plasma cannon (supercharge)",
           "attacks": "4",
           "hit": "4+",
           "damage": "5/6",
-          "special_rules": "Blast 2\", Heavy (Dash only), Hot, Lethal 5+, Piercing 1"
+          "special_rules": "Blast 2\", Heavy (Dash only), Hot, Lethal 5+, Piercing 1",
+          "type": "ranged"
         },
         {
           "name": "Servo claw",
           "attacks": "3",
           "hit": "4+",
-          "damage": "4/5"
+          "damage": "4/5",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -504,13 +530,15 @@
           "name": "Boltgun",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "ranged"
         },
         {
           "name": "Gun butt",
           "attacks": "4",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -541,7 +569,8 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Lethal 5+"
+          "special_rules": "Lethal 5+",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -572,13 +601,15 @@
           "attacks": "4",
           "hit": "2+",
           "damage": "3/3",
-          "special_rules": "Range 8\", Saturate, Torrent 2\""
+          "special_rules": "Range 8\", Saturate, Torrent 2\"",
+          "type": "ranged"
         },
         {
           "name": "Gun butt",
           "attacks": "4",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -609,62 +640,71 @@
           "attacks": "4",
           "hit": "2+",
           "damage": "3/3",
-          "special_rules": "Range 8\", Saturate, Torrent 2\""
+          "special_rules": "Range 8\", Saturate, Torrent 2\"",
+          "type": "ranged"
         },
         {
           "name": "Grenade launcher (frag)",
           "attacks": "4",
           "hit": "3+",
           "damage": "2/4",
-          "special_rules": "Blast 2\""
+          "special_rules": "Blast 2\"",
+          "type": "ranged"
         },
         {
           "name": "Grenade launcher (krak)",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Piercing 1"
+          "special_rules": "Piercing 1",
+          "type": "ranged"
         },
         {
           "name": "Hot-shot volley gun (focused)",
           "attacks": "5",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Piercing Crits 1"
+          "special_rules": "Piercing Crits 1",
+          "type": "ranged"
         },
         {
           "name": "Hot-shot volley gun (sweeping)",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Piercing Crits 1, Torrent 1\""
+          "special_rules": "Piercing Crits 1, Torrent 1\"",
+          "type": "ranged"
         },
         {
           "name": "Meltagun",
           "attacks": "4",
           "hit": "3+",
           "damage": "6/3",
-          "special_rules": "Range 6\", Devastating 4, Piercing 2"
+          "special_rules": "Range 6\", Devastating 4, Piercing 2",
+          "type": "ranged"
         },
         {
           "name": "Plasma gun (standard)",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Piercing 1"
+          "special_rules": "Piercing 1",
+          "type": "ranged"
         },
         {
           "name": "Plasma gun (supercharge)",
           "attacks": "4",
           "hit": "3+",
           "damage": "5/6",
-          "special_rules": "Hot, Lethal 5+, Piercing 1"
+          "special_rules": "Hot, Lethal 5+, Piercing 1",
+          "type": "ranged"
         },
         {
           "name": "Gun butt",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee"
         }
       ],
       "keywords": [
@@ -687,13 +727,15 @@
           "name": "Hot-shot lasgun",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "ranged"
         },
         {
           "name": "Gun butt",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -728,13 +770,15 @@
           "name": "Hot-shot lasgun",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "ranged"
         },
         {
           "name": "Gun butt",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -764,13 +808,15 @@
           "name": "Hot-shot lasgun",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "ranged"
         },
         {
           "name": "Gun butt",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee"
         }
       ],
       "passive_abilities": [],

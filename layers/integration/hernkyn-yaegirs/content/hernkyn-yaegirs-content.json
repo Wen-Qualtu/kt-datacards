@@ -1,6 +1,6 @@
 {
   "team": "hernkyn-yaegirs",
-  "generated_at": "2026-12-02T12:09:41.557701+00:00",
+  "generated_at": "2026-12-10T19:08:16.370305+00:00",
   "datacards": [
     {
       "name": "YAEGIR THEYN",
@@ -15,27 +15,31 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged"
         },
         {
           "name": "Bolt shotgun (short range)",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/4",
-          "special_rules": "Range 6\""
+          "special_rules": "Range 6\"",
+          "type": "ranged"
         },
         {
           "name": "Bolt shotgun (long range)",
           "attacks": "4",
           "hit": "5+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "ranged"
         },
         {
           "name": "Plasma knife",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Lethal 5+"
+          "special_rules": "Lethal 5+",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -69,14 +73,16 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Range 6\", Lethal 5+, Limited 1, Silent"
+          "special_rules": "Range 6\", Lethal 5+, Limited 1, Silent",
+          "type": "ranged"
         },
         {
           "name": "Dual plasma knives",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Ceaseless, Lethal 5+"
+          "special_rules": "Ceaseless, Lethal 5+",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -109,13 +115,15 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Range 9\", Ceaseless, Lethal 5+"
+          "special_rules": "Range 9\", Ceaseless, Lethal 5+",
+          "type": "ranged"
         },
         {
           "name": "Fists",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -148,27 +156,31 @@
           "attacks": "5",
           "hit": "4+",
           "damage": "4/5",
-          "special_rules": "Heavy (Reposition only), Piercing 1,  Bipod*"
+          "special_rules": "Heavy (Reposition only), Piercing 1,  Bipod*",
+          "type": "ranged"
         },
         {
           "name": "APM launcher (breaching)",
           "attacks": "5",
           "hit": "4+",
           "damage": "3/5",
-          "special_rules": "Blast 2\", Heavy (Reposition only),  Bipod*"
+          "special_rules": "Blast 2\", Heavy (Reposition only),  Bipod*",
+          "type": "ranged"
         },
         {
           "name": "APM launcher (high explosive)",
           "attacks": "5",
           "hit": "4+",
           "damage": "2/4",
-          "special_rules": "Blast 3\", Heavy (Reposition only),  Bipod*"
+          "special_rules": "Blast 3\", Heavy (Reposition only),  Bipod*",
+          "type": "ranged"
         },
         {
           "name": "Fists",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -197,13 +209,15 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "3/5",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged"
         },
         {
           "name": "Entrencher",
           "attacks": "3",
           "hit": "4+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -236,27 +250,31 @@
           "attacks": "4",
           "hit": "2+",
           "damage": "3/3",
-          "special_rules": "Devastating 3, Heavy, Piercing 1, Silent, Concealed Position*"
+          "special_rules": "Devastating 3, Heavy, Piercing 1, Silent, Concealed Position*",
+          "type": "ranged"
         },
         {
           "name": "Magna-coil rifle (mobile)",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Heavy (Reposition only), Piercing 1"
+          "special_rules": "Heavy (Reposition only), Piercing 1",
+          "type": "ranged"
         },
         {
           "name": "Magna-coil rifle (stationary)",
           "attacks": "4",
           "hit": "2+",
           "damage": "3/3",
-          "special_rules": "Devastating 3, Heavy, Piercing 1"
+          "special_rules": "Devastating 3, Heavy, Piercing 1",
+          "type": "ranged"
         },
         {
           "name": "Fists",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -289,20 +307,23 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "3/5",
-          "special_rules": "Silent"
+          "special_rules": "Silent",
+          "type": "ranged"
         },
         {
           "name": "Throwing hatchet",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Range 6\", Limited 1, Rending, Silent"
+          "special_rules": "Range 6\", Limited 1, Rending, Silent",
+          "type": "ranged"
         },
         {
           "name": "Hatchet",
           "attacks": "4",
           "hit": "3+",
-          "damage": "4/5"
+          "damage": "4/5",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -335,33 +356,38 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "3/5",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged"
         },
         {
           "name": "Bolt shotgun (short range)",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/4",
-          "special_rules": "Range 6\""
+          "special_rules": "Range 6\"",
+          "type": "ranged"
         },
         {
           "name": "Bolt shotgun (long range)",
           "attacks": "4",
           "hit": "5+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "ranged"
         },
         {
           "name": "Fists",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee"
         },
         {
           "name": "Plasma knife",
           "attacks": "4",
           "hit": "4+",
           "damage": "3/5",
-          "special_rules": "Lethal 5+"
+          "special_rules": "Lethal 5+",
+          "type": "melee"
         }
       ],
       "passive_abilities": [

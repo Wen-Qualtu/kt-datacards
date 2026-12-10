@@ -1,6 +1,6 @@
 {
   "team": "death-korps",
-  "generated_at": "2026-07-25T16:51:31.368418+00:00",
+  "generated_at": "2026-12-10T19:05:29.750628+00:00",
   "datacards": [
     {
       "name": "DEATH KORPS WATCHMASTER",
@@ -15,53 +15,128 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Range 8\""
+          }
         },
         {
           "name": "Boltgun",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": ""
+          }
         },
         {
           "name": "Plasma pistol (standard)",
           "attacks": "4",
           "hit": "4+",
           "damage": "3/5",
-          "special_rules": "Range 8\", Piercing 1"
+          "special_rules": "Range 8\", Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "3/5",
+            "WR": "Range 8\", Piercing 1"
+          }
         },
         {
           "name": "Plasma pistol (supercharge)",
           "attacks": "4",
           "hit": "4+",
           "damage": "4/5",
-          "special_rules": "Range 8\", Hot, Lethal 5+, Piercing 1"
+          "special_rules": "Range 8\", Hot, Lethal 5+, Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Hot": "After an operative uses this weapon, roll one D6: if the result is less than the weapon's Hit stat, inflict damage on that operative equal to the result multiplied by two. If it's used multiple times in one action (e.g. Blast), still only roll one D6.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "4/5",
+            "WR": "Range 8\", Hot, Lethal 5+, Piercing 1"
+          }
         },
         {
           "name": "Relic laspistol",
           "attacks": "4",
           "hit": "3+",
           "damage": "2/4",
-          "special_rules": "Range 8\", Lethal 5+"
+          "special_rules": "Range 8\", Lethal 5+",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "2/4",
+            "WR": "Range 8\", Lethal 5+"
+          }
         },
         {
           "name": "Bayonet",
           "attacks": "4",
           "hit": "3+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         },
         {
           "name": "Chainsword",
           "attacks": "4",
           "hit": "3+",
-          "damage": "4/5"
+          "damage": "4/5",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": ""
+          }
         },
         {
           "name": "Power weapon",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Lethal 5+"
+          "special_rules": "Lethal 5+",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/6",
+            "WR": "Lethal 5+"
+          }
         }
       ],
       "keywords": [
@@ -81,80 +156,81 @@
           "description": "STRATEGIC GAMBIT if this operative is in the killzone. Select one enemy operative. Whenever a friendly DEATH KORPS operative is shooting against, fighting against or retaliating against that enemy operative, that friendly operative’s weapons have the Punishing weapon rule."
         }
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "ranged",
-          "ranged",
-          "ranged",
-          "melee",
-          "melee",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Piercing x",
-          "Hot"
-        ],
-        "selection": {
-          "groups": [
-            [
-              {
-                "label": "Boltgun; bayonet",
-                "weapons": [
-                  1,
-                  5
-                ]
-              }
-            ],
-            [
-              {
-                "label": "Bolt pistol",
-                "weapons": [
-                  0
-                ]
-              },
-              {
-                "label": "plasma pistol",
-                "weapons": [
-                  2,
-                  3
-                ]
-              },
-              {
-                "label": "relic laspistol",
-                "weapons": [
-                  4
-                ]
-              }
-            ],
-            [
-              {
-                "label": "Chainsword",
-                "weapons": [
-                  6
-                ]
-              },
-              {
-                "label": "power weapon",
-                "weapons": [
-                  7
-                ]
-              }
-            ]
-          ],
-          "fixed": [],
-          "exclusive_sets": [
-            [
-              0
-            ],
-            [
-              1,
-              2
-            ]
-          ]
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 8,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Adaptive Orders",
+          "text": "If this operative doesn't issue a GUARDSMAN ORDER as a STRATEGIC GAMBIT, you can use the Inspirational Leadership firefight ploy for 0CP during this operative's activation."
+        },
+        {
+          "name": "Bring it Down!",
+          "text": "STRATEGIC GAMBIT if this operative is in the killzone. Select one enemy operative. Whenever a friendly DEATH KORPS operative is shooting against, fighting against or retaliating against that enemy operative, that friendly operative's weapons have the Punishing weapon rule."
         }
+      ],
+      "actions": [],
+      "selection": {
+        "groups": [
+          [
+            {
+              "label": "Boltgun; bayonet",
+              "weapons": [
+                1,
+                5
+              ]
+            }
+          ],
+          [
+            {
+              "label": "Bolt pistol",
+              "weapons": [
+                0
+              ]
+            },
+            {
+              "label": "plasma pistol",
+              "weapons": [
+                2,
+                3
+              ]
+            },
+            {
+              "label": "relic laspistol",
+              "weapons": [
+                4
+              ]
+            }
+          ],
+          [
+            {
+              "label": "Chainsword",
+              "weapons": [
+                6
+              ]
+            },
+            {
+              "label": "power weapon",
+              "weapons": [
+                7
+              ]
+            }
+          ]
+        ],
+        "fixed": [],
+        "exclusive_sets": [
+          [
+            0
+          ],
+          [
+            1,
+            2
+          ]
+        ]
       }
     },
     {
@@ -169,14 +245,32 @@
           "name": "Lasgun",
           "attacks": "4",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         },
         {
           "name": "Trench club",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/3",
-          "special_rules": "Shock"
+          "special_rules": "Shock",
+          "type": "melee",
+          "weapon_rules": {
+            "Shock": "The first time you strike with a critical success in each sequence, also discard one of your opponent's unresolved normal successes (or one of their critical successes if there are none)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/3",
+            "WR": "Shock"
+          }
         }
       ],
       "passive_abilities": [
@@ -192,15 +286,20 @@
         "ASTRA MILITARUM",
         "BRUISER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Shock"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 7,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Bruiser",
+          "text": "Once per turning point, when this operative is fighting or retaliating, in the Resolve Attack Dice step, you can ignore the damage inflicted on it from one normal success. If this operative is incapacitated during the Fight action, you can strike the enemy operative in that sequence with one of your unresolved successes before this operative is removed from the killzone."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "DEATH KORPS CONFIDANT",
@@ -215,38 +314,90 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "3/4",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "3/4",
+            "WR": "Range 8\""
+          }
         },
         {
           "name": "Boltgun",
           "attacks": "4",
           "hit": "4+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "3/4",
+            "WR": ""
+          }
         },
         {
           "name": "Lasgun",
           "attacks": "4",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         },
         {
           "name": "Relic laspistol",
           "attacks": "4",
           "hit": "4+",
           "damage": "2/4",
-          "special_rules": "Range 8\", Lethal 5+"
+          "special_rules": "Range 8\", Lethal 5+",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "2/4",
+            "WR": "Range 8\", Lethal 5+"
+          }
         },
         {
           "name": "Bayonet",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         },
         {
           "name": "Chainsword",
           "attacks": "4",
           "hit": "4+",
-          "damage": "4/5"
+          "damage": "4/5",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "4/5",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -266,53 +417,58 @@
         "ASTRA MILITARUM",
         "CONFIDANT"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "ranged",
-          "ranged",
-          "melee",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x"
-        ],
-        "selection": {
-          "groups": [
-            [
-              {
-                "label": "Boltgun; bayonet",
-                "weapons": [
-                  1,
-                  4
-                ]
-              },
-              {
-                "label": "lasgun; bayonet",
-                "weapons": [
-                  2,
-                  4
-                ]
-              },
-              {
-                "label": "Bolt pistol; chainsword",
-                "weapons": [
-                  0,
-                  5
-                ]
-              },
-              {
-                "label": "relic laspistol; chainsword",
-                "weapons": [
-                  3,
-                  5
-                ]
-              }
-            ]
-          ],
-          "fixed": []
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 7,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Second in Command",
+          "text": "If a friendly WATCHMASTER operative is incapacitated and removed from the killzone, you can use this rule. If you do, until the end of the battle, this operative can issue a GUARDSMAN ORDER as a STRATEGIC GAMBIT (even though it's not a WATCHMASTER operative)."
+        },
+        {
+          "name": "Directive",
+          "text": "Whenever this operative is activated, if you haven't used the Second in Command rule during the battle, you can select one other ready friendly DEATH KORPS operative visible to and within 6\" of it. When this operative is expended, activate that other friendly operative before your opponent activates (if that operative is a TROOPER, ignore its Group Activation rule)."
         }
+      ],
+      "actions": [],
+      "selection": {
+        "groups": [
+          [
+            {
+              "label": "Boltgun; bayonet",
+              "weapons": [
+                1,
+                4
+              ]
+            },
+            {
+              "label": "lasgun; bayonet",
+              "weapons": [
+                2,
+                4
+              ]
+            },
+            {
+              "label": "Bolt pistol; chainsword",
+              "weapons": [
+                0,
+                5
+              ]
+            },
+            {
+              "label": "relic laspistol; chainsword",
+              "weapons": [
+                3,
+                5
+              ]
+            }
+          ]
+        ],
+        "fixed": []
       }
     },
     {
@@ -328,48 +484,121 @@
           "attacks": "4",
           "hit": "2+",
           "damage": "3/3",
-          "special_rules": "Range 8\", Saturate, Torrent 2\""
+          "special_rules": "Range 8\", Saturate, Torrent 2\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Saturate": "The defender cannot retain cover saves.",
+            "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "2+",
+            "DMG": "3/3",
+            "WR": "Range 8\", Saturate, Torrent 2\""
+          }
         },
         {
           "name": "Grenade launcher (frag)",
           "attacks": "4",
           "hit": "4+",
           "damage": "2/4",
-          "special_rules": "Blast 2\""
+          "special_rules": "Blast 2\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Blast x": "The target you select is the primary target. After shooting the primary target, shoot with this weapon against each secondary target in an order of your choice (roll each sequence separately). Secondary targets are other operatives visible to and within x of the primary target, e.g. Blast 2\" (they are all valid targets, regardless of a Conceal order). Secondary targets are in cover and obscured if the primary target was."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "2/4",
+            "WR": "Blast 2\""
+          }
         },
         {
           "name": "Grenade launcher (krak)",
           "attacks": "4",
           "hit": "4+",
           "damage": "4/5",
-          "special_rules": "Piercing 1"
+          "special_rules": "Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "4/5",
+            "WR": "Piercing 1"
+          }
         },
         {
           "name": "Meltagun",
           "attacks": "4",
           "hit": "4+",
           "damage": "6/3",
-          "special_rules": "Range 6\", Devastating 4, Piercing 2"
+          "special_rules": "Range 6\", Devastating 4, Piercing 2",
+          "type": "ranged",
+          "weapon_rules": {
+            "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "6/3",
+            "WR": "Range 6\", Devastating 4, Piercing 2"
+          }
         },
         {
           "name": "Plasma gun (standard)",
           "attacks": "4",
           "hit": "4+",
           "damage": "4/6",
-          "special_rules": "Piercing 1"
+          "special_rules": "Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "4/6",
+            "WR": "Piercing 1"
+          }
         },
         {
           "name": "Plasma gun (supercharge)",
           "attacks": "4",
           "hit": "4+",
           "damage": "5/6",
-          "special_rules": "Hot, Lethal 5+, Piercing 1"
+          "special_rules": "Hot, Lethal 5+, Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Hot": "After an operative uses this weapon, roll one D6: if the result is less than the weapon's Hit stat, inflict damage on that operative equal to the result multiplied by two. If it's used multiple times in one action (e.g. Blast), still only roll one D6.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "5/6",
+            "WR": "Hot, Lethal 5+, Piercing 1"
+          }
         },
         {
           "name": "Bayonet",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "keywords": [
@@ -378,62 +607,51 @@
         "ASTRA MILITARUM",
         "GUNNER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "ranged",
-          "ranged",
-          "ranged",
-          "ranged",
-          "melee"
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 7,
+        "Base": 25
+      },
+      "abilities": [],
+      "actions": [],
+      "selection": {
+        "groups": [
+          [
+            {
+              "label": "bayonet and flamer",
+              "weapons": [
+                0,
+                6
+              ]
+            },
+            {
+              "label": "bayonet and grenade launcher",
+              "weapons": [
+                1,
+                2,
+                6
+              ]
+            },
+            {
+              "label": "bayonet and meltagun",
+              "weapons": [
+                3,
+                6
+              ]
+            },
+            {
+              "label": "bayonet and plasma gun",
+              "weapons": [
+                4,
+                5,
+                6
+              ]
+            }
+          ]
         ],
-        "weapon_rule_names": [
-          "Range x",
-          "Saturate",
-          "Torrent x",
-          "Blast x",
-          "Piercing x",
-          "Devastating x",
-          "Hot"
-        ],
-        "selection": {
-          "groups": [
-            [
-              {
-                "label": "bayonet and flamer",
-                "weapons": [
-                  0,
-                  6
-                ]
-              },
-              {
-                "label": "bayonet and grenade launcher",
-                "weapons": [
-                  1,
-                  2,
-                  6
-                ]
-              },
-              {
-                "label": "bayonet and meltagun",
-                "weapons": [
-                  3,
-                  6
-                ]
-              },
-              {
-                "label": "bayonet and plasma gun",
-                "weapons": [
-                  4,
-                  5,
-                  6
-                ]
-              }
-            ]
-          ],
-          "fixed": []
-        }
+        "fixed": []
       }
     },
     {
@@ -448,13 +666,29 @@
           "name": "Lasgun",
           "attacks": "4",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         },
         {
           "name": "Bayonet",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -475,13 +709,25 @@
         "ASTRA MILITARUM",
         "MEDIC"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": []
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 7,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Medic!",
+          "text": "The first time during each turning point that another friendly DEATH KORPS operative would be incapacitated while visible to and within 3\" of this operative, you can use this rule, providing neither this nor that operative is within control range of an enemy operative. If you do, that friendly operative isn't incapacitated, has 1 wound remaining and cannot be incapacitated for the remainder of the action. After that action, that friendly operative can immediately perform a free Dash action, but must end that move within this operative's control range. Subtract 1 from this and that operative's APL stats until the end of their next activations respectively, and if this rule was used during that friendly operative's activation, that activation ends. You cannot use this rule if this operative is incapacitated, or if it's a Shoot action and this operative would be a primary or secondary target."
+        }
+      ],
+      "actions": [
+        {
+          "name": "MEDIKIT (1AP)",
+          "text": "Select one friendly DEATH KORPS operative within this operative's control range to regain up to 2D3 lost wounds. It cannot be an operative that the Medic! rule was used on during this turning point. This operative cannot perform this action while within control range of an enemy operative."
+        }
+      ]
     },
     {
       "name": "DEATH KORPS SAPPER",
@@ -495,20 +741,49 @@
           "name": "Lasgun",
           "attacks": "4",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         },
         {
           "name": "Remote detonator",
           "attacks": "4",
           "hit": "2+",
           "damage": "5/6",
-          "special_rules": "Heavy (Dash only), Limited 1, Piercing 1, Silent, Detonate*"
+          "special_rules": "Heavy (Dash only), Limited 1, Piercing 1, Silent, Detonate*",
+          "type": "ranged",
+          "weapon_rules": {
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
+            "Limited x": "After an operative uses this weapon a number of times in the battle equal to x, they no longer have it. If it's used multiple times in one action (e.g. Blast), treat this as one use.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Silent": "An operative can perform the Shoot action with this weapon while it has a Conceal order."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "2+",
+            "DMG": "5/6",
+            "WR": "Heavy (Dash only), Limited 1, Piercing 1, Silent, Detonate*"
+          }
         },
         {
           "name": "Bayonet",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -528,19 +803,24 @@
         "ASTRA MILITARUM",
         "SAPPER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Heavy",
-          "Limited x",
-          "Piercing x",
-          "Silent"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 7,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Mine Layer",
+          "text": "This operative is carrying your Mine marker. It can perform the Pick Up Marker action on that marker, and whenever it performs the Place Marker action on that marker, it can immediately perform a free Dash action."
+        },
+        {
+          "name": "*Detonate",
+          "text": "Don't select a valid target. Instead, shoot against each operative within 2\" of your Mine marker, unless Heavy terrain is wholly intervening between that operative and that marker. Each of those operatives cannot be in cover or obscured. Roll each sequence separately in an order of your choice. This weapon cannot be selected if your Mine marker isn't in the killzone. At the end of the action, remove your Mine marker from the killzone. In a killzone that uses the close quarters rules (e.g. Killzone: Tomb World), this weapon has the Lethal 5+ weapon rule."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "DEATH KORPS SNIPER",
@@ -555,26 +835,65 @@
           "attacks": "4",
           "hit": "2+",
           "damage": "3/3",
-          "special_rules": "Devastating 3, Heavy, Silent, Concealed Position*"
+          "special_rules": "Devastating 3, Heavy, Silent, Concealed Position*",
+          "type": "ranged",
+          "weapon_rules": {
+            "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
+            "Silent": "An operative can perform the Shoot action with this weapon while it has a Conceal order."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "2+",
+            "DMG": "3/3",
+            "WR": "Devastating 3, Heavy, Silent, Concealed Position*"
+          }
         },
         {
           "name": "Long-las (mobile)",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": ""
+          }
         },
         {
           "name": "Long-las (stationary)",
           "attacks": "4",
           "hit": "2+",
           "damage": "3/3",
-          "special_rules": "Devastating 3, Heavy"
+          "special_rules": "Devastating 3, Heavy",
+          "type": "ranged",
+          "weapon_rules": {
+            "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "2+",
+            "DMG": "3/3",
+            "WR": "Devastating 3, Heavy"
+          }
         },
         {
           "name": "Bayonet",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -590,19 +909,20 @@
         "ASTRA MILITARUM",
         "SNIPER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee",
-          "melee",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Devastating x",
-          "Heavy",
-          "Silent"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 7,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "*Concealed Position",
+          "text": "This operative can only use this weapon the first time it's performing the Shoot action during the battle."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "DEATH KORPS SPOTTER",
@@ -616,20 +936,48 @@
           "name": "Lasgun",
           "attacks": "4",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         },
         {
           "name": "Mortar barrage",
           "attacks": "4",
           "hit": "4+",
           "damage": "3/5",
-          "special_rules": "Blast 2\", Heavy (Dash only), Silent"
+          "special_rules": "Blast 2\", Heavy (Dash only), Silent",
+          "type": "ranged",
+          "weapon_rules": {
+            "Blast x": "The target you select is the primary target. After shooting the primary target, shoot with this weapon against each secondary target in an order of your choice (roll each sequence separately). Secondary targets are other operatives visible to and within x of the primary target, e.g. Blast 2\" (they are all valid targets, regardless of a Conceal order). Secondary targets are in cover and obscured if the primary target was.",
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
+            "Silent": "An operative can perform the Shoot action with this weapon while it has a Conceal order."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "3/5",
+            "WR": "Blast 2\", Heavy (Dash only), Silent"
+          }
         },
         {
           "name": "Bayonet",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [],
@@ -645,18 +993,20 @@
         "ASTRA MILITARUM",
         "SPOTTER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Blast x",
-          "Heavy",
-          "Silent"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 7,
+        "Base": 25
+      },
+      "abilities": [],
+      "actions": [
+        {
+          "name": "SPOT (1AP)",
+          "text": "SUPPORT. Select one enemy operative visible to this operative. Until the end of the turning point, whenever a friendly DEATH KORPS operative within 3\" of this operative is shooting that enemy operative, you can use this effect. If you do:\n• That friendly operative's ranged weapons have the Seek Light weapon rule.\n• That enemy operative cannot be obscured. This operative cannot perform this action while within control range of an enemy operative."
+        }
+      ]
     },
     {
       "name": "DEATH KORPS TROOPER",
@@ -670,13 +1020,29 @@
           "name": "Lasgun",
           "attacks": "4",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         },
         {
           "name": "Bayonet",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -692,13 +1058,20 @@
         "ASTRA MILITARUM",
         "TROOPER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": []
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 7,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Group Activation",
+          "text": "Whenever this operative is expended, you must then activate one other ready friendly DEATH KORPS TROOPER operative (if able) before your opponent activates. When that other operative is expended, your opponent then activates as normal (in other words, you cannot activate more than two operatives in succession with this rule)."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "DEATH KORPS VETERAN",
@@ -712,13 +1085,29 @@
           "name": "Lasgun",
           "attacks": "4",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         },
         {
           "name": "Bionic arm",
           "attacks": "3",
           "hit": "4+",
-          "damage": "4/5"
+          "damage": "4/5",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "4/5",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -738,13 +1127,24 @@
         "ASTRA MILITARUM",
         "VETERAN"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": []
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 7,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Veteran Guardsman",
+          "text": "Whenever this operative is activated, it can receive one GUARDSMAN ORDER."
+        },
+        {
+          "name": "Bionics",
+          "text": "Normal Dmg of 3 or more inflicts 1 less damage on this operative."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "DEATH KORPS VOX-OPERATOR",
@@ -758,13 +1158,29 @@
           "name": "Lasgun",
           "attacks": "4",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         },
         {
           "name": "Bayonet",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -785,13 +1201,25 @@
         "ASTRA MILITARUM",
         "VOX-OPERATOR"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": []
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 7,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Relay Orders",
+          "text": "Once per turning point, when this operative receives a GUARDSMAN ORDER, if it's not within control range of enemy operatives, it can relay that order. Whenever an order is relayed, all friendly DEATH KORPS operatives in the killzone receive that order, then subtract 1 from this operative's APL stat until the end of its next activation."
+        }
+      ],
+      "actions": [
+        {
+          "name": "SIGNAL (1AP)",
+          "text": "SUPPORT. Select one other friendly DEATH KORPS operative visible to and within 6\" of this operative. Until the end of that operative's next activation, add 1 to its APL stat. This operative cannot perform this action while within control range of an enemy operative."
+        }
+      ]
     },
     {
       "name": "DEATH KORPS ZEALOT",
@@ -805,13 +1233,29 @@
           "name": "Lasgun",
           "attacks": "4",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         },
         {
           "name": "Bayonet",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -831,13 +1275,24 @@
         "ASTRA MILITARUM",
         "ZEALOT"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": []
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 5,
+        "Wounds": 7,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "The Emperor Protects",
+          "text": "Whenever an operative is shooting this operative, you can re-roll any of your defence dice."
+        },
+        {
+          "name": "Uplifting Primer",
+          "text": "SUPPORT. Whenever a friendly DEATH KORPS operative is within 3\" of this operative, that friendly operative's weapons have the Severe weapon rule."
+        }
+      ],
+      "actions": []
     }
   ],
   "equipment": [
@@ -895,46 +1350,7 @@
   "operatives_selection": [
     {
       "name": "OPERATIVE SELECTION",
-      "text": "DEATH KORPS \nKILL TEAM\nARCHETYPES: SECURITY, SEEK & DESTROY\nOPERATIVES\n \n↘ 1 DEATH KORPS WATCHMASTER operative \nwith the following:\n• Boltgun; bayonet\n Or one option from each of the following:\n• Bolt pistol, plasma pistol or relic laspistol\n• Chainsword or power weapon \n \n↘ 4 TROOPER operatives \n \n↘ 9 DEATH KORPS operatives selected from the \nfollowing list:\n• BRUISER\n• CONFIDANT with one of the \nfollowing options:\n \n○ Boltgun or lasgun; bayonet\n \n○ Bolt pistol or relic laspistol; chainsword\n• GUNNER with bayonet and flamer\n• GUNNER with bayonet \nand grenade launcher\nCONTINUES ON OTHER SIDE\n\n---\n\n• GUNNER with bayonet and meltagun\n• GUNNER with bayonet and plasma gun\n• MEDIC\n• SAPPER\n• SNIPER\n• SPOTTER\n• TROOPER\n• VETERAN\n• VOX-OPERATOR\n• ZEALOT \nOther than TROOPER operatives, your kill team \ncan only include each operative on this list once.\n Up to four times, instead of selecting one of \nthese TROOPER operatives, you can select \none DEATH KORPS ploy to cost you 0CP for \nthe battle.",
-      "selection": {
-        "DEATH KORPS WATCHMASTER": [
-          [
-            "Boltgun; bayonet"
-          ],
-          [
-            "Bolt pistol",
-            "plasma pistol",
-            "relic laspistol"
-          ],
-          [
-            "Chainsword",
-            "power weapon"
-          ]
-        ],
-        "DEATH KORPS BRUISER": [],
-        "DEATH KORPS CONFIDANT": [
-          [
-            "Boltgun or lasgun; bayonet",
-            "Bolt pistol or relic laspistol; chainsword"
-          ]
-        ],
-        "DEATH KORPS MEDIC": [],
-        "DEATH KORPS SAPPER": [],
-        "DEATH KORPS SNIPER": [],
-        "DEATH KORPS SPOTTER": [],
-        "DEATH KORPS TROOPER": [],
-        "DEATH KORPS VETERAN": [],
-        "DEATH KORPS VOX-OPERATOR": [],
-        "DEATH KORPS ZEALOT": [],
-        "DEATH KORPS GUNNER": [
-          [
-            "bayonet and flamer",
-            "bayonet and grenade launcher",
-            "bayonet and meltagun",
-            "bayonet and plasma gun"
-          ]
-        ]
-      }
+      "text": "DEATH KORPS \nKILL TEAM\nARCHETYPES: SECURITY, SEEK & DESTROY\nOPERATIVES\n \n↘ 1 DEATH KORPS WATCHMASTER operative \nwith the following:\n• Boltgun; bayonet\n Or one option from each of the following:\n• Bolt pistol, plasma pistol or relic laspistol\n• Chainsword or power weapon \n \n↘ 4 TROOPER operatives \n \n↘ 9 DEATH KORPS operatives selected from the \nfollowing list:\n• BRUISER\n• CONFIDANT with one of the \nfollowing options:\n \n○ Boltgun or lasgun; bayonet\n \n○ Bolt pistol or relic laspistol; chainsword\n• GUNNER with bayonet and flamer\n• GUNNER with bayonet \nand grenade launcher\nCONTINUES ON OTHER SIDE\n\n---\n\n• GUNNER with bayonet and meltagun\n• GUNNER with bayonet and plasma gun\n• MEDIC\n• SAPPER\n• SNIPER\n• SPOTTER\n• TROOPER\n• VETERAN\n• VOX-OPERATOR\n• ZEALOT \nOther than TROOPER operatives, your kill team \ncan only include each operative on this list once.\n Up to four times, instead of selecting one of \nthese TROOPER operatives, you can select \none DEATH KORPS ploy to cost you 0CP for \nthe battle."
     }
   ],
   "strategy_ploys": [
@@ -955,17 +1371,5 @@
       "text": "DEATH KORPS\nSTRATEGY PLOY\nREGROUP\nEven in the confusion of combat, the Death Korps of \nKrieg retain their focus, returning to formation as they \ndestroy the enemy with accurate las fire.\nSUPPORT. Select one friendly DEATH KORPS \noperative that’s more than 3\" from enemy \noperatives. Each other friendly DEATH KORPS \noperative within 5\" of that operative and not \nwithin control range of enemy operatives can \nimmediately perform a free Dash action in an \norder of your choice, but each that does so must \nend that move closer to that operative. Note that \na Comms Device from universal equipment only \naffects the second distance of this rule.\nYou cannot use this ploy and the Chronometer \nfaction equipment STRATEGIC GAMBIT during \nthe same turning point."
     }
   ],
-  "node_weapon_rules": {
-    "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
-    "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
-    "Hot": "After an operative uses this weapon, roll one D6: if the result is less than the weapon's Hit stat, inflict damage on that operative equal to the result multiplied by two. If it's used multiple times in one action (e.g. Blast), still only roll one D6.",
-    "Shock": "The first time you strike with a critical success in each sequence, also discard one of your opponent's unresolved normal successes (or one of their critical successes if there are none).",
-    "Saturate": "The defender cannot retain cover saves.",
-    "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately).",
-    "Blast x": "The target you select is the primary target. After shooting the primary target, shoot with this weapon against each secondary target in an order of your choice (roll each sequence separately). Secondary targets are other operatives visible to and within x of the primary target, e.g. Blast 2\" (they are all valid targets, regardless of a Conceal order). Secondary targets are in cover and obscured if the primary target was.",
-    "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
-    "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
-    "Limited x": "After an operative uses this weapon a number of times in the battle equal to x, they no longer have it. If it's used multiple times in one action (e.g. Blast), treat this as one use.",
-    "Silent": "An operative can perform the Shoot action with this weapon while it has a Conceal order."
-  }
+  "model_data_version": 1
 }
