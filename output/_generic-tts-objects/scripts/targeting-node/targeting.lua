@@ -1458,14 +1458,6 @@ local function burnSetTargets(b, targets)
         b.inZone[t.obj.getGUID()] = t.obj
     end
 end
-local function burnList(targets)
-    local notes = {}
-    for i, t in ipairs(targets) do
-        local name = tostring(t.obj.getName() or "operative"):gsub("%b[]", "")
-        notes[#notes + 1] = string.format('%d. %s  %.1f"', i, name, t.gap)
-    end
-    return notes
-end
 function burnButtons()
     local idx = {}
     for _, b in ipairs(self.getButtons() or {}) do
@@ -1521,22 +1513,110 @@ local function burnTick(color)
     local targets = burnTargets(shooterObj, shooter, mx, mz)
     burnSetTargets(b, targets)
     burnDrawAll()
-    ktHud(color, burnHud(#targets .. " operative" .. (#targets == 1 and "" or "s") .. " in the burn zone",
-        nil, false, {"Click (or 9) to apply, right-click (or 0) to cancel"}))
+    ktHud(color, burnHud(#targets .. " operative" .. (#targets == 1 and "" or "s") .. " in the burn zone"))
+end
+local function burnName(obj)
+    local name = tostring(obj.getName() or "operative"):gsub("%b[]", "")
+    name = name:gsub("^.-{%d+/%d+}%s*", ""):gsub("^%s+", ""):gsub("%s+$", "")
+    return name ~= "" and name or "operative"
+end
+local BURN_IGNORE_TYPES = {Scripting = true, Surface = true, Hand = true, Card = true, Deck = true,
+    Dice = true, Tile = true}
+local BURN_NO_COVER = {"teleport", "fire step", "razor wire", "ladder"}
+local function burnIgnored(obj)
+    if obj == nil or obj == self or BURN_IGNORE_TYPES[obj.type] then return true end
+    local name = tostring(obj.getName() or ""):lower():gsub("^%s+", "")
+    for _, prefix in ipairs(BURN_NO_COVER) do
+        if name:sub(1, #prefix) == prefix then return true end
+    end
+    if obj.type == "Board" then
+        local size = obj.getBoundsNormalized().size
+        if math.min(size.x, size.z) >= 12 then return true end
+    end
+    for _, tag in ipairs(obj.getTags() or {}) do
+        tag = tostring(tag)
+        if tag == "KTUIMini" or tag == "KTUI_ToolActive" or tag == "KT24Token" or tag == "KT_Objective"
+            or tag:find("KTUIToken", 1, true) == 1 then return true end
+    end
+    return false
+end
+local function burnHeavy(obj)
+    local desc = tostring(obj.getDescription() or ""):lower()
+    local first = desc:match("^%s*([^\n]*)") or ""
+    for _, text in ipairs({tostring(obj.getName() or ""):lower(), first, desc}) do
+        if text:find("heavy", 1, true) then return true end
+        if text:find("light", 1, true) or text:find("portable", 1, true) then return false end
+    end
+    return true
+end
+local function burnBottom(obj)
+    local b = obj.getBounds()
+    return b.center.y - b.size.y * 0.5
+end
+local function burnSupports(obj, skip)
+    local pos = obj.getPosition()
+    for _, hit in ipairs(Physics.cast({origin = {x = pos.x, y = burnBottom(obj) + 0.5, z = pos.z},
+            direction = {x = 0, y = -1, z = 0}, type = 1, max_distance = 1.5}) or {}) do
+        if hit.hit_object ~= nil then skip[hit.hit_object.getGUID()] = true end
+    end
+end
+function burnObscured(shooterObj, s, targetObj, t)
+    local skip = {}
+    burnSupports(shooterObj, skip)
+    burnSupports(targetObj, skip)
+    local a = {x = s.x, y = burnBottom(shooterObj) + 0.1, z = s.z}
+    local ty = burnBottom(targetObj) + 0.1
+    local dx, dz = t.x - s.x, t.z - s.z
+    local flat = math.sqrt(dx * dx + dz * dz)
+    if flat < 1e-6 then return false end
+    local nx, nz = -dz / flat, dx / flat
+    local side = burnRadius(t, nx, nz) * 0.9
+    local near = burnRadius(s, dx, dz) + 1
+    for _, k in ipairs({0, -1, 1}) do
+        local b = {x = t.x + nx * side * k, y = ty, z = t.z + nz * side * k}
+        local d = {x = b.x - a.x, y = b.y - a.y, z = b.z - a.z}
+        local len = math.sqrt(d.x * d.x + d.y * d.y + d.z * d.z)
+        local far = len - burnRadius(t, -dx, -dz) - 1
+        local pieces = {}
+        local function record(hits)
+            for _, hit in ipairs(hits or {}) do
+                local obj = hit.hit_object
+                if hit.point and not burnIgnored(obj) and not skip[obj.getGUID()] then
+                    local p = hit.point
+                    local at = ((p.x - a.x) * d.x + (p.y - a.y) * d.y + (p.z - a.z) * d.z) / len
+                    local piece = pieces[obj.getGUID()] or {obj = obj, sIn = at, sOut = at}
+                    piece.sIn, piece.sOut = math.min(piece.sIn, at), math.max(piece.sOut, at)
+                    pieces[obj.getGUID()] = piece
+                end
+            end
+        end
+        record(Physics.cast({origin = a, direction = d, type = 1, max_distance = len}))
+        record(Physics.cast({origin = b, direction = {x = -d.x, y = -d.y, z = -d.z}, type = 1, max_distance = len}))
+        for _, piece in pairs(pieces) do
+            if piece.sOut > near and piece.sIn < far and burnHeavy(piece.obj) then return true end
+        end
+    end
+    return false
 end
 local function burnPlace(color)
     local b = burns[color]
     if not b or not b.marker then return end
     local shooterObj = getObjectFromGUID(b.shooter)
     local targets = shooterObj and burnTargets(shooterObj, b.shooterBase, b.marker.x, b.marker.z) or {}
-    local notes = burnList(targets)
-    burnClear(color)
-    if #targets > 0 then
-        notes[#notes + 1] = {text = "Not in cover; check visible / obscured.", color = "FF9F1A"}
+    local names = {}
+    for _, t in ipairs(targets) do
+        local okObscured, obscured = pcall(burnObscured, shooterObj, b.shooterBase, t.obj, burnBase(t.obj))
+        names[#names + 1] = burnName(t.obj) .. ((okObscured and obscured) and " (obscured)" or "")
     end
-    ktHud(color, burnHud(#targets == 0 and "No operatives in the burn zone"
-        or (#targets .. " operative" .. (#targets == 1 and "" or "s") .. " burned, shoot each closest first:"),
-        BURN_HUD_SECONDS, true, notes))
+    burnClear(color)
+    if #names == 0 then
+        return ktHud(color, burnHud("No operatives in the burn zone", BURN_HUD_SECONDS, true))
+    end
+    if #names <= 5 then
+        ktHud(color, burnHud(names[1], BURN_HUD_SECONDS, true, {(table.unpack or unpack)(names, 2)}))
+    else
+        ktHud(color, burnHud(table.concat(names, ", "), BURN_HUD_SECONDS, true))
+    end
 end
 function ktBurnClick(obj, color, alt)
     if not burns[color] then return end
@@ -1558,8 +1638,7 @@ function sharedStartBurn(params)
     burns[color] = {shooter = model.getGUID(), inZone = {}}
     burns[color].loop = Wait.time(function() burnTick(color) end, BURN_TICK, -1)
     burnButtons()
-    ktHud(color, burnHud("Aim the 40mm Burn marker (wholly within 6\")", nil, false,
-        {"Click (or 9) to apply, right-click (or 0) to cancel"}))
+    ktHud(color, burnHud("Aim the Burn marker, click to apply"))
 end
 function onScriptingButtonDown(index, color)
     local b = burns[color]
