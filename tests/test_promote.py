@@ -11,11 +11,14 @@ RAW = "https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/"
 def test_rewrite_only_touches_our_repo_links():
     text = (f'"{RAW}acc/output/x.png?v=1" "{RAW}refs/heads/acc/output/_generic-tts-objects/a.lua" '
             '"https://raw.githubusercontent.com/xSpaghettyx/KT24-Table-The-Killzone-Mod/refs/heads/acc/x.png" '
-            f'"{RAW}accent/output/y.png" "branch acc/ stays"')
+            f'"{RAW}accent/output/y.png" "branch acc/ stays" '
+            # A base URL ending at the branch (the spawner's SPAWNER_REPO_BASE_URL, JSON-escaped in Lua).
+            f'SPAWNER_REPO_BASE_URL = \\"{RAW}refs/heads/acc\\" "{RAW}acc-old/x"')
     out = rewrite_text(text, "acc", "main")
     assert f"{RAW}main/output/x.png?v=1" in out and f"{RAW}refs/heads/main/output/_generic-tts-objects/a.lua" in out
     assert "xSpaghettyx/KT24-Table-The-Killzone-Mod/refs/heads/acc/" in out, "other repos untouched"
-    assert f"{RAW}accent/" in out and "branch acc/ stays" in out
+    assert f"{RAW}accent/" in out and "branch acc/ stays" in out and f"{RAW}acc-old/" in out
+    assert f'\\"{RAW}refs/heads/main\\"' in out, "a link ending at the branch is rewritten too"
     assert rewrite_text(out, "main", "acc") == text
 
 
