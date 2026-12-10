@@ -9,9 +9,8 @@ built from the per-model sprint-movement-tool.lua (compose_sprint_session).
 
 With SHARED_TOOLS_PUBLISHED on, the board's published parts (scripts/ktui-extender)
 carry these shared parts: our UI Extender board only goes on tables together with
-both nodes. COMMAND_NODE_SHARED_TOOLS does the same for the Command Node's loader;
-it stays off, because every Command Node (in any mod) downloads that loader from
-main. CARD_SHARED_TOOLS makes the card boxes stamp the clean model base + the
+both nodes. COMMAND_NODE_SHARED_TOOLS does the same for the Command Node's loader
+(with the model facing block, like the cards). CARD_SHARED_TOOLS makes the card boxes stamp the clean model base + the
 KT_TOOLS connector too (tables need both nodes); cards download what they stamp
 from scripts/card-tools, so switching it needs no new boxes. The saved board always embeds the
 shared parts as its fallback, used only when the manifest can't be read.
@@ -26,6 +25,7 @@ from pathlib import Path
 from .ktui_model_script import (EXTENDER_BASE_TAG, MODEL_FACING_TAG, compose_action_buttons,
                                 compose_model_scripts_bundle, tagged_block)
 from .lua_minify import read_lua, strip_lua_comments
+from .url_branch import url_branch
 
 TOOLS_TAG = "KT_TOOLS"
 SHARED_TOOLS_PUBLISHED = True
@@ -48,16 +48,13 @@ def node_static_dir(role: str) -> Path:
 # images by URL.
 MODE_ICONS = {"Sprint": "sprint.png", "Turn": "turn.png", "Leap": "leap.png"}
 MODE_ICONS_STATIC_DIR = Path("_generic-tts-objects") / "icons"
-GENERIC_URL = "https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/refs/heads/main/output/_generic-tts-objects/"
-
-
 def published_url(branch: str) -> str:
-    """Base URL of a published folder (scripts/, icons/, meshes/, the loader):
-    prod output/_generic-tts-objects on main, else acc/_generic-tts-objects on
-    that branch (ACC test copies; see acc/README.md)."""
-    if branch == "main":
-        return GENERIC_URL
-    return f"https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/refs/heads/{branch}/acc/_generic-tts-objects/"
+    """Base URL of the published folder (scripts/, icons/, meshes/, the loader) on a branch."""
+    return f"https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/refs/heads/{branch}/output/_generic-tts-objects/"
+
+
+# The branch this checkout generates for (main on main, acc elsewhere).
+GENERIC_URL = published_url(url_branch())
 # The Targeting node's cone (tools/generate_target_cone.py), published the same way.
 TARGET_CONE_FILES = {"mesh": "target-cone.obj", "collider": "target-cone-collider.obj", "diffuse": "target-cone.png"}
 MESHES_STATIC_DIR = Path("_generic-tts-objects") / "meshes"
@@ -127,7 +124,7 @@ def compose_shared_model_parts(config_dir: Path) -> dict[str, str]:
 
 
 CARD_TOOLS_STATIC_DIR = Path("_generic-tts-objects") / "scripts" / "card-tools"
-# Card boxes always point here (prod); an ACC spawner rewrites it to its own folder.
+# Card boxes on this branch download the card tools from here.
 CARD_TOOLS_URL = GENERIC_URL + "scripts/card-tools/"
 
 

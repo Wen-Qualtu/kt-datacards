@@ -37,7 +37,7 @@ def node_script(role):
 
 
 def test_nodes_and_their_published_scripts(tmp_path):
-    tts_impl.write_ktui_extender_static(CONFIG, tmp_path)
+    tts_impl.write_ktui_extender_static(CONFIG, tmp_path, "main")
     for role, tag in (("move", "KTMoveNode"), ("targeting", "KTTargetingNode")):
         folder = tmp_path / shared_tools.node_static_dir(role)
         manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
@@ -71,7 +71,7 @@ def test_main_publishes_the_shared_tools_to_the_extender_only(monkeypatch):
     assert shared_tools.COMMAND_NODE_SHARED_TOOLS is True
     loader = compose_command_node_loader(CONFIG)
     for name, key in (("KT_NODE_MODEL", "model"), ("KT_NODE_MOVE", "move"), ("KT_NODE_SPRINT", "sprint")):
-        assert f"{name} = [" in loader and parts[key] in loader
+        assert f"{name} = [" in loader and (key == "model" or parts[key] in loader)
     monkeypatch.setattr(shared_tools, "COMMAND_NODE_SHARED_TOOLS", False)
     assert "KT_NODE_MODEL" not in compose_command_node_loader(CONFIG)
     board = tts_saved_objects.build_extender_board(CONFIG, "main")["LuaScript"]
@@ -190,7 +190,8 @@ stored[1] = {stats = {Wounds = 8, Move = 6}, base = {x = 32, z = 32}, owner = "1
              info = {categories = {"Kasrkin"}, weapons = {}}}
 self = {script_state = "s1", max_typed_number = 0,
     clearContextMenu = function() end, addContextMenuItem = function() end,
-    setTags = function() end, addTag = function() end, getGUID = function() return "g" end,
+    setTags = function() end, addTag = function() end, hasTag = function() return false end,
+    getGUID = function() return "g" end,
     getName = function() return name end, setName = function(n) name = n end,
     getScale = function() return {x = 1, y = 1, z = 1} end, getRotation = function() return {x = 0, y = 0, z = 0} end,
     setVectorLines = function() end, reload = function() end,
@@ -564,6 +565,15 @@ pick(target)
 assert(#spawned == 2)
 assert(target.dropped == 1 and other.dropped == 1 and shooter.dropped == 1 and not crate.dropped,
     "a targeting pick is put straight back")
+-- The request expires with its hint: later pickups are ordinary again.
+local now = os.time()
+local realTime = os.time
+sharedStartTargeting({guid = "shooter", color = "Red"})
+os.time = function() return now + 31 end
+local shooterDrops = shooter.dropped
+pick(shooter)
+os.time = realTime
+assert(shooter.dropped == shooterDrops and #spawned == 2, "an expired request doesn't hijack the pickup")
 print("targeting node ok")
 '''
     run_lua(script, "targeting node ok")
@@ -1041,9 +1051,11 @@ def test_acc_spawner_points_cards_at_the_acc_card_tools():
     spawner = (CONFIG / "defaults" / "tts-script" / "team-spawner-clean-script.lua").read_text(encoding="utf-8")
     main_tools = shared_tools.CARD_TOOLS_URL
     box = '{"Name":"Bag","LuaScript":"KT_CARD_TOOLS_URL = \\"' + main_tools + '\\"","Other":"' + main_tools + 'x"}'
-    acc_tools = shared_tools.published_url("release/big-upgrade") + "scripts/card-tools/"
-    assert "/release/big-upgrade/acc/_generic-tts-objects/" in acc_tools
-    for branch, expected in (("release/big-upgrade", acc_tools), ("main", main_tools)):
+    main_tools = shared_tools.published_url("main") + "scripts/card-tools/"
+    box = box.replace(shared_tools.CARD_TOOLS_URL, main_tools)
+    acc_tools = shared_tools.published_url("acc") + "scripts/card-tools/"
+    assert acc_tools.endswith("/refs/heads/acc/output/_generic-tts-objects/scripts/card-tools/")
+    for branch, expected in (("acc", acc_tools), ("main", main_tools)):
         manifest = tts_saved_objects.spawner_header(branch, "v").split("\n")[1]
         run_lua(f"""
 SPAWNER_REPO_BASE_URL = "https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/refs/heads/{branch}"
@@ -1107,3 +1119,18 @@ ktHudHide("Blue", true)
 assert(attrs["ktmove_txt_Blue_1.active"] == "false")
 print("hud ok")
 """, "hud ok")
+
+
+def test_command_node_stamps_the_model_facing_block():
+    from pipeline.utils.ktui_model_script import compose_command_node_loader
+    loader = compose_command_node_loader(CONFIG)
+    model = loader.split("KT_NODE_MODEL = [", 1)[1].split("KT_NODE_MOVE = [", 1)[0]
+    assert "-- START KT_MODEL_FACING" in model and "-- START KTUI_EXTENDER_BASE" in model, \
+        "the node sets kt_front; the facing block turns the base ring and UI with it"
+
+
+def test_model_base_keeps_the_npo_tag_on_load():
+    base = (CONFIG / "defaults" / "tts-script" / "kt-model-base.lua").read_text(encoding="utf-8")
+    set_tags = base.index("self.setTags(tags)")
+    assert 'local npo = self.hasTag("NPO")' in base[set_tags - 200:set_tags]
+    assert 'if npo then self.addTag("NPO") end' in base[set_tags:set_tags + 200]

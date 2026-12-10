@@ -60,7 +60,8 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 PROJECT_ROOT = _paths.ROOT  # repo root
-URL_BRANCH = os.environ.get("KT_DATACARDS_URL_BRANCH", "main")
+from pipeline.utils.url_branch import url_branch  # noqa: E402
+URL_BRANCH = url_branch()
 # Base path (under the repo) that hosts the generated output. Output lives at the
 # repo-root ``output/``, so URLs point there directly. Overridable via env.
 URL_OUTPUT_BASE = os.environ.get(
@@ -1853,53 +1854,36 @@ def _find_datacards(tts_data: dict) -> list:
     return datacards
 
 
-# Published folders. Prod (output/_generic-tts-objects) is what every table's
-# self-updating objects and cards download: it holds the released tools and is
-# written only by `build_generic_objects --promote` (the big release). Builds for
-# any other branch publish to acc/_generic-tts-objects on that branch, which only
-# the ACC test objects read. So a merge between main and the release branch can't
-# change what live tables run. Team data (output/<team>/, the card boxes, the
-# card box manager bag) still ships from main.
-PROD_PUBLISHED_DIR = PROJECT_ROOT / "output" / "_generic-tts-objects"
-# Prod files the ACC folder links to but the pipeline doesn't compose (node / spawner icons).
-_ACC_COPIED_ASSETS = ("move-node-icon.png", "targeting-node-icon.png", "team-spawner-icon.png")
-
-
-def _published_dir(root: Path, promote: bool) -> Path:
-    target = root / "_generic-tts-objects"
-    if target.resolve() == PROD_PUBLISHED_DIR.resolve() and not promote:
-        raise RuntimeError("output/_generic-tts-objects is prod: publish to acc/ "
-                           "(build_generic_objects --branch X) or release with --promote")
-    return target
-
-
+# The shared tools are published in output/_generic-tts-objects on every branch,
+# with links to the branch they were generated on (url_branch: main on main, acc
+# elsewhere). Players' tables read main, the ACC test objects read acc; main only
+# changes by promoting acc (tools/promote.py), never by generating on main.
 def _write_if_changed(target: Path, contents: bytes) -> None:
     target.parent.mkdir(parents=True, exist_ok=True)
     if not target.exists() or target.read_bytes() != contents:
         target.write_bytes(contents)
 
 
-def write_command_node_loader(config_dir: Path, root: Path, promote: bool = False) -> Path:
-    target = _published_dir(root, promote) / "command-node-loader.lua"
+def write_command_node_loader(config_dir: Path, root: Path) -> Path:
+    target = root / "_generic-tts-objects" / "command-node-loader.lua"
     _write_if_changed(target, compose_command_node_loader(config_dir).encode("utf-8"))
     return target
 
 
-def write_ktui_model_scripts(config_dir: Path, root: Path, promote: bool = False) -> Path:
+def write_ktui_model_scripts(config_dir: Path, root: Path) -> Path:
     """The scripts the first (non-updating) extender board downloads. Kept so
     boards saved before the static manifest keep working."""
-    target = _published_dir(root, promote) / "ktui-model-scripts.json"
+    target = root / "_generic-tts-objects" / "ktui-model-scripts.json"
     _write_if_changed(target, (json.dumps(compose_model_scripts_bundle(config_dir), ensure_ascii=False, indent=1)
                                + "\n").encode("utf-8"))
     return target
 
 
-def write_ktui_extender_static(config_dir: Path, root: Path, branch: str = "main", promote: bool = False) -> Path:
+def write_ktui_extender_static(config_dir: Path, root: Path, branch: str = URL_BRANCH) -> Path:
     """Publish the self-updating extender board's manifest, logic and model scripts,
     the self-updating command node's and team spawner's manifest + logic, the
     KT Move / KT Targeting nodes' manifests + logic (their icons / meshes linked
     on `branch`'s published folder), the card tools and the assets they link to."""
-    published = _published_dir(root, promote)
     files = {root / EXTENDER_STATIC_DIR / name: text
              for name, text in compose_extender_static(config_dir).items()}
     files.update({root / tts_saved_objects.NODE_STATIC_DIR / name: text
@@ -1914,24 +1898,19 @@ def write_ktui_extender_static(config_dir: Path, root: Path, branch: str = "main
                   for name, text in shared_tools.compose_card_tools(config_dir).items()})
     for relative, source in shared_tools.published_assets(config_dir).items():
         _write_if_changed(root / relative, source.read_bytes())
-    if published.resolve() != PROD_PUBLISHED_DIR.resolve():
-        for name in _ACC_COPIED_ASSETS:
-            if (PROD_PUBLISHED_DIR / name).exists():
-                _write_if_changed(published / name, (PROD_PUBLISHED_DIR / name).read_bytes())
     for target, text in files.items():
         _write_if_changed(target, text.encode("utf-8"))
     return root / EXTENDER_STATIC_DIR
 
 
-def write_generic_saved_objects(config_dir: Path, output_dir: Path, branch: str = "main",
-                                target_dir: Optional[Path] = None, promote: bool = False) -> list[Path]:
+def write_generic_saved_objects(config_dir: Path, output_dir: Path, branch: str = URL_BRANCH,
+                                target_dir: Optional[Path] = None) -> list[Path]:
     """Saved objects for the shared tools: our KT UI Extender board, the
     Command Node, the Kill Team Spawner and the KT Move / KT Targeting nodes,
     pointing at `branch`'s published folder. Written to output_dir/_generic-tts-objects
-    unless target_dir is given; objects for a branch other than main get " (acc)"."""
+    unless target_dir is given. Same file names on every branch; on a branch other
+    than main the objects are named "... (acc)" in game (promote strips that)."""
     target_dir = target_dir or output_dir / "_generic-tts-objects"
-    if target_dir.resolve() == PROD_PUBLISHED_DIR.resolve():
-        _published_dir(PROJECT_ROOT / "output", promote)  # raises unless promoting
     target_dir.mkdir(parents=True, exist_ok=True)
     written = []
     saves = [(tts_saved_objects.EXTENDER_FILE, tts_saved_objects.build_extender_save(config_dir, branch)),
@@ -1941,8 +1920,6 @@ def write_generic_saved_objects(config_dir: Path, output_dir: Path, branch: str 
                tts_saved_objects.build_shared_node_save(config_dir, branch, role))
               for role in shared_tools.NODE_ROLES]
     for name, save in saves:
-        if branch != "main":
-            name = name.replace(".json", " (acc).json")
         target = target_dir / name
         _write_if_changed(target, tts_saved_objects.dump_save(save).encode("utf-8"))
         written.append(target)

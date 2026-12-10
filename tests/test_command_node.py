@@ -3002,39 +3002,21 @@ def test_standalone_token_bag_mirrors_mesh_into_collider(tmp_path):
 
 
 
-def test_prod_is_only_written_by_promote_and_acc_points_at_the_branch(tmp_path):
-    """Live tables download output/_generic-tts-objects: nothing but --promote
-    writes it. Branch builds publish to acc/_generic-tts-objects and point there."""
-    import pytest as _pytest
-    output = ROOT / "output"
-    for write in (lambda: tts_impl.write_ktui_extender_static(CONFIG, output, "x"),
-                  lambda: tts_impl.write_command_node_loader(CONFIG, output),
-                  lambda: tts_impl.write_ktui_model_scripts(CONFIG, output),
-                  lambda: tts_impl.write_generic_saved_objects(CONFIG, output, "main")):
-        with _pytest.raises(RuntimeError, match="prod"):
-            write()
-    generate = (ROOT / "pipeline" / "steps" / "generate_tts.py").read_text(encoding="utf-8")
-    assert "write_ktui_extender_static(" not in generate and "write_command_node_loader(" not in generate
-    acc = tmp_path / "acc"
-    branch = "release/big-upgrade"
-    base = f"https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/refs/heads/{branch}/acc/_generic-tts-objects/"
-    tts_impl.write_ktui_extender_static(CONFIG, acc, branch)
-    tts_impl.write_command_node_loader(CONFIG, acc)
-    objects = tts_impl.write_generic_saved_objects(CONFIG, acc, branch, acc / "objects")
-    published = acc / "_generic-tts-objects"
-    for folder in ("ktui-extender", "command-node", "team-spawner", "move-node", "targeting-node", "card-tools"):
-        assert (published / "scripts" / folder).is_dir(), folder
-    assert (published / "command-node-loader.lua").exists() and (published / "icons").is_dir()
-    assert base + "icons/" in (published / "scripts" / "move-node" / "move.lua").read_text(encoding="utf-8")
-    assert base + "meshes/" in (published / "scripts" / "targeting-node" / "targeting.lua").read_text(encoding="utf-8")
-    assert [p.name for p in objects] == ["KT UI Extender (acc).json", "Kill Team Command Node (acc).json",
-                                         "Kill Team Spawner (acc).json", "KT Move Node (acc).json",
-                                         "KT Targeting Node (acc).json"]
-    for path in objects:
-        obj = json.loads(path.read_text(encoding="utf-8"))["ObjectStates"][0]
-        header = [line for line in obj["LuaScript"].split("\n")[:5] if "MANIFEST_URL" in line]
-        assert len(header) == 1 and base + "scripts/" in header[0], (path.name, header)
-        image = obj.get("CustomImage", {}).get("ImageURL", "")
-        assert "steamusercontent" in image or image.startswith(base) or not image, (path.name, image)
-    # The card boxes keep pointing at prod's card tools; the ACC spawner rewrites them.
-    assert shared_tools.CARD_TOOLS_URL.endswith("/main/output/_generic-tts-objects/scripts/card-tools/")
+def test_published_objects_point_at_the_branch_they_are_built_for(tmp_path):
+    """Everything lands on acc and is tested there; main is acc with its links
+    rewritten (tools/promote.py). So a build for a branch only links to that branch."""
+    for branch in ("acc", "main"):
+        root = tmp_path / branch
+        base = f"https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/refs/heads/{branch}/output/_generic-tts-objects/"
+        tts_impl.write_ktui_extender_static(CONFIG, root, branch)
+        tts_impl.write_command_node_loader(CONFIG, root)
+        objects = tts_impl.write_generic_saved_objects(CONFIG, root, branch)
+        published = root / "_generic-tts-objects"
+        assert base + "icons/" in (published / "scripts" / "move-node" / "move.lua").read_text(encoding="utf-8")
+        assert [p.name for p in objects] == [f"{n}.json" for n in (
+            "KT UI Extender", "Kill Team Command Node", "Kill Team Spawner", "KT Move Node", "KT Targeting Node")]
+        for path in objects:
+            obj = json.loads(path.read_text(encoding="utf-8"))["ObjectStates"][0]
+            assert obj["Nickname"].endswith(" (acc)") == (branch == "acc"), obj["Nickname"]
+            header = [line for line in obj["LuaScript"].split("\n")[:5] if "MANIFEST_URL" in line]
+            assert len(header) == 1 and base + "scripts/" in header[0], (path.name, header)

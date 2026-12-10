@@ -10,6 +10,8 @@
 -- cancelled, ...) only to that player, the chosen target to everyone. (TTS errors
 -- on onPlayerAction in an object script, so a pick can't be stopped beforehand.)
 local pending = {}   -- player colour -> GUID of the shooter waiting for a target
+local pendingUntil = {} -- player colour -> os.time() the request expires (with its HUD hint)
+local PENDING_SECONDS = 30
 local cones = {}     -- player colour -> that player's cone
 
 local SELECT_TEXT = "Select a target: click the operative to shoot. Press again to cancel."
@@ -52,9 +54,14 @@ end
 -- for targeting.
 local function pickTarget(color, obj)
     local shooter = pending[color]
+    if shooter and os.time() > (pendingUntil[color] or 0) then
+        -- The hint is gone: later pickups are ordinary pickups again.
+        pending[color], shooter = nil, nil
+    end
     if not shooter or not obj then return false end
     if obj.getGUID() == shooter then
-        ktHud(color, shoot("Can't target yourself: select another operative.", 30))
+        pendingUntil[color] = os.time() + PENDING_SECONDS
+        ktHud(color, shoot("Can't target yourself: select another operative.", PENDING_SECONDS))
         return true
     end
     if not obj.hasTag("KTUIMini") then return false end
@@ -85,7 +92,8 @@ function sharedStartTargeting(params)
         return
     end
     pending[color] = model.getGUID()
-    ktHud(color, shoot(SELECT_TEXT, 30))
+    pendingUntil[color] = os.time() + PENDING_SECONDS
+    ktHud(color, shoot(SELECT_TEXT, PENDING_SECONDS))
 end
 
 -- Clicking the target selects it: the pick is put straight back where it was

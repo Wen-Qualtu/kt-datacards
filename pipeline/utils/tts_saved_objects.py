@@ -1,9 +1,8 @@
 """Saved TTS objects for the shared tools (KT UI Extender board, Command Node,
 Kill Team Spawner, KT Move node, KT Targeting node).
 
-Prod objects (output/_generic-tts-objects) point at main and are only written by
-`build_generic_objects --promote`. Builds for any other branch are ACC test
-objects pointing at that branch's acc/_generic-tts-objects (see acc/README.md).
+They are written to output/_generic-tts-objects and point at the branch they
+were built for (main for players' tables, acc for the "(acc)" test objects).
 The objects are thin: their logic is downloaded from the published folder
 (`shared_tools.published_url(branch)`) when they run.
 """
@@ -99,7 +98,7 @@ def build_save(script: str) -> dict:
 
 def _published_file(branch: str, static_dir: Path) -> str:
     """URL of a file under a *_STATIC_DIR ("_generic-tts-objects/...") in the
-    folder the branch publishes to (prod on main, acc/ elsewhere)."""
+    published folder on that branch."""
     relative = static_dir.relative_to("_generic-tts-objects").as_posix()
     return shared_tools.published_url(branch) + relative
 

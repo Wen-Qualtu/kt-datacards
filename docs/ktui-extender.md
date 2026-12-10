@@ -10,7 +10,7 @@ original's. Non-player operatives that leave an `_NPO bag` are extended too.
 
 Replace the original board with the saved object
 `output/_generic-tts-objects/KT UI Extender.json` (written by
-`python -m tools.build_generic_objects --promote`, pointing at `main`). Its script is just a link to our scripts folder plus the board logic. The board
+`python -m tools.build_generic_objects` on acc, promoted to `main`; on `main` it points at `main`). Its script is just a link to our scripts folder plus the board logic. The board
 updates itself whenever the table loads, so it does not need to be replaced again.
 
 - When the table loads, the board reads the manifest, swaps in newer logic if there is
@@ -79,10 +79,9 @@ boards saved before this one. Those boards do not update themselves.
 ## Shared saved objects (`output/_generic-tts-objects/`)
 
 Thin objects: they download their logic, so they only change when the object itself
-does (buttons, image, URLs). These are prod: only `python -m tools.build_generic_objects
---promote` on `main` rewrites them and the scripts / icons they download (cards download
-what they stamp from `scripts/card-tools/`). Test changes with the ACC copies
-(`build_generic_objects --branch X`, `acc/README.md`):
+does (buttons, image, URLs). `python -m tools.build_generic_objects` (on acc) rewrites
+them and the scripts / icons they download (cards download what they stamp from
+`scripts/card-tools/`); test them on acc with the "(acc)" objects, then promote acc to main:
 
 | File | Object |
 |---|---|

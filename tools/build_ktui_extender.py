@@ -15,7 +15,7 @@ from pipeline.utils.tts_saved_objects import build_extender_board, build_extende
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "config"
-DEFAULT_OUTPUT = ROOT / "acc" / "objects" / "ktui-extender.json"
+DEFAULT_OUTPUT = ROOT / "dev" / "ktui-extender.json"
 
 
 def build_board(branch: str) -> dict:

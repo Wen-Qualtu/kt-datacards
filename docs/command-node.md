@@ -1,10 +1,9 @@
 # Command Node prototype
 
-The saved object is built with `python -m tools.build_command_node`. Its default
-destination is `acc/objects/command-node.json`; use `--overwrite` only to replace an
-earlier build. Use `--branch X` to target that published branch (its ACC folder,
-`acc/README.md`). `python -m tools.build_generic_objects --promote` writes the prod
-build to `output/_generic-tts-objects/Kill Team Command Node.json` (big release only).
+The saved object is built with `python -m tools.build_command_node` (a local test copy,
+default `dev/command-node.json`; `--overwrite` replaces an earlier build, `--branch X`
+targets that branch). `python -m tools.build_generic_objects` writes the published one to
+`output/_generic-tts-objects/` on acc (named "(acc)"); main gets it by promoting acc.
 The node reads its loader from next to its own manifest. The editable source is `config/defaults/tts-script/command-node.lua`.
 
 The node updates itself like the KT UI Extender board (`docs/ktui-extender.md`),

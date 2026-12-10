@@ -399,8 +399,12 @@ function onLoad()
   for _, category in pairs(state.info and state.info.categories or {}) do
     table.insert(tags, category)
   end
+  -- setTags replaces every tag: keep the NPO tag the extender board gives
+  -- non-player operatives (the movement tools treat them as one team).
+  local npo = self.hasTag("NPO")
   self.setTags(tags)
   self.addTag("KTUIMini")
+  if npo then self.addTag("NPO") end
   createUI()
   refreshUI()
   refreshVectors(true)

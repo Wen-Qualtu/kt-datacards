@@ -40,19 +40,18 @@ integration layer and are source-agnostic.
 Output assets are referenced by TTS via `main`-branch raw URLs:
 `https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/{team}/...`
 
-### Prod vs. ACC (never change the scripts live tables download)
-**Prod** = `output/_generic-tts-objects/` on `main`: what every table's self-updating objects
-(UI Extender, Command Node + `command-node-loader.lua`, Spawner, KT Move / Targeting nodes) and
-the cards (`scripts/card-tools/`) download. It holds the last release and is written ONLY by
-`python -m tools.build_generic_objects --promote` on `main` (the big release): `generate_tts`
-doesn't touch it and every writer raises for that folder without `promote=True`
-(`tts_impl._published_dir`). **ACC** = `acc/_generic-tts-objects/` (same layout) + `acc/objects/`
-`(acc)` saved objects pointing at that folder on the active branch (`release/big-upgrade`),
-built by `build_generic_objects --branch X` (`acc/README.md`). URLs come from
-`shared_tools.published_url(branch)`; the Command Node / Spawner find the loader / card tools
-next to their own manifest, and an ACC spawner rewrites the boxes' prod card-tools URL to ACC.
-So any tool change -- even one merged to `main` by accident -- only reaches ACC objects. Team data,
-card boxes and balance updates ship from `main` as usual (boxes always point at prod card tools).
+### acc first, then main (two permanent branches)
+Everything lands on **`acc`** and is tested there; **`main`** is what players' tables download.
+Generated links follow the branch they're generated on (`pipeline/utils/url_branch.py`:
+`url_branch()` = main on main, acc on any other branch; `KT_DATACARDS_URL_BRANCH` overrides):
+card boxes, `team-urls.json`, object URLs and the shared tools in `output/_generic-tts-objects/`.
+On acc the shared saved objects are named `(acc)`; `generate_tts` / `build_generic_objects`
+finish with `localize_links`, so acc's output only links to acc. **Never commit to main
+directly**: main changes only by promoting acc -- the "Promote acc to main" workflow
+(`.github/workflows/promote-acc-to-main.yml`, run manually) or `python -m tools.promote --push`.
+That makes main a merge of acc whose files are exactly acc's with our repo's raw links rewritten
+acc -> main (other repos' links untouched; no merge conflicts; acc stays an ancestor of main).
+Feature branches start from and merge into acc; their builds link to acc.
 
 ### Config Structure
 - `config/team-config.yaml` — Master team registry (canonical names, factions, aliases, token definitions)
@@ -233,8 +232,7 @@ Order prefix (`[FF5500]E[-]`) + wounds (`{8/8}`) + operative name
   The Command Node (`scripts/command-node/`, `docs/command-node.md`) and Kill Team Spawner
   (`scripts/team-spawner/`) self-update the same way, but only on their first click (Start /
   Spawn Team), never on load. Saved objects + their downloaded scripts/icons:
-  `python -m tools.build_generic_objects [--branch X]` writes them to `acc/` for the branch (see
-  "Prod vs. ACC"); `--promote` on `main` is the only way to update prod.
+  `python -m tools.build_generic_objects` (on acc; refuses main, see "acc first, then main").
 - **Shared Move / Targeting nodes (switched on everywhere on `release/big-upgrade`)** — `KT Move Node` / `KT Targeting
   Node` (orange tiles, tags `KTMoveNode` / `KTTargetingNode`, self-updating from
   `scripts/move-node/` / `scripts/targeting-node/`; `pipeline/utils/shared_tools.py`). In shared
@@ -251,8 +249,8 @@ Order prefix (`[FF5500]E[-]`) + wounds (`{8/8}`) + operative name
   `KT_CARD_TOOLS_URL` and download `scripts/card-tools/model.lua` + `move.lua` / `sprint.lua`
   (`compose_card_tools`: the shared parts; with the switch off the own tools) on first use, shared
   between cards through `Global.getVar("KT_CARD_TOOLS_<key>")` (embedded they were ~150 KB per card
-  and a full table went over the Workshop upload limit). An ACC spawner points the
-  boxes' `KT_CARD_TOOLS_URL` at `acc/_generic-tts-objects/scripts/card-tools/`. The card finds the movement block by the
+  and a full table went over the Workshop upload limit). Boxes point at their branch's
+  card tools; a spawner published elsewhere rewrites them to the card tools next to its manifest. The card finds the movement block by the
   tag of that code. Boards from
   before the part split (`model-scripts.json`) still stamp the own tools. Targeting is select-first: Attack / "Targeting
   lines" puts the player in "select a target" (HUD); the player clicks the target (`onObjectPickUp`; the pick is put
