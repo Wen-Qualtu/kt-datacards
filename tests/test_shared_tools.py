@@ -349,7 +349,7 @@ self = {
 }
 Global = {getVar = function(k) return vars[k] end, setVar = function(k, v) vars[k] = v end,
     setVectorLines = function() end,
-    UI = {getXml = function() return "ktmove_hud_v4 ktmove_hud_v3 kttip_hud_v3" end, setAttribute = function() end, setValue = function() end}}
+    UI = {getXml = function() return "ktmove_hud_v5 ktmove_hud_v4 ktmove_hud_v3 kttip_hud_v4 kttip_hud_v3" end, setAttribute = function() end, setValue = function() end}}
 Color = setmetatable({}, {__call = function() return {} end})
 Wait = {time = function() return 1 end, stop = function() end, frames = function() end}
 Player = {Red = {broadcast = function() end}}
@@ -407,7 +407,7 @@ self = {
 }
 Global = {getVar = function(k) return vars[k] end, setVar = function(k, v) vars[k] = v end,
     setVectorLines = function() end,
-    UI = {getXml = function() return "ktmove_hud_v4 ktmove_hud_v3 kttip_hud_v3" end, setAttribute = function() end,
+    UI = {getXml = function() return "ktmove_hud_v5 ktmove_hud_v4 ktmove_hud_v3 kttip_hud_v4 kttip_hud_v3" end, setAttribute = function() end,
         setValue = function(id, v) rows[id] = v end, getValue = function(id) return rows[id] end}}
 dofile("tests/hud-test-shim.lua"); ktHudTestShim(Global.UI)
 Color = setmetatable({fromString = function() return nil end}, {__call = function() return {} end})
@@ -523,7 +523,7 @@ def test_targeting_node_picks_the_target_before_spawning_the_cone():
 local function noChat() error("feedback must go to the HUD, not the chat") end
 broadcastToColor, broadcastToAll, printToColor, printToAll = noChat, noChat, noChat, noChat
 local rows, spawned = {}, {}
-local globalXml = "ktmove_hud_v4 ktmove_hud_v3"
+local globalXml = "ktmove_hud_v5 ktmove_hud_v4 ktmove_hud_v3"
 Global = {UI = {getXml = function() return globalXml end, setXml = function(x) globalXml = x end,
     setAttribute = function(id, k, v) if k == "active" and v == "false" then rows[id] = " " end end,
     setValue = function(id, v) rows[id] = v end, getValue = function(id) return rows[id] end},
@@ -740,7 +740,7 @@ self = {script_state = "s", getGUID = function() return "rider" end, getPosition
     removeButton = function(i) table.remove(buttons, i + 1) end}
 self.getButtons = function()
     local out = {}
-    for i, b in ipairs(buttons) do out[i] = {index = i - 1, click_function = b.click_function} end
+    for i, b in ipairs(buttons) do out[i] = {index = i - 1, click_function = b.click_function, label = b.label} end
     return out
 end
 """ + f"assert(load({lua_long(sprint)}))()\n" + r"""
@@ -769,7 +769,7 @@ math.atan2 = math.atan2 or function(y, x) return math.atan(y, x) end
 vars, waits, errors, hud, pendingHelpers, globalLines = {}, {}, {}, {}, {}, {}
 Global = {getVar = function(k) return vars[k] end, setVar = function(k, v) vars[k] = v end,
     setVectorLines = function(lines) globalLines = lines end,
-    UI = {getXml = function() return "ktmove_hud_v4 ktmove_hud_v3 kttip_hud_v3" end, setXml = function() end,
+    UI = {getXml = function() return "ktmove_hud_v5 ktmove_hud_v4 ktmove_hud_v3 kttip_hud_v4 kttip_hud_v3" end, setXml = function() end,
         setAttribute = function() end, setValue = function(k, v) hud[k] = v end}}
 dofile("tests/hud-test-shim.lua"); ktHudTestShim(Global.UI)
 Player = {Red = {getPointerPosition = function() return {x = 0, y = 0, z = 0} end, broadcast = function() end},
@@ -835,7 +835,7 @@ models.m3 = model("m3")
 models.m3.createButton = function(b) buttons[#buttons + 1] = b end
 models.m3.getButtons = function()
     local out = {}
-    for i, b in ipairs(buttons) do out[i] = {index = i - 1, click_function = b.click_function} end
+    for i, b in ipairs(buttons) do out[i] = {index = i - 1, click_function = b.click_function, label = b.label} end
     return out
 end
 models.m3.removeButton = function(i) table.remove(buttons, i + 1) end
@@ -938,7 +938,7 @@ local casts, clock = 0, 0
 os.clock = function() clock = clock + 0.004; return clock end
 Global = {getVar = function(k) return vars[k] end, setVar = function(k, v) vars[k] = v end,
     setVectorLines = function() end,
-    UI = {getXml = function() return "ktmove_hud_v4 ktmove_hud_v3 kttip_hud_v3" end, setXml = function() end,
+    UI = {getXml = function() return "ktmove_hud_v5 ktmove_hud_v4 ktmove_hud_v3 kttip_hud_v4 kttip_hud_v3" end, setXml = function() end,
         setAttribute = function() end, setValue = function() end}}
 Player = {Red = {getPointerPosition = function() return {x = 0, y = 1, z = 0} end, broadcast = function() end}}
 Color = {White = {}, fromString = function()
@@ -1172,7 +1172,7 @@ def test_burn_marker_zone_lists_operatives_closest_first():
     script = r'''
 local function noChat() error("feedback must go to the HUD, not the chat") end
 broadcastToColor, broadcastToAll, printToColor, printToAll = noChat, noChat, noChat, noChat
-local rows, globalXml, lines, loops = {}, "ktmove_hud_v4 ktmove_hud_v3 kttip_hud_v3", nil, {}
+local rows, globalXml, lines, loops = {}, "ktmove_hud_v5 ktmove_hud_v4 ktmove_hud_v3 kttip_hud_v4 kttip_hud_v3", nil, {}
 Global = {UI = {getXml = function() return globalXml end, setXml = function(x) globalXml = x end,
     setAttribute = function() end, setValue = function(id, v) rows[id] = v end},
     getVar = function(k) return rows["var:" .. k] end, setVar = function(k, v) rows["var:" .. k] = v end}
@@ -1223,11 +1223,12 @@ self = {getGUID = function() return "node" end, addContextMenuItem = function() 
 local buttons = {}
 self.getButtons = function()
     local out = {}
-    for i, b in ipairs(buttons) do out[i] = {index = i - 1, click_function = b.click_function} end
+    for i, b in ipairs(buttons) do out[i] = {index = i - 1, click_function = b.click_function, label = b.label} end
     return out
 end
 self.createButton = function(b) buttons[#buttons + 1] = b end
 self.removeButton = function(i) table.remove(buttons, i + 1) end
+self.editButton = function(e) for k, v in pairs(e) do if k ~= "index" then buttons[e.index + 1][k] = v end end end
 ''' + node_script("targeting") + r'''
 local function tick() for _, fn in pairs(loops) do fn() end end
 sharedStartBurn({guid = "boss", color = "Red"})
@@ -1239,9 +1240,13 @@ local c = lines[1].points[1]
 assert(math.abs(c[3] - 20 / 25.4 - maxD) < 1e-6, "clamped marker: " .. c[3])
 assert(near.highlighted and far.highlighted and not beside.highlighted and not shooter.highlighted)
 assert(rows.kttip_txt_Red:find("2 operatives in the burn zone", 1, true), rows.kttip_txt_Red)
--- A transparent button around the shooter catches the click (no object to click on).
+-- A small transparent button follows the cursor and catches the click.
 assert(#buttons == 1 and buttons[1].click_function == "ktBurnClick" and buttons[1].color[4] == 0)
-assert(buttons[1].width > 2 * 6 * 450, "covers the 6\" reach")
+assert(buttons[1].label == "Red" and buttons[1].width == 2 * 450 and buttons[1].position[3] == 10, "at the cursor")
+pointer = {x = 0, y = 1, z = 11}
+tick()
+assert(#buttons == 1 and buttons[1].position[3] == 11, "moved with the cursor, not recreated")
+pointer = {x = 0, y = 1, z = 10}
 -- Click: everyone sees the targets, closest first, names without order/wounds; the zone goes.
 ktBurnClick(self, "Red", false)
 local shown = rows.ktmove_txt_Red

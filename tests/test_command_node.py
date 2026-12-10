@@ -1178,7 +1178,7 @@ end
 Physics = {cast = function() return {} end}
 getAllObjects = function() return {} end
 local hudText
-Global = {UI = {getXml = function() return "ktmove_hud_v4 ktmove_hud_v3 kttip_hud_v3" end,
+Global = {UI = {getXml = function() return "ktmove_hud_v5 ktmove_hud_v4 ktmove_hud_v3 kttip_hud_v4 kttip_hud_v3" end,
     -- Every callout starts with its type line ("Shoot"); the test checks the readout.
     setAttribute = function() end, setValue = function(_, text) hudText = (text:gsub("^Shoot\n", "")) end}}
 ktHudTestShim(Global.UI)

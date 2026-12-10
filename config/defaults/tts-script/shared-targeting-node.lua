@@ -135,6 +135,8 @@ local BURN_TICK = 0.05
 local BURN_HIGHLIGHT = {1, 0.35, 0}
 local BURN_BUTTON_UNITS_PER_IN = 450   -- createButton size per inch (as the Move node's catcher)
 local BURN_HUD_SECONDS = 10
+local BURN_FOLLOW_SIZE = 2           -- inches, the cursor-following click button
+local BURN_FOLLOW_RECENTER = 0.6
 local MM = 1 / 25.4
 local burns = {}                  -- player colour -> {shooter, marker, shooterBase, loop, inZone}
 
@@ -272,33 +274,45 @@ local function burnSetTargets(b, targets)
     end
 end
 
--- A transparent button per aiming player, centred on the shooter and covering
--- the 6" reach: left-click applies the Burn, right-click cancels. Buttons are
--- shared, so a click is only used for the clicking player's own Burn.
-function burnButtons()
-    local idx = {}
+-- A small transparent button follows the aiming player's cursor (like the Move
+-- node's): left-click applies the Burn, right-click cancels. Its (invisible)
+-- label is the player's colour; buttons are shared, so a click is only used for
+-- the clicking player's own Burn.
+local function burnButtonIndex(color)
     for _, b in ipairs(self.getButtons() or {}) do
-        if b.click_function == "ktBurnClick" then idx[#idx + 1] = b.index end
+        if b.click_function == "ktBurnClick" and b.label == color then return b.index end
     end
-    table.sort(idx, function(p, q) return p > q end)
-    for _, i in ipairs(idx) do self.removeButton(i) end
+    return nil
+end
+
+local function burnFollow(color, pointer)
+    local b = burns[color]
+    if not b or not pointer then return end
+    if b.followAt then
+        local dx, dz = pointer.x - b.followAt.x, pointer.z - b.followAt.z
+        if dx * dx + dz * dz < BURN_FOLLOW_RECENTER ^ 2 then return end
+    end
+    b.followAt = {x = pointer.x, z = pointer.z}
+    local lp = self.positionToLocal(Vector(pointer.x, pointer.y + 0.7, pointer.z))
+    -- Button positions mirror x vs positionToLocal.
+    local pos = {-lp.x, lp.y, lp.z}
+    local idx = burnButtonIndex(color)
+    if idx then return self.editButton({index = idx, position = pos}) end
     local sc = self.getScale()
-    for _, b in pairs(burns) do
-        local shooterObj = getObjectFromGUID(b.shooter)
-        if shooterObj then
-            local s = burnBase(shooterObj)
-            local span = 2 * (math.max(s.a, s.b) + BURN_RANGE + 1) * BURN_BUTTON_UNITS_PER_IN
-            local lp = self.positionToLocal(Vector(s.x, s.y + 0.6, s.z))
-            self.createButton({
-                click_function = "ktBurnClick", function_owner = self, label = "",
-                -- Button positions mirror x vs positionToLocal.
-                position = {-lp.x, lp.y, lp.z}, rotation = {0, 0, 0},
-                width = span / (sc.x ~= 0 and sc.x or 1), height = span / (sc.z ~= 0 and sc.z or 1),
-                font_size = 100, color = {0, 0, 0, 0}, hover_color = {0, 0, 0, 0},
-                press_color = {0, 0, 0, 0}, tooltip = "Click: apply Burn\nRight-click: cancel",
-            })
-        end
-    end
+    local span = BURN_FOLLOW_SIZE * BURN_BUTTON_UNITS_PER_IN
+    local clear = {0, 0, 0, 0}
+    self.createButton({
+        click_function = "ktBurnClick", function_owner = self, label = color, font_color = clear,
+        position = pos, rotation = {0, 0, 0},
+        width = span / (sc.x ~= 0 and sc.x or 1), height = span / (sc.z ~= 0 and sc.z or 1),
+        font_size = 100, color = clear, hover_color = clear, press_color = clear,
+        tooltip = "Click: apply Burn\nRight-click: cancel",
+    })
+end
+
+local function burnRemoveButton(color)
+    local idx = burnButtonIndex(color)
+    if idx then self.removeButton(idx) end
 end
 
 local function burnClear(color, text)
@@ -310,7 +324,7 @@ local function burnClear(color, text)
     end
     burns[color] = nil
     burnDrawAll()
-    burnButtons()
+    burnRemoveButton(color)
     ktHudHide(color, true)
     ktHudHide(color)
     if text then ktHud(color, burnHud(text, 3)) end
@@ -323,6 +337,7 @@ local function burnTick(color)
     local pointer = Player[color] and Player[color].getPointerPosition()
     if shooterObj == nil then return burnClear(color, "The operative is gone.") end
     if not pointer then return end
+    burnFollow(color, pointer)
     local shooter = burnBase(shooterObj)
     local mx, mz = burnClamp(shooter, pointer.x, pointer.z)
     local key = string.format("%.2f|%.2f|%.2f|%.2f", mx, mz, shooter.x, shooter.z)
@@ -446,12 +461,7 @@ local function burnPlace(color)
     if #names == 0 then
         return ktHud(color, burnHud("No operatives in the burn zone", BURN_HUD_SECONDS, true))
     end
-    -- The HUD has 6 lines (the first is "Burn"): more names go on one wrapped line.
-    if #names <= 5 then
-        ktHud(color, burnHud(names[1], BURN_HUD_SECONDS, true, {(table.unpack or unpack)(names, 2)}))
-    else
-        ktHud(color, burnHud(table.concat(names, ", "), BURN_HUD_SECONDS, true))
-    end
+    ktHud(color, burnHud(names[1], BURN_HUD_SECONDS, true, {(table.unpack or unpack)(names, 2)}))
 end
 
 function ktBurnClick(obj, color, alt)
@@ -474,7 +484,6 @@ function sharedStartBurn(params)
     pending[color] = nil
     burns[color] = {shooter = model.getGUID(), inZone = {}}
     burns[color].loop = Wait.time(function() burnTick(color) end, BURN_TICK, -1)
-    burnButtons()
     ktHud(color, burnHud("Aim the Burn marker, click to apply"))
 end
 
