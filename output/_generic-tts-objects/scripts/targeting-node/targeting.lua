@@ -1335,6 +1335,8 @@ local BURN_RANGE = 6
 local BURN_RADIUS = 20 / 25.4
 local BURN_TICK = 0.05
 local BURN_HIGHLIGHT = {1, 0.35, 0}
+local BURN_BUTTON_UNITS_PER_IN = 450
+local BURN_HUD_SECONDS = 10
 local MM = 1 / 25.4
 local burns = {}
 local function burnHud(text, seconds, shared, notes)
@@ -1464,6 +1466,30 @@ local function burnList(targets)
     end
     return notes
 end
+function burnButtons()
+    local idx = {}
+    for _, b in ipairs(self.getButtons() or {}) do
+        if b.click_function == "ktBurnClick" then idx[#idx + 1] = b.index end
+    end
+    table.sort(idx, function(p, q) return p > q end)
+    for _, i in ipairs(idx) do self.removeButton(i) end
+    local sc = self.getScale()
+    for _, b in pairs(burns) do
+        local shooterObj = getObjectFromGUID(b.shooter)
+        if shooterObj then
+            local s = burnBase(shooterObj)
+            local span = 2 * (math.max(s.a, s.b) + BURN_RANGE + 1) * BURN_BUTTON_UNITS_PER_IN
+            local lp = self.positionToLocal(Vector(s.x, s.y + 0.6, s.z))
+            self.createButton({
+                click_function = "ktBurnClick", function_owner = self, label = "",
+                position = {-lp.x, lp.y, lp.z}, rotation = {0, 0, 0},
+                width = span / (sc.x ~= 0 and sc.x or 1), height = span / (sc.z ~= 0 and sc.z or 1),
+                font_size = 100, color = {0, 0, 0, 0}, hover_color = {0, 0, 0, 0},
+                press_color = {0, 0, 0, 0}, tooltip = "Click: apply Burn\nRight-click: cancel",
+            })
+        end
+    end
+end
 local function burnClear(color, text)
     local b = burns[color]
     if not b then return end
@@ -1473,13 +1499,14 @@ local function burnClear(color, text)
     end
     burns[color] = nil
     burnDrawAll()
+    burnButtons()
     ktHudHide(color, true)
     ktHudHide(color)
     if text then ktHud(color, burnHud(text, 3)) end
 end
 local function burnTick(color)
     local b = burns[color]
-    if not b or b.placed then return end
+    if not b then return end
     local shooterObj = getObjectFromGUID(b.shooter)
     local pointer = Player[color] and Player[color].getPointerPosition()
     if shooterObj == nil then return burnClear(color, "The operative is gone.") end
@@ -1495,21 +1522,26 @@ local function burnTick(color)
     burnSetTargets(b, targets)
     burnDrawAll()
     ktHud(color, burnHud(#targets .. " operative" .. (#targets == 1 and "" or "s") .. " in the burn zone",
-        nil, false, {"Burn again (or 9) to place the marker, 0 to cancel"}))
+        nil, false, {"Click (or 9) to apply, right-click (or 0) to cancel"}))
 end
 local function burnPlace(color)
     local b = burns[color]
     if not b or not b.marker then return end
-    if b.loop then Wait.stop(b.loop) end
-    b.loop, b.placed = nil, true
     local shooterObj = getObjectFromGUID(b.shooter)
     local targets = shooterObj and burnTargets(shooterObj, b.shooterBase, b.marker.x, b.marker.z) or {}
-    burnSetTargets(b, targets)
-    ktHudHide(color)
     local notes = burnList(targets)
-    notes[#notes + 1] = {text = "Not in cover; check visible / obscured. Burn again or 0 to clear.", color = "FF9F1A"}
+    burnClear(color)
+    if #targets > 0 then
+        notes[#notes + 1] = {text = "Not in cover; check visible / obscured.", color = "FF9F1A"}
+    end
     ktHud(color, burnHud(#targets == 0 and "No operatives in the burn zone"
-        or "Shoot each, closest first:", nil, true, notes))
+        or (#targets .. " operative" .. (#targets == 1 and "" or "s") .. " burned, shoot each closest first:"),
+        BURN_HUD_SECONDS, true, notes))
+end
+function ktBurnClick(obj, color, alt)
+    if not burns[color] then return end
+    if alt then return burnClear(color, "Burn cancelled.") end
+    burnPlace(color)
 end
 function sharedStartBurn(params)
     if type(sharedCheckOnFirstUse) == "function" then pcall(sharedCheckOnFirstUse) end
@@ -1520,24 +1552,22 @@ function sharedStartBurn(params)
         return
     end
     local b = burns[color]
-    if b and b.shooter == model.getGUID() then
-        if b.placed then return burnClear(color) end
-        return burnPlace(color)
-    end
+    if b and b.shooter == model.getGUID() then return burnPlace(color) end
     if b then burnClear(color) end
     pending[color] = nil
     burns[color] = {shooter = model.getGUID(), inZone = {}}
     burns[color].loop = Wait.time(function() burnTick(color) end, BURN_TICK, -1)
+    burnButtons()
     ktHud(color, burnHud("Aim the 40mm Burn marker (wholly within 6\")", nil, false,
-        {"Burn again (or 9) to place the marker, 0 to cancel"}))
+        {"Click (or 9) to apply, right-click (or 0) to cancel"}))
 end
 function onScriptingButtonDown(index, color)
     local b = burns[color]
     if not b then return end
     if index == 10 then
-        burnClear(color, b.placed and nil or "Burn cancelled.")
+        burnClear(color, "Burn cancelled.")
     elseif index == 9 then
-        if b.placed then burnClear(color) else burnPlace(color) end
+        burnPlace(color)
     end
 end
 

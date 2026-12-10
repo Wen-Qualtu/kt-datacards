@@ -20,7 +20,9 @@ def test_pyromortis_level_follows_the_turning_point():
 local round, readied, refreshed = 0, 0, 0
 local board = {{call = function(name) assert(name == "getCurrentRound"); return round end}}
 function getObjectFromGUID(guid) return guid == "339b7f" and board or nil end
-function broadcastToColor() end
+function broadcastToColor() error("counter changes go to the HUD, not the chat") end
+local hud
+function ktHud(color, msg) hud = {{color = color, type = msg.type, text = msg.text}} end
 Color = {{}}
 function KTUI_ReadyOperative() readied = readied + 1 end
 function refreshUI() refreshed = refreshed + 1 end
@@ -39,8 +41,11 @@ assert(readied == 1 and c.current == 2, "Ready Operatives in TP 2: level 2")
 change_operative_counter_pyromortis(player, "-2")
 change_operative_counter_pyromortis(player, "-2")
 assert(c.current == 3, "a manual bump goes up to TP + 1, not further: " .. c.current)
+assert(hud and hud.color == "Red" and hud.type == "Pyromortis" and hud.text == "3", "shown in the HUD")
 refreshUI()
 assert(c.current == 3, "the bump stays during the turning point")
+poll()
+assert(c.current == 3, "the 3 s check keeps a manual bump until the turning point changes")
 round = 3
 refreshUI()
 assert(c.current == 3, "Ready pressed before initiative: the next refresh catches up")

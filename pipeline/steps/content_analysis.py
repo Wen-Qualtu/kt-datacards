@@ -909,7 +909,9 @@ def _sel_extract_rows(pdfs: List[Path]) -> List[dict]:
                         if abs(sy - ycen) < 5 and (name_x1 - 4) <= sx <= (name_x1 + 14):
                             has_star = True
                             break
-                stript = text.strip()
+                # Some PDFs put a bell control character after the option circle
+                # ("\u25cb\x07Kombi-rokkit"); it broke weapon matching and TTS XML.
+                stript = text.replace("\x07", " ").strip()
                 rows.append(dict(text=stript, bold_name=bold_name, name_x1=name_x1,
                                  ycen=ycen, has_star=has_star, is_bullet=stript.startswith("•")))
         doc.close()
