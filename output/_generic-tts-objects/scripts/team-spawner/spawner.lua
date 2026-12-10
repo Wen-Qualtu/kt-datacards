@@ -16,7 +16,7 @@
 -- KT_SPAWNER_LOGIC (marker: a downloaded spawner must contain it)
 
 local REPO_BASE_URL = type(SPAWNER_REPO_BASE_URL) == "string" and SPAWNER_REPO_BASE_URL
-    or "https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main"
+    or "https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/acc"
 local TEAM_URLS_URL = REPO_BASE_URL .. "/output/team-urls.json"
 -- Cards download what they stamp from main's card-tools. A spawner published
 -- elsewhere (an ACC test copy: acc/_generic-tts-objects on its branch) points the

@@ -1353,7 +1353,7 @@ end
 end
 return data
 end
-local REPO_BASE_URL = NODE_REPO_BASE_URL or "https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main"
+local REPO_BASE_URL = NODE_REPO_BASE_URL or "https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/acc"
 local TEAM_INDEX_URL = REPO_BASE_URL .. "/output/team-urls.json"
 local PUBLISHED_URL = type(KT_NODE_MANIFEST_URL) == "string"
 and KT_NODE_MANIFEST_URL:match("^(.*/)scripts/command%-node/manifest%.json")
