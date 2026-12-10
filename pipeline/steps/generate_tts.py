@@ -36,6 +36,7 @@ from typing import Optional
 
 from ..utils import paths
 from ..utils.state import StateIndex, StateManager
+from ..utils.url_branch import localize_links
 from . import tts_impl
 
 logger = logging.getLogger(__name__)
@@ -145,7 +146,7 @@ def run(teams: Optional[list] = None, source=None, force: bool = False):
 
     tts_impl.write_command_node_loader(paths.CONFIG, paths.OUTPUT)
     tts_impl.write_ktui_model_scripts(paths.CONFIG, paths.OUTPUT)
-    tts_impl.write_ktui_extender_static(paths.CONFIG, paths.OUTPUT)
+    tts_impl.write_ktui_extender_static(paths.CONFIG, paths.OUTPUT, branch)
 
     # Finalization (runs across ALL output teams, not just the filtered set):
     # per-team {team}-object-urls.json + a global team-urls.json summary. These
@@ -163,6 +164,10 @@ def run(teams: Optional[list] = None, source=None, force: bool = False):
             logger.info(f"  rebuilt manager bag: {n} team boxes")
     except Exception as e:
         logger.warning(f"  manager bag rebuild failed: {e}")
+
+    changed = localize_links(paths.OUTPUT, branch)
+    if changed:
+        logger.info(f"  pointed {len(changed)} file(s) with main links at {branch}")
 
     StateIndex().rebuild_and_save()
     logger.info(f"generate_tts done: processed={processed} skipped={skipped} (generated={count})")

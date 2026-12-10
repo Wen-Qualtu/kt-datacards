@@ -1,6 +1,6 @@
 {
   "team": "scout-squad",
-  "generated_at": "2026-12-02T12:10:51.875799+00:00",
+  "generated_at": "2026-12-10T19:10:55.927707+00:00",
   "datacards": [
     {
       "name": "SCOUT SERGEANT",
@@ -15,32 +15,37 @@
           "attacks": "4",
           "hit": "2+",
           "damage": "4/4",
-          "special_rules": "Range 6\""
+          "special_rules": "Range 6\"",
+          "type": "ranged"
         },
         {
           "name": "Bolt pistol",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged"
         },
         {
           "name": "Boltgun",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "ranged"
         },
         {
           "name": "Chainsword",
           "attacks": "5",
           "hit": "3+",
-          "damage": "4/5"
+          "damage": "4/5",
+          "type": "melee"
         },
         {
           "name": "Fists",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -75,41 +80,47 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged"
         },
         {
           "name": "Heavy bolter (focused)",
           "attacks": "5",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Heavy (Dash only), Piercing Crits 1"
+          "special_rules": "Heavy (Dash only), Piercing Crits 1",
+          "type": "ranged"
         },
         {
           "name": "Heavy bolter (sweeping)",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Heavy (Dash only), Piercing Crits 1, Torrent 1\""
+          "special_rules": "Heavy (Dash only), Piercing Crits 1, Torrent 1\"",
+          "type": "ranged"
         },
         {
           "name": "Missile launcher (frag)",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Blast 2\", Heavy (Dash only)"
+          "special_rules": "Blast 2\", Heavy (Dash only)",
+          "type": "ranged"
         },
         {
           "name": "Missile launcher (krak)",
           "attacks": "4",
           "hit": "3+",
           "damage": "5/7",
-          "special_rules": "Heavy (Dash only), Piercing 1"
+          "special_rules": "Heavy (Dash only), Piercing 1",
+          "type": "ranged"
         },
         {
           "name": "Fists",
           "attacks": "3",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -139,13 +150,15 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged"
         },
         {
           "name": "Combat blade",
           "attacks": "4",
           "hit": "3+",
-          "damage": "4/5"
+          "damage": "4/5",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -179,26 +192,30 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged"
         },
         {
           "name": "Sniper rifle (mobile)",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "ranged"
         },
         {
           "name": "Sniper rifle (stationary)",
           "attacks": "4",
           "hit": "2+",
           "damage": "3/3",
-          "special_rules": "Devastating 3, Heavy (Dash only), Silent"
+          "special_rules": "Devastating 3, Heavy (Dash only), Silent",
+          "type": "ranged"
         },
         {
           "name": "Fists",
           "attacks": "3",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -210,7 +227,7 @@
       "unique_actions": [
         {
           "name": "OPTICS (1AP)",
-          "description": "Until the start of this operative’s next activation, whenever it’s shooting, enemy operatives cannot be obscured. This operative cannot perform this action while within control range of an enemy operative."
+          "description": "Until the start of this operative’s next activation, whenever it’s shooting, enemy operatives cannot be obscured. This operative cannot perform this action while within control"
         }
       ],
       "keywords": [
@@ -232,13 +249,15 @@
           "name": "Boltgun",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "ranged"
         },
         {
           "name": "Fists",
           "attacks": "3",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee"
         }
       ],
       "passive_abilities": [],
@@ -272,32 +291,37 @@
           "attacks": "4",
           "hit": "2+",
           "damage": "4/4",
-          "special_rules": "Range 6\""
+          "special_rules": "Range 6\"",
+          "type": "ranged"
         },
         {
           "name": "Bolt pistol",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged"
         },
         {
           "name": "Boltgun",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "ranged"
         },
         {
           "name": "Combat blade",
           "attacks": "4",
           "hit": "3+",
-          "damage": "4/5"
+          "damage": "4/5",
+          "type": "melee"
         },
         {
           "name": "Fists",
           "attacks": "3",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee"
         }
       ],
       "passive_abilities": [

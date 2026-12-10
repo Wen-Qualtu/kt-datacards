@@ -236,7 +236,7 @@ local OPENING_NAMES   = { "open door", "breached wall", "open hatchway" }
 local WALL_NAMES      = { "closed door", "breachable wall", "closed hatchway", "hatchway closed" }
 local PATH_IGNORE_TYPES = { Scripting = true, Surface = true, Hand = true, Card = true, Deck = true,
                             Dice = true, Tile = true }
-local PATH_IGNORE_TAGS  = { "KTUIMini", "KTUI_ToolActive", "KT24Token", "KT_Objective", "KTMoveCatcher" }
+local PATH_IGNORE_TAGS  = { "KTUIMini", "KTUI_ToolActive", "KT24Token", "KT_Objective", "KTMoveCatcher", "KTSprintCatcher" }
 local PATH_BOARD_MIN_SIDE = 12  -- Board-type objects this wide are mats/boards, not terrain
 
 
@@ -2167,91 +2167,35 @@ local function clearPreview() Global.setVectorLines({}) end
 -- whatever UI already exists (never clobber it) and re-append if it goes
 -- missing. Per-row updates use setAttribute/setValue, which don't replace the UI.
 local HUD_WARN_HEX = "FF9F1A"   -- orange warnings in the readout (Unity rich text)
-local HUD_VERSION  = "ktmove_hud_v3"   -- bump when the HUD layout changes: replaces an older one
 local HUD_COLORS = { "White", "Brown", "Red", "Orange", "Yellow",
                      "Green", "Teal", "Blue", "Purple", "Pink" }
 
-local function hudColorHex(c)
-	local col = Color.fromString(c)
-	if not col then return "#FFFFFF" end
-	-- Lighten toward white so darker player colours stay readable via the outline.
-	col = col:lerp(Color.White, 0.25)
-	return "#" .. col:toHex(false)
-end
-
-local function buildHudXml()
-	-- Bare outlined text per colour (no background box, so it hugs the value and
-	-- can't stretch). A strong black outline keeps it readable over any terrain.
-	-- The layout forces each text to the container width and centres it, so it
-	-- always renders (a width-less Text can collapse to nothing in a layout).
-	local rows = ""
-	for _, c in ipairs(HUD_COLORS) do
-		rows = rows .. string.format(
-			'<Text id="ktmove_txt_%s" active="false" color="%s" fontSize="26" '
-			.. 'horizontalOverflow="Wrap" verticalOverflow="Overflow" '
-			.. 'fontStyle="Bold" alignment="UpperCenter" preferredHeight="130" '
-			.. 'outline="#000000" outlineSize="2 -2" raycastTarget="false"> </Text>', c, hudColorHex(c))
-	end
-	return '<Panel id="ktmove_hud" class="' .. HUD_VERSION .. '" active="true" rectAlignment="UpperCenter" '
-		.. 'width="1000" height="260" offsetXY="0 -80" color="#00000000" raycastTarget="false">'
-		.. '<VerticalLayout childAlignment="UpperCenter" childForceExpandWidth="true" '
-		.. 'childForceExpandHeight="false" spacing="2" raycastTarget="false">'
-		.. rows
-		.. '</VerticalLayout></Panel>'
-end
-
--- Ensure our HUD container exists in the (possibly shared) Global UI WITHOUT
--- wiping anything else already there. Called at move start (once), not per frame.
+-- The panel and its rows are kt-hud.lua's (ktHudEnsureShared / ktHudWrite): rows
+-- are plain Text lines, never rich text, so getXml round trips keep working.
 local function ensureHud()
-	local cur = ""
-	pcall(function() cur = Global.UI.getXml() or "" end)
-	if type(cur) ~= "string" then cur = "" end
-	if cur:find(HUD_VERSION, 1, true) then return end
-	-- An older move tool's HUD (smaller rows that cut off extra lines) stays in
-	-- the table's Global UI: take it out (it is the block we appended, up to its
-	-- closing tags) and add the current one.
-	local s = cur:find('<Panel id="ktmove_hud"', 1, true)
-	if s then
-		local e = cur:find("</VerticalLayout></Panel>", s, true)
-		cur = cur:sub(1, s - 1) .. (e and cur:sub(e + #"</VerticalLayout></Panel>") or "")
-	end
-	pcall(function() Global.UI.setXml(cur .. buildHudXml()) end)
+	if not ktHudEnsureShared or not ktHudEnsureShared() then return end
 	-- The new XML loads a few frames later; updates sent before then are lost,
 	-- so re-apply the current readout once it is there.
 	Wait.frames(function()
-		if controlColor and hudText then
-			local c, t = controlColor, hudText
-			pcall(function()
-				Global.UI.setAttribute("ktmove_txt_" .. c, "active", "true")
-				Global.UI.setValue("ktmove_txt_" .. c, t)
-			end)
-		end
+		if controlColor and hudText then ktHudWrite("ktmove_txt_" .. controlColor, hudText) end
 	end, 5)
 end
 
 -- Show/update this player's HUD row. Global UI changes are synced to every
 -- client, so only push when the text changed -- re-sending identical attributes
--- every tick made the HUD flicker remotely. "active" is re-asserted with each
--- change: a freshly appended HUD (ensureHud) only loads a few frames later, so a
--- one-off activation could be lost and leave the row hidden.
+-- every tick made the HUD flicker remotely.
 local function hudShow(color, text)
-	if not color then return end
+	if not color or not ktHudWrite then return end
 	text = text or " "
 	if text == hudText then return end
 	hudText = text
-	pcall(function()
-		Global.UI.setAttribute("ktmove_txt_" .. color, "active", "true")
-		Global.UI.setValue("ktmove_txt_" .. color, text)
-	end)
+	ktHudWrite("ktmove_txt_" .. color, text)
 end
 
 local function hudHide(color)
 	hudText = nil
-	if not color then return end
-	pcall(function()
-		Global.UI.setAttribute("ktmove_txt_" .. color, "active", "false")
-		Global.UI.setValue("ktmove_txt_" .. color, " ")
-	end)
+	if not color or not ktHudWrite then return end
+	ktHudWrite("ktmove_txt_" .. color, nil)
 end
 
 -- ------------------------------------------------------------- update loop ---

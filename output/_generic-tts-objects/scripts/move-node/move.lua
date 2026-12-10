@@ -5,75 +5,149 @@ KT_MODE_ICONS = {
   Leap = "https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/refs/heads/main/output/_generic-tts-objects/icons/leap.png?v=6e364cb4",
 }
 do
-local KT_HUD_VERSION = "ktmove_hud_v3"
-local KT_TIP_VERSION = "kttip_hud_v2"
+local KT_HUD_VERSION = "ktmove_hud_v5"
+local KT_TIP_VERSION = "kttip_hud_v4"
 local KT_HUD_COLORS = { "White", "Brown", "Red", "Orange", "Yellow",
                         "Green", "Teal", "Blue", "Purple", "Pink" }
-local function ktHudXml()
-	local rows = ""
-	for _, c in ipairs(KT_HUD_COLORS) do
-		local col = Color.fromString(c)
-		local hex = col and ("#" .. col:lerp(Color.White, 0.25):toHex(false)) or "#FFFFFF"
-		rows = rows .. string.format(
-			'<Text id="ktmove_txt_%s" active="false" color="%s" fontSize="26" '
-			.. 'horizontalOverflow="Wrap" verticalOverflow="Overflow" '
-			.. 'fontStyle="Bold" alignment="UpperCenter" preferredHeight="130" '
-			.. 'outline="#000000" outlineSize="2 -2" raycastTarget="false"> </Text>', c, hex)
-	end
-	return '<Panel id="ktmove_hud" class="' .. KT_HUD_VERSION .. '" active="true" rectAlignment="UpperCenter" '
-		.. 'width="1000" height="260" offsetXY="0 -80" color="#00000000" raycastTarget="false">'
-		.. '<VerticalLayout childAlignment="UpperCenter" childForceExpandWidth="true" '
-		.. 'childForceExpandHeight="false" spacing="2" raycastTarget="false">'
-		.. rows .. '</VerticalLayout></Panel>'
+local KT_HUD_LINES = 12
+local function ktHudHex(c)
+	local ok, hex = pcall(function()
+		return "#" .. Color.fromString(c):lerp(Color.White, 0.25):toHex(false)
+	end)
+	return ok and hex or "#FFFFFF"
 end
-local function ktHudEnsure()
+local KT_RICH_TAGS = { "color", "b", "i", "size", "material" }
+function ktHudStripRich(s)
+	if type(s) ~= "string" then return "" end
+	for _, tag in ipairs(KT_RICH_TAGS) do
+		for _, open in ipairs({ "<" .. tag .. "=", "<" .. tag .. ">", "</" .. tag .. ">" }) do
+			local out, from = {}, 1
+			while true do
+				local a, b = s:find(open, from, true)
+				if not a then break end
+				out[#out + 1] = s:sub(from, a - 1)
+				local close = open:sub(-1) == "=" and s:find(">", b + 1, true) or b
+				from = (close or b) + 1
+			end
+			if from > 1 then
+				out[#out + 1] = s:sub(from)
+				s = table.concat(out)
+			end
+		end
+	end
+	return s
+end
+function ktHudLines(rich, default)
+	local lines = {}
+	for line in (tostring(rich or "") .. "\n"):gmatch("([^\n]*)\n") do
+		local stack, pos, last = {}, 1, nil
+		while pos <= #line do
+			local a = line:find("<", pos, true)
+			local chunk = line:sub(pos, (a or #line + 1) - 1)
+			if chunk:find("%S") then
+				local col = stack[#stack] or default
+				if last and last.color == col then
+					last.text = last.text .. chunk
+				else
+					last = { text = chunk, color = col }
+					lines[#lines + 1] = last
+				end
+			end
+			if not a then break end
+			local b = line:find(">", a, true)
+			if not b then break end
+			local tag = line:sub(a + 1, b - 1)
+			if tag:sub(1, 6) == "color=" then
+				stack[#stack + 1] = tag:sub(7)
+			elseif tag == "/color" then
+				stack[#stack] = nil
+			end
+			pos = b + 1
+		end
+	end
+	for _, l in ipairs(lines) do
+		l.text = l.text:gsub("^%s+", ""):gsub("%s+$", ""):gsub("&", "and")
+		if l.color:sub(1, 1) ~= "#" then l.color = "#" .. l.color end
+	end
+	return lines
+end
+function ktHudWrite(id, rich)
+	local colour = id:match("_txt_(%a+)$") or "White"
+	local lines = (rich and rich ~= "") and ktHudLines(rich, ktHudHex(colour)) or {}
+	if #lines > KT_HUD_LINES then
+		local rest = {}
+		for i = KT_HUD_LINES, #lines do rest[#rest + 1] = lines[i].text end
+		lines[KT_HUD_LINES].text = table.concat(rest, "  ")
+	end
+	pcall(function() Global.setVar("KTHUD_" .. id, rich or "") end)
+	pcall(function()
+		for i = 1, KT_HUD_LINES do
+			local line, lineId = lines[i], id .. "_" .. i
+			if line then
+				Global.UI.setAttribute(lineId, "color", line.color)
+				Global.UI.setValue(lineId, line.text)
+				Global.UI.setAttribute(lineId, "active", "true")
+			else
+				Global.UI.setAttribute(lineId, "active", "false")
+				Global.UI.setValue(lineId, " ")
+			end
+		end
+	end)
+end
+local function ktHudPanel(panelId, version, rowPrefix, private)
+	local rows = {}
+	for _, c in ipairs(KT_HUD_COLORS) do
+		for i = 1, KT_HUD_LINES do
+			rows[#rows + 1] = string.format('<Text id="%s%s_%d" class="ktHudLine"%s active="false"> </Text>',
+				rowPrefix, c, i, private and (' visibility="' .. c .. '"') or "")
+		end
+	end
+	return '<Defaults><Text class="ktHudLine" fontSize="26" fontStyle="Bold" alignment="UpperCenter" '
+		.. 'horizontalOverflow="Wrap" verticalOverflow="Overflow" preferredHeight="32" '
+		.. 'resizeTextForBestFit="true" resizeTextMinSize="14" resizeTextMaxSize="26" '
+		.. 'outline="#000000" outlineSize="2 -2" raycastTarget="false" /></Defaults>'
+		.. '<Panel id="' .. panelId .. '" class="' .. version .. '" active="true" rectAlignment="UpperCenter" '
+		.. 'width="1000" height="400" offsetXY="0 -80" color="#00000000" raycastTarget="false">'
+		.. '<VerticalLayout childAlignment="UpperCenter" childForceExpandWidth="true" '
+		.. 'childForceExpandHeight="false" spacing="0" raycastTarget="false">'
+		.. table.concat(rows) .. '</VerticalLayout></Panel>'
+end
+local function ktCut(xml, startTag)
+	local s = xml:find(startTag, 1, true)
+	if not s then return xml end
+	local _, e = xml:find("</Panel>", s, true)
+	local d, from = nil, 1
+	while true do
+		local a = xml:find("<Defaults>", from, true)
+		if not a or a > s then break end
+		d, from = a, a + 1
+	end
+	if d then
+		local _, de = xml:find("</Defaults>", d, true)
+		if de and de < s and xml:sub(d, de):find("ktHudLine", 1, true) and not xml:sub(de + 1, s - 1):find("%S") then
+			s = d
+		end
+	end
+	return xml:sub(1, s - 1) .. (e and xml:sub(e + 1) or "")
+end
+local function ktHudEnsurePanel(panelId, version, rowPrefix, private)
 	local cur = ""
 	pcall(function() cur = Global.UI.getXml() or "" end)
 	if type(cur) ~= "string" then cur = "" end
-	if cur:find(KT_HUD_VERSION, 1, true) then return false end
-	local s = cur:find('<Panel id="ktmove_hud"', 1, true)
-	if s then
-		local e = cur:find("</VerticalLayout></Panel>", s, true)
-		cur = cur:sub(1, s - 1) .. (e and cur:sub(e + #"</VerticalLayout></Panel>") or "")
-	end
-	pcall(function() Global.UI.setXml(cur .. ktHudXml()) end)
+	if cur:find(version, 1, true) then return false end
+	cur = ktCut(cur, '<Panel id="' .. panelId .. '"')
+	pcall(function() Global.UI.setXml(ktHudStripRich(cur) .. ktHudPanel(panelId, version, rowPrefix, private)) end)
 	return true
 end
-local function ktTipXml()
-	local rows = ""
-	for _, c in ipairs(KT_HUD_COLORS) do
-		local col = Color.fromString(c)
-		local hex = col and ("#" .. col:lerp(Color.White, 0.25):toHex(false)) or "#FFFFFF"
-		rows = rows .. string.format(
-			'<Text id="kttip_txt_%s" visibility="%s" active="false" color="%s" fontSize="26" '
-			.. 'horizontalOverflow="Wrap" verticalOverflow="Overflow" '
-			.. 'fontStyle="Bold" alignment="UpperCenter" preferredHeight="130" '
-			.. 'outline="#000000" outlineSize="2 -2" raycastTarget="false"> </Text>', c, c, hex)
-	end
-	return '<Panel id="kttip_hud" class="' .. KT_TIP_VERSION .. '" active="true" rectAlignment="UpperCenter" '
-		.. 'width="1000" height="260" offsetXY="0 -80" color="#00000000" raycastTarget="false">'
-		.. '<VerticalLayout childAlignment="UpperCenter" childForceExpandWidth="true" '
-		.. 'childForceExpandHeight="false" spacing="2" raycastTarget="false">'
-		.. rows .. '</VerticalLayout></Panel>'
+function ktHudEnsureShared()
+	return ktHudEnsurePanel("ktmove_hud", KT_HUD_VERSION .. " ktmove_hud_v4 ktmove_hud_v3", "ktmove_txt_", false)
 end
+local function ktHudEnsure() return ktHudEnsureShared() end
 local function ktTipEnsure()
-	local cur = ""
-	pcall(function() cur = Global.UI.getXml() or "" end)
-	if type(cur) ~= "string" then cur = "" end
-	if cur:find(KT_TIP_VERSION, 1, true) then return false end
-	local s = cur:find('<Panel id="kttip_hud"', 1, true)
-	if s then
-		local _, e = cur:find("</Panel>", s, true)
-		cur = cur:sub(1, s - 1) .. (e and cur:sub(e + 1) or "")
-	end
-	pcall(function() Global.UI.setXml(cur .. ktTipXml()) end)
-	return true
+	return ktHudEnsurePanel("kttip_hud", KT_TIP_VERSION .. " kttip_hud_v3", "kttip_txt_", true)
 end
 local function ktHudSet(id, text)
-	pcall(function()
-		Global.UI.setAttribute(id, "active", "true")
-		Global.UI.setValue(id, text)
-	end)
+	ktHudWrite(id, text)
 end
 local function ktHudRow(color, shared)
 	return (shared and "ktmove_txt_" or "kttip_txt_") .. color
@@ -83,8 +157,7 @@ local ktHudSent = {}
 function ktHudFormat(color, kind, text, notes)
 	local lines = {}
 	if type(kind) == "string" and kind ~= "" then
-		local col = type(color) == "string" and Color.fromString(color) or nil
-		local hex = col and col:lerp(Color.White, 0.25):toHex(false) or "FFFFFF"
+		local hex = (type(color) == "string" and ktHudHex(color) or "#FFFFFF"):sub(2)
 		lines[#lines + 1] = "<color=#" .. hex .. ">" .. kind .. "</color>"
 	end
 	if type(text) == "string" and text ~= "" then
@@ -103,10 +176,7 @@ function ktHudHide(color, shared)
 	if type(color) ~= "string" then return end
 	local id = ktHudRow(color, shared)
 	ktHudSent[id] = nil
-	pcall(function()
-		Global.UI.setAttribute(id, "active", "false")
-		Global.UI.setValue(id, " ")
-	end)
+	ktHudWrite(id, nil)
 end
 function ktHud(color, callout)
 	if type(color) ~= "string" or not Player[color] then return end
@@ -129,7 +199,7 @@ function ktHud(color, callout)
 	end
 	if callout.seconds then
 		Wait.time(function()
-			local ok, shown = pcall(function() return Global.UI.getValue(id) end)
+			local ok, shown = pcall(function() return Global.getVar("KTHUD_" .. id) end)
 			if ok and shown == text then ktHudHide(color, shared) end
 		end, callout.seconds)
 	end
@@ -150,9 +220,18 @@ local MAX_INCHES     = 9
 local MAX_PIVOT_DEG  = 45
 local MAX_BACK_INCHES = 3
 local UNITS_PER_INCH = 1
-local CATCHER_MARGIN_IN    = 2
-local CATCHER_SIDE_MARGIN_IN = 2.5
+local CATCHER = { tag = "KTSharedMoveCatcher", owner = bridge.host, click = "KTSharedMoveUIClick", id = "ktShared_" .. bridge.token .. "_", pending = bridge.pending }
+local CATCHER_MARGIN_IN    = 1
+local CATCHER_MIN_REACH_IN = 4
+local CATCHER_LIFT_IN      = 0.6
+local CATCHER_STRIPS       = 12
+local CATCHER_HELPER_SCALE = 0.4
+local CATCHER_HELPER_SINK_IN = 6.0
+local CATCHER_UI_UNITS_PER_IN = 100
 local CATCHER_UNITS_PER_IN = 450
+local CURSOR_CATCHER_IN   = 2.0
+local CURSOR_RECENTER_IN  = 0.6
+local CURSOR_MIN_INTERVAL = 0.1
 local MAX_LEAP_INCHES   = 1
 local LEAP_ROT_STEP     = 5
 local LEAP_STEPS        = 32
@@ -208,7 +287,10 @@ local lastReport    = nil
 local catcherActive = false
 local catcherTooltip = nil
 local lastCatcherKey = nil
+local catcherHelper = nil
+local catcherSpawning = false
 local syncCatcher
+local followCursor
 local applyToModel
 local function toUnits(inches) return inches * UNITS_PER_INCH end
 local function toInches(units) return units / UNITS_PER_INCH end
@@ -510,50 +592,17 @@ local function redraw(active, endPos, endHeading)
 	bridge.lines(lines)
 end
 local function clearPreview() bridge.lines({}) end
-local HUD_COLORS = { "White", "Brown", "Red", "Orange", "Yellow",
-                     "Green", "Teal", "Blue", "Purple", "Pink" }
-local function hudColorHex(c)
-	local col = Color.fromString(c)
-	if not col then return "#FFFFFF" end
-	col = col:lerp(Color.White, 0.25)
-	return "#" .. col:toHex(false)
-end
-local function buildHudXml()
-	local rows = ""
-	for _, c in ipairs(HUD_COLORS) do
-		rows = rows .. string.format(
-			'<Text id="ktmove_txt_%s" active="false" color="%s" fontSize="26" '
-			.. 'fontStyle="Bold" alignment="Center" preferredHeight="32" '
-			.. 'outline="#000000" outlineSize="2 -2" raycastTarget="false"> </Text>', c, hudColorHex(c))
-	end
-	return '<Panel id="ktmove_hud" active="true" rectAlignment="UpperCenter" '
-		.. 'width="600" height="120" offsetXY="0 -80" color="#00000000" raycastTarget="false">'
-		.. '<VerticalLayout childAlignment="UpperCenter" childForceExpandWidth="true" '
-		.. 'childForceExpandHeight="false" spacing="2" raycastTarget="false">'
-		.. rows
-		.. '</VerticalLayout></Panel>'
-end
 local function ensureHud()
-	local cur = ""
-	pcall(function() cur = Global.UI.getXml() or "" end)
-	if type(cur) ~= "string" then cur = "" end
-	if cur:find("ktmove_hud", 1, true) then return end
-	pcall(function() Global.UI.setXml(cur .. buildHudXml()) end)
+	if ktHudEnsureShared then ktHudEnsureShared() end
 end
 local function hudShow(color, text)
-	if not color then return end
-	pcall(function()
-		Global.UI.setAttribute("ktmove_txt_" .. color, "active", "true")
-		Global.UI.setValue("ktmove_txt_" .. color, text or " ")
-	end)
+	if not color or not ktHudWrite then return end
+	ktHudWrite("ktmove_txt_" .. color, text or " ")
 end
 local function hudHide(color)
 	if not color then return end
 	if ktHudHide then return ktHudHide(color, true) end
-	pcall(function()
-		Global.UI.setAttribute("ktmove_txt_" .. color, "active", "false")
-		Global.UI.setValue("ktmove_txt_" .. color, " ")
-	end)
+	if ktHudWrite then ktHudWrite("ktmove_txt_" .. color, nil) end
 end
 local function ensureDistText()
 	ensureHud()
@@ -600,6 +649,7 @@ local function tick()
 	local pointer = Player[controlColor].getPointerPosition()
 	if not pointer then return end
 	syncCatcher()
+	followCursor(pointer)
 	local active = {}
 	local endPos, endHeading
 	readoutText, readoutPos = nil, nil
@@ -670,79 +720,97 @@ local function clearCatcherButtons()
 	table.sort(idx, function(a, b) return a > b end)
 	for _, i in ipairs(idx) do self.removeButton(i) end
 end
-local function catcherReach()
-	local fwd  = fwdAvail() + CATCHER_MARGIN_IN
-	local back = backAvail() + CATCHER_MARGIN_IN
-	if fwd  < 3 then fwd  = 3 end
-	if back < 2 then back = 2 end
-	return fwd, back
-end
-local function catcherIsPivot()
-	if phase == PHASE_PIVOT then return true end
-	if phase == PHASE_S1 and s1Mode ~= "straight" then return true end
-	return false
-end
-local function catcherPivotReach()
-	local r = math.max(fwdAvail(), backAvail()) + CATCHER_MARGIN_IN + toInches(halfLong())
-	return (r < 4) and 4 or r
+local function catcherReachIn()
+	local r
+	if phase == PHASE_LEAP then
+		r = MAX_LEAP_INCHES + toInches(2 * halfLong())
+	else
+		r = math.max(fwdAvail(), backAvail()) + toInches(halfLong())
+	end
+	r = r + CATCHER_MARGIN_IN
+	return (r < CATCHER_MIN_REACH_IN) and CATCHER_MIN_REACH_IN or r
 end
 local function catcherAnchor()
-	if phase == PHASE_LEAP then return startPos.x, startPos.z, startHeading end
-	return curPos.x, curPos.z, curHeading
-end
-local function toButtonFrame(wx, wz, heading)
-	local sc = self.getScale()
-	local d  = dirFromHeading(heading)
-	local lp = self.positionToLocal(Vector(wx, startY, wz))
-	local lq = self.positionToLocal(Vector(wx + d.x, startY, wz + d.z))
-	local dx = (lq.x - lp.x) * sc.x
-	local dz = (lq.z - lp.z) * sc.z
-	return lp, headingOf(dx, dz)
-end
-local function placeCatcher()
-	clearCatcherButtons()
-	local sc     = self.getScale()
-	local sx     = (sc.x ~= 0 and sc.x or 1)
-	local sy     = (sc.y ~= 0 and sc.y or 1)
-	local sz     = (sc.z ~= 0 and sc.z or 1)
-	local uPerIn = CATCHER_UNITS_PER_IN
-	local ax, az, heading = catcherAnchor()
-	local widthIn, depthIn, offIn
-	if catcherIsPivot() then
-		local r = catcherPivotReach()
-		widthIn, depthIn, offIn = 2 * r, 2 * r, 0
-	else
-		local fwd, back = catcherReach()
-		widthIn = 2 * halfWide() + 2 * CATCHER_SIDE_MARGIN_IN
-		depthIn = fwd + back
-		offIn   = (fwd - back) * 0.5
-	end
-	local fdir = dirFromHeading(heading)
-	local lp, rotY = toButtonFrame(ax + fdir.x * toUnits(offIn), az + fdir.z * toUnits(offIn), heading)
-	self.createButton({
-		click_function = "KTSharedMoveCatcherClick",
-		function_owner = bridge.host,
-		label          = "",
-		position       = { lp.x, 0.6 / sy, lp.z },
-		rotation       = { 0, rotY, 0 },
-		width          = (widthIn * uPerIn) / sx,
-		height         = (depthIn * uPerIn) / sz,
-		font_size      = 100,
-		color          = { 0, 0, 0, 0 },
-		tooltip        = catcherTooltip,
-	})
+	if phase == PHASE_LEAP then return startPos.x, startPos.z end
+	return curPos.x, curPos.z
 end
 local function catcherKey()
-	local fwd, back = catcherReach()
-	local ax, az, heading = catcherAnchor()
-	return string.format("%s|%.3f|%.3f|%.3f|%.3f|%.2f",
-		tostring(catcherIsPivot()), fwd, back, ax, az, heading)
+	local ax, az = catcherAnchor()
+	return string.format("%.3f|%.3f|%.2f", ax, az, catcherReachIn())
+end
+local function helperMemo()
+	return (CATCHER.owner and (CATCHER.owner.getGUID() .. ":") or "") .. self.getGUID()
+end
+local function catcherUiXml()
+	local inv, u, r = 1 / CATCHER_HELPER_SCALE, CATCHER_UI_UNITS_PER_IN, catcherReachIn()
+	local lift = -toUnits(CATCHER_HELPER_SINK_IN + CATCHER_LIFT_IN) * u * inv
+	local n, h, parts = CATCHER_STRIPS, 2 * r / CATCHER_STRIPS, {}
+	local tip = (tostring(catcherTooltip or ""):gsub('"', "&quot;"))
+	for i = 0, n - 1 do
+		local y0, y1 = -r + i * h, -r + (i + 1) * h
+		local ym = (y0 <= 0 and y1 >= 0) and 0 or math.min(math.abs(y0), math.abs(y1))
+		parts[#parts + 1] = string.format(
+			'<Panel id="%s%d" visibility="%s" color="#00000001" raycastTarget="true" '
+			.. 'width="%d" height="%d" position="0 %.1f %.1f" rotation="0 0 0" scale="%.4f %.4f %.4f" '
+			.. 'onClick="%s/%s" tooltip="%s"></Panel>',
+			CATCHER.id, i + 1, controlColor or "",
+			math.floor(toUnits(2 * math.sqrt(math.max(0, r * r - ym * ym))) * u + 0.5),
+			math.floor(toUnits(h * 1.04) * u + 0.5),
+			toUnits((y0 + y1) / 2) * u * inv, lift, inv, inv, inv,
+			(CATCHER.owner or self).getGUID(), CATCHER.click, tip)
+	end
+	return table.concat(parts)
+end
+local function destroyOwnHelpers()
+	local ok, list = pcall(getObjectsWithTag, CATCHER.tag)
+	if not ok or type(list) ~= "table" then return end
+	local memo = helperMemo()
+	for _, o in ipairs(list) do
+		if o ~= nil and o ~= catcherHelper and o.getMemo() == memo then o.destruct() end
+	end
+end
+local function helperSpot()
+	local ax, az = catcherAnchor()
+	return { ax, startY - toUnits(CATCHER_HELPER_SINK_IN), az }
+end
+local function placeCatcher()
+	if catcherHelper ~= nil then
+		catcherHelper.setPosition(helperSpot())
+		catcherHelper.UI.setXml(catcherUiXml())
+		return
+	end
+	if catcherSpawning then return end
+	catcherSpawning = true
+	if CATCHER.pending then CATCHER.pending(true) end
+	local s, pos, memo = CATCHER_HELPER_SCALE, helperSpot(), helperMemo()
+	spawnObjectData({
+		data = {
+			Name = "BlockSquare", Nickname = "KT sprint catcher", Memo = memo, Tags = { CATCHER.tag },
+			Transform = { posX = pos[1], posY = pos[2], posZ = pos[3], rotX = 0, rotY = 0, rotZ = 0,
+			              scaleX = s, scaleY = s, scaleZ = s },
+			Locked = true, Tooltip = false, DragSelectable = false,
+		},
+		callback_function = function(o)
+			catcherSpawning = false
+			if CATCHER.pending then CATCHER.pending(false) end
+			if not catcherActive or not curPos then o.destruct(); return end
+			o.setLock(true)
+			o.interactable = false
+			o.setColorTint({ 0, 0, 0, 0 })
+			o.setMemo(memo)
+			catcherHelper = o
+			o.setPosition(helperSpot())
+			o.UI.setXml(catcherUiXml())
+		end,
+	})
 end
 local function createCatcher(tooltip)
 	if catcherActive then return end
 	catcherTooltip = tooltip or "Left: apply   Right: back   1/2/3/4: mode   9: finish   0: cancel"
-	placeCatcher()
 	catcherActive  = true
+	clearCatcherButtons()
+	destroyOwnHelpers()
+	placeCatcher()
 	lastCatcherKey = catcherKey()
 end
 syncCatcher = function()
@@ -752,10 +820,48 @@ syncCatcher = function()
 	lastCatcherKey = key
 	placeCatcher()
 end
+local followerAt, followerTime = nil, -1
+followCursor = function(pointer)
+	if not catcherActive or not pointer then return end
+	if followerAt then
+		local dx, dz = pointer.x - followerAt.x, pointer.z - followerAt.z
+		if dx * dx + dz * dz < toUnits(CURSOR_RECENTER_IN) ^ 2 then return end
+		if os.clock() - followerTime < CURSOR_MIN_INTERVAL then return end
+	end
+	followerTime = os.clock()
+	followerAt   = { x = pointer.x, z = pointer.z }
+	local lp  = self.positionToLocal({ pointer.x, pointer.y + toUnits(CATCHER_LIFT_IN + 0.1), pointer.z })
+	local pos = { -lp.x, lp.y, lp.z }
+	for _, b in ipairs(self.getButtons() or {}) do
+		if b.click_function == "KTSharedMoveCatcherClick" then
+			self.editButton({ index = b.index, position = pos, tooltip = catcherTooltip })
+			return
+		end
+	end
+	local sc   = self.getScale()
+	local span = CURSOR_CATCHER_IN * CATCHER_UNITS_PER_IN
+	self.createButton({
+		click_function = "KTSharedMoveCatcherClick",
+		function_owner = bridge.host,
+		label          = "",
+		position       = pos,
+		rotation       = { 0, 0, 0 },
+		width          = span / ((sc.x ~= 0) and sc.x or 1),
+		height         = span / ((sc.z ~= 0) and sc.z or 1),
+		font_size      = 100,
+		color          = { 0, 0, 0, 0 },
+		hover_color    = { 0, 0, 0, 0 },
+		press_color    = { 0, 0, 0, 0 },
+		tooltip        = catcherTooltip,
+	})
+end
 local function removeCatcher()
 	if not catcherActive then return end
-	clearCatcherButtons()
 	catcherActive = false
+	followerAt = nil
+	clearCatcherButtons()
+	if catcherHelper ~= nil then catcherHelper.destruct() end
+	catcherHelper = nil
 end
 local function pushHistory()
 	table.insert(history, {
@@ -1131,7 +1237,7 @@ local OPENING_NAMES   = { "open door", "breached wall", "open hatchway" }
 local WALL_NAMES      = { "closed door", "breachable wall", "closed hatchway", "hatchway closed" }
 local PATH_IGNORE_TYPES = { Scripting = true, Surface = true, Hand = true, Card = true, Deck = true,
                             Dice = true, Tile = true }
-local PATH_IGNORE_TAGS  = { "KTUIMini", "KTUI_ToolActive", "KT24Token", "KT_Objective", "KTMoveCatcher", "KTSharedMoveCatcher" }
+local PATH_IGNORE_TAGS  = { "KTUIMini", "KTUI_ToolActive", "KT24Token", "KT_Objective", "KTMoveCatcher", "KTSprintCatcher", "KTSharedMoveCatcher" }
 local PATH_BOARD_MIN_SIDE = 12
 local CLICK_DEBOUNCE_SEC = 0.2
 local FINISH_EPS_IN = 0.05
@@ -2637,51 +2743,8 @@ local function redraw(active, endPos, includeArea)
 end
 local function clearPreview() bridge.lines({}) end
 local HUD_WARN_HEX = "FF9F1A"
-local HUD_VERSION  = "ktmove_hud_v3"
-local HUD_COLORS = { "White", "Brown", "Red", "Orange", "Yellow",
-                     "Green", "Teal", "Blue", "Purple", "Pink" }
-local function hudColorHex(c)
-	local col = Color.fromString(c)
-	if not col then return "#FFFFFF" end
-	col = col:lerp(Color.White, 0.25)
-	return "#" .. col:toHex(false)
-end
-local function buildHudXml()
-	local rows = ""
-	for _, c in ipairs(HUD_COLORS) do
-		rows = rows .. string.format(
-			'<Text id="ktmove_txt_%s" active="false" color="%s" fontSize="26" '
-			.. 'horizontalOverflow="Wrap" verticalOverflow="Overflow" '
-			.. 'fontStyle="Bold" alignment="UpperCenter" preferredHeight="130" '
-			.. 'outline="#000000" outlineSize="2 -2" raycastTarget="false"> </Text>', c, hudColorHex(c))
-	end
-	return '<Panel id="ktmove_hud" class="' .. HUD_VERSION .. '" active="true" rectAlignment="UpperCenter" '
-		.. 'width="1000" height="260" offsetXY="0 -80" color="#00000000" raycastTarget="false">'
-		.. '<VerticalLayout childAlignment="UpperCenter" childForceExpandWidth="true" '
-		.. 'childForceExpandHeight="false" spacing="2" raycastTarget="false">'
-		.. rows
-		.. '</VerticalLayout></Panel>'
-end
 local function ensureHud()
-	local cur = ""
-	pcall(function() cur = Global.UI.getXml() or "" end)
-	if type(cur) ~= "string" then cur = "" end
-	if cur:find(HUD_VERSION, 1, true) then return end
-	local s = cur:find('<Panel id="ktmove_hud"', 1, true)
-	if s then
-		local e = cur:find("</VerticalLayout></Panel>", s, true)
-		cur = cur:sub(1, s - 1) .. (e and cur:sub(e + #"</VerticalLayout></Panel>") or "")
-	end
-	pcall(function() Global.UI.setXml(cur .. buildHudXml()) end)
-	Wait.frames(function()
-		if controlColor and hudText then
-			local c, t = controlColor, hudText
-			pcall(function()
-				Global.UI.setAttribute("ktmove_txt_" .. c, "active", "true")
-				Global.UI.setValue("ktmove_txt_" .. c, t)
-			end)
-		end
-	end, 5)
+	if ktHudEnsureShared then ktHudEnsureShared() end
 end
 bridge.kind = function()
 	if chargeMode then return "Charge" end

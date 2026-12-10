@@ -37,9 +37,7 @@ def prepare_team_data(team_data: dict, weapon_rules: dict) -> dict:
     for operative in result.get("datacards") or []:
         operative.pop("node", None)
         for weapon in operative.get("weapons") or []:
-            kind = weapon["type"] if "type" in weapon else tts_impl._classify_weapon(weapon)
-            if kind not in ("melee", "ranged"):
-                raise ValueError(f"Invalid weapon type for {operative.get('name')}: {kind}")
+            kind = tts_impl._weapon_type(weapon, operative)
             weapon["type"] = kind
             weapon["weapon_rules"] = tts_impl._match_weapon_rules(weapon.get("special_rules", ""), weapon_rules)
         groups = selection_map.get(operative.get("name", "").upper()) or []

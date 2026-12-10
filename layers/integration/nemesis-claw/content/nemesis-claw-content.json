@@ -1,6 +1,6 @@
 {
   "team": "nemesis-claw",
-  "generated_at": "2026-10-28T13:54:45.756773+00:00",
+  "generated_at": "2026-12-10T19:09:58.769572+00:00",
   "datacards": [
     {
       "name": "NIGHT LORD VISIONARY",
@@ -15,49 +15,56 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged"
         },
         {
           "name": "Plasma pistol (standard)",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Range 8\", Piercing 1"
+          "special_rules": "Range 8\", Piercing 1",
+          "type": "ranged"
         },
         {
           "name": "Plasma pistol (supercharge)",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Range 8\", Hot, Lethal 5+, Piercing 1"
+          "special_rules": "Range 8\", Hot, Lethal 5+, Piercing 1",
+          "type": "ranged"
         },
         {
           "name": "Nostraman chainblade",
           "attacks": "5",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Rending"
+          "special_rules": "Rending",
+          "type": "melee"
         },
         {
           "name": "Power fist",
           "attacks": "5",
           "hit": "4+",
           "damage": "5/7",
-          "special_rules": "Brutal"
+          "special_rules": "Brutal",
+          "type": "melee"
         },
         {
           "name": "Power maul",
           "attacks": "5",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Shock"
+          "special_rules": "Shock",
+          "type": "melee"
         },
         {
           "name": "Power weapon",
           "attacks": "5",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Lethal 5+"
+          "special_rules": "Lethal 5+",
+          "type": "melee"
         }
       ],
       "keywords": [
@@ -102,27 +109,31 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\", Lethal 5+"
+          "special_rules": "Range 8\", Lethal 5+",
+          "type": "ranged"
         },
         {
           "name": "Scoped bolt pistol (long range)",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "ranged"
         },
         {
           "name": "Terrorchem vial",
           "attacks": "5",
           "hit": "3+",
           "damage": "2/0",
-          "special_rules": "Range 6\", Blast 2\", Devastating 3, Limited 1, Saturate, Terrorchem*"
+          "special_rules": "Range 6\", Blast 2\", Devastating 3, Limited 1, Saturate, Terrorchem*",
+          "type": "ranged"
         },
         {
           "name": "Tainted blade",
           "attacks": "5",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Terrorchem*"
+          "special_rules": "Terrorchem*",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -161,41 +172,47 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged"
         },
         {
           "name": "Flamer",
           "attacks": "4",
           "hit": "2+",
           "damage": "3/3",
-          "special_rules": "Range 8\", Saturate, Torrent 2\""
+          "special_rules": "Range 8\", Saturate, Torrent 2\"",
+          "type": "ranged"
         },
         {
           "name": "Meltagun",
           "attacks": "4",
           "hit": "3+",
           "damage": "6/3",
-          "special_rules": "Range 6\", Devastating 4, Piercing 2"
+          "special_rules": "Range 6\", Devastating 4, Piercing 2",
+          "type": "ranged"
         },
         {
           "name": "Plasma gun (standard)",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Piercing 1"
+          "special_rules": "Piercing 1",
+          "type": "ranged"
         },
         {
           "name": "Plasma gun (supercharge)",
           "attacks": "4",
           "hit": "3+",
           "damage": "5/6",
-          "special_rules": "Hot, Lethal 5+, Piercing 1"
+          "special_rules": "Hot, Lethal 5+, Piercing 1",
+          "type": "ranged"
         },
         {
           "name": "Fists",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee"
         }
       ],
       "keywords": [
@@ -218,41 +235,47 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged"
         },
         {
           "name": "Heavy bolter (focused)",
           "attacks": "5",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Heavy (Reposition only), Piercing Crits 1"
+          "special_rules": "Heavy (Reposition only), Piercing Crits 1",
+          "type": "ranged"
         },
         {
           "name": "Heavy bolter (sweeping)",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Heavy (Reposition only), Piercing Crits 1, Torrent 1\""
+          "special_rules": "Heavy (Reposition only), Piercing Crits 1, Torrent 1\"",
+          "type": "ranged"
         },
         {
           "name": "Missile launcher (frag)",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Blast 2\", Heavy (Reposition only)"
+          "special_rules": "Blast 2\", Heavy (Reposition only)",
+          "type": "ranged"
         },
         {
           "name": "Missile launcher (krak)",
           "attacks": "4",
           "hit": "3+",
           "damage": "5/7",
-          "special_rules": "Heavy (Reposition only), Piercing 1"
+          "special_rules": "Heavy (Reposition only), Piercing 1",
+          "type": "ranged"
         },
         {
           "name": "Fists",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee"
         }
       ],
       "keywords": [
@@ -275,7 +298,8 @@
           "attacks": "5",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Ceaseless, Lethal 5+"
+          "special_rules": "Ceaseless, Lethal 5+",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -309,14 +333,16 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged"
         },
         {
           "name": "Nostraman chainglaive",
           "attacks": "5",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Rending"
+          "special_rules": "Rending",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -350,13 +376,15 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged"
         },
         {
           "name": "Chainsword",
           "attacks": "5",
           "hit": "3+",
-          "damage": "4/5"
+          "damage": "4/5",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -392,25 +420,29 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged"
         },
         {
           "name": "Boltgun",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "ranged"
         },
         {
           "name": "Chainsword",
           "attacks": "5",
           "hit": "3+",
-          "damage": "4/5"
+          "damage": "4/5",
+          "type": "melee"
         },
         {
           "name": "Fists",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee"
         }
       ],
       "passive_abilities": [

@@ -60,7 +60,8 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 PROJECT_ROOT = _paths.ROOT  # repo root
-URL_BRANCH = os.environ.get("KT_DATACARDS_URL_BRANCH", "main")
+from pipeline.utils.url_branch import url_branch  # noqa: E402
+URL_BRANCH = url_branch()
 # Base path (under the repo) that hosts the generated output. Output lives at the
 # repo-root ``output/``, so URLs point there directly. Overridable via env.
 URL_OUTPUT_BASE = os.environ.get(
@@ -1853,77 +1854,63 @@ def _find_datacards(tts_data: dict) -> list:
     return datacards
 
 
-# Files the self-updating objects download, pinned to what the last release
-# published: main keeps serving the released tools (own tools on the models)
-# while the new ones are built on the release branch. A file under
-# config/defaults/release-pin/ (same path as under output/_generic-tts-objects/)
-# is published as is instead of the composed one; delete the folder in the
-# release that ships the new tools.
-RELEASE_PIN_DIR = Path("defaults") / "release-pin"
-
-
-def _release_pinned(config_dir: Path, output_dir: Path, target: Path, contents: bytes) -> bytes:
-    try:
-        relative = target.relative_to(output_dir / "_generic-tts-objects")
-    except ValueError:
-        return contents
-    pinned = config_dir / RELEASE_PIN_DIR / relative
-    return pinned.read_bytes().replace(b"\r\n", b"\n") if pinned.is_file() else contents
-
-
-def write_command_node_loader(config_dir: Path, output_dir: Path) -> Path:
-    target = output_dir / "_generic-tts-objects" / "command-node-loader.lua"
+# The shared tools are published in output/_generic-tts-objects on every branch,
+# with links to the branch they were generated on (url_branch: main on main, acc
+# elsewhere). Players' tables read main, the ACC test objects read acc; main only
+# changes by promoting acc (tools/promote.py), never by generating on main.
+def _write_if_changed(target: Path, contents: bytes) -> None:
     target.parent.mkdir(parents=True, exist_ok=True)
-    contents = _release_pinned(config_dir, output_dir, target, compose_command_node_loader(config_dir).encode("utf-8"))
     if not target.exists() or target.read_bytes() != contents:
         target.write_bytes(contents)
+
+
+def write_command_node_loader(config_dir: Path, root: Path) -> Path:
+    target = root / "_generic-tts-objects" / "command-node-loader.lua"
+    _write_if_changed(target, compose_command_node_loader(config_dir).encode("utf-8"))
     return target
 
 
-def write_ktui_model_scripts(config_dir: Path, output_dir: Path) -> Path:
-    """Publish the scripts the first (non-updating) extender board downloads.
-    Kept so boards saved before the static manifest keep working."""
-    target = output_dir / "_generic-tts-objects" / "ktui-model-scripts.json"
-    target.parent.mkdir(parents=True, exist_ok=True)
-    contents = _release_pinned(config_dir, output_dir, target, (
-        json.dumps(compose_model_scripts_bundle(config_dir), ensure_ascii=False, indent=1) + "\n").encode("utf-8"))
-    if not target.exists() or target.read_bytes() != contents:
-        target.write_bytes(contents)
+def write_ktui_model_scripts(config_dir: Path, root: Path) -> Path:
+    """The scripts the first (non-updating) extender board downloads. Kept so
+    boards saved before the static manifest keep working."""
+    target = root / "_generic-tts-objects" / "ktui-model-scripts.json"
+    _write_if_changed(target, (json.dumps(compose_model_scripts_bundle(config_dir), ensure_ascii=False, indent=1)
+                               + "\n").encode("utf-8"))
     return target
 
 
-def write_ktui_extender_static(config_dir: Path, output_dir: Path) -> Path:
+def write_ktui_extender_static(config_dir: Path, root: Path, branch: str = URL_BRANCH) -> Path:
     """Publish the self-updating extender board's manifest, logic and model scripts,
     the self-updating command node's and team spawner's manifest + logic, the
-    KT Move / KT Targeting nodes' manifests + logic, and the card tools."""
-    files = {output_dir / EXTENDER_STATIC_DIR / name: text
+    KT Move / KT Targeting nodes' manifests + logic (their icons / meshes linked
+    on `branch`'s published folder), the card tools and the assets they link to."""
+    files = {root / EXTENDER_STATIC_DIR / name: text
              for name, text in compose_extender_static(config_dir).items()}
-    files.update({output_dir / tts_saved_objects.NODE_STATIC_DIR / name: text
+    files.update({root / tts_saved_objects.NODE_STATIC_DIR / name: text
                   for name, text in tts_saved_objects.compose_command_node_static(config_dir).items()})
-    files.update({output_dir / tts_saved_objects.SPAWNER_STATIC_DIR / name: text
+    files.update({root / tts_saved_objects.SPAWNER_STATIC_DIR / name: text
                   for name, text in tts_saved_objects.compose_spawner_static(config_dir).items()})
+    base_url = shared_tools.published_url(branch)
     for role in shared_tools.NODE_ROLES:
-        files.update({output_dir / shared_tools.node_static_dir(role) / name: text
-                      for name, text in shared_tools.compose_node_static(config_dir, role).items()})
-    files.update({output_dir / shared_tools.CARD_TOOLS_STATIC_DIR / name: text
+        files.update({root / shared_tools.node_static_dir(role) / name: text
+                      for name, text in shared_tools.compose_node_static(config_dir, role, base_url).items()})
+    files.update({root / shared_tools.CARD_TOOLS_STATIC_DIR / name: text
                   for name, text in shared_tools.compose_card_tools(config_dir).items()})
     for relative, source in shared_tools.published_assets(config_dir).items():
-        target = output_dir / relative
-        target.parent.mkdir(parents=True, exist_ok=True)
-        if not target.exists() or target.read_bytes() != source.read_bytes():
-            target.write_bytes(source.read_bytes())
+        _write_if_changed(root / relative, source.read_bytes())
     for target, text in files.items():
-        target.parent.mkdir(parents=True, exist_ok=True)
-        contents = _release_pinned(config_dir, output_dir, target, text.encode("utf-8"))
-        if not target.exists() or target.read_bytes() != contents:
-            target.write_bytes(contents)
-    return output_dir / EXTENDER_STATIC_DIR
+        _write_if_changed(target, text.encode("utf-8"))
+    return root / EXTENDER_STATIC_DIR
 
 
-def write_generic_saved_objects(config_dir: Path, output_dir: Path, branch: str = URL_BRANCH) -> list[Path]:
+def write_generic_saved_objects(config_dir: Path, output_dir: Path, branch: str = URL_BRANCH,
+                                target_dir: Optional[Path] = None) -> list[Path]:
     """Saved objects for the shared tools: our KT UI Extender board, the
-    Command Node, the Kill Team Spawner and the KT Move / KT Targeting nodes."""
-    target_dir = output_dir / "_generic-tts-objects"
+    Command Node, the Kill Team Spawner and the KT Move / KT Targeting nodes,
+    pointing at `branch`'s published folder. Written to output_dir/_generic-tts-objects
+    unless target_dir is given. Same file names on every branch; on a branch other
+    than main the objects are named "... (acc)" in game (promote strips that)."""
+    target_dir = target_dir or output_dir / "_generic-tts-objects"
     target_dir.mkdir(parents=True, exist_ok=True)
     written = []
     saves = [(tts_saved_objects.EXTENDER_FILE, tts_saved_objects.build_extender_save(config_dir, branch)),
@@ -1934,11 +1921,7 @@ def write_generic_saved_objects(config_dir: Path, output_dir: Path, branch: str 
               for role in shared_tools.NODE_ROLES]
     for name, save in saves:
         target = target_dir / name
-        contents = tts_saved_objects.dump_save(save).encode("utf-8")
-        if branch == "main":
-            contents = _release_pinned(config_dir, output_dir, target, contents)
-        if not target.exists() or target.read_bytes() != contents:
-            target.write_bytes(contents)
+        _write_if_changed(target, tts_saved_objects.dump_save(save).encode("utf-8"))
         written.append(target)
     return written
 
@@ -1972,24 +1955,8 @@ def _match_card_to_operative(nickname: str, team: str, team_data: dict) -> Optio
     return None
 
 
-# ─── Weapon classification patterns ───
-_RANGED_RULES_PAT = re.compile(r"(range\s*\d|blast|torrent|silent)", re.IGNORECASE)
-_RANGED_NAME_PAT = re.compile(
-    r"(pistol|rifle|carbine|blaster|bolter|cannon|gun|launcher|"
-    r"flamer|melta|plasma|las(?:cutter|gun|cannon)|auto|bolt|stubber|grenade|"
-    r"needle|sniper|mortar|missile|photon|radium|phosphor|igniter|"
-    r"scattergun|bow|fusil|jezzail|splinter|shuriken|starcannon|"
-    r"deathspitter|strangler|devourer|fleshborer|spinefist)",
-    re.IGNORECASE,
-)
-_MELEE_NAME_PAT = re.compile(
-    r"(sword|blade|claw|fist|axe|hammer|mace|glaive|talons?|"
-    r"pincer|pike|spear|staff|whip|maul|scythe|gauntlet|"
-    r"bayonet|knife|dagger|spike|club|choppa|stave|fangs|"
-    r"halberd|trident|sabre|falchion|cleaver|maw|beak|sabres|"
-    r"claws|pincers|bonesword|lash|tendril|proboscis|crusher)",
-    re.IGNORECASE,
-)
+# ─── Weapon type ───
+
 _UNICODE_NORMALIZE_MAP = {
     "\u2019": "'", "\u2018": "'",
     "\u201c": '"', "\u201d": '"',
@@ -2007,16 +1974,13 @@ def _normalize_text(s: str) -> str:
     return s.strip()
 
 
-def _classify_weapon(weapon: dict) -> str:
-    rules = weapon.get('special_rules', '')
-    name = weapon.get('name', '')
-    if _MELEE_NAME_PAT.search(name) and not _RANGED_RULES_PAT.search(rules):
-        return 'melee'
-    if _RANGED_RULES_PAT.search(rules):
-        return 'ranged'
-    if _RANGED_NAME_PAT.search(name):
-        return 'ranged'
-    return 'melee'
+def _weapon_type(weapon: dict, operative: dict) -> str:
+    """Ranged or melee, read from the weapon's row icon by content_analysis."""
+    kind = weapon.get('type')
+    if kind not in ('ranged', 'melee'):
+        raise ValueError(f"No weapon type for {operative.get('name')}: {weapon.get('name')} "
+                         "(content_analysis reads it from the row icon; re-run it)")
+    return kind
 
 
 def _match_weapon_rules(special_rules: str, all_rules: dict) -> dict:
@@ -2268,7 +2232,7 @@ def _build_gm_notes(operative: dict, team_data: dict, weapon_rules: dict,
     for weapon in operative.get('weapons', []):
         weapon_name = weapon.get('name', '')
         special_rules = weapon.get('special_rules', '')
-        kind = weapon['type'] if 'type' in weapon else _classify_weapon(weapon)
+        kind = _weapon_type(weapon, operative)
         prefix = '[F4641D]M[-]' if kind == 'melee' else '[1E87FF]R[-]'
         full_name = f'{prefix} {weapon_name}'
         weapons.append({
@@ -2802,7 +2766,7 @@ function <<CHANGE>>(player, value, id)
   if not state.<<KEY>> then return end
   local current = state.<<KEY>>.current or <<DEFAULT_VALUE>>
   local maxv = state.<<KEY>>.max or <<MAX_VAL>>
-  local minv = state.<<KEY>>.min or <<MIN_VAL>>
+  local minv = state.<<KEY>>.min or <<MIN_VAL>><<TP_CAP>>
   if value == "-1" then
     if current > minv then current = current - 1 end
   elseif value == "-2" then
@@ -2811,8 +2775,9 @@ function <<CHANGE>>(player, value, id)
   state.<<KEY>>.current = current
   if refreshUI then refreshUI() end
   local labels = <<LABELS>>
-  broadcastToColor(<<NAME_PREFIX>> .. (labels[current] or "?"), player.color, Color.Yellow)
-end
+  -- The HUD, never the chat: a counter is clicked often.
+  if ktHud then ktHud(player.color, {type = <<NAME_STR>>, text = labels[current] or "?", seconds = 3}) end
+end<<TP_CODE>>
 
 if KT_UI_PARTS then
   table.insert(KT_UI_PARTS, {
@@ -2829,6 +2794,62 @@ if KT_UI_PARTS then
   })
 end
 -- END <<TAG>> --'''
+
+# Added to a counter block with `turning_point`: the counter follows the turning
+# point on the base table's scoreboard (339b7f getCurrentRound: the highest
+# turning point with initiative entered, 0 before the game starts). Once per
+# turning point -- on Ready Operatives (KTUI_ReadyOperative), on a UI refresh, or
+# by a check every 3 s (the scoreboard tells no model when the turn changes) --
+# the value becomes the turning point (+1 with a bonus keyword), up to max.
+# Manual changes go up to turning point + 1. No scoreboard: manual only.
+_COUNTER_TP_LUA = r'''
+
+function <<FOLLOW>>_tp()
+  local board = getObjectFromGUID("339b7f")
+  if board == nil then return nil end
+  local ok, round = pcall(function() return board.call("getCurrentRound") end)
+  if not ok or type(round) ~= "number" then return nil end
+  return math.max(1, round)
+end
+
+function <<FOLLOW>>_cap()
+  local tp = <<FOLLOW>>_tp()
+  return tp and tp + 1
+end
+
+function <<FOLLOW>>()
+  local counter = state and state.<<KEY>>
+  if not counter then return false end
+  local tp = <<FOLLOW>>_tp()
+  if not tp or counter.tp == tp then return false end
+  local bonus = 0
+  for _, keyword in ipairs((state.info or {}).categories or {}) do
+    if (<<BONUS_SET>>)[tostring(keyword):upper()] then bonus = 1 end
+  end
+  counter.tp = tp
+  counter.current = math.min(counter.max or <<MAX_VAL>>, tp + bonus)
+  return true
+end
+
+local <<FOLLOW>>_ready = KTUI_ReadyOperative
+function KTUI_ReadyOperative(...)
+  local changed = <<FOLLOW>>()
+  local result = <<FOLLOW>>_ready and <<FOLLOW>>_ready(...)
+  if changed and refreshUI then refreshUI() end
+  return result
+end
+
+local <<FOLLOW>>_refresh = refreshUI
+function refreshUI(...)
+  <<FOLLOW>>()
+  if <<FOLLOW>>_refresh then return <<FOLLOW>>_refresh(...) end
+end
+
+-- The turning point changes on the scoreboard, which tells no model: check it
+-- every few seconds (one call to the scoreboard; the UI only on a change).
+Wait.time(function()
+  if <<FOLLOW>>() and refreshUI then refreshUI() end
+end, 3, -1)'''
 
 
 # Lua shared by the counter installers (cards + command node): replace a tagged
@@ -2978,11 +2999,13 @@ def _lua_long(text: str) -> str:
 
 
 def _counter_block(*, name: str, slug: str, single: bool, states: list, min_val: int, max_val: int,
-                   default_val: int, asset_base: str, offset_x) -> str:
+                   default_val: int, asset_base: str, offset_x, turning_point: Optional[dict] = None) -> str:
     # One operative counter as a tagged block (KT_COUNTER_<SLUG>): its getter /
     # click handler and its panel + images, added through the extender's
     # KT_UI_PARTS. The single (operative_counter) and multi
     # (operative_counter_<slug>) forms keep their state keys and ids.
+    # turning_point ({bonus_keywords: [...]}) makes the counter follow the turning
+    # point on the base table's scoreboard (see _COUNTER_TP_LUA).
     def lua_str(s: str) -> str:
         return '"' + str(s).replace('\\', '\\\\').replace('"', '\\"') + '"'
 
@@ -2992,7 +3015,17 @@ def _counter_block(*, name: str, slug: str, single: bool, states: list, min_val:
     suffix = "" if single else f"_{slug}"
     values = [int(s["value"]) for s in states]
     default_val = default_val if default_val in values else values[0]
+    tp_cap = tp_code = ""
+    if turning_point is not None:
+        follow = f"ktCounterFollowTp{suffix}"
+        bonus = "{" + ", ".join(f"[{lua_str(str(k).upper())}]=true"
+                                for k in turning_point.get("bonus_keywords") or []) + "}"
+        tp_cap = (f"\n  local tpCap = {follow}_cap()\n"
+                  "  if tpCap and tpCap < maxv then maxv = tpCap end")
+        tp_code = _COUNTER_TP_LUA.replace("<<FOLLOW>>", follow).replace("<<BONUS_SET>>", bonus)
     replacements = {
+        "<<TP_CAP>>": tp_cap,
+        "<<TP_CODE>>": tp_code,
         "<<TAG>>": f"KT_COUNTER_{slug.upper()}",
         "<<NAME>>": name,
         "<<KEY>>": f"operative_counter{suffix}",
@@ -3005,7 +3038,7 @@ def _counter_block(*, name: str, slug: str, single: bool, states: list, min_val:
         "<<MAX_VAL>>": str(max_val),
         "<<ASSETS_TABLE>>": "{" + ", ".join(f'[{v}]="{asset_name(v)}"' for v in values) + "}",
         "<<LABELS>>": "{" + ", ".join(f'[{int(s["value"])}]={lua_str(s.get("label", ""))}' for s in states) + "}",
-        "<<NAME_PREFIX>>": lua_str(name + ": "),
+        "<<NAME_STR>>": lua_str(name),
         "<<OFFSET>>": str(offset_x),
         "<<ASSET_LINES>>": "\n".join(
             f'      {{name="{asset_name(int(s["value"]))}", url=[=[{asset_base}/{s.get("token", "")}]=]}},'
@@ -3055,7 +3088,7 @@ def _build_operative_counter_lua(team: str, counter_cfg: dict, url_branch: str) 
     default_value = int(states[0]["value"])
     block = _counter_block(
         name=name, slug=_oc_slug(name), single=True, states=states, min_val=min_val, max_val=max_val,
-        default_val=default_value, offset_x=0,
+        default_val=default_value, offset_x=0, turning_point=counter_cfg.get('turning_point'),
         asset_base=f"https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/{url_branch}/output/{team}/tokens",
     )
     return (
@@ -3194,6 +3227,7 @@ def _build_operative_counters_lua(team: str, counters: list, url_branch: str, me
         block = _counter_block(
             name=name, slug=slug, single=False, states=states, min_val=min_val, max_val=max_val,
             default_val=init_val, offset_x=offx, asset_base=_counter_asset_base(team, url_branch, cfg),
+            turning_point=cfg.get('turning_point'),
         )
         local_defs.append(f"    local block_{slug} = {_lua_long(block)}\n")
         inject_blocks.append(

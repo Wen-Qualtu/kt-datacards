@@ -1,20 +1,20 @@
 {
   "team": "pathfinders",
   "pipeline_version": "2.0",
-  "last_updated": "2026-12-09T18:56:20.272499+00:00",
+  "last_updated": "2026-12-10T20:10:48.342740+00:00",
   "steps": {
     "content_analysis": {
       "outputs": {
         "content.json": {
           "path": "layers/integration/pathfinders/content/pathfinders-content.json",
-          "hash": "815f3e6a1791aecb8e70984da69af499b24ed409e01b13bae6872050a2a0b215",
-          "modified": "2026-12-02T12:11:03.378646+00:00"
+          "hash": "1129ae5b3fbbb50fa47f28a979f78638f015efce244a403a44c66e0fc9099bbf",
+          "modified": "2026-12-10T19:10:38.099372+00:00"
         }
       },
-      "completed": "2026-12-02T12:11:09.323827+00:00",
+      "completed": "2026-12-10T19:10:44.504661+00:00",
       "inputs": {
         "layers/integration/pathfinders/manifest.json": "3b8fac775960be18f1fc68ca993a161ffad3233c1cb16cb0245528908db57bf7",
-        "config/team-config.yaml": "b1b298df3441797113db36d9524566fa76c836df085b140b54eaac01e26fd9f9",
+        "config/team-config.yaml": "c3af62123068e373c7b17b4f5e8bd9003244d99984db11255a25864da5293f89",
         "layers/integration/pathfinders/pathfinders-datacard-assault-grenadier-pathfinder.pdf": "36d3c7010876443d0eec76c8f3818f399655d823ea1d7bef9d3d46335ed4320a",
         "layers/integration/pathfinders/pathfinders-datacard-blooded-pathfinder.pdf": "69e9f39f5447d853653e33734c489e47ed3cd54bde3869ad49a8fe9ed60e8fa1",
         "layers/integration/pathfinders/pathfinders-datacard-comms-specialist-pathfinder.pdf": "68fdea0caff31bfc8e81071ab36353da1e337bbe384429fe8c6dca6acaff4724",
@@ -689,34 +689,34 @@
       "outputs": {
         "team-data.json": {
           "path": "output/pathfinders/data/pathfinders-team-data.json",
-          "hash": "ef1ae74b45117dfc3e6eccc46f81c67cba736ad0f4ea381cc833ed05b07a8528",
-          "modified": "2026-12-02T12:11:31.514818+00:00"
+          "hash": "57770133906704b80bf637a1bde3d5ea2c154aeca565c072679e7fd11a90a575",
+          "modified": "2026-12-10T19:11:50.076405+00:00"
         }
       },
-      "completed": "2026-12-02T12:11:31.518940+00:00",
+      "completed": "2026-12-10T19:11:50.191830+00:00",
       "inputs": {
-        "layers/integration/pathfinders/content/pathfinders-content.json": "815f3e6a1791aecb8e70984da69af499b24ed409e01b13bae6872050a2a0b215",
+        "layers/integration/pathfinders/content/pathfinders-content.json": "1129ae5b3fbbb50fa47f28a979f78638f015efce244a403a44c66e0fc9099bbf",
         "config/weapon_rules.json": "4dd2e044dbd2dfdc8d1e035bd31d1fa7e72c70b6424a733ea315a392368848b9",
-        "pipeline/steps/extract_stats.py": "83644c7cfb3aa569149b87cb9c765380049a597442547ba6a637f7233bb915ac",
-        "pipeline/steps/tts_impl.py": "cb285e1a64099126cae2ccbd42e5c5fb437f71214580443fbf24fcd9a7637338"
+        "pipeline/steps/extract_stats.py": "cde19d1e55db429285413a7b87baee5a56b9a94e5f5246e21dd5dee367ad8236",
+        "pipeline/steps/tts_impl.py": "03470fcb593cc7833bfe2044a60dc5420bcab18679b4ba3abc2db8ba72702673"
       }
     },
     "generate_tts": {
       "outputs": {
         "tts_objects/Pathfinders.json": {
           "path": "output/pathfinders/tts_objects/Pathfinders.json",
-          "hash": "3e6b4b455374b87d3c9481783e17d995d403ff46c0d37f9bdabbcce201c0ee7e",
-          "modified": "2026-12-09T18:56:20.122519+00:00"
+          "hash": "661a389638dc44395816e2285da6d70d826cbf6fd661a4d11c73fd529176f763",
+          "modified": "2026-12-10T20:10:48.124547+00:00"
         },
         "tts_objects/pathfinders-token-bag.json": {
           "path": "output/pathfinders/tts_objects/pathfinders-token-bag.json",
-          "hash": "61b1cd780e76a8e2cb08206de817ddcad92f3d8504f0d44bdc53b5fe520567ee",
-          "modified": "2026-12-09T18:56:20.099775+00:00"
+          "hash": "d91497fc91137d480bb31608ad7470e32d7adb9181ff643590934e4c617a0d16",
+          "modified": "2026-12-10T20:10:48.083414+00:00"
         }
       },
-      "completed": "2026-12-09T18:56:20.272499+00:00",
+      "completed": "2026-12-10T20:10:48.342740+00:00",
       "inputs": {
-        "config/team-config.yaml": "44c03aee7031fbc1ddc525f17a7c4e5b1cef0c0e6a1b1b873c2e541adbddbc8f",
+        "config/team-config.yaml": "44608ac97f6d96719506d3641cfb7b37226a389e765bc8b750d79efebeae076a",
         "config/team-guids.json": "740d5c6c3dc465f79d52338ac56237ce19a1b44e134d5194ec00d69e4dacae9e",
         "output/pathfinders/cards/datacards/assault-grenadier-pathfinder-back.jpg": "b59431f5530d8d8adac9224e872dfbbdf37141b217a35122ae7dff2354ef37a9",
         "output/pathfinders/cards/datacards/assault-grenadier-pathfinder-front.jpg": "b92c88d8b9b91e6749e43ef330ae548fe930eb87e0588789f8b1e7cd2e2325c2",
@@ -811,27 +811,27 @@
         "output/pathfinders/dice/pathfinders-dice-dark.jpg": "653fb947215e041ed2be20751a873bcd710cb955c2071d09ba8d62b926b57b7e",
         "output/pathfinders/dice/pathfinders-dice-light.jpg": "ac93e21afbf80016682a286dbd9adaa36163e1eb42fe0d5921ac06499ae0afe6",
         "output/pathfinders/dice/pathfinders-dice-team.jpg": "33d75ce8d2d2c25093f579232a7c1947a1a9e975a671d72232cfce7ac44409e1",
-        "output/pathfinders/data/pathfinders-team-data.json": "ef1ae74b45117dfc3e6eccc46f81c67cba736ad0f4ea381cc833ed05b07a8528",
+        "output/pathfinders/data/pathfinders-team-data.json": "57770133906704b80bf637a1bde3d5ea2c154aeca565c072679e7fd11a90a575",
         "config/defaults/tts-script/bag-of-bags-reload-script.lua": "0568079805699a7d3b5f6e93807c0420a7c9fe2c3b297f2273f4dcc4e2aea2b0",
-        "config/defaults/tts-script/command-node-custom.lua": "6fd6ffff1ee16c058bc4eccf41f6f2932e2286cd70f2ba281083e62846e03679",
-        "config/defaults/tts-script/datacard-load-stats.lua": "4f2b5fb8d0db850857e603180c9712a4d5bed69c5201cdeb265e9f6b4e3fec9d",
+        "config/defaults/tts-script/command-node-custom.lua": "93cd6c7d18759a5b835d3a9f0f3430404b5a6aff324df0aad1bc6309c26d6a6c",
+        "config/defaults/tts-script/datacard-load-stats.lua": "69eeff914a4a313a1d470339b309a3fd432855de2fa2ab69af2b88bbce783e2c",
         "config/defaults/tts-script/display-table-manager-script.lua": "4a2db35e0276b038baa740a9ee8b7ba84d9d551fdfaa0b8d5fcf08eb4da36dd3",
         "config/defaults/tts-script/intermediate-updater.lua": "1a2d6dbc1a8c9c57ba6a3e7a3d4bc4b7a38a6c242a93f6ef3dae698123384d35",
-        "config/defaults/tts-script/kt-hud.lua": "ac0b8c532ce88f24714eabc3c0869350b4345ce93d82be5de4886d287116fda1",
-        "config/defaults/tts-script/kt-model-base.lua": "44d4ceff189c204a0dfd91f84cce0ff922bc0f6446d0f9f39cdb51fafb5900b3",
-        "config/defaults/tts-script/kt-tools-connector.lua": "15df037ac5ab6c9ffbeeb90ee08ca3781d103167bfb15bbdfcaf5c0aa7194076",
+        "config/defaults/tts-script/kt-hud.lua": "3f00ba930849568f2826f79f18ff85322c4cdac6053d24ba62116978d8d2f8a3",
+        "config/defaults/tts-script/kt-model-base.lua": "82ed99edb93bb5894fcee0451064b0765151ded88a4e0ce42f896ece0b107106",
+        "config/defaults/tts-script/kt-tools-connector.lua": "501b14d698088ed670a929c509745c22f595d8af26b445f9813c16ec41cae659",
         "config/defaults/tts-script/ktui-action-buttons.lua": "7509ca09ee5ff33dcc9ae05b4c93d579eda3dbd68965f51965cdbbe6bc46bc53",
         "config/defaults/tts-script/ktui-extender-board.lua": "d2f5a70fc9fdb36921256aabd69f53143c0f309a1f55ad7934c38a030f4c46e7",
         "config/defaults/tts-script/ktui-extender-modelscript.lua": "efaa258acaadc765e64e274a97c327161d6d9f3f1068582b8e097bdbb87318f7",
-        "config/defaults/tts-script/ktui-target-cone.lua": "0e2f287351bec2e8703cdfd0f201a86121eaf92332e1b5c2459e9b0578112f33",
+        "config/defaults/tts-script/ktui-target-cone.lua": "5c61e9b4437a443ab61011c459cb981aefebc3eeefc5c84b5198ac7e9534a88b",
         "config/defaults/tts-script/model-facing.lua": "371932a2ab90adce6672c746affe7955c955eed9351882f87782351db5930f8e",
-        "config/defaults/tts-script/move-tool.lua": "59c2fd5a27244a4a126d2a742b055336b303fb126b519788404304b91557ecd8",
-        "config/defaults/tts-script/shared-move-node.lua": "47d2910c25ac0f32e4b8328df12ef5dee01ccb48986b3ee63e3f60cf4a810e3c",
+        "config/defaults/tts-script/move-tool.lua": "23214fb4e6dfadc4083b2f57b93805a46b20cc07cf30cf849eef81395e441b2c",
+        "config/defaults/tts-script/shared-move-node.lua": "829783e993c67e87393a600c5d1df7ce2d126973e0675cb54ddee816e79ddacb",
         "config/defaults/tts-script/shared-node-updater.lua": "2354e4d22b4b308946d5a03da953ac578cf987ba107b8023199002be422cd542",
-        "config/defaults/tts-script/shared-targeting-node.lua": "e2d3e0e804cdb4430700a3a125d70499c9929c9438d0cafbc29f2f3c89877f1d",
+        "config/defaults/tts-script/shared-targeting-node.lua": "7b5368eab9dbac7e26b63448b9e2bca7ae7bb36fcbf3843e6afa906a796af649",
         "config/defaults/tts-script/single-object-updater.lua": "3613b85169e986a8e50ebe221482079e27c18037e3f48920aa0f7e138c0ccacc",
-        "config/defaults/tts-script/sprint-movement-tool.lua": "a9b27fbfe4b05d478d7213b0ea93f1370e10bd683218f6a4ef9fcb738500c2c8",
-        "config/defaults/tts-script/team-spawner-clean-script.lua": "fc47265c188ae8a9819560dbd8cb96604d8d8f2d2da6ba2c0d85fa38952c9904",
+        "config/defaults/tts-script/sprint-movement-tool.lua": "e129f2bd73d91392d1f1147c7259ae12551b5e8750de70e14cad1fc6205ed8a1",
+        "config/defaults/tts-script/team-spawner-clean-script.lua": "39b182ccbf048f7782e24154f0f7b5d15c102fbe2a0a75d95fe1eb7ec327ce5b",
         "config/defaults/tts-script/team-spawner-script.lua": "a51ff45c8622923db909fb465781801511f235412f099f83dff728d4027650db",
         "config/defaults/tts-script/tts-update-rules-in-box-script.lua": "84f7f9b260f4e4968d208953b534bdbb7ab0b2f475e13264a2407f6c4d4d2b03",
         "config/defaults/tts-image/default-icon.png": "892aff2628b9685c813e77be05c66afc1dc4247bc1dc9ce6fe54f006c2608271",

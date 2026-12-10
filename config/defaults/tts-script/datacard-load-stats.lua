@@ -555,6 +555,15 @@ function diffAndApply(model, data, playerColor, replaceScript, modelScript)
         pcall(function() modelVer = model.getVar("KT_MODELSCRIPT_VERSION") end)
         ktuiOutdated = modelVer ~= KTUI_MODELSCRIPT_VERSION
     end
+    -- Same model script but another movement / connector block (e.g. a new
+    -- context item in KT_TOOLS): re-stamp too.
+    if isManaged and not ktuiOutdated then
+        local movement = (hasKeyword("MOUNTED") and SPRINT_TOOL_CODE) or MOVE_TOOL_CODE
+        if type(movement) == "string" and movement ~= "" then
+            local okScript, current = pcall(function() return model.getLuaScript() end)
+            ktuiOutdated = not (okScript and type(current) == "string" and current:find(movement, 1, true))
+        end
+    end
 
     ms.stats = ms.stats or {}
     ms.info  = ms.info or {}

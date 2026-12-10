@@ -458,9 +458,12 @@ teams:
       applies_to:
       - MOUNTED
       init: 4
-      min: 1
+      min: 0
       max: 4
       states:
+      - value: 0
+        label: '0 Actions'
+        token: exodite-dragon-masters-remaining-actions-0.png
       - value: 1
         label: '1 Action'
         token: exodite-dragon-masters-remaining-actions-1.png
@@ -480,6 +483,9 @@ teams:
     - speed-speed-3-indicated-by-no
     - token-01
     tokens:
+    - name: Remaining Actions 0
+      shape: operative
+      type: token
     - name: Remaining Actions 1
       shape: operative
       type: token
@@ -1090,6 +1096,24 @@ teams:
     army: space-marines
     aliases:
     - legion-of-damned
+    # PYROMORTIS level (faction rule): 1-4 per operative. It follows the turning
+    # point (base table scoreboard), +1 for SERGEANT (Grasp of Reality), never
+    # above 4 or more than 1 above the turning point. Right-click = up (Vexilla
+    # Mortis / Flaming Vengeance), left = down.
+    operative_counters_menu: Add Pyromortis Level
+    operative_counters:
+    - name: Pyromortis
+      applies_to: all
+      init: 1
+      min: 1
+      max: 4
+      turning_point:
+        bonus_keywords:
+        - SERGEANT
+      generate:
+        background: legion-of-the-damned-counter-bg.png
+        text_color: [247, 147, 29]
+        outline_color: [30, 30, 30]
     tokens:
     - name: Manifestation
       shape: round
@@ -1248,6 +1272,8 @@ teams:
     - name: Burn
       shape: round
       type: marker
+      # Scorcha's Burn marker is 40mm ("place a 40mm Burn marker").
+      size: 40
     - name: Skav Squig
       shape: diamond
       type: token

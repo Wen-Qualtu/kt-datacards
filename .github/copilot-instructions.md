@@ -40,14 +40,21 @@ integration layer and are source-agnostic.
 Output assets are referenced by TTS via `main`-branch raw URLs:
 `https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/{team}/...`
 
-### main vs. the release branch
-`main` keeps the LAST RELEASE's tools until the big release: the self-updating UI
-Extender, Command Node (+ `command-node-loader.lua`) and Spawner download files pinned in
-`config/defaults/release-pin/` (published as is by `tts_impl._release_pinned`), and the cards
-download `config/defaults/card-tools-release/`. Own tools on the models, no KT Move /
-Targeting node needed. New tool work (shared nodes, custom teams, HUD, ...) goes to
-`release/big-upgrade` (its test objects: `(acc)` in ACC); that branch drops both pin folders.
-Team data, cards and balance updates still ship from `main`.
+### acc first, then main (two permanent branches)
+Everything lands on **`acc`** and is tested there; **`main`** is what players' tables download.
+Generated links follow the branch they're generated on (`pipeline/utils/url_branch.py`:
+`url_branch()` = main on main, acc on any other branch; `KT_DATACARDS_URL_BRANCH` overrides):
+card boxes, `team-urls.json`, object URLs and the shared tools in `output/_generic-tts-objects/`.
+On acc the shared saved objects are named `(acc)`; `generate_tts` / `build_generic_objects`
+finish with `localize_links`, so acc's output only links to acc. **Never commit to main
+directly**: main changes only by promoting acc -- the "Promote acc to main" workflow
+(`.github/workflows/promote-acc-to-main.yml`, run manually) or `python -m tools.promote --push`.
+Both branches are locked (GitHub rulesets "lock acc" / "lock main": pull requests only, no
+force-push or deletion), so `--push` pushes `promote/<acc sha>` and merges it into main with a PR
+(`gh`). Feature work reaches acc only through a PR.
+That makes main a merge of acc whose files are exactly acc's with our repo's raw links rewritten
+acc -> main (other repos' links untouched; no merge conflicts; acc stays an ancestor of main).
+Feature branches start from and merge into acc; their builds link to acc.
 
 ### Config Structure
 - `config/team-config.yaml` — Master team registry (canonical names, factions, aliases, token definitions)
@@ -117,8 +124,10 @@ Order prefix (`[FF5500]E[-]`) + wounds (`{8/8}`) + operative name
   per-player object XML UI (`visibility` = driver) on a tiny hidden, non-interactable helper
   object (tag `KTMoveCatcher`), so opponents click through it (`CATCHER_MODE = "button"` is the
   legacy shared-button fallback); `sprint-movement-tool.lua` (Sprint/Turn/Leap, MOUNTED only) keeps the model
-  put until the action finishes (ghost-only preview, so it can pivot "through" models) and places
-  its catcher at the committed sprint point via `positionToLocal`. Sprint enforces the errata
+  put until the action finishes (ghost-only preview, so it can pivot "through" models) and catches
+  clicks like Move: a round per-player catch area on a hidden helper (tag `KTSprintCatcher`;
+  `KTSharedMoveCatcher` in the Move node's session) centred on the committed sprint point, plus a
+  cursor-following button on the model. Sprint enforces the errata
   direction lock: the first moving leg fixes forward-only or backward-only for the rest.
   Move/Dash colours corridor lines orange where they run into terrain at foot level and
   auto-charges each crossed obstacle's climb (ceil, min 2"; pieces within 1" are ONE climb, and so
@@ -226,9 +235,8 @@ Order prefix (`[FF5500]E[-]`) + wounds (`{8/8}`) + operative name
   The Command Node (`scripts/command-node/`, `docs/command-node.md`) and Kill Team Spawner
   (`scripts/team-spawner/`) self-update the same way, but only on their first click (Start /
   Spawn Team), never on load. Saved objects + their downloaded scripts/icons:
-  `python -m tools.build_generic_objects [--branch X]` -- use it (not `generate_tts`, which re-runs
-  all teams) for shared-tool-only changes.
-- **Shared Move / Targeting nodes (switched on for our UI Extender only)** — `KT Move Node` / `KT Targeting
+  `python -m tools.build_generic_objects` (on acc; refuses main, see "acc first, then main").
+- **Shared Move / Targeting nodes (switched on everywhere on `release/big-upgrade`)** — `KT Move Node` / `KT Targeting
   Node` (orange tiles, tags `KTMoveNode` / `KTTargetingNode`, self-updating from
   `scripts/move-node/` / `scripts/targeting-node/`; `pipeline/utils/shared_tools.py`). In shared
   mode operatives carry only the `KT_TOOLS` connector (`kt-tools-connector.lua`) instead of the
@@ -238,13 +246,14 @@ Order prefix (`[FF5500]E[-]`) + wounds (`{8/8}`) + operative name
   `KT_MODE_ICONS`, files in `config/defaults/action-icons/`). `SHARED_TOOLS_PUBLISHED = True`:
   the extender's published parts stamp the same connector on every model, replacing own
   `KT_MOVE_TOOL` / `KT_SPRINT_TOOL` (the board warns on Extend when a node
-  is missing). `COMMAND_NODE_SHARED_TOOLS = False`: every Command Node downloads its loader
-  (`KT_NODE_MODEL/MOVE/SPRINT` when on) from main, so it keeps the own tools until tables have
-  the nodes. `CARD_SHARED_TOOLS = False`: cards don't embed what they stamp; they carry only
+  is missing). `COMMAND_NODE_SHARED_TOOLS = True`: the Command Node's loader carries
+  `KT_NODE_MODEL/MOVE/SPRINT` (every Command Node downloads it from main, so this ships with the
+  release). `CARD_SHARED_TOOLS = True`: cards don't embed what they stamp; they carry only
   `KT_CARD_TOOLS_URL` and download `scripts/card-tools/model.lua` + `move.lua` / `sprint.lua`
-  (`compose_card_tools`: own tools, or the shared parts when the switch is on) on first use, shared
+  (`compose_card_tools`: the shared parts; with the switch off the own tools) on first use, shared
   between cards through `Global.getVar("KT_CARD_TOOLS_<key>")` (embedded they were ~150 KB per card
-  and a full table went over the Workshop upload limit). The card finds the movement block by the
+  and a full table went over the Workshop upload limit). Boxes point at their branch's
+  card tools; a spawner published elsewhere rewrites them to the card tools next to its manifest. The card finds the movement block by the
   tag of that code. Boards from
   before the part split (`model-scripts.json`) still stamp the own tools. Targeting is select-first: Attack / "Targeting
   lines" puts the player in "select a target" (HUD); the player clicks the target (`onObjectPickUp`; the pick is put
@@ -323,7 +332,7 @@ block (min/max + a background image); the pipeline renders one numbered token pe
 - The **dispenser scan is non-recursive** (`tokens_dir.glob('*.obj')`), so the `counters/`
   subfolder is auto-excluded — generated counters are art-only, no box token bags.
 - TTS: `tts_impl._build_operative_counters_lua` positions the panels; Exodite MOUNTED riders
-  get a Movement Remaining 0-12 counter (starts at 12) beside Speed + Remaining Actions. (PR #69)
+  get a Movement Remaining 0-12 counter (starts at 12) beside Speed + Remaining Actions (0-4). (PR #69)
 
 ### Metadata JSON
 - `extraction_metadata.json` per team — some teams have malformed JSON (battleclade, deathwatch, exaction-squad), always wrap in try/except

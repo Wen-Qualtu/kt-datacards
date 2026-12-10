@@ -1,6 +1,6 @@
 {
   "team": "hand-of-the-archon",
-  "generated_at": "2026-10-28T13:54:44.707531+00:00",
+  "generated_at": "2026-12-10T19:07:47.935967+00:00",
   "datacards": [
     {
       "name": "KABALITE DISCIPLE OF YAELINDRA",
@@ -15,13 +15,15 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Range 8\", Lethal 5+, Stinger*"
+          "special_rules": "Range 8\", Lethal 5+, Stinger*",
+          "type": "ranged"
         },
         {
           "name": "Array of blades",
           "attacks": "3",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -33,7 +35,7 @@
       "unique_actions": [
         {
           "name": "TORMENT GRENADE (1AP)",
-          "description": "Select one enemy operative visible to and within 6\" of this operative. That operative and each other operative within 1\" of it takes a poison test. For an operative to take a poison test, roll one D6, adding 1 to the result if that operative has a Save stat of 4+ or worse: on a 3+, inflict D3 damage on that operative and it gains one of your Poison tokens (if it doesn’t already have one). Whenever an operative that has one of your Poison tokens is activated, inflict D3 damage on it. This operative cannot perform this action while within control range of an enemy operative."
+          "description": "Select one enemy operative visible to and within 6\" of this operative. That operative and each other operative within 1\" of it takes a poison test. For an operative to take a poison test, roll one D6, adding 1 to the result if that operative has a Save stat of 4+ or worse: on a 3+, inflict D3 damage on that operative and it gains one of your Poison tokens (if it doesn’t already have one). Whenever an operative that has one of your Poison tokens is activated, inflict D3 damage on it. This operative cannot perform this action while within control"
         }
       ],
       "keywords": [
@@ -56,13 +58,15 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "2/4",
-          "special_rules": "Lethal 5+"
+          "special_rules": "Lethal 5+",
+          "type": "ranged"
         },
         {
           "name": "Array of blades",
           "attacks": "3",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -92,14 +96,16 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "2/4",
-          "special_rules": "Range 8\", Lethal 5+"
+          "special_rules": "Range 8\", Lethal 5+",
+          "type": "ranged"
         },
         {
           "name": "Razorflail",
           "attacks": "4",
           "hit": "2+",
           "damage": "4/5",
-          "special_rules": "Brutal, Tangle*"
+          "special_rules": "Brutal, Tangle*",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -137,20 +143,23 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "2/4",
-          "special_rules": "Lethal 5+"
+          "special_rules": "Lethal 5+",
+          "type": "ranged"
         },
         {
           "name": "Stim-needler",
           "attacks": "4",
           "hit": "3+",
           "damage": "0/0",
-          "special_rules": "Range 3\", Lethal 3+, Stun"
+          "special_rules": "Range 3\", Lethal 3+, Stun",
+          "type": "ranged"
         },
         {
           "name": "Array of blades",
           "attacks": "3",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -159,7 +168,7 @@
           "description": "At the end of the Select Operatives step, if this operative is selected for deployment, select one of the following"
         },
         {
-          "name": "COMBAT DRUG rules for friendly HAND OF THE ARCHON  operatives to have for the battle",
+          "name": "COMBAT DRUG rules for friendly HAND OF THE ARCHON operatives to have for the battle",
           "description": ""
         },
         {
@@ -201,20 +210,23 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "1/2",
-          "special_rules": "Saturate, Seek, Silent"
+          "special_rules": "Saturate, Seek, Silent",
+          "type": "ranged"
         },
         {
           "name": "Shardcarbine",
           "attacks": "4",
           "hit": "2+",
           "damage": "2/2",
-          "special_rules": "Devastating 2,  Lethal 5+"
+          "special_rules": "Devastating 2,  Lethal 5+",
+          "type": "ranged"
         },
         {
           "name": "Array of blades",
           "attacks": "3",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -253,7 +265,8 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Ceaseless, Flay*"
+          "special_rules": "Ceaseless, Flay*",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -287,20 +300,23 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Piercing 2"
+          "special_rules": "Piercing 2",
+          "type": "ranged"
         },
         {
           "name": "Shredder",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Rending, Torrent 2\""
+          "special_rules": "Rending, Torrent 2\"",
+          "type": "ranged"
         },
         {
           "name": "Array of blades",
           "attacks": "3",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee"
         }
       ],
       "keywords": [
@@ -323,27 +339,31 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "6/7",
-          "special_rules": "Heavy (Dash only), Piercing 2"
+          "special_rules": "Heavy (Dash only), Piercing 2",
+          "type": "ranged"
         },
         {
           "name": "Splinter cannon (focused)",
           "attacks": "5",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Heavy (Dash only), Lethal 5+"
+          "special_rules": "Heavy (Dash only), Lethal 5+",
+          "type": "ranged"
         },
         {
           "name": "Splinter cannon (sweeping)",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Heavy (Dash only), Lethal 5+, Torrent 1\""
+          "special_rules": "Heavy (Dash only), Lethal 5+, Torrent 1\"",
+          "type": "ranged"
         },
         {
           "name": "Array of blades",
           "attacks": "3",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee"
         }
       ],
       "keywords": [

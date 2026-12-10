@@ -1,20 +1,20 @@
 {
   "team": "raveners",
   "pipeline_version": "2.0",
-  "last_updated": "2026-12-09T18:56:20.886831+00:00",
+  "last_updated": "2026-12-10T20:10:49.426756+00:00",
   "steps": {
     "content_analysis": {
       "outputs": {
         "content.json": {
           "path": "layers/integration/raveners/content/raveners-content.json",
-          "hash": "b32f301777686562d6df1cf6bb1dd7c38d56478afc9c82e47146f9a2cfb59166",
-          "modified": "2026-10-28T13:55:20.871576+00:00"
+          "hash": "80033258020b3f8d40e54a310dab3478cda9347349bb434e687992838de19461",
+          "modified": "2026-12-10T19:11:16.340982+00:00"
         }
       },
-      "completed": "2026-10-28T13:55:21.984684+00:00",
+      "completed": "2026-12-10T19:11:35.888796+00:00",
       "inputs": {
         "layers/integration/raveners/manifest.json": "78d26d89b533c532dff165a6f2c5e9b7c9ce1706a5e8f80036d4e682b5b5209e",
-        "config/team-config.yaml": "b1b298df3441797113db36d9524566fa76c836df085b140b54eaac01e26fd9f9",
+        "config/team-config.yaml": "c3af62123068e373c7b17b4f5e8bd9003244d99984db11255a25864da5293f89",
         "layers/integration/raveners/raveners-datacard-ravener-felltalon.pdf": "9dd17fbe73b4fb261e9f04cbb84beeb0824b9e8e54927238954e9e12722168bc",
         "layers/integration/raveners/raveners-datacard-ravener-prime.pdf": "7ae589b0a86e8d7db0eb9ac0a10a8907263afb23b5c5ac1693e2b20d3a22caa5",
         "layers/integration/raveners/raveners-datacard-ravener-tremorscythe.pdf": "a5c30c658fa8b30888d5703376aa6cea8b4e486daa2faba63698d810ce0b3537",
@@ -493,34 +493,34 @@
       "outputs": {
         "team-data.json": {
           "path": "output/raveners/data/raveners-team-data.json",
-          "hash": "41c8fb5c4c780565fe2eb44625f639485a8c8e6c9f292da56ca3bf7c0223b4bb",
-          "modified": "2026-11-13T21:18:55.492051+00:00"
+          "hash": "40d59f6634865d079ac38d82b0155724967ee48b5b0c98b572b54636c35603ae",
+          "modified": "2026-12-10T19:11:50.267609+00:00"
         }
       },
-      "completed": "2026-11-13T21:18:55.509684+00:00",
+      "completed": "2026-12-10T19:11:50.370122+00:00",
       "inputs": {
-        "layers/integration/raveners/content/raveners-content.json": "b32f301777686562d6df1cf6bb1dd7c38d56478afc9c82e47146f9a2cfb59166",
+        "layers/integration/raveners/content/raveners-content.json": "80033258020b3f8d40e54a310dab3478cda9347349bb434e687992838de19461",
         "config/weapon_rules.json": "4dd2e044dbd2dfdc8d1e035bd31d1fa7e72c70b6424a733ea315a392368848b9",
-        "pipeline/steps/extract_stats.py": "f29227a25a76a7f9e1a74c882454f13539c4733462e64abd034469eb2a3bef83",
-        "pipeline/steps/tts_impl.py": "2fd98b5d7b04687525be043fa87b3adb0d8d90763305755aa8c6e0c062f4320b"
+        "pipeline/steps/extract_stats.py": "cde19d1e55db429285413a7b87baee5a56b9a94e5f5246e21dd5dee367ad8236",
+        "pipeline/steps/tts_impl.py": "03470fcb593cc7833bfe2044a60dc5420bcab18679b4ba3abc2db8ba72702673"
       }
     },
     "generate_tts": {
       "outputs": {
         "tts_objects/Raveners.json": {
           "path": "output/raveners/tts_objects/Raveners.json",
-          "hash": "688a3e98856f64ef825097fd21856616c54dce20481eb99d492d3ec720213ab0",
-          "modified": "2026-12-09T18:56:20.788865+00:00"
+          "hash": "6c6d8647a06d6bb615cd210d405290fe6e6e842c45729f0263dd033e2dbf4b85",
+          "modified": "2026-12-10T20:10:49.259291+00:00"
         },
         "tts_objects/raveners-token-bag.json": {
           "path": "output/raveners/tts_objects/raveners-token-bag.json",
-          "hash": "fdc871f0d4bf77f4ccb340bb41bcd355661e0af5846fd6f5801d2670f8136d45",
-          "modified": "2026-12-09T18:56:20.766496+00:00"
+          "hash": "49cdd65cd81581aeb409b2215d229961822525cfed48c6a13b17ab7cdd8b5a5a",
+          "modified": "2026-12-10T20:10:49.223173+00:00"
         }
       },
-      "completed": "2026-12-09T18:56:20.886831+00:00",
+      "completed": "2026-12-10T20:10:49.425736+00:00",
       "inputs": {
-        "config/team-config.yaml": "44c03aee7031fbc1ddc525f17a7c4e5b1cef0c0e6a1b1b873c2e541adbddbc8f",
+        "config/team-config.yaml": "44608ac97f6d96719506d3641cfb7b37226a389e765bc8b750d79efebeae076a",
         "config/team-guids.json": "740d5c6c3dc465f79d52338ac56237ce19a1b44e134d5194ec00d69e4dacae9e",
         "output/raveners/cards/datacards/ravener-felltalon-back.jpg": "9b973099f0a58eeb1c5315ad9251005c27d6f1bd9f56b1e7a26d1996d03ccd16",
         "output/raveners/cards/datacards/ravener-felltalon-front.jpg": "f19f446f453e9e3f149263a3287eb39b6358d3dfb85858df596d3abb0e6e15fd",
@@ -585,27 +585,27 @@
         "output/raveners/dice/raveners-dice-dark.jpg": "95e274e56ea2400ef341f75cb699c97f85acabb94c3e9eb6b2a71cd4d7af7d08",
         "output/raveners/dice/raveners-dice-light.jpg": "45c000a199b32df99f2050e583ac50c8c8c9f886b07b0e74211a0557f9f4ac6a",
         "output/raveners/dice/raveners-dice-team.jpg": "e76ae4edd62a295ef0a0e8fde515af1930c4d75d67a062c02812321b8540c75c",
-        "output/raveners/data/raveners-team-data.json": "41c8fb5c4c780565fe2eb44625f639485a8c8e6c9f292da56ca3bf7c0223b4bb",
+        "output/raveners/data/raveners-team-data.json": "40d59f6634865d079ac38d82b0155724967ee48b5b0c98b572b54636c35603ae",
         "config/defaults/tts-script/bag-of-bags-reload-script.lua": "0568079805699a7d3b5f6e93807c0420a7c9fe2c3b297f2273f4dcc4e2aea2b0",
-        "config/defaults/tts-script/command-node-custom.lua": "6fd6ffff1ee16c058bc4eccf41f6f2932e2286cd70f2ba281083e62846e03679",
-        "config/defaults/tts-script/datacard-load-stats.lua": "4f2b5fb8d0db850857e603180c9712a4d5bed69c5201cdeb265e9f6b4e3fec9d",
+        "config/defaults/tts-script/command-node-custom.lua": "93cd6c7d18759a5b835d3a9f0f3430404b5a6aff324df0aad1bc6309c26d6a6c",
+        "config/defaults/tts-script/datacard-load-stats.lua": "69eeff914a4a313a1d470339b309a3fd432855de2fa2ab69af2b88bbce783e2c",
         "config/defaults/tts-script/display-table-manager-script.lua": "4a2db35e0276b038baa740a9ee8b7ba84d9d551fdfaa0b8d5fcf08eb4da36dd3",
         "config/defaults/tts-script/intermediate-updater.lua": "1a2d6dbc1a8c9c57ba6a3e7a3d4bc4b7a38a6c242a93f6ef3dae698123384d35",
-        "config/defaults/tts-script/kt-hud.lua": "ac0b8c532ce88f24714eabc3c0869350b4345ce93d82be5de4886d287116fda1",
-        "config/defaults/tts-script/kt-model-base.lua": "44d4ceff189c204a0dfd91f84cce0ff922bc0f6446d0f9f39cdb51fafb5900b3",
-        "config/defaults/tts-script/kt-tools-connector.lua": "15df037ac5ab6c9ffbeeb90ee08ca3781d103167bfb15bbdfcaf5c0aa7194076",
+        "config/defaults/tts-script/kt-hud.lua": "3f00ba930849568f2826f79f18ff85322c4cdac6053d24ba62116978d8d2f8a3",
+        "config/defaults/tts-script/kt-model-base.lua": "82ed99edb93bb5894fcee0451064b0765151ded88a4e0ce42f896ece0b107106",
+        "config/defaults/tts-script/kt-tools-connector.lua": "501b14d698088ed670a929c509745c22f595d8af26b445f9813c16ec41cae659",
         "config/defaults/tts-script/ktui-action-buttons.lua": "7509ca09ee5ff33dcc9ae05b4c93d579eda3dbd68965f51965cdbbe6bc46bc53",
         "config/defaults/tts-script/ktui-extender-board.lua": "d2f5a70fc9fdb36921256aabd69f53143c0f309a1f55ad7934c38a030f4c46e7",
         "config/defaults/tts-script/ktui-extender-modelscript.lua": "efaa258acaadc765e64e274a97c327161d6d9f3f1068582b8e097bdbb87318f7",
-        "config/defaults/tts-script/ktui-target-cone.lua": "0e2f287351bec2e8703cdfd0f201a86121eaf92332e1b5c2459e9b0578112f33",
+        "config/defaults/tts-script/ktui-target-cone.lua": "5c61e9b4437a443ab61011c459cb981aefebc3eeefc5c84b5198ac7e9534a88b",
         "config/defaults/tts-script/model-facing.lua": "371932a2ab90adce6672c746affe7955c955eed9351882f87782351db5930f8e",
-        "config/defaults/tts-script/move-tool.lua": "59c2fd5a27244a4a126d2a742b055336b303fb126b519788404304b91557ecd8",
-        "config/defaults/tts-script/shared-move-node.lua": "47d2910c25ac0f32e4b8328df12ef5dee01ccb48986b3ee63e3f60cf4a810e3c",
+        "config/defaults/tts-script/move-tool.lua": "23214fb4e6dfadc4083b2f57b93805a46b20cc07cf30cf849eef81395e441b2c",
+        "config/defaults/tts-script/shared-move-node.lua": "829783e993c67e87393a600c5d1df7ce2d126973e0675cb54ddee816e79ddacb",
         "config/defaults/tts-script/shared-node-updater.lua": "2354e4d22b4b308946d5a03da953ac578cf987ba107b8023199002be422cd542",
-        "config/defaults/tts-script/shared-targeting-node.lua": "e2d3e0e804cdb4430700a3a125d70499c9929c9438d0cafbc29f2f3c89877f1d",
+        "config/defaults/tts-script/shared-targeting-node.lua": "7b5368eab9dbac7e26b63448b9e2bca7ae7bb36fcbf3843e6afa906a796af649",
         "config/defaults/tts-script/single-object-updater.lua": "3613b85169e986a8e50ebe221482079e27c18037e3f48920aa0f7e138c0ccacc",
-        "config/defaults/tts-script/sprint-movement-tool.lua": "a9b27fbfe4b05d478d7213b0ea93f1370e10bd683218f6a4ef9fcb738500c2c8",
-        "config/defaults/tts-script/team-spawner-clean-script.lua": "fc47265c188ae8a9819560dbd8cb96604d8d8f2d2da6ba2c0d85fa38952c9904",
+        "config/defaults/tts-script/sprint-movement-tool.lua": "e129f2bd73d91392d1f1147c7259ae12551b5e8750de70e14cad1fc6205ed8a1",
+        "config/defaults/tts-script/team-spawner-clean-script.lua": "39b182ccbf048f7782e24154f0f7b5d15c102fbe2a0a75d95fe1eb7ec327ce5b",
         "config/defaults/tts-script/team-spawner-script.lua": "a51ff45c8622923db909fb465781801511f235412f099f83dff728d4027650db",
         "config/defaults/tts-script/tts-update-rules-in-box-script.lua": "84f7f9b260f4e4968d208953b534bdbb7ab0b2f475e13264a2407f6c4d4d2b03",
         "config/defaults/tts-image/default-icon.png": "892aff2628b9685c813e77be05c66afc1dc4247bc1dc9ce6fe54f006c2608271",

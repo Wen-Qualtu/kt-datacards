@@ -1,6 +1,6 @@
 {
   "team": "hand-of-the-archon",
-  "generated_at": "2026-10-28T13:54:44.707531+00:00",
+  "generated_at": "2026-12-10T19:07:47.935967+00:00",
   "datacards": [
     {
       "name": "KABALITE DISCIPLE OF YAELINDRA",
@@ -15,13 +15,31 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Range 8\", Lethal 5+, Stinger*"
+          "special_rules": "Range 8\", Lethal 5+, Stinger*",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/5",
+            "WR": "Range 8\", Lethal 5+, Stinger*"
+          }
         },
         {
           "name": "Array of blades",
           "attacks": "3",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -33,7 +51,7 @@
       "unique_actions": [
         {
           "name": "TORMENT GRENADE (1AP)",
-          "description": "Select one enemy operative visible to and within 6\" of this operative. That operative and each other operative within 1\" of it takes a poison test. For an operative to take a poison test, roll one D6, adding 1 to the result if that operative has a Save stat of 4+ or worse: on a 3+, inflict D3 damage on that operative and it gains one of your Poison tokens (if it doesn’t already have one). Whenever an operative that has one of your Poison tokens is activated, inflict D3 damage on it. This operative cannot perform this action while within control range of an enemy operative."
+          "description": "Select one enemy operative visible to and within 6\" of this operative. That operative and each other operative within 1\" of it takes a poison test. For an operative to take a poison test, roll one D6, adding 1 to the result if that operative has a Save stat of 4+ or worse: on a 3+, inflict D3 damage on that operative and it gains one of your Poison tokens (if it doesn’t already have one). Whenever an operative that has one of your Poison tokens is activated, inflict D3 damage on it. This operative cannot perform this action while within control"
         }
       ],
       "keywords": [
@@ -42,15 +60,25 @@
         "DRUKHARI",
         "DISCIPLE OF YAELINDRA"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 7,
+        "Save": 4,
+        "Wounds": 8,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "*Stinger",
+          "text": "Whenever an enemy operative is incapacitated by this weapon, before it's removed from the killzone, inflict D3 damage on each other operative visible to and within 2\" of it (roll separately for each). Each operative subsequently incapacitated as a result of this weapon rule will cause this to happen again."
+        }
+      ],
+      "actions": [
+        {
+          "name": "TORMENT GRENADE (1AP)",
+          "text": "Select one enemy operative visible to and within 6\" of this operative. That operative and each other operative within 1\" of it takes a poison test. For an operative to take a poison test, roll one D6, adding 1 to the result if that operative has a Save stat of 4+ or worse: on a 3+, inflict D3 damage on that operative and it gains one of your Poison tokens (if it doesn't already have one). Whenever an operative that has one of your Poison tokens is activated, inflict D3 damage on it. This operative cannot perform this action while within control"
+        }
+      ]
     },
     {
       "name": "KABALITE AGENT",
@@ -65,13 +93,29 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "2/4",
-          "special_rules": "Lethal 5+"
+          "special_rules": "Lethal 5+",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "2/4",
+            "WR": "Lethal 5+"
+          }
         },
         {
           "name": "Array of blades",
           "attacks": "3",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -87,13 +131,20 @@
         "DRUKHARI",
         "AGENT"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": []
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 7,
+        "Save": 4,
+        "Wounds": 8,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Sadistic Competition",
+          "text": "Once per turning point, when a friendly HAND OF THE ARCHON operative gains one of your Pain tokens, one friendly HAND OF THE ARCHON AGENT operative that doesn't have one of your Pain tokens can also gain one."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "KABALITE CRIMSON DUELLIST",
@@ -108,14 +159,34 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "2/4",
-          "special_rules": "Range 8\", Lethal 5+"
+          "special_rules": "Range 8\", Lethal 5+",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "2/4",
+            "WR": "Range 8\", Lethal 5+"
+          }
         },
         {
           "name": "Razorflail",
           "attacks": "4",
           "hit": "2+",
           "damage": "4/5",
-          "special_rules": "Brutal, Tangle*"
+          "special_rules": "Brutal, Tangle*",
+          "type": "melee",
+          "weapon_rules": {
+            "Brutal": "Your opponent can only block with critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "2+",
+            "DMG": "4/5",
+            "WR": "Brutal, Tangle*"
+          }
         }
       ],
       "passive_abilities": [
@@ -139,16 +210,28 @@
         "DRUKHARI",
         "CRIMSON DUELLIST"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Brutal"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 7,
+        "Save": 4,
+        "Wounds": 8,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Brutal Display",
+          "text": "Once per turning point, when this operative incapacitates an enemy operative within its control range, you can select one other enemy operative visible to and within 6\" of either this operative or the incapacitated enemy operative. Until the start of the next turning point, that other enemy operative cannot control markers or perform the Pick Up Marker or mission actions."
+        },
+        {
+          "name": "Crimson Duellist",
+          "text": "This operative can perform two Fight actions during its activation."
+        },
+        {
+          "name": "*Tangle",
+          "text": "Whenever this operative is fighting or retaliating with this weapon, each of your blocks can be allocated to block two unresolved successes (instead of one)."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "KABALITE ELIXICANT",
@@ -163,20 +246,47 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "2/4",
-          "special_rules": "Lethal 5+"
+          "special_rules": "Lethal 5+",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "2/4",
+            "WR": "Lethal 5+"
+          }
         },
         {
           "name": "Stim-needler",
           "attacks": "4",
           "hit": "3+",
           "damage": "0/0",
-          "special_rules": "Range 3\", Lethal 3+, Stun"
+          "special_rules": "Range 3\", Lethal 3+, Stun",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Stun": "If you retain any critical successes, subtract 1 from the APL stat of the operative this weapon is being used against until the end of its next activation."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "0/0",
+            "WR": "Range 3\", Lethal 3+, Stun"
+          }
         },
         {
           "name": "Array of blades",
           "attacks": "3",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -185,7 +295,7 @@
           "description": "At the end of the Select Operatives step, if this operative is selected for deployment, select one of the following"
         },
         {
-          "name": "COMBAT DRUG rules for friendly HAND OF THE ARCHON  operatives to have for the battle",
+          "name": "COMBAT DRUG rules for friendly HAND OF THE ARCHON operatives to have for the battle",
           "description": ""
         },
         {
@@ -213,17 +323,41 @@
         "DRUKHARI",
         "ELIXICANT"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Stun"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 7,
+        "Save": 4,
+        "Wounds": 8,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Combat Drugs",
+          "text": "At the end of the Select Operatives step, if this operative is selected for deployment, select one of the following"
+        },
+        {
+          "name": "COMBAT DRUG rules for friendly HAND OF THE ARCHON operatives to have for the battle",
+          "text": ""
+        },
+        {
+          "name": "Painbringer",
+          "text": "Whenever an attack dice inflicts damage of 3 or more on this operative, roll one D6: on a 6, subtract 1 from that inflicted damage."
+        },
+        {
+          "name": "Adrenalight",
+          "text": "STRATEGIC GAMBIT. Select one friendly operative that has this COMBAT DRUG to gain one of your Pain tokens."
+        },
+        {
+          "name": "Hypex",
+          "text": "You can ignore any changes to this operative's Move stat from being injured."
+        }
+      ],
+      "actions": [
+        {
+          "name": "ADMINISTER DRUG (1AP)",
+          "text": "Select one friendly HAND OF THE ARCHON operative visible to and within 3\" of this operative, then select one of the following for that friendly operative:\n• It regains up to 2D3 lost wounds.\n• Select a different COMBAT DRUG rule for it to have for the battle (this replaces its previous one). This operative cannot perform this action while within control range of an enemy operative."
+        }
+      ]
     },
     {
       "name": "KABALITE SKYSPLINTER ASSASSIN",
@@ -238,20 +372,50 @@
           "attacks": "4",
           "hit": "4+",
           "damage": "1/2",
-          "special_rules": "Saturate, Seek, Silent"
+          "special_rules": "Saturate, Seek, Silent",
+          "type": "ranged",
+          "weapon_rules": {
+            "Saturate": "The defender cannot retain cover saves.",
+            "Seek": "When selecting a valid target, operatives with a Conceal order cannot use terrain for cover. If the rule is Seek Light, they cannot use Light terrain for cover. While this can allow operatives to be targeted (assuming they're visible), it doesn't remove their cover save (if any).",
+            "Silent": "An operative can perform the Shoot action with this weapon while it has a Conceal order."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "4+",
+            "DMG": "1/2",
+            "WR": "Saturate, Seek, Silent"
+          }
         },
         {
           "name": "Shardcarbine",
           "attacks": "4",
           "hit": "2+",
           "damage": "2/2",
-          "special_rules": "Devastating 2,  Lethal 5+"
+          "special_rules": "Devastating 2,  Lethal 5+",
+          "type": "ranged",
+          "weapon_rules": {
+            "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "2+",
+            "DMG": "2/2",
+            "WR": "Devastating 2,  Lethal 5+"
+          }
         },
         {
           "name": "Array of blades",
           "attacks": "3",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -276,19 +440,29 @@
         "DRUKHARI",
         "SKYSPLINTER ASSASSIN"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Saturate",
-          "Seek",
-          "Silent",
-          "Devastating x"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 7,
+        "Save": 4,
+        "Wounds": 8,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Merciless Hunter",
+          "text": "If this operative doesn't perform the Mark unique action (see other side of card) during its activation, it can perform two Shoot actions during its activation, but a razorwing must be selected for one (and only one) of those actions."
+        },
+        {
+          "name": "Omen",
+          "text": "In the Select Operatives step, when you're selecting equipment, you can select one enemy operative or one other friendly HAND OF THE ARCHON operative (reveal your selection when you reveal equipment). Whenever attack or defence dice are rolled for that operative:\n• If it's an enemy operative, your opponent must re-roll their dice results of 6.\n• If it's a friendly operative, you can re-roll any of your dice results of 1."
+        }
+      ],
+      "actions": [
+        {
+          "name": "MARK (1AP)",
+          "text": "Select one enemy operative visible to this operative. Until the end of the turning point, whenever this operative is shooting that enemy operative you can use this effect. If you do:\n• This operative's ranged weapons have the Seek Light weapon rule.\n• That enemy operative cannot be obscured. This operative cannot perform this action while within control range of an enemy operative."
+        }
+      ]
     },
     {
       "name": "KABALITE FLAYER",
@@ -303,7 +477,17 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Ceaseless, Flay*"
+          "special_rules": "Ceaseless, Flay*",
+          "type": "melee",
+          "weapon_rules": {
+            "Ceaseless": "You can re-roll any of your attack dice results of one result (e.g. results of 2)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": "Ceaseless, Flay*"
+          }
         }
       ],
       "passive_abilities": [
@@ -323,14 +507,24 @@
         "DRUKHARI",
         "FLAYER"
       ],
-      "node": {
-        "weapon_types": [
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Ceaseless"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 7,
+        "Save": 4,
+        "Wounds": 8,
+        "Base": 25
+      },
+      "abilities": [
+        {
+          "name": "Insensible to Pain",
+          "text": "Normal and Critical Dmg of 3 or more inflicts 1 less damage on this operative."
+        },
+        {
+          "name": "*Flay",
+          "text": "Whenever this operative is using this weapon, the first time you strike with a critical success during that sequence, you can select one friendly HAND OF THE ARCHON operative within 6\" of it to gain one of your Pain tokens."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "KABALITE GUNNER",
@@ -345,20 +539,49 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Piercing 2"
+          "special_rules": "Piercing 2",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": "Piercing 2"
+          }
         },
         {
           "name": "Shredder",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Rending, Torrent 2\""
+          "special_rules": "Rending, Torrent 2\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead.",
+            "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": "Rending, Torrent 2\""
+          }
         },
         {
           "name": "Array of blades",
           "attacks": "3",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": ""
+          }
         }
       ],
       "keywords": [
@@ -367,38 +590,35 @@
         "DRUKHARI",
         "GUNNER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "melee"
+      "stats": {
+        "APL": 2,
+        "Move": 7,
+        "Save": 4,
+        "Wounds": 8,
+        "Base": 25
+      },
+      "abilities": [],
+      "actions": [],
+      "selection": {
+        "groups": [
+          [
+            {
+              "label": "Blaster; array of blades",
+              "weapons": [
+                0,
+                2
+              ]
+            },
+            {
+              "label": "Shredder; array of blades",
+              "weapons": [
+                1,
+                2
+              ]
+            }
+          ]
         ],
-        "weapon_rule_names": [
-          "Piercing x",
-          "Rending",
-          "Torrent x"
-        ],
-        "selection": {
-          "groups": [
-            [
-              {
-                "label": "Blaster; array of blades",
-                "weapons": [
-                  0,
-                  2
-                ]
-              },
-              {
-                "label": "Shredder; array of blades",
-                "weapons": [
-                  1,
-                  2
-                ]
-              }
-            ]
-          ],
-          "fixed": []
-        }
+        "fixed": []
       }
     },
     {
@@ -414,27 +634,67 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "6/7",
-          "special_rules": "Heavy (Dash only), Piercing 2"
+          "special_rules": "Heavy (Dash only), Piercing 2",
+          "type": "ranged",
+          "weapon_rules": {
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "6/7",
+            "WR": "Heavy (Dash only), Piercing 2"
+          }
         },
         {
           "name": "Splinter cannon (focused)",
           "attacks": "5",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Heavy (Dash only), Lethal 5+"
+          "special_rules": "Heavy (Dash only), Lethal 5+",
+          "type": "ranged",
+          "weapon_rules": {
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action."
+          },
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "3/5",
+            "WR": "Heavy (Dash only), Lethal 5+"
+          }
         },
         {
           "name": "Splinter cannon (sweeping)",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Heavy (Dash only), Lethal 5+, Torrent 1\""
+          "special_rules": "Heavy (Dash only), Lethal 5+, Torrent 1\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
+            "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/5",
+            "WR": "Heavy (Dash only), Lethal 5+, Torrent 1\""
+          }
         },
         {
           "name": "Array of blades",
           "attacks": "3",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": ""
+          }
         }
       ],
       "keywords": [
@@ -443,40 +703,36 @@
         "DRUKHARI",
         "HEAVY GUNNER"
       ],
-      "node": {
-        "weapon_types": [
-          "melee",
-          "ranged",
-          "ranged",
-          "melee"
+      "stats": {
+        "APL": 2,
+        "Move": 7,
+        "Save": 4,
+        "Wounds": 8,
+        "Base": 25
+      },
+      "abilities": [],
+      "actions": [],
+      "selection": {
+        "groups": [
+          [
+            {
+              "label": "Dark lance; array of blades",
+              "weapons": [
+                0,
+                3
+              ]
+            },
+            {
+              "label": "Splinter cannon; array of blades",
+              "weapons": [
+                1,
+                2,
+                3
+              ]
+            }
+          ]
         ],
-        "weapon_rule_names": [
-          "Heavy",
-          "Piercing x",
-          "Torrent x"
-        ],
-        "selection": {
-          "groups": [
-            [
-              {
-                "label": "Dark lance; array of blades",
-                "weapons": [
-                  0,
-                  3
-                ]
-              },
-              {
-                "label": "Splinter cannon; array of blades",
-                "weapons": [
-                  1,
-                  2,
-                  3
-                ]
-              }
-            ]
-          ],
-          "fixed": []
-        }
+        "fixed": []
       }
     }
   ],
@@ -535,36 +791,7 @@
   "operatives_selection": [
     {
       "name": "OPERATIVE SELECTION",
-      "text": "HAND OF THE ARCHON \nKILL TEAM\nARCHETYPES: RECON, SEEK & DESTROY\nOPERATIVES\n \n↘ 1 HAND OF THE ARCHON ARCHSYBARITE \noperative with one of the following options:\n• Blast pistol; venom blade\n• Splinter pistol; venom blade\n• Splinter pistol; agoniser\n• Splinter pistol; power weapon\n• Splinter rifle; array of blades \n \n↘ 8 HAND OF THE ARCHON operatives selected \nfrom the following list:\n• AGENT\n• CRIMSON DUELLIST\n• DISCIPLE OF YAELINDRA\n• ELIXICANT\n• FLAYER\n• GUNNER with one of the following options:\n \n○ Blaster; array of blades \n \n○Shredder; array of blades\nCONTINUES ON OTHER SIDE\n\n---\n\n• HEAVY GUNNER with one of the \nfollowing options:\n \n○ Dark lance; array of blades\n \n○Splinter cannon; array of blades\n• SKYSPLINTER ASSASSIN \nOther than AGENT operatives, your kill team can \nonly include each operative on this list once. Your \nkill team can only include up to two darklight \nweapons (blast pistol, blaster and dark lance are \ndarklight weapons).",
-      "selection": {
-        "HAND OF THE ARCHON ARCHSYBARITE": [
-          [
-            "Blast pistol; venom blade",
-            "Splinter pistol; venom blade",
-            "Splinter pistol; agoniser",
-            "Splinter pistol; power weapon",
-            "Splinter rifle; array of blades"
-          ]
-        ],
-        "KABALITE DISCIPLE OF YAELINDRA": [],
-        "KABALITE CRIMSON DUELLIST": [],
-        "KABALITE HEAVY GUNNER": [
-          [
-            "Dark lance; array of blades",
-            "Splinter cannon; array of blades"
-          ]
-        ],
-        "KABALITE SKYSPLINTER ASSASSIN": [],
-        "KABALITE AGENT": [],
-        "KABALITE ELIXICANT": [],
-        "KABALITE FLAYER": [],
-        "KABALITE GUNNER": [
-          [
-            "Blaster; array of blades",
-            "Shredder; array of blades"
-          ]
-        ]
-      }
+      "text": "HAND OF THE ARCHON \nKILL TEAM\nARCHETYPES: RECON, SEEK & DESTROY\nOPERATIVES\n \n↘ 1 HAND OF THE ARCHON ARCHSYBARITE \noperative with one of the following options:\n• Blast pistol; venom blade\n• Splinter pistol; venom blade\n• Splinter pistol; agoniser\n• Splinter pistol; power weapon\n• Splinter rifle; array of blades \n \n↘ 8 HAND OF THE ARCHON operatives selected \nfrom the following list:\n• AGENT\n• CRIMSON DUELLIST\n• DISCIPLE OF YAELINDRA\n• ELIXICANT\n• FLAYER\n• GUNNER with one of the following options:\n \n○ Blaster; array of blades \n \n○Shredder; array of blades\nCONTINUES ON OTHER SIDE\n\n---\n\n• HEAVY GUNNER with one of the \nfollowing options:\n \n○ Dark lance; array of blades\n \n○Splinter cannon; array of blades\n• SKYSPLINTER ASSASSIN \nOther than AGENT operatives, your kill team can \nonly include each operative on this list once. Your \nkill team can only include up to two darklight \nweapons (blast pistol, blaster and dark lance are \ndarklight weapons)."
     }
   ],
   "strategy_ploys": [
@@ -585,18 +812,5 @@
       "text": "HAND OF THE ARCHON\nSTRATEGY PLOY\nDENIZENS OF NIGHT\nHailing from Commorragh – the Dark City – the Drukhari \nare born and raised in shadow, and use it to conceal \ntheir movements.\nWhenever an enemy operative is shooting a \nfriendly HAND OF THE ARCHON operative that’s \nmore than 2\" from enemy operatives, if Heavy \nor Light terrain is intervening, or any part of that \nfriendly operative’s base is underneath Vantage \nterrain, you can re-roll one of your defence dice."
     }
   ],
-  "node_weapon_rules": {
-    "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
-    "Brutal": "Your opponent can only block with critical successes.",
-    "Stun": "If you retain any critical successes, subtract 1 from the APL stat of the operative this weapon is being used against until the end of its next activation.",
-    "Saturate": "The defender cannot retain cover saves.",
-    "Seek": "When selecting a valid target, operatives with a Conceal order cannot use terrain for cover. If the rule is Seek Light, they cannot use Light terrain for cover. While this can allow operatives to be targeted (assuming they're visible), it doesn't remove their cover save (if any).",
-    "Silent": "An operative can perform the Shoot action with this weapon while it has a Conceal order.",
-    "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
-    "Ceaseless": "You can re-roll any of your attack dice results of one result (e.g. results of 2).",
-    "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
-    "Rending": "If you retain any critical successes, you can retain one of your normal successes as a critical success instead.",
-    "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately).",
-    "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action."
-  }
+  "model_data_version": 1
 }

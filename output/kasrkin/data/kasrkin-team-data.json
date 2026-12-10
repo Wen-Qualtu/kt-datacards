@@ -1,6 +1,6 @@
 {
   "team": "kasrkin",
-  "generated_at": "2026-07-25T17:13:17.004926+00:00",
+  "generated_at": "2026-12-10T19:09:11.534915+00:00",
   "datacards": [
     {
       "name": "KASRKIN SERGEANT",
@@ -15,53 +15,128 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Range 8\""
+          }
         },
         {
           "name": "Hot-shot lasgun",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": ""
+          }
         },
         {
           "name": "Hot-shot laspistol",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Range 8\""
+          }
         },
         {
           "name": "Plasma pistol (standard)",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Range 8\", Piercing 1"
+          "special_rules": "Range 8\", Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/5",
+            "WR": "Range 8\", Piercing 1"
+          }
         },
         {
           "name": "Plasma pistol (supercharge)",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Range 8\", Hot, Lethal 5+, Piercing 1"
+          "special_rules": "Range 8\", Hot, Lethal 5+, Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Hot": "After an operative uses this weapon, roll one D6: if the result is less than the weapon's Hit stat, inflict damage on that operative equal to the result multiplied by two. If it's used multiple times in one action (e.g. Blast), still only roll one D6.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": "Range 8\", Hot, Lethal 5+, Piercing 1"
+          }
         },
         {
           "name": "Chainsword",
           "attacks": "4",
           "hit": "3+",
-          "damage": "4/5"
+          "damage": "4/5",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": ""
+          }
         },
         {
           "name": "Gun butt",
           "attacks": "3",
           "hit": "3+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "3+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         },
         {
           "name": "Power weapon",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Lethal 5+"
+          "special_rules": "Lethal 5+",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/6",
+            "WR": "Lethal 5+"
+          }
         }
       ],
       "keywords": [
@@ -77,58 +152,55 @@
           "description": "Select one friendly KASRKIN operative, then select one SKILL AT ARMS for that operative to have until the Ready step of the next Strategy phase. This can be in addition to any SKILL AT ARMS it already has, but they cannot be the same. Alternatively, instead of resolving the above effect, if your Clearance Sweep marker is in the killzone, you can remove it and place it again. This operative cannot perform this action while within control range of an enemy operative. Veteran Leadership: Whenever this operative is in the killzone and you use the SKILL AT ARMS STRATEGIC GAMBIT, you can select one additional SKILL AT ARMS but they cannot be the same."
         }
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "ranged",
-          "ranged",
-          "ranged",
-          "melee",
-          "ranged",
-          "melee"
-        ],
-        "weapon_rule_names": [
-          "Range x",
-          "Piercing x",
-          "Hot"
-        ],
-        "selection": {
-          "groups": [
-            [
-              {
-                "label": "Bolt pistol; power weapon",
-                "weapons": [
-                  0,
-                  7
-                ]
-              },
-              {
-                "label": "Hot-shot lasgun; gun butt",
-                "weapons": [
-                  1,
-                  6
-                ]
-              },
-              {
-                "label": "Hot-shot laspistol; power weapon",
-                "weapons": [
-                  2,
-                  7
-                ]
-              },
-              {
-                "label": "Plasma pistol; chainsword",
-                "weapons": [
-                  3,
-                  4,
-                  5
-                ]
-              }
-            ]
-          ],
-          "fixed": []
+      "stats": {
+        "APL": 3,
+        "Move": 6,
+        "Save": 4,
+        "Wounds": 9,
+        "Base": 28
+      },
+      "abilities": [
+        {
+          "name": "TACTICAL COMMAND",
+          "text": "Select one friendly KASRKIN operative, then select one SKILL AT ARMS for that operative to have until the Ready step of the next Strategy phase. This can be in addition to any SKILL AT ARMS it already has, but they cannot be the same. Alternatively, instead of resolving the above effect, if your Clearance Sweep marker is in the killzone, you can remove it and place it again. This operative cannot perform this action while within control range of an enemy operative. Veteran Leadership: Whenever this operative is in the killzone and you use the SKILL AT ARMS STRATEGIC GAMBIT, you can select one additional SKILL AT ARMS but they cannot be the same."
         }
+      ],
+      "actions": [],
+      "selection": {
+        "groups": [
+          [
+            {
+              "label": "Bolt pistol; power weapon",
+              "weapons": [
+                0,
+                7
+              ]
+            },
+            {
+              "label": "Hot-shot lasgun; gun butt",
+              "weapons": [
+                1,
+                6
+              ]
+            },
+            {
+              "label": "Hot-shot laspistol; power weapon",
+              "weapons": [
+                2,
+                7
+              ]
+            },
+            {
+              "label": "Plasma pistol; chainsword",
+              "weapons": [
+                3,
+                4,
+                5
+              ]
+            }
+          ]
+        ],
+        "fixed": []
       }
     },
     {
@@ -143,13 +215,29 @@
           "name": "Hot-shot lasgun",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": ""
+          }
         },
         {
           "name": "Gun butt",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -170,13 +258,24 @@
         "MEDIC",
         "COMBAT MEDIC"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged"
-        ],
-        "weapon_rule_names": []
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 4,
+        "Wounds": 8,
+        "Base": 28
+      },
+      "abilities": [
+        {
+          "name": "Medic!",
+          "text": "The first time during each turning point that another friendly KASRKIN operative would be incapacitated while visible to and within 3\" of this operative, you can use this rule, providing neither this nor that operative is within control range of an enemy operative. If you do, that friendly operative isn't incapacitated, has 1 wound remaining and cannot be incapacitated for the remainder of the action. After that action, that friendly operative can immediately perform a free Dash action, but must end that move within this operative's control range. Subtract 1 from this and that operative's APL stats until the end of their next activations respectively, and if this rule was used during that friendly operative's activation, that activation ends. You cannot use this rule if this operative is incapacitated, or if it's a Shoot action and this operative would be a primary or secondary target."
+        },
+        {
+          "name": "MEDIKIT",
+          "text": "Select one friendly KASRKIN operative within this operative's control range to regain up to 2D3 lost wounds. It cannot be an operative that the Medic! rule was used on during this turning point. This operative cannot perform this action while within control range of an enemy operative."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "KASRKIN DEMO-TROOPER",
@@ -191,13 +290,31 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Range 8\""
+          }
         },
         {
           "name": "Gun butt",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -221,15 +338,28 @@
         "ASTRA MILITARUM",
         "DEMO-TROOPER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged"
-        ],
-        "weapon_rule_names": [
-          "Range x"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 4,
+        "Wounds": 8,
+        "Base": 28
+      },
+      "abilities": [
+        {
+          "name": "Melta Mine",
+          "text": "This operative is carrying your Melta Mine marker. It can perform the Pick Up Marker action on that marker, and whenever it performs the Place Marker action on that marker, it can immediately perform a free Dash action. That marker cannot be placed within an enemy operative's control range (if this operative is incapacitated while carrying that marker and that marker cannot be placed, it's removed with this operative)."
+        },
+        {
+          "name": "Proximity Mine",
+          "text": "The first time your Melta Mine marker is within another operative's control range, remove that marker and inflict 2D6+3 damage on that operative; if it isn't incapacitated, end its action (if any), even if that action's effects aren't fulfilled. If it cannot be placed, move it the minimum amount to do so. Note that this operative is ignored for these effects (i.e. it cannot set it off or take damage from that marker)."
+        },
+        {
+          "name": "Blast Padding",
+          "text": "Whenever an operative is shooting this operative with a weapon that has the Blast or Torrent weapon rule (excluding weapons that have a sweeping profile), you can re-roll one of your defence dice. In addition, this operative isn't affected by the x\" Devastating x weapon rule (i.e. Devastating with a distance) unless they are the target during that sequence. KASRKIN DEMO-"
+        }
+      ],
+      "actions": []
     },
     {
       "name": "KASRKIN GUNNER",
@@ -244,62 +374,156 @@
           "attacks": "4",
           "hit": "2+",
           "damage": "3/3",
-          "special_rules": "Range 8\", Saturate, Torrent 2\""
+          "special_rules": "Range 8\", Saturate, Torrent 2\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
+            "Saturate": "The defender cannot retain cover saves.",
+            "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "2+",
+            "DMG": "3/3",
+            "WR": "Range 8\", Saturate, Torrent 2\""
+          }
         },
         {
           "name": "Grenade launcher (frag)",
           "attacks": "4",
           "hit": "3+",
           "damage": "2/4",
-          "special_rules": "Blast 2\""
+          "special_rules": "Blast 2\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Blast x": "The target you select is the primary target. After shooting the primary target, shoot with this weapon against each secondary target in an order of your choice (roll each sequence separately). Secondary targets are other operatives visible to and within x of the primary target, e.g. Blast 2\" (they are all valid targets, regardless of a Conceal order). Secondary targets are in cover and obscured if the primary target was."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "2/4",
+            "WR": "Blast 2\""
+          }
         },
         {
           "name": "Grenade launcher (krak)",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/5",
-          "special_rules": "Piercing 1"
+          "special_rules": "Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/5",
+            "WR": "Piercing 1"
+          }
         },
         {
           "name": "Hot-shot volley gun (focused)",
           "attacks": "5",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Piercing Crits 1"
+          "special_rules": "Piercing Crits 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "5",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Piercing Crits 1"
+          }
         },
         {
           "name": "Hot-shot volley gun (sweeping)",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Piercing Crits 1, Torrent 1\""
+          "special_rules": "Piercing Crits 1, Torrent 1\"",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately)."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": "Piercing Crits 1, Torrent 1\""
+          }
         },
         {
           "name": "Meltagun",
           "attacks": "4",
           "hit": "3+",
           "damage": "6/3",
-          "special_rules": "Range 6\", Devastating 4, Piercing 2"
+          "special_rules": "Range 6\", Devastating 4, Piercing 2",
+          "type": "ranged",
+          "weapon_rules": {
+            "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
+            "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\"."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "6/3",
+            "WR": "Range 6\", Devastating 4, Piercing 2"
+          }
         },
         {
           "name": "Plasma gun (standard)",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Piercing 1"
+          "special_rules": "Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "4/6",
+            "WR": "Piercing 1"
+          }
         },
         {
           "name": "Plasma gun (supercharge)",
           "attacks": "4",
           "hit": "3+",
           "damage": "5/6",
-          "special_rules": "Hot, Lethal 5+, Piercing 1"
+          "special_rules": "Hot, Lethal 5+, Piercing 1",
+          "type": "ranged",
+          "weapon_rules": {
+            "Hot": "After an operative uses this weapon, roll one D6: if the result is less than the weapon's Hit stat, inflict damage on that operative equal to the result multiplied by two. If it's used multiple times in one action (e.g. Blast), still only roll one D6.",
+            "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "5/6",
+            "WR": "Hot, Lethal 5+, Piercing 1"
+          }
         },
         {
           "name": "Gun butt",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "keywords": [
@@ -308,72 +532,59 @@
         "ASTRA MILITARUM",
         "GUNNER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "ranged",
-          "ranged",
-          "ranged",
-          "ranged",
-          "ranged",
-          "ranged",
-          "ranged"
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 4,
+        "Wounds": 8,
+        "Base": 28
+      },
+      "abilities": [],
+      "actions": [],
+      "selection": {
+        "groups": [
+          [
+            {
+              "label": "flamer and gun butt",
+              "weapons": [
+                0,
+                8
+              ]
+            },
+            {
+              "label": "grenade launcher and gun butt",
+              "weapons": [
+                1,
+                2,
+                8
+              ]
+            },
+            {
+              "label": "hot-shot volley gun and gun butt",
+              "weapons": [
+                3,
+                4,
+                8
+              ]
+            },
+            {
+              "label": "meltagun and gun butt",
+              "weapons": [
+                5,
+                8
+              ]
+            },
+            {
+              "label": "plasma gun and gun butt",
+              "weapons": [
+                6,
+                7,
+                8
+              ]
+            }
+          ]
         ],
-        "weapon_rule_names": [
-          "Range x",
-          "Saturate",
-          "Torrent x",
-          "Blast x",
-          "Piercing x",
-          "Devastating x",
-          "Hot"
-        ],
-        "selection": {
-          "groups": [
-            [
-              {
-                "label": "flamer and gun butt",
-                "weapons": [
-                  0,
-                  8
-                ]
-              },
-              {
-                "label": "grenade launcher and gun butt",
-                "weapons": [
-                  1,
-                  2,
-                  8
-                ]
-              },
-              {
-                "label": "hot-shot volley gun and gun butt",
-                "weapons": [
-                  3,
-                  4,
-                  8
-                ]
-              },
-              {
-                "label": "meltagun and gun butt",
-                "weapons": [
-                  5,
-                  8
-                ]
-              },
-              {
-                "label": "plasma gun and gun butt",
-                "weapons": [
-                  6,
-                  7,
-                  8
-                ]
-              }
-            ]
-          ],
-          "fixed": []
-        }
+        "fixed": []
       }
     },
     {
@@ -388,13 +599,29 @@
           "name": "Hot-shot lasgun",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": ""
+          }
         },
         {
           "name": "Gun butt",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -415,13 +642,25 @@
         "ASTRA MILITARUM",
         "RECON-TROOPER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged"
-        ],
-        "weapon_rule_names": []
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 4,
+        "Wounds": 8,
+        "Base": 28
+      },
+      "abilities": [
+        {
+          "name": "Reconnoitre Killzone",
+          "text": "The Relocate strategy ploy costs you 0CP if this operative is the selected friendly KASRKIN operative."
+        }
+      ],
+      "actions": [
+        {
+          "name": "AUSPEX SCAN (1AP)",
+          "text": "Until the start of this operative's next activation or until it's incapacitated (whichever comes first), whenever an enemy operative is within 8\" of this operative, that enemy operative is being scanned. Whenever a friendly KASRKIN operative is shooting an enemy operative that's being scanned, that enemy operative cannot be obscured This operative cannot perform this action while within control range of an enemy operative."
+        }
+      ]
     },
     {
       "name": "KASRKIN SHARPSHOOTER",
@@ -436,26 +675,65 @@
           "attacks": "4",
           "hit": "2+",
           "damage": "3/3",
-          "special_rules": "Devastating 3, Heavy, Silent, Concealed Position*"
+          "special_rules": "Devastating 3, Heavy, Silent, Concealed Position*",
+          "type": "ranged",
+          "weapon_rules": {
+            "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
+            "Silent": "An operative can perform the Shoot action with this weapon while it has a Conceal order."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "2+",
+            "DMG": "3/3",
+            "WR": "Devastating 3, Heavy, Silent, Concealed Position*"
+          }
         },
         {
           "name": "Hot-shot marksman rifle (mobile)",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": ""
+          }
         },
         {
           "name": "Hot-shot marksman rifle (stationary)",
           "attacks": "4",
           "hit": "2+",
           "damage": "3/3",
-          "special_rules": "Devastating 3, Heavy"
+          "special_rules": "Devastating 3, Heavy",
+          "type": "ranged",
+          "weapon_rules": {
+            "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
+            "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action."
+          },
+          "stats": {
+            "ATK": "4",
+            "HIT": "2+",
+            "DMG": "3/3",
+            "WR": "Devastating 3, Heavy"
+          }
         },
         {
           "name": "Gun butt",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -471,19 +749,20 @@
         "ASTRA MILITARUM",
         "SHARPSHOOTER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged",
-          "ranged",
-          "ranged"
-        ],
-        "weapon_rule_names": [
-          "Devastating x",
-          "Heavy",
-          "Silent"
-        ]
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 4,
+        "Wounds": 8,
+        "Base": 28
+      },
+      "abilities": [
+        {
+          "name": "Camo Cloak",
+          "text": "Whenever an operative is shooting this operative:\n• Ignore the Saturate weapon rule.\n• If you can retain any cover saves, you can retain one additional cover save, or you can retain one cover save as a critical success instead. This isn't cumulative with improved cover saves from Vantage terrain."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "KASRKIN TROOPER",
@@ -497,13 +776,29 @@
           "name": "Hot-shot lasgun",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": ""
+          }
         },
         {
           "name": "Gun butt",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [
@@ -519,13 +814,20 @@
         "ASTRA MILITARUM",
         "TROOPER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged"
-        ],
-        "weapon_rule_names": []
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 4,
+        "Wounds": 8,
+        "Base": 28
+      },
+      "abilities": [
+        {
+          "name": "Adaptive Equipment",
+          "text": "You can do each of the following once per turning point:\n• One friendly KASRKIN TROOPER operative can perform the Smoke Grenade action.\n• One friendly KASRKIN TROOPER operative can perform the Stun Grenade action. The rules for these actions are found in universal equipment. Performing these actions using this rule doesn't count towards their action limits (i.e. if you also select those grenades from equipment)."
+        }
+      ],
+      "actions": []
     },
     {
       "name": "KASRKIN VOX-TROOPER",
@@ -539,13 +841,29 @@
           "name": "Hot-shot lasgun",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "ranged",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "4",
+            "HIT": "3+",
+            "DMG": "3/4",
+            "WR": ""
+          }
         },
         {
           "name": "Gun butt",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee",
+          "weapon_rules": {},
+          "stats": {
+            "ATK": "3",
+            "HIT": "4+",
+            "DMG": "2/3",
+            "WR": ""
+          }
         }
       ],
       "passive_abilities": [],
@@ -561,13 +879,20 @@
         "ASTRA MILITARUM",
         "VOX-TROOPER"
       ],
-      "node": {
-        "weapon_types": [
-          "ranged",
-          "ranged"
-        ],
-        "weapon_rule_names": []
-      }
+      "stats": {
+        "APL": 2,
+        "Move": 6,
+        "Save": 4,
+        "Wounds": 8,
+        "Base": 28
+      },
+      "abilities": [],
+      "actions": [
+        {
+          "name": "BATTLE COMMS (1AP)",
+          "text": "Select one other friendly KASRKIN operative. Until the end of that operative's next activation, add 1 to its APL stat (to a maximum of 3 after all APL stat changes have been totalled). This operative can perform this action twice during its activation, but cannot perform this action while within control range of an enemy operative."
+        }
+      ]
     }
   ],
   "equipment": [
@@ -637,32 +962,7 @@
   "operatives_selection": [
     {
       "name": "OPERATIVE SELECTION",
-      "text": "KASRKIN \nKILL TEAM\nARCHETYPES: SECURITY, SEEK & DESTROY\nOPERATIVES\n \n↘ 1 KASRKIN SERGEANT operative with one of \nthe following options:\n• Bolt pistol; power weapon\n• Hot-shot lasgun; gun butt\n• Hot-shot laspistol; power weapon\n• Plasma pistol; chainsword \n \n↘ 9 KASRKIN operatives selected from the \nfollowing list:\n• COMBAT MEDIC\n• DEMO-TROOPER\n• GUNNER with flamer and gun butt\n• GUNNER with grenade launcher and \ngun butt\n• GUNNER with hot-shot volley gun and \ngun butt\n• GUNNER with meltagun and gun butt\n• GUNNER with plasma gun and gun butt\n• RECON-TROOPER\nCONTINUES ON OTHER SIDE\n\n---\n\n• SHARPSHOOTER\n• TROOPER\n• VOX-TROOPER \nOther than TROOPER operatives, your kill team \ncan only include each operative on this list once.\n You cannot select more than four of these \noperatives combined.\nSome KASRKIN rules refer to a ‘hot-shot \nweapon’. This is a ranged weapon that \nincludes ‘hot-shot’ in its name, e.g. hot-shot \nlasgun, all profiles of a hot-shot marksman \nrifle, etc.",
-      "selection": {
-        "KASRKIN SERGEANT": [
-          [
-            "Bolt pistol; power weapon",
-            "Hot-shot lasgun; gun butt",
-            "Hot-shot laspistol; power weapon",
-            "Plasma pistol; chainsword"
-          ]
-        ],
-        "KASRKIN COMBAT MEDIC": [],
-        "KASRKIN DEMO-TROOPER": [],
-        "KASRKIN RECON-TROOPER": [],
-        "KASRKIN SHARPSHOOTER": [],
-        "KASRKIN TROOPER": [],
-        "KASRKIN VOX-TROOPER": [],
-        "KASRKIN GUNNER": [
-          [
-            "flamer and gun butt",
-            "grenade launcher and gun butt",
-            "hot-shot volley gun and gun butt",
-            "meltagun and gun butt",
-            "plasma gun and gun butt"
-          ]
-        ]
-      }
+      "text": "KASRKIN \nKILL TEAM\nARCHETYPES: SECURITY, SEEK & DESTROY\nOPERATIVES\n \n↘ 1 KASRKIN SERGEANT operative with one of \nthe following options:\n• Bolt pistol; power weapon\n• Hot-shot lasgun; gun butt\n• Hot-shot laspistol; power weapon\n• Plasma pistol; chainsword \n \n↘ 9 KASRKIN operatives selected from the \nfollowing list:\n• COMBAT MEDIC\n• DEMO-TROOPER\n• GUNNER with flamer and gun butt\n• GUNNER with grenade launcher and \ngun butt\n• GUNNER with hot-shot volley gun and \ngun butt\n• GUNNER with meltagun and gun butt\n• GUNNER with plasma gun and gun butt\n• RECON-TROOPER\nCONTINUES ON OTHER SIDE\n\n---\n\n• SHARPSHOOTER\n• TROOPER\n• VOX-TROOPER \nOther than TROOPER operatives, your kill team \ncan only include each operative on this list once.\n You cannot select more than four of these \noperatives combined.\nSome KASRKIN rules refer to a ‘hot-shot \nweapon’. This is a ranged weapon that \nincludes ‘hot-shot’ in its name, e.g. hot-shot \nlasgun, all profiles of a hot-shot marksman \nrifle, etc."
     }
   ],
   "strategy_ploys": [
@@ -683,15 +983,5 @@
       "text": "KASRKIN\nSTRATEGY PLOY\nRELOCATE\nThe Kasrkin are always on the move, advancing swiftly \nacross the battlefield to take up new firing positions.\nSelect one friendly KASRKIN operative that’s \nmore than 3\" from enemy operatives. That \noperative, and each other friendly KASRKIN \noperative that’s both within 3\" of that operative \nand more than 3\" from enemy operatives, can \nimmediately perform a free Dash action in an \norder of your choice. You cannot use this ploy \nduring the first turning point."
     }
   ],
-  "node_weapon_rules": {
-    "Range x": "Only operatives within x of the active operative can be valid targets, e.g. Range 9\".",
-    "Piercing x": "The defender collects x less defence dice, e.g. Piercing 1. If the rule is Piercing Crits x, this only comes into effect if you retain any critical successes.",
-    "Hot": "After an operative uses this weapon, roll one D6: if the result is less than the weapon's Hit stat, inflict damage on that operative equal to the result multiplied by two. If it's used multiple times in one action (e.g. Blast), still only roll one D6.",
-    "Saturate": "The defender cannot retain cover saves.",
-    "Torrent x": "Select a valid target as normal as the primary target, then select any number of other valid targets within x of the first valid target, but not within control range of friendly operatives, as secondary targets, e.g. Torrent 2\". Shoot with this weapon against all of them in an order of your choice (roll each sequence separately).",
-    "Blast x": "The target you select is the primary target. After shooting the primary target, shoot with this weapon against each secondary target in an order of your choice (roll each sequence separately). Secondary targets are other operatives visible to and within x of the primary target, e.g. Blast 2\" (they are all valid targets, regardless of a Conceal order). Secondary targets are in cover and obscured if the primary target was.",
-    "Devastating x": "Each retained critical success immediately inflicts x damage on the operative this weapon is being used against, e.g. Devastating 3. If the rule starts with a distance (e.g. 1\" Devastating x), inflict x damage on that operative and each other operative visible to and within that distance of it. Note that success isn't discarded after doing so - it can still be resolved later in the sequence.",
-    "Heavy": "An operative cannot use this weapon in an activation or counteraction in which it moved, and it cannot move in an activation or counteraction in which it used this weapon. If the rule is Heavy (x only), where x is a move action, only that move is allowed, e.g. Heavy (Dash only). This weapon rule has no effect on preventing the Guard action.",
-    "Silent": "An operative can perform the Shoot action with this weapon while it has a Conceal order."
-  }
+  "model_data_version": 1
 }

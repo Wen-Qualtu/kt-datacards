@@ -1,6 +1,6 @@
 {
   "team": "spectre-squad",
-  "generated_at": "2026-08-26T15:18:16.398648+00:00",
+  "generated_at": "2026-12-10T19:11:01.980233+00:00",
   "datacards": [
     {
       "name": "SPECTRE VETERAN SERGEANT",
@@ -15,13 +15,15 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "2/3",
-          "special_rules": "Lethal 5+, Rending"
+          "special_rules": "Lethal 5+, Rending",
+          "type": "ranged"
         },
         {
           "name": "Bionic arm",
           "attacks": "3",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -52,20 +54,23 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "2/3",
-          "special_rules": "Rending"
+          "special_rules": "Rending",
+          "type": "ranged"
         },
         {
           "name": "Lasrifle",
           "attacks": "4",
           "hit": "3+",
           "damage": "2/3",
-          "special_rules": "Heavy (Reposition only), Lethal 5+"
+          "special_rules": "Heavy (Reposition only), Lethal 5+",
+          "type": "ranged"
         },
         {
           "name": "Gun butt",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -99,20 +104,23 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "2/3",
-          "special_rules": "Rending"
+          "special_rules": "Rending",
+          "type": "ranged"
         },
         {
           "name": "Lasrifle",
           "attacks": "4",
           "hit": "3+",
           "damage": "2/3",
-          "special_rules": "Heavy (Reposition only), Lethal 5+"
+          "special_rules": "Heavy (Reposition only), Lethal 5+",
+          "type": "ranged"
         },
         {
           "name": "Gun butt",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -150,20 +158,23 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "2/3",
-          "special_rules": "Rending"
+          "special_rules": "Rending",
+          "type": "ranged"
         },
         {
           "name": "Lasrifle",
           "attacks": "4",
           "hit": "3+",
           "damage": "2/3",
-          "special_rules": "Heavy (Reposition only), Lethal 5+"
+          "special_rules": "Heavy (Reposition only), Lethal 5+",
+          "type": "ranged"
         },
         {
           "name": "Gun butt",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -176,7 +187,7 @@
           "description": "Terrain features within your territory or within 3\" of this operative are scouted for friendly SPECTRE SQUAD"
         },
         {
-          "name": "operatives. Once in each of their activations, friendly SPECTRE SQUAD  operatives can do one of the following",
+          "name": "operatives. Once in each of their activations, friendly SPECTRE SQUAD operatives can do one of the following",
           "description": "• Ignore the first vertical distance of 2\" it moves during one climb up if the terrain feature is scouted for friendly SPECTRE SQUAD operatives.\n• Perform the Operate Hatch action for 1 less AP if the access point is scouted for friendly SPECTRE SQUAD operatives."
         }
       ],
@@ -201,27 +212,31 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "6/3",
-          "special_rules": "Range 6\", Devastating 4, Piercing 2"
+          "special_rules": "Range 6\", Devastating 4, Piercing 2",
+          "type": "ranged"
         },
         {
           "name": "Plasma gun (standard)",
           "attacks": "4",
           "hit": "3+",
           "damage": "4/6",
-          "special_rules": "Piercing 1"
+          "special_rules": "Piercing 1",
+          "type": "ranged"
         },
         {
           "name": "Plasma gun (supercharge)",
           "attacks": "4",
           "hit": "3+",
           "damage": "5/6",
-          "special_rules": "Hot, Lethal 5+, Piercing 1"
+          "special_rules": "Hot, Lethal 5+, Piercing 1",
+          "type": "ranged"
         },
         {
           "name": "Gun butt",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee"
         }
       ],
       "keywords": [
@@ -244,27 +259,31 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "2/3",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged"
         },
         {
           "name": "Missile launcher (frag)",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/5",
-          "special_rules": "Blast 2\", Heavy"
+          "special_rules": "Blast 2\", Heavy",
+          "type": "ranged"
         },
         {
           "name": "Missile launcher (krak)",
           "attacks": "4",
           "hit": "3+",
           "damage": "5/7",
-          "special_rules": "Heavy, Piercing 1"
+          "special_rules": "Heavy, Piercing 1",
+          "type": "ranged"
         },
         {
           "name": "Fists",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -294,13 +313,15 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "2/3",
-          "special_rules": "Range 8\""
+          "special_rules": "Range 8\"",
+          "type": "ranged"
         },
         {
           "name": "Fists",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -312,7 +333,7 @@
       "unique_actions": [
         {
           "name": "LOAD WEAPON (1AP)",
-          "description": "Select one friendly SPECTRE SQUAD operative within this operative’s control range and not within 3\" of enemy operatives. That friendly operative can immediately perform a free Shoot action (excluding Guard), and you can change its order to do so. This operative cannot perform this action while within control range of an enemy operative, while counteracting, or during an activation in which it performed the Charge, Dash or Shoot action (or vice versa)."
+          "description": "Select one friendly SPECTRE SQUAD operative within this operative’s control range and not within 3\" of enemy operatives. That friendly operative can immediately perform a free Shoot action (excluding Guard), and you can change its order to do so. This operative cannot perform this action while within control range of an enemy operative, while counteracting, or during an"
         }
       ],
       "keywords": [
@@ -335,26 +356,30 @@
           "attacks": "4",
           "hit": "2+",
           "damage": "3/3",
-          "special_rules": "Devastating 3, Heavy, Silent, Concealed Position*"
+          "special_rules": "Devastating 3, Heavy, Silent, Concealed Position*",
+          "type": "ranged"
         },
         {
           "name": "Long-las (mobile)",
           "attacks": "4",
           "hit": "3+",
-          "damage": "3/4"
+          "damage": "3/4",
+          "type": "ranged"
         },
         {
           "name": "Long-las (stationary)",
           "attacks": "4",
           "hit": "2+",
           "damage": "3/3",
-          "special_rules": "Devastating 3, Heavy"
+          "special_rules": "Devastating 3, Heavy",
+          "type": "ranged"
         },
         {
           "name": "Gun butt",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -384,27 +409,31 @@
           "attacks": "5",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Heavy (Dash only)"
+          "special_rules": "Heavy (Dash only)",
+          "type": "ranged"
         },
         {
           "name": "Autostubber (suppressive)",
           "attacks": "5",
           "hit": "5+",
           "damage": "0/0",
-          "special_rules": "Heavy, Lethal 5+, Seek Light, Stun, Torrent 1\""
+          "special_rules": "Heavy, Lethal 5+, Seek Light, Stun, Torrent 1\"",
+          "type": "ranged"
         },
         {
           "name": "Autostubber (sweeping)",
           "attacks": "4",
           "hit": "3+",
           "damage": "3/4",
-          "special_rules": "Heavy (Dash only), Torrent 1\""
+          "special_rules": "Heavy (Dash only), Torrent 1\"",
+          "type": "ranged"
         },
         {
           "name": "Fists",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -434,20 +463,23 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "2/3",
-          "special_rules": "Rending"
+          "special_rules": "Rending",
+          "type": "ranged"
         },
         {
           "name": "Lasrifle",
           "attacks": "4",
           "hit": "3+",
           "damage": "2/3",
-          "special_rules": "Heavy (Reposition only), Lethal 5+"
+          "special_rules": "Heavy (Reposition only), Lethal 5+",
+          "type": "ranged"
         },
         {
           "name": "Gun butt",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee"
         }
       ],
       "passive_abilities": [
@@ -477,20 +509,23 @@
           "attacks": "4",
           "hit": "3+",
           "damage": "2/3",
-          "special_rules": "Rending"
+          "special_rules": "Rending",
+          "type": "ranged"
         },
         {
           "name": "Lasrifle",
           "attacks": "4",
           "hit": "3+",
           "damage": "2/3",
-          "special_rules": "Heavy (Reposition only), Lethal 5+"
+          "special_rules": "Heavy (Reposition only), Lethal 5+",
+          "type": "ranged"
         },
         {
           "name": "Gun butt",
           "attacks": "3",
           "hit": "4+",
-          "damage": "2/3"
+          "damage": "2/3",
+          "type": "melee"
         }
       ],
       "passive_abilities": [],

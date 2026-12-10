@@ -37,7 +37,7 @@ def node_script(role):
 
 
 def test_nodes_and_their_published_scripts(tmp_path):
-    tts_impl.write_ktui_extender_static(CONFIG, tmp_path)
+    tts_impl.write_ktui_extender_static(CONFIG, tmp_path, "main")
     for role, tag in (("move", "KTMoveNode"), ("targeting", "KTTargetingNode")):
         folder = tmp_path / shared_tools.node_static_dir(role)
         manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
@@ -48,7 +48,7 @@ def test_nodes_and_their_published_scripts(tmp_path):
         assert obj["LuaScript"] == shared_tools.node_header(
             f"{MAIN}/output/_generic-tts-objects/scripts/{role}-node/manifest.json", role,
             manifest[role]["version"]) + logic
-        assert obj["Tags"] == [tag] and obj["Locked"] is True
+        assert obj["Tags"] == [tag] and obj["Locked"] is False
         assert obj["CustomImage"]["ImageURL"].startswith(f"{MAIN}/output/_generic-tts-objects/{role}-node-icon.png?v=")
         assert obj["CustomImage"]["CustomTile"]["Type"] == 0 and obj["Transform"]["scaleX"] == 0.7
         assert (ROOT / "output" / "_generic-tts-objects" / f"{role}-node-icon.png").exists()
@@ -67,14 +67,13 @@ def test_main_publishes_the_shared_tools_to_the_extender_only(monkeypatch):
     static = compose_extender_static(CONFIG)
     parts = shared_tools.compose_shared_model_parts(CONFIG)
     assert {key: static[f"{key}.lua"] for key in ("model", "move", "sprint")} == parts
-    # Every Command Node downloads its loader from main: it keeps the own tools.
-    assert shared_tools.COMMAND_NODE_SHARED_TOOLS is False
-    loader = compose_command_node_loader(CONFIG)
-    assert "KT_NODE_MODEL" not in loader and "MOVE_TOOL_CODE = [" in loader
-    monkeypatch.setattr(shared_tools, "COMMAND_NODE_SHARED_TOOLS", True)
+    # The release: every Command Node stamps the shared parts too.
+    assert shared_tools.COMMAND_NODE_SHARED_TOOLS is True
     loader = compose_command_node_loader(CONFIG)
     for name, key in (("KT_NODE_MODEL", "model"), ("KT_NODE_MOVE", "move"), ("KT_NODE_SPRINT", "sprint")):
-        assert f"{name} = [" in loader and parts[key] in loader
+        assert f"{name} = [" in loader and (key == "model" or parts[key] in loader)
+    monkeypatch.setattr(shared_tools, "COMMAND_NODE_SHARED_TOOLS", False)
+    assert "KT_NODE_MODEL" not in compose_command_node_loader(CONFIG)
     board = tts_saved_objects.build_extender_board(CONFIG, "main")["LuaScript"]
     version = json.loads(static["manifest.json"])["board"]["version"]
     assert f'KT_EXTENDER_BOARD_VERSION = "{version}"' in board, "same logic as main: no reload once published"
@@ -133,14 +132,15 @@ def test_cards_download_the_tools_they_stamp(tmp_path):
     assert f'KT_CARD_TOOLS_URL = "{shared_tools.CARD_TOOLS_URL}"' in script
     for embedded in ("KTUI_MODELSCRIPT = [", "MOVE_TOOL_CODE = [", "SPRINT_TOOL_CODE = ["):
         assert embedded not in script, "cards download the tools, they don't embed them"
-    # Pinned to the release the base table runs: its model script has no Move/Attack buttons.
+    # The release: cards stamp the clean model base + facing + buttons and the node connector.
     tools = shared_tools.compose_card_tools(CONFIG)
-    assert tools["model.lua"].startswith('KT_MODELSCRIPT_VERSION = "7ec7e3e41bd1"')
-    assert "KT_ACTION_BUTTONS" not in tools["model.lua"] and tools["move.lua"].startswith("-- START KT_MOVE_TOOL --")
-    assert tools["sprint.lua"].startswith("-- START KT_SPRINT_TOOL --")
-    # Two cards: the first downloads model + move, the second reuses them through Global.
+    connector = shared_tools.compose_shared_model_parts(CONFIG)["move"]
+    assert "-- START KT_MODEL_FACING --" in tools["model.lua"] and "-- START KT_ACTION_BUTTONS --" in tools["model.lua"]
+    assert tools["move.lua"] == tools["sprint.lua"] == connector
+    # Two cards: the first downloads model + move, the second reuses them through Global;
+    # a model with the old own Move tool gets it swapped for the connector, once.
     loader = (CONFIG / "defaults" / "tts-script" / "datacard-load-stats.lua").read_text(encoding="utf-8")
-    move = "-- START KT_MOVE_TOOL --\nnew\n-- END KT_MOVE_TOOL --"
+    move = connector
     run_lua(f"""
 local files = {{["model.lua"] = 'KT_MODELSCRIPT_VERSION = "abc123"\\n\\nmodel', ["move.lua"] = {lua_long(move)}}}
 local requests, globals = {{}}, {{}}
@@ -170,10 +170,42 @@ for i = 1, 2 do
     assert(env.KTUI_MODELSCRIPT_VERSION == "abc123", tostring(env.KTUI_MODELSCRIPT_VERSION))
 end
 assert(#requests == 2 and requests[1] == "model.lua" and requests[2] == "move.lua", table.concat(requests, ","))
-local _, count = model.script:gsub("%-%- START KT_MOVE_TOOL", "")
-assert(count == 1 and model.script:find("\\nnew\\n", 1, true), model.script)
+local _, count = model.script:gsub("%-%- START KT_TOOLS", "")
+assert(count == 1 and not model.script:find("KT_MOVE_TOOL", 1, true), model.script)
 print("card ok")
 """, "card ok")
+
+
+def test_load_stats_restamps_an_outdated_movement_block():
+    loader = (CONFIG / "defaults" / "tts-script" / "datacard-load-stats.lua").read_text(encoding="utf-8")
+    run_lua(f"""
+JSON = {{encode = function() return "{{}}" end, decode = function() return {{}} end}}
+Player, Color = {{}}, {{}}
+function broadcastToColor() end
+local env = setmetatable({{KTUI_MODELSCRIPT = 'KT_MODELSCRIPT_VERSION = "v1"\\nmodel',
+    KTUI_MODELSCRIPT_VERSION = "v1", MOVE_TOOL_CODE = "-- START KT_TOOLS --\\nnew connector\\n-- END KT_TOOLS --",
+    self = {{getGMNotes = function() return '{{"keywords":["SPECTRAL"]}}' end}}}}, {{__index = _G}})
+assert(load({lua_long(loader.replace('!=', '~='))}, "card", "t", env))()
+-- Our mini on the current model script, but its connector is from before a new
+-- context item (e.g. Burn): Load stats re-stamps it; with the current one it doesn't.
+local model = {{tags = {{KTUIMini = true, KTUIMiniDatacard = true}}, reloads = 0,
+    script = 'KT_MODELSCRIPT_VERSION = "v1"\\nmodel\\n\\n-- START KT_TOOLS --\\nold connector\\n-- END KT_TOOLS --'}}
+function model.hasTag(t) return model.tags[t] end
+function model.addTag(t) model.tags[t] = true end
+function model.getVar() return "v1" end
+function model.getLuaScript() return model.script end
+function model.setLuaScript(s) model.script = s end
+function model.reload() model.reloads = model.reloads + 1 end
+function model.call() end
+function model.getName() return "" end
+function model.setName() end
+env.diffAndApply(model, {{stats = {{}}}}, "White")
+assert(model.reloads == 1 and model.script:find("new connector", 1, true)
+    and not model.script:find("old connector", 1, true), model.script)
+env.diffAndApply(model, {{stats = {{}}}}, "White")
+assert(model.reloads == 1, "current connector: no re-stamp")
+print("restamp ok")
+""", "restamp ok")
 
 def test_clean_model_base_builds_the_operative_ui():
     from pipeline.utils.lua_minify import read_lua
@@ -190,7 +222,8 @@ stored[1] = {stats = {Wounds = 8, Move = 6}, base = {x = 32, z = 32}, owner = "1
              info = {categories = {"Kasrkin"}, weapons = {}}}
 self = {script_state = "s1", max_typed_number = 0,
     clearContextMenu = function() end, addContextMenuItem = function() end,
-    setTags = function() end, addTag = function() end, getGUID = function() return "g" end,
+    setTags = function() end, addTag = function() end, hasTag = function() return false end,
+    getGUID = function() return "g" end,
     getName = function() return name end, setName = function(n) name = n end,
     getScale = function() return {x = 1, y = 1, z = 1} end, getRotation = function() return {x = 0, y = 0, z = 0} end,
     setVectorLines = function() end, reload = function() end,
@@ -316,7 +349,7 @@ self = {
 }
 Global = {getVar = function(k) return vars[k] end, setVar = function(k, v) vars[k] = v end,
     setVectorLines = function() end,
-    UI = {getXml = function() return "ktmove_hud_v3" end, setAttribute = function() end, setValue = function() end}}
+    UI = {getXml = function() return "ktmove_hud_v5 ktmove_hud_v4 ktmove_hud_v3 kttip_hud_v4 kttip_hud_v3" end, setAttribute = function() end, setValue = function() end}}
 Color = setmetatable({}, {__call = function() return {} end})
 Wait = {time = function() return 1 end, stop = function() end, frames = function() end}
 Player = {Red = {broadcast = function() end}}
@@ -374,8 +407,9 @@ self = {
 }
 Global = {getVar = function(k) return vars[k] end, setVar = function(k, v) vars[k] = v end,
     setVectorLines = function() end,
-    UI = {getXml = function() return "ktmove_hud_v3" end, setAttribute = function() end,
+    UI = {getXml = function() return "ktmove_hud_v5 ktmove_hud_v4 ktmove_hud_v3 kttip_hud_v4 kttip_hud_v3" end, setAttribute = function() end,
         setValue = function(id, v) rows[id] = v end, getValue = function(id) return rows[id] end}}
+dofile("tests/hud-test-shim.lua"); ktHudTestShim(Global.UI)
 Color = setmetatable({fromString = function() return nil end}, {__call = function() return {} end})
 Wait = {time = function(fn) waits[#waits + 1] = fn; return #waits end, stop = function() end, frames = function() end}
 Player = {Red = {broadcast = noChat}}
@@ -411,7 +445,7 @@ MoveActionClick(red, "-2")
 assert(state.move_action == "Dash" and attrs["ktcnid-move_action.image"] == "Dash_Icon")
 -- Every callout: {TYPE} (player colour) / {TEXT} (white) / {NOTES}; switching
 -- the action shows just its name.
-assert(rows.kttip_txt_Red:match("^<color=#%x+>Dash</color>$"), rows.kttip_txt_Red)
+assert(rows.kttip_txt_Red == "Dash", rows.kttip_txt_Red)
 assert(ktHudFormat("Red", "Shoot", "Heavy cover", {"plain", {text = "- Not a valid target", color = "FF9F1A"}})
     == "<color=#FFFFFF>Shoot</color>\n<color=#FFFFFF>Heavy cover</color>\n<color=#FFFFFF>plain</color>\n<color=#FF9F1A>- Not a valid target</color>",
     "type / text / notes (no player colour in this mock: white)")
@@ -489,10 +523,12 @@ def test_targeting_node_picks_the_target_before_spawning_the_cone():
 local function noChat() error("feedback must go to the HUD, not the chat") end
 broadcastToColor, broadcastToAll, printToColor, printToAll = noChat, noChat, noChat, noChat
 local rows, spawned = {}, {}
-local globalXml = "ktmove_hud_v3"
+local globalXml = "ktmove_hud_v5 ktmove_hud_v4 ktmove_hud_v3"
 Global = {UI = {getXml = function() return globalXml end, setXml = function(x) globalXml = x end,
     setAttribute = function(id, k, v) if k == "active" and v == "false" then rows[id] = " " end end,
-    setValue = function(id, v) rows[id] = v end, getValue = function(id) return rows[id] end}}
+    setValue = function(id, v) rows[id] = v end, getValue = function(id) return rows[id] end},
+    getVar = function(k) return rows["var:" .. k] end, setVar = function(k, v) rows["var:" .. k] = v end}
+dofile("tests/hud-test-shim.lua"); ktHudTestShim(Global.UI)
 Color = {fromString = function() return nil end}
 Wait = {time = function() end, frames = function(fn) fn() end}
 WebRequest = {get = function() end}
@@ -529,8 +565,20 @@ assert(#spawned == 0, "the shooter is refused")
 assert(rows.kttip_txt_Red:find("Can't target yourself", 1, true))
 pick(crate)
 assert(#spawned == 0, "other objects are not targets")
-assert(globalXml:find('id="kttip_txt_Red" visibility="Red"', 1, true), "the tip row is only visible to its player")
+assert(globalXml:find('id="kttip_txt_Red_1" class="ktHudLine" visibility="Red"', 1, true), "the tip row is only visible to its player")
+-- The pick lifts the target: it goes back to where it was picked up, and only
+-- then the cone (and its lines) is made.
+target.getPosition = function() return {x = 3, y = 3.5, z = 4} end
+target.pick_up_position = {x = 3, y = 1, z = 4}
+local placedAt
+target.setPosition = function(p) placedAt = p end
+local frameQueue = {}
+Wait.frames = function(fn) frameQueue[#frameQueue + 1] = fn end
 pick(target)
+assert(#spawned == 0, "no cone while the target is still lifted")
+while #frameQueue > 0 do table.remove(frameQueue, 1)() end
+Wait.frames = function(fn) fn() end
+assert(placedAt and placedAt.y == 1, "put back where it was picked up")
 assert(#spawned == 1, "the target is selected")
 assert(rows.kttip_txt_Red == " " and rows.ktmove_txt_Red:find("Target: target", 1, true),
     "the hint is cleared; the chosen target is shown to everyone")
@@ -549,6 +597,15 @@ pick(target)
 assert(#spawned == 2)
 assert(target.dropped == 1 and other.dropped == 1 and shooter.dropped == 1 and not crate.dropped,
     "a targeting pick is put straight back")
+-- The request expires with its hint: later pickups are ordinary again.
+local now = os.time()
+local realTime = os.time
+sharedStartTargeting({guid = "shooter", color = "Red"})
+os.time = function() return now + 31 end
+local shooterDrops = shooter.dropped
+pick(shooter)
+os.time = realTime
+assert(shooter.dropped == shooterDrops and #spawned == 2, "an expired request doesn't hijack the pickup")
 print("targeting node ok")
 '''
     run_lua(script, "targeting node ok")
@@ -652,14 +709,69 @@ print("fallback ok")
     run_lua(script, "fallback ok")
 
 
+
+def test_own_sprint_tool_catches_clicks_like_the_move_tool():
+    sprint = (CONFIG / "defaults" / "tts-script" / "sprint-movement-tool.lua").read_text(encoding="utf-8")
+    script = r"""
+math.atan2 = math.atan2 or function(y, x) return math.atan(y, x) end
+vars, waits, spawns, buttons = {}, {}, {}, {}
+Global = {getVar = function(k) return vars[k] end, setVar = function(k, v) vars[k] = v end,
+    setVectorLines = function() end,
+    UI = {getXml = function() return "" end, setXml = function() end, setAttribute = function() end, setValue = function() end}}
+pointer = {x = 0, y = 1, z = 2}
+local clock = 0
+os.clock = function() clock = clock + 1; return clock end
+Player = {Red = {getPointerPosition = function() return pointer end, broadcast = function() end}}
+Wait = {time = function(fn, _, repetitions) if repetitions == -1 then waits[#waits + 1] = fn end return #waits end,
+    stop = function() end, frames = function() end}
+JSON = {decode = function() return {base = {x = 42, z = 75}} end}
+function Vector(x, y, z) return {x = x, y = y, z = z} end
+function getObjectsWithTag() return {} end
+function spawnObjectData(p) spawns[#spawns + 1] = p end
+function addHotkey() end
+self = {script_state = "s", getGUID = function() return "rider" end, getPosition = function() return {x = 0, y = 1, z = 0} end,
+    getTransformForward = function() return {x = 0, y = 0, z = 1} end, getGMNotes = function() return "" end,
+    getBoundsNormalized = function() return {size = {x = 1, y = 1, z = 1}} end,
+    getScale = function() return {x = 1, y = 1, z = 1} end, getRotation = function() return {x = 0, y = 0, z = 0} end,
+    positionToLocal = function(p) return {x = p[1], y = p[2], z = p[3]} end,
+    setPosition = function() end, setRotation = function() end, addContextMenuItem = function() end,
+    createButton = function(b) buttons[#buttons + 1] = b end,
+    editButton = function(b) buttons[b.index + 1].position = b.position end,
+    removeButton = function(i) table.remove(buttons, i + 1) end}
+self.getButtons = function()
+    local out = {}
+    for i, b in ipairs(buttons) do out[i] = {index = i - 1, click_function = b.click_function, label = b.label} end
+    return out
+end
+""" + f"assert(load({lua_long(sprint)}))()\n" + r"""
+KT_MOVE_START("Red", "Sprint")
+waits[#waits]()
+assert(#buttons == 1 and buttons[1].click_function == "sprintCatcherClick" and buttons[1].position[3] > 1,
+    "a button under the cursor")
+pointer = {x = 0, y = 1, z = 5}
+waits[#waits]()
+assert(#buttons == 1 and buttons[1].position[3] > 4, "it follows the cursor")
+local xml, gone = nil, 0
+assert(#spawns == 1 and spawns[1].data.Tags[1] == "KTSprintCatcher" and spawns[1].data.Memo == "rider")
+spawns[1].callback_function({setLock = function() end, setColorTint = function() end, setMemo = function() end,
+    setPosition = function() end, destruct = function() gone = gone + 1 end, UI = {setXml = function(x) xml = x end}})
+assert(xml:find('id="ktSprintCatcher_1"', 1, true) and xml:find('visibility="Red"', 1, true)
+    and xml:find('onClick="rider/sprintCatcherUIClick"', 1, true) and not xml:find("rotation=\"0 [^0]"), xml)
+sprintCatcherUIClick({color = "Red"}, "-2", "ktSprintCatcher_1")
+assert(vars.KT_SPRINT_ACTIVE_Red == "" and #buttons == 0 and gone == 1, "right click at the first step cancels")
+print("sprint catcher ok")
+"""
+    run_lua(script, "sprint catcher ok")
+
 def test_move_node_runs_sessions_per_player():
     script = r'''
 math.atan2 = math.atan2 or function(y, x) return math.atan(y, x) end
 vars, waits, errors, hud, pendingHelpers, globalLines = {}, {}, {}, {}, {}, {}
 Global = {getVar = function(k) return vars[k] end, setVar = function(k, v) vars[k] = v end,
     setVectorLines = function(lines) globalLines = lines end,
-    UI = {getXml = function() return "ktmove_hud_v3" end, setXml = function() end,
+    UI = {getXml = function() return "ktmove_hud_v5 ktmove_hud_v4 ktmove_hud_v3 kttip_hud_v4 kttip_hud_v3" end, setXml = function() end,
         setAttribute = function() end, setValue = function(k, v) hud[k] = v end}}
+dofile("tests/hud-test-shim.lua"); ktHudTestShim(Global.UI)
 Player = {Red = {getPointerPosition = function() return {x = 0, y = 0, z = 0} end, broadcast = function() end},
     Blue = {getPointerPosition = function() return {x = 0, y = 0, z = 0} end, broadcast = function() end}}
 Color = {White = {}, fromString = function()
@@ -723,32 +835,56 @@ models.m3 = model("m3")
 models.m3.createButton = function(b) buttons[#buttons + 1] = b end
 models.m3.getButtons = function()
     local out = {}
-    for i, b in ipairs(buttons) do out[i] = {index = i - 1, click_function = b.click_function} end
+    for i, b in ipairs(buttons) do out[i] = {index = i - 1, click_function = b.click_function, label = b.label} end
     return out
 end
 models.m3.removeButton = function(i) table.remove(buttons, i + 1) end
+models.m3.editButton = function() end
 models.m3.setPosition = function() end
 models.m3.setRotation = function() end
+pendingHelpers = {}
+local helperXml, helpersGone = nil, 0
+local function completeHelpers()
+    local list = pendingHelpers
+    pendingHelpers = {}
+    for _, complete in ipairs(list) do
+        complete({setLock = function() end, setColorTint = function() end, setMemo = function() end,
+            setPosition = function() end, destruct = function() helpersGone = helpersGone + 1 end,
+            UI = {setXml = function(xml) helperXml = xml end}})
+    end
+end
 assert(sharedStartMove({guid = "m3", color = "Red", action = "sprint"}))
 assert(vars.KT_SPRINT_ACTIVE_Red == "m3", "the extender sees the sprint")
-assert(buttons[1] and buttons[1].click_function == "KTSharedMoveCatcherClick" and buttons[1].function_owner == self,
-    "the catcher on the model calls the node")
 waits[#waits]()
+assert(buttons[1] and buttons[1].click_function == "KTSharedMoveCatcherClick" and buttons[1].function_owner == self,
+    "the cursor follower on the model calls the node")
+completeHelpers()
+local catchId = helperXml and helperXml:match('id="(ktShared_%d+_)1"')
+assert(catchId and helperXml:find('onClick="host/KTSharedMoveUIClick"', 1, true)
+    and helperXml:find('visibility="Red"', 1, true), "the catch area is the driver's, routed to the node: " .. tostring(helperXml))
 assert(#errors == 0, table.concat(errors, "; "))
 assert(hud.ktmove_txt_Red and hud.ktmove_txt_Red:find('"', 1, true), "sprint readout: " .. tostring(hud.ktmove_txt_Red))
 assert(not sharedStartMove({guid = "m1", color = "Red", action = "move"}), "one action per player")
 assert(not sharedModelEvent({guid = "m3", color = "Red", event = "toggle"}), "Move-only keys are ignored")
+KTSharedMoveUIClick({color = "Red"}, "-2", catchId .. "1")
+assert(vars.KT_SPRINT_ACTIVE_Red == "" and #buttons == 0 and helpersGone == 1,
+    "a right click on the catch area at the first step cancels and removes the catcher")
+assert(sharedStartMove({guid = "m3", color = "Red", action = "sprint"}))
+waits[#waits]()
 assert(sharedModelEvent({guid = "m3", color = "Red", event = "number", number = 0}), "0 cancels")
+completeHelpers()
 assert(vars.KT_SPRINT_ACTIVE_Red == "" and #buttons == 0, "cancel frees the model and removes the catcher")
 for _, action in ipairs({"turn", "leap"}) do
     assert(sharedStartMove({guid = "m3", color = "Red", action = action}), action)
     waits[#waits]()
     assert(#errors == 0, table.concat(errors, "; "))
     onObjectPickUp("Red", models.m3)
+    completeHelpers()
     assert(vars.KT_SPRINT_ACTIVE_Red == "" and #buttons == 0, action .. ": a pickup ends it quietly")
 end
 assert(sharedStartMove({guid = "m3", color = "Red", action = "sprint"}))
 assert(sharedModelEvent({guid = "m3", color = "Red", event = "number", number = 9}), "9 finishes")
+completeHelpers()
 assert(vars.KT_SPRINT_ACTIVE_Red == "" and not sharedToolsBusy(), "finishing frees the session")
 assert(#errors == 0, table.concat(errors, "; "))
 -- The Move node tells each model its actions: MOUNTED Sprint / Turn / Leap with our icons.
@@ -802,7 +938,7 @@ local casts, clock = 0, 0
 os.clock = function() clock = clock + 0.004; return clock end
 Global = {getVar = function(k) return vars[k] end, setVar = function(k, v) vars[k] = v end,
     setVectorLines = function() end,
-    UI = {getXml = function() return "ktmove_hud_v3" end, setXml = function() end,
+    UI = {getXml = function() return "ktmove_hud_v5 ktmove_hud_v4 ktmove_hud_v3 kttip_hud_v4 kttip_hud_v3" end, setXml = function() end,
         setAttribute = function() end, setValue = function() end}}
 Player = {Red = {getPointerPosition = function() return {x = 0, y = 1, z = 0} end, broadcast = function() end}}
 Color = {White = {}, fromString = function()
@@ -941,3 +1077,221 @@ def test_saved_objects_compile():
     for name, script in (("extender", tts_saved_objects.build_extender_board(CONFIG, "main")["LuaScript"]),
                          ("move", node_script("move")), ("targeting", node_script("targeting"))):
         run_lua(f"assert(load({lua_long(script.replace('!=', '~='))}))\nprint('{name} ok')", f"{name} ok")
+
+
+def test_acc_spawner_points_cards_at_the_acc_card_tools():
+    spawner = (CONFIG / "defaults" / "tts-script" / "team-spawner-clean-script.lua").read_text(encoding="utf-8")
+    main_tools = shared_tools.CARD_TOOLS_URL
+    box = '{"Name":"Bag","LuaScript":"KT_CARD_TOOLS_URL = \\"' + main_tools + '\\"","Other":"' + main_tools + 'x"}'
+    main_tools = shared_tools.published_url("main") + "scripts/card-tools/"
+    box = box.replace(shared_tools.CARD_TOOLS_URL, main_tools)
+    acc_tools = shared_tools.published_url("acc") + "scripts/card-tools/"
+    assert acc_tools.endswith("/refs/heads/acc/output/_generic-tts-objects/scripts/card-tools/")
+    for branch, expected in (("acc", acc_tools), ("main", main_tools)):
+        manifest = tts_saved_objects.spawner_header(branch, "v").split("\n")[1]
+        run_lua(f"""
+SPAWNER_REPO_BASE_URL = "https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/refs/heads/{branch}"
+{manifest}
+local spawned
+WebRequest = {{get = function(url, cb) cb({{is_error = false, response_code = 200, text = {lua_long(box)}}}) end}}
+Physics = {{cast = function() return {{}} end}}
+function spawnObjectJSON(p) spawned = p.json; return {{}} end
+function Vector(x, y, z) return setmetatable({{x = x, y = y, z = z}}, {{__add = function(a, b) return Vector(a.x + b.x, a.y + b.y, a.z + b.z) end}}) end
+Player = {{White = {{broadcast = function() end}}}}
+self = {{getPosition = function() return Vector(0, 1, 0) end}}
+assert(load({lua_long(spawner.replace('!=', '~='))}))()
+spawnTeam({{name = "Kasrkin", url = "x"}}, "White")
+assert(spawned:find({lua_long(expected)}, 1, true), spawned)
+local count, from = 0, 1
+while true do
+    local a, b = spawned:find({lua_long(expected)}, from, true)
+    if not a then break end
+    count, from = count + 1, b + 1
+end
+assert(count == 2, count)
+print("{branch} ok")
+""", f"{branch} ok")
+
+
+def test_hud_keeps_rich_text_out_of_the_global_ui():
+    """Global.UI.getXml() returns values unescaped: rich text in a HUD row broke every
+    later getXml -> setXml (ours and the base table's datacard overlay)."""
+    hud = (CONFIG / "defaults" / "tts-script" / "kt-hud.lua").read_text(encoding="utf-8")
+    table_xml = ('<Panel id="fr_info_panel">\n  <Text id="a">Hi</Text>\n</Panel>\n'
+                 '<Panel id="ktmove_hud" class="ktmove_hud_v3">\n  <VerticalLayout>\n'
+                 '    <Text id="ktmove_txt_Blue" active="true"><color=#56a5ff>Reposition</color>\n'
+                 '<color=#FFFFFF><color=#33D84C>Move complete: 6" used.</color></color></Text>\n'
+                 '  </VerticalLayout>\n</Panel>\n<Panel id="after"></Panel>')
+    run_lua(f"""
+local xml, values, attrs, vars = {lua_long(table_xml)}, {{}}, {{}}, {{}}
+Global = {{UI = {{
+    getXml = function() return xml end,
+    setXml = function(x) xml = x end,
+    setValue = function(id, v) values[id] = v end,
+    setAttribute = function(id, k, v) attrs[id .. "." .. k] = v end,
+}}, setVar = function(k, v) vars[k] = v end, getVar = function(k) return vars[k] end}}
+Color = {{fromString = function(c) return {{lerp = function(self) return self end, toHex = function() return "56A5FF" end}} end, White = {{}}}}
+Player = {{Blue = {{}}}}
+local waits = {{}}
+Wait = {{frames = function() end, time = function(f) waits[#waits + 1] = f end}}
+{hud}
+ktHud("Blue", {{type = "Charge", text = "4.0\\" / 8\\"", notes = {{{{text = "Not in control range & alone", color = "FF9F1A"}}}}, shared = true}})
+assert(not xml:find("<color", 1, true), xml)
+assert(xml:find('<Panel id="fr_info_panel">', 1, true) and xml:find('<Panel id="after"></Panel>', 1, true), xml)
+local _, panels = xml:gsub('<Panel id="ktmove_hud"', "")
+assert(panels == 1 and xml:find("ktmove_hud_v4 ktmove_hud_v3", 1, true), xml)
+assert(values["ktmove_txt_Blue_1"] == "Charge" and attrs["ktmove_txt_Blue_1.color"] == "#56A5FF")
+assert(values["ktmove_txt_Blue_2"] == '4.0" / 8"' and attrs["ktmove_txt_Blue_2.color"] == "#FFFFFF")
+assert(values["ktmove_txt_Blue_3"] == "Not in control range and alone" and attrs["ktmove_txt_Blue_3.color"] == "#FF9F1A")
+assert(attrs["ktmove_txt_Blue_4.active"] == "false")
+local lines = ktHudLines("<color=#FFFFFF>Heavy cover  <color=#FF9F1A>(Not a valid target)</color></color>", "#000000")
+assert(#lines == 2 and lines[1].text == "Heavy cover" and lines[2].color == "#FF9F1A")
+for _, v in pairs(values) do assert(not v:find("<", 1, true), v) end
+ktHudHide("Blue", true)
+assert(attrs["ktmove_txt_Blue_1.active"] == "false")
+print("hud ok")
+""", "hud ok")
+
+
+def test_command_node_stamps_the_model_facing_block():
+    from pipeline.utils.ktui_model_script import compose_command_node_loader
+    loader = compose_command_node_loader(CONFIG)
+    model = loader.split("KT_NODE_MODEL = [", 1)[1].split("KT_NODE_MOVE = [", 1)[0]
+    assert "-- START KT_MODEL_FACING" in model and "-- START KTUI_EXTENDER_BASE" in model, \
+        "the node sets kt_front; the facing block turns the base ring and UI with it"
+
+
+def test_model_base_keeps_the_npo_tag_on_load():
+    base = (CONFIG / "defaults" / "tts-script" / "kt-model-base.lua").read_text(encoding="utf-8")
+    set_tags = base.index("self.setTags(tags)")
+    assert 'local npo = self.hasTag("NPO")' in base[set_tags - 200:set_tags]
+    assert 'if npo then self.addTag("NPO") end' in base[set_tags:set_tags + 200]
+
+
+def test_burn_marker_zone_lists_operatives_closest_first():
+    script = r'''
+local function noChat() error("feedback must go to the HUD, not the chat") end
+broadcastToColor, broadcastToAll, printToColor, printToAll = noChat, noChat, noChat, noChat
+local rows, globalXml, lines, loops = {}, "ktmove_hud_v5 ktmove_hud_v4 ktmove_hud_v3 kttip_hud_v4 kttip_hud_v3", nil, {}
+Global = {UI = {getXml = function() return globalXml end, setXml = function(x) globalXml = x end,
+    setAttribute = function() end, setValue = function(id, v) rows[id] = v end},
+    getVar = function(k) return rows["var:" .. k] end, setVar = function(k, v) rows["var:" .. k] = v end}
+dofile("tests/hud-test-shim.lua"); ktHudTestShim(Global.UI)
+Color = {fromString = function() return nil end}
+Wait = {time = function(fn) loops[#loops + 1] = fn; return #loops end, stop = function(id) loops[id] = nil end,
+    frames = function(fn) fn() end}
+WebRequest = {get = function() end}
+function Vector(x, y, z) return {x = x, y = y, z = z} end
+local pointer = {x = 0, y = 1, z = 10}
+Player = {Red = {color = "Red", getPointerPosition = function() return pointer end}}
+-- 32mm bases (0.63"); the shooter at the origin facing +z.
+local function mini(guid, name, x, z)
+    local o = {guid = guid, highlighted = false}
+    o.getGUID = function() return guid end
+    o.getName = function() return name end
+    o.getPosition = function() return {x = x, y = 1, z = z} end
+    o.getRotation = function() return {x = 0, y = 0, z = 0} end
+    o.getTable = function() return {base = {x = 32, z = 32}} end
+    o.getBounds = function() return {center = {x = x, y = 1.5, z = z}, size = {x = 1.26, y = 1, z = 1.26}} end
+    o.highlightOn = function() o.highlighted = true end
+    o.highlightOff = function() o.highlighted = false end
+    return o
+end
+local shooter = mini("boss", "[FF5500]E[-] {8/8} Skorcha Boss", 0, 0)
+local near = mini("near", "[FF5500]C[-] {8/8} Near", 0.4, 2.5)
+local far = mini("far", "Far", -0.3, 5.5)
+local beside = mini("beside", "Beside", 4, 3)
+local all = {shooter, near, far, beside}
+function getObjectsWithTag(tag) assert(tag == "KTUIMini"); return all end
+-- A wall at z = 3 between the shooter and Far: Heavy, 1"+ from both bases.
+local wall = {type = "Generic", getName = function() return wallName end, getDescription = function() return "" end,
+    getTags = function() return {} end, getGUID = function() return "wall" end}
+wallName = "Heavy Wall"
+Physics = {cast = function(c)
+    if c.direction.y == -1 then return {} end
+    local from, to = c.origin.z, c.origin.z + c.direction.z
+    if math.min(from, to) < 3 and math.max(from, to) > 3 then
+        local s = (3 - c.origin.z) / c.direction.z
+        return {{hit_object = wall, point = {x = c.origin.x + c.direction.x * s, y = c.origin.y, z = 3}}}
+    end
+    return {}
+end}
+function getObjectFromGUID(guid) for _, o in ipairs(all) do if o.guid == guid then return o end end end
+self = {getGUID = function() return "node" end, addContextMenuItem = function() end,
+    positionToLocal = function(p) return p end, getScale = function() return {x = 1, y = 1, z = 1} end,
+    setVectorLines = function(l) lines = l end}
+local buttons = {}
+self.getButtons = function()
+    local out = {}
+    for i, b in ipairs(buttons) do out[i] = {index = i - 1, click_function = b.click_function, label = b.label} end
+    return out
+end
+self.createButton = function(b) buttons[#buttons + 1] = b end
+self.removeButton = function(i) table.remove(buttons, i + 1) end
+self.editButton = function(e) for k, v in pairs(e) do if k ~= "index" then buttons[e.index + 1][k] = v end end end
+''' + node_script("targeting") + r'''
+local function tick() for _, fn in pairs(loops) do fn() end end
+sharedStartBurn({guid = "boss", color = "Red"})
+tick()
+-- Aimed 10" away: clamped so the marker is wholly within 6" of the base edge.
+local maxD = 32 / 25.4 / 2 + 6 - 20 / 25.4
+assert(lines and #lines == 3, "marker circle + two side lines")
+local c = lines[1].points[1]
+assert(math.abs(c[3] - 20 / 25.4 - maxD) < 1e-6, "clamped marker: " .. c[3])
+assert(near.highlighted and far.highlighted and not beside.highlighted and not shooter.highlighted)
+assert(rows.kttip_txt_Red:find("2 operatives in the burn zone", 1, true), rows.kttip_txt_Red)
+-- A small transparent button follows the cursor and catches the click.
+assert(#buttons == 1 and buttons[1].click_function == "ktBurnClick" and buttons[1].color[4] == 0)
+assert(buttons[1].label == "Red" and buttons[1].width == 2 * 450 and buttons[1].position[3] == 10, "at the cursor")
+pointer = {x = 0, y = 1, z = 11}
+tick()
+assert(#buttons == 1 and buttons[1].position[3] == 11, "moved with the cursor, not recreated")
+pointer = {x = 0, y = 1, z = 10}
+-- Click: everyone sees the targets, closest first, names without order/wounds; the zone goes.
+ktBurnClick(self, "Red", false)
+local shown = rows.ktmove_txt_Red
+assert(shown:find("Burn\nNear\nFar (obscured)", 1, true) and not shown:find('"', 1, true), shown)
+assert(not near.highlighted and not far.highlighted and #lines == 0 and #buttons == 0, "applied: zone removed")
+pointer = {x = 4, y = 1, z = 3}
+tick()
+assert(not beside.highlighted, "nothing follows the cursor after applying")
+-- Another player's click on the button does nothing.
+ktBurnClick(self, "Blue", false)
+-- Aiming at the side: only that operative; 0 cancels.
+sharedStartBurn({guid = "boss", color = "Red"})
+tick()
+assert(beside.highlighted and not near.highlighted, "zone follows the marker")
+onScriptingButtonDown(10, "Red")
+assert(not beside.highlighted and rows.kttip_txt_Red:find("Burn cancelled", 1, true))
+-- A Light wall doesn't obscure.
+wallName = "Light Wall"
+sharedStartBurn({guid = "boss", color = "Red"})
+pointer = {x = 0, y = 1, z = 10}
+tick()
+ktBurnClick(self, "Red", false)
+assert(rows.ktmove_txt_Red:find("Burn\nNear\nFar", 1, true) and not rows.ktmove_txt_Red:find("obscured", 1, true), rows.ktmove_txt_Red)
+pointer = {x = 4, y = 1, z = 3}
+-- Right-click cancels too.
+sharedStartBurn({guid = "boss", color = "Red"})
+tick()
+ktBurnClick(self, "Red", true)
+assert(not beside.highlighted and #buttons == 0 and #lines == 0 and rows.kttip_txt_Red:find("Burn cancelled", 1, true))
+print("burn ok")
+'''
+    run_lua(script, "burn ok")
+
+
+def test_connector_offers_burn_only_with_a_burn_weapon():
+    connector = (CONFIG / "defaults" / "tts-script" / "kt-tools-connector.lua").read_text(encoding="utf-8")
+    for weapons, expected in (('{{stats = {WR = "Range 6\\", Saturate, Burn*"}}}', "true"), ("{{stats = {WR = \"Lethal 5+\"}}}", "false")):
+        run_lua(f"""
+local items = {{}}
+self = {{addContextMenuItem = function(name) items[name] = true end, getGUID = function() return "m" end}}
+state = {{info = {{weapons = {weapons}}}}}
+function getObjectsWithTag() return {{}} end
+Wait = {{time = function() end}}
+assert(load({lua_long(connector.replace('!=', '~='))}))()
+onLoad()
+assert((items["Burn"] == true) == {expected}, "Burn item")
+print("ok")
+""", "ok")

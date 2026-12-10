@@ -17,6 +17,10 @@ from tools.build_command_node import ROOT, SCRIPT, build_save
 from tools.check_gmnotes_parity import BASELINE, gmnotes_manifest
 
 CONFIG = ROOT / "config"
+# kt-hud.lua (the HUD every tool writes through) + the shim that rebuilds a row's
+# text from its lines for the tests' Global.UI stubs.
+HUD_LUA = ((CONFIG / "defaults" / "tts-script" / "kt-hud.lua").read_text(encoding="utf-8") + "\n"
+           + (ROOT / "tests" / "hud-test-shim.lua").read_text(encoding="utf-8") + "\n")
 
 
 def embedded_card_data(box):
@@ -153,7 +157,6 @@ def test_preparation_is_idempotent_and_cards_do_not_reclassify(monkeypatch):
     def unexpected(*args, **kwargs):
         pytest.fail("Prepared card serialization repeated upstream weapon or selection processing")
 
-    monkeypatch.setattr(tts_impl, "_classify_weapon", unexpected)
     monkeypatch.setattr(tts_impl, "_match_weapon_rules", unexpected)
     monkeypatch.setattr(tts_impl, "_build_selection_for_gmnotes", unexpected)
     for operative in prepared["datacards"]:
@@ -535,6 +538,8 @@ encoded["model-state"] = {kt_front = 90,
             {name = "[1E87FF]R[-] Bolt rifle", plain_name = "Bolt rifle",
                 stats = {ATK = "4", HIT = "3+", DMG = "3/4", WR = "Range 8\226\128\179, Piercing 1, Heavy (Dash only)"}},
             {name = "[F4641D]M[-] Fists", plain_name = "Fists", stats = {ATK = "3", HIT = "3+", DMG = "3/4", WR = ""}},
+            {name = "(M) Gun butt", stats = {ATK = "3", HIT = "4+", DMG = "2/3", WR = ""}},
+            {name = "[1E87FF]R[-] (R) Plasma", plain_name = "(R) Plasma", stats = {ATK = "4", HIT = "3+", DMG = "4/6", WR = ""}},
         },
         rules = {["Range x"] = "range text", ["Piercing x"] = "piercing text", Heavy = "heavy text"},
         abilities = {{name = "Ability", text = "Ability text"}}, actions = {}}}
@@ -585,6 +590,8 @@ assert(data.keywords[1] == "Operative" and data.keywords[2] == "ANGELS OF DEATH"
 assert(data.weapons[1].stats.WR == 'Range 8", Heavy (Dash only), Piercing 1', data.weapons[1].stats.WR)
 assert(data.weapon_rules["Heavy (Dash only)"] == "heavy text" and data.weapon_rules["Piercing x"], "rule texts")
 assert(data.weapons[2].name == "[F4641D]M[-] Fists" and data.weapons[2].stats.WR == "", "melee weapon kept")
+assert(data.weapons[3].name == "[F4641D]M[-] Gun butt" and data.weapons[3].plain_name == "Gun butt", data.weapons[3].name)
+assert(data.weapons[4].name == "[1E87FF]R[-] Plasma" and data.weapons[4].plain_name == "Plasma", data.weapons[4].name)
 assert(#data.abilities == 1 and data.abilities[1].name == "Ability"
     and data.abilities[1].text == "Reworded text.", "ability edited, not duplicated")
 assert(applied.heading == 100, "facing kept: " .. tostring(applied.heading))
@@ -984,7 +991,6 @@ def test_shared_helper_includes_composed_model_and_card_loader():
 
 
 def test_pipeline_shared_loader_matches_existing_composition(tmp_path, monkeypatch):
-    monkeypatch.setattr(tts_impl, "RELEASE_PIN_DIR", Path("no-release-pin"))  # composition, not the pin
     target = tts_impl.write_command_node_loader(CONFIG, tmp_path)
     assert target.read_text(encoding="utf-8") == compose_command_node_loader(CONFIG)
     timestamp = target.stat().st_mtime_ns
@@ -1143,7 +1149,7 @@ def test_targeting_cone_is_embedded_instead_of_fetched():
 def test_targeting_lines_draw_on_selection_before_the_cone_is_moved():
     from tools.build_test_node import targeting_code
 
-    script = "Color = function() return {} end\nmath.atan2 = math.atan2 or math.atan\n" + targeting_code() + r'''
+    script = "Color = function() return {} end\nmath.atan2 = math.atan2 or math.atan\n" + HUD_LUA + targeting_code() + r'''
 local function model(x, z, bottom, guid)
     bottom = bottom or 1
     return {
@@ -1172,8 +1178,11 @@ end
 Physics = {cast = function() return {} end}
 getAllObjects = function() return {} end
 local hudText
-Global = {UI = {getXml = function() return "ktmove_hud" end,
-    setAttribute = function() end, setValue = function(_, text) hudText = text end}}
+Global = {UI = {getXml = function() return "ktmove_hud_v5 ktmove_hud_v4 ktmove_hud_v3 kttip_hud_v4 kttip_hud_v3" end,
+    -- Every callout starts with its type line ("Shoot"); the test checks the readout.
+    setAttribute = function() end, setValue = function(_, text) hudText = (text:gsub("^Shoot\n", "")) end}}
+ktHudTestShim(Global.UI)
+Player = {Red = {}, White = {}}
 function broadcastToColor() end
 local cone = {
     setName = function() end, clearButtons = function() end,
@@ -1284,6 +1293,7 @@ Global = {
           setAttribute = function() end,
           setValue = function(_, text) hudRaw = text; hud = (text:gsub("<color=#%x+>", ""):gsub("</color>", ""):gsub("\n", "  ")) end},
 }
+ktHudTestShim(Global.UI)
 Player = {Red = {steam_id = "me", broadcast = function(text) said[#said + 1] = text end,
                  getPointerPosition = function() return pointer end}}
 Physics = {cast = function() return {} end}
@@ -1315,7 +1325,7 @@ function frames() for _ = 1, 3 do loop() end end
 
 def run_move_tool(body):
     move = (CONFIG / "defaults" / "tts-script" / "move-tool.lua").read_text(encoding="utf-8")
-    script = "math.atan2 = math.atan2 or math.atan\n" + move + MOVE_TOOL_HARNESS + body
+    script = "math.atan2 = math.atan2 or math.atan\n" + HUD_LUA + move + MOVE_TOOL_HARNESS + body
     return subprocess.run(
         [shutil.which("npx"), "--yes", "--package=fengari-node-cli", "fengari", "-"],
         input=script, cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
@@ -1367,8 +1377,8 @@ enemyObjects = {{
 moveHotkeyTrigger({color = "Red"})
 frames()
 assert(hud == '4.0" / 6"  - blocked by control range', "auto warns about enemy control range: " .. tostring(hud))
-assert(hudRaw:find('<color=#FF9F1A>- blocked by control range', 1, true), "... in orange: " .. hudRaw)
-assert(hudRaw:find('"\n<color=#FF9F1A>- blocked', 1, true), "... on its own line below the distance: " .. hudRaw)
+assert(KT_HUD_TEST_COLORS.ktmove_txt_Red[2] == "#FF9F1A", "... in orange: " .. hudRaw)
+assert(hudRaw:find('"\n- blocked', 1, true), "... on its own line below the distance: " .. hudRaw)
 
 moveScriptingButton(3, "Red")
 assert(said[#said]:find("Free move", 1, true), "key 3 announces free move")
@@ -1774,7 +1784,7 @@ pointer = {x = 0, y = 1, z = 0.5}
 moveHotkeyTrigger({color = "Red"})
 frames()
 assert(hud == '(Fall Back) 0.5" / 6"  - must end outside enemy control range', "ending in range warns: " .. tostring(hud))
-assert(hudRaw:find('<color=#FF9F1A>- must end outside', 1, true), "... in orange")
+assert(hudRaw:find('- must end outside', 1, true) and KT_HUD_TEST_COLORS.ktmove_txt_Red[2] == "#FF9F1A", "... in orange")
 pointer = {x = 0, y = 1, z = -4}
 frames()
 assert(hud == '(Fall Back) 4.0" / 6"', "falling back out of range is allowed: " .. tostring(hud))
@@ -2084,7 +2094,7 @@ print("oval targeting passed")
 @pytest.mark.skipif(not shutil.which("npx"), reason="npx is required for Lua geometry integration")
 def test_targeting_lines_show_cover_and_obscured_from_terrain():
     cone = (CONFIG / "defaults" / "tts-script" / "ktui-target-cone.lua").read_text(encoding="utf-8")
-    script = "Color = function() return {} end\nmath.atan2 = math.atan2 or math.atan\n" + cone + r'''
+    script = "Color = function() return {} end\nmath.atan2 = math.atan2 or math.atan\n" + HUD_LUA + cone + r'''
 local function model(x, z, bottom)
     bottom = bottom or 1
     return {
@@ -2165,7 +2175,10 @@ Color = setmetatable({fromString = function() return {lerp = function(c) return 
 local hudLoading = false
 Global = {UI = {getXml = function() return "" end, setXml = function() hudLoading = true end,
     setAttribute = function(id, k, v) if not hudLoading then hud[id .. "." .. k] = v end end,
-    setValue = function(id, v) if not hudLoading then hud[id] = v end end}}
+    -- Every callout starts with its type line ("Shoot"); the tests check the readout.
+    setValue = function(id, v) if not hudLoading then hud[id] = (v:gsub("^Shoot\n", "")) end end}}
+ktHudTestShim(Global.UI)
+Player = {Red = {}}
 Wait = {frames = function(fn) hudLoading = false; fn() end}
 activeColor = "Red"
 local conePosition = {x = 0, y = 1.5, z = 0.03}
@@ -2286,7 +2299,7 @@ vantage("vantage to vantage: heavy crates on the platform", perched, model(0, 7.
 local function gantryShot(name, shooter, pieces, blocked)
     Gantry.cache = nil
     vantage(name, shooter, model(0, 12), pieces, nil, false)
-    local shown = hud["ktmove_txt_Red"]:find("(Not a valid target)", 1, true) ~= nil
+    local shown = hud["ktmove_txt_Red"]:find("- Not a valid target", 1, true) ~= nil
     assert(shown == blocked, name .. ": " .. hud["ktmove_txt_Red"])
 end
 local myGantry = building("Gantry", "Vantage", -2, 1)
@@ -2314,6 +2327,13 @@ objModel = model(0, -0.6)
 check("level on a table", 8, {tableTop, terrain("Light Rubble", 6.6, 6.8)}, "light", false)
 check("within 2 inches, explained", 2.5, {terrain("Heavy Wall", 1.0, 1.2)}, nil, false)
 assert(hud["ktmove_txt_Red"] == "Target within 2\" - all cover is ignored", "2in readout: " .. hud["ktmove_txt_Red"])
+-- The same bases with the target 3" up (on Vantage): 2" is measured in 3D.
+boxes, ObjMiniTarget = {}, model(0, 2.5, 4)
+refrescaVectores(true)
+assert(not tooCloseState, "a target 3\" above is not within 2\"")
+ObjMiniTarget = model(0, 2.5, 1.5)
+refrescaVectores(true)
+assert(tooCloseState, "half an inch up it still is")
 -- Board-type custom models are terrain; game boards/mats (Board, >= 12" both ways) are not.
 check("board-type terrain", 8, {terrain("Heavy", 6.6, 6.8, {kind = "Board"})}, "heavy", false)
 check("board-type antenna", 8, {terrain("Antenna", 6.6, 6.8, {kind = "Board", description = "Light, Insignificant"})}, "light", false)
@@ -2470,7 +2490,6 @@ print("cover and obscured passed")
 
 
 def test_model_scripts_bundle_is_tagged_and_published(tmp_path, monkeypatch):
-    monkeypatch.setattr(tts_impl, "RELEASE_PIN_DIR", Path("no-release-pin"))  # composition, not the pin
     from pipeline.utils.ktui_model_script import compose_model_scripts_bundle
     bundle = compose_model_scripts_bundle(CONFIG)
     model = bundle["model"]
@@ -2720,7 +2739,6 @@ print("ui hook passed")
 
 @pytest.mark.skipif(not shutil.which("npx"), reason="npx is required for Lua integration")
 def test_extender_board_updates_itself_from_the_manifest(tmp_path, monkeypatch):
-    monkeypatch.setattr(tts_impl, "RELEASE_PIN_DIR", Path("no-release-pin"))  # composition, not the pin
     from tools.build_ktui_extender import build_board
     static = tts_impl.write_ktui_extender_static(CONFIG, tmp_path)
     manifest = json.loads((static / "manifest.json").read_text(encoding="utf-8"))
@@ -2784,7 +2802,6 @@ print("extender update passed")
 
 @pytest.mark.skipif(not shutil.which("npx"), reason="npx is required for Lua integration")
 def test_command_node_updates_itself_from_the_manifest(tmp_path, monkeypatch):
-    monkeypatch.setattr(tts_impl, "RELEASE_PIN_DIR", Path("no-release-pin"))  # composition, not the pin
     from pipeline.utils.tts_saved_objects import build_command_node_save, compose_command_node_static
     tts_impl.write_ktui_extender_static(CONFIG, tmp_path)
     static = tmp_path / "_generic-tts-objects" / "scripts" / "command-node"
@@ -2984,27 +3001,21 @@ def test_standalone_token_bag_mirrors_mesh_into_collider(tmp_path):
 
 
 
-def test_main_publishes_the_pinned_release_files(tmp_path):
-    """Until the big release, the self-updating objects download what the last
-    release published (own tools on the models); see config/defaults/release-pin."""
-    pin = CONFIG / tts_impl.RELEASE_PIN_DIR
-    tts_impl.write_ktui_extender_static(CONFIG, tmp_path)
-    tts_impl.write_command_node_loader(CONFIG, tmp_path)
-    tts_impl.write_ktui_model_scripts(CONFIG, tmp_path)
-    tts_impl.write_generic_saved_objects(CONFIG, tmp_path, "main")
-    pinned = [f for f in pin.rglob("*") if f.is_file()]
-    assert len(pinned) == 12
-    # The Command Node's own logic is main's (custom teams, edit model); its loader
-    # stays the released one that stamps the own tools on the models.
-    assert not (pin / "scripts" / "command-node").exists() and (pin / "command-node-loader.lua").exists()
-    node = (tmp_path / "_generic-tts-objects" / "scripts" / "command-node" / "node.lua").read_text(encoding="utf-8")
-    assert "KT_CUSTOM_TEAM_BUILDER" in node and "commandNodeEditModel" in node
-    loader = (tmp_path / "_generic-tts-objects" / "command-node-loader.lua").read_text(encoding="utf-8")
-    assert "MOVE_TOOL_CODE" in loader and "KT_NODE_MODEL =" not in loader
-    for f in pinned:
-        published = tmp_path / "_generic-tts-objects" / f.relative_to(pin)
-        assert published.read_bytes() == f.read_bytes().replace(b"\r\n", b"\n"), f.name
-    assert "-- START KT_MOVE_TOOL" in (pin / "scripts" / "ktui-extender" / "move.lua").read_text(encoding="utf-8")
-    assert "-- START KT_TOOLS --" not in (pin / "scripts" / "ktui-extender" / "move.lua").read_text(encoding="utf-8")
-    branch = tts_impl.write_generic_saved_objects(CONFIG, tmp_path / "branch", "release/big-upgrade")
-    assert "refs/heads/release/big-upgrade" in branch[0].read_text(encoding="utf-8"), "branch builds are not pinned"
+def test_published_objects_point_at_the_branch_they_are_built_for(tmp_path):
+    """Everything lands on acc and is tested there; main is acc with its links
+    rewritten (tools/promote.py). So a build for a branch only links to that branch."""
+    for branch in ("acc", "main"):
+        root = tmp_path / branch
+        base = f"https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/refs/heads/{branch}/output/_generic-tts-objects/"
+        tts_impl.write_ktui_extender_static(CONFIG, root, branch)
+        tts_impl.write_command_node_loader(CONFIG, root)
+        objects = tts_impl.write_generic_saved_objects(CONFIG, root, branch)
+        published = root / "_generic-tts-objects"
+        assert base + "icons/" in (published / "scripts" / "move-node" / "move.lua").read_text(encoding="utf-8")
+        assert [p.name for p in objects] == [f"{n}.json" for n in (
+            "KT UI Extender", "Kill Team Command Node", "Kill Team Spawner", "KT Move Node", "KT Targeting Node")]
+        for path in objects:
+            obj = json.loads(path.read_text(encoding="utf-8"))["ObjectStates"][0]
+            assert obj["Nickname"].endswith(" (acc)") == (branch == "acc"), obj["Nickname"]
+            header = [line for line in obj["LuaScript"].split("\n")[:5] if "MANIFEST_URL" in line]
+            assert len(header) == 1 and base + "scripts/" in header[0], (path.name, header)

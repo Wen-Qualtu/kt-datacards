@@ -625,7 +625,11 @@ function analyseTerrain(target, sp)
 	local fromBelow = targetOnVantage and targetBottom > shooterBottom + SHOOTING_UP
 	local shooter = baseEllipse(objModel)
 	local fullTarget = baseEllipse(ObjMiniTarget)
-	local coverAllowed = ovalGap(shooter, fullTarget) > COVER_DENIED_WITHIN
+	-- Within 2" is measured in 3D: a target on Vantage right above the shooter
+	-- is as far away as the height between the bases.
+	local flatGap = math.max(0, ovalGap(shooter, fullTarget))
+	local rise = shooterBottom - targetBottom
+	local coverAllowed = math.sqrt(flatGap * flatGap + rise * rise) > COVER_DENIED_WITHIN
 	tooCloseState = not coverAllowed
 	local a = { x = sp.x, y = shooterBottom + RAY_LIFT, z = sp.z }
 	local ty = targetBottom + RAY_LIFT
@@ -767,79 +771,21 @@ function analyseTerrain(target, sp)
 	if (shooterUp > VANTAGE_HEIGHT) ~= targetOnVantage then restrictedBy = Gantry.blocking(target, sp) end
 end
 
--- Cover/obscured readout in the shared top-centre HUD the move tools use
--- (ktmove_hud in the Global UI), shown to the player using the cone.
-local HUD_COLORS = { "White", "Brown", "Red", "Orange", "Yellow",
-                     "Green", "Teal", "Blue", "Purple", "Pink" }
-local hudColor, hudText = nil, nil
+-- Cover/obscured readout in the shared top-centre HUD (kt-hud.lua, composed in
+-- front of the cone), shown to everyone: Shoot (player colour) / the text / notes.
+local hudColor = nil
 
--- Returns true when it had to CREATE the HUD. Global.UI.setXml only takes effect
--- a few frames later, so setAttribute/setValue calls made right after it are
--- lost -- which hid the very first readout on each table.
-local function ensureHud()
-	local cur = ""
-	pcall(function() cur = Global.UI.getXml() or "" end)
-	if type(cur) ~= "string" then cur = "" end
-	if cur:find("ktmove_hud", 1, true) then return false end
-	local rows = ""
-	for _, c in ipairs(HUD_COLORS) do
-		local col = Color.fromString(c):lerp(Color.White, 0.25)
-		rows = rows .. string.format(
-			'<Text id="ktmove_txt_%s" active="false" color="#%s" fontSize="26" '
-			.. 'fontStyle="Bold" alignment="Center" preferredHeight="32" '
-			.. 'outline="#000000" outlineSize="2 -2" raycastTarget="false"> </Text>', c, col:toHex(false))
-	end
-	pcall(function() Global.UI.setXml(cur
-		.. '<Panel id="ktmove_hud" active="true" rectAlignment="UpperCenter" '
-		.. 'width="600" height="120" offsetXY="0 -80" color="#00000000" raycastTarget="false">'
-		.. '<VerticalLayout childAlignment="UpperCenter" childForceExpandWidth="true" '
-		.. 'childForceExpandHeight="false" spacing="2" raycastTarget="false">'
-		.. rows .. '</VerticalLayout></Panel>') end)
-	return true
-end
-
-local function hudApply(color, text)
-	pcall(function()
-		Global.UI.setAttribute("ktmove_txt_" .. color, "active", "true")
-		Global.UI.setValue("ktmove_txt_" .. color, text)
-	end)
-end
-
--- With the KT HUD helper (kt-hud.lua, handed over by the Targeting node) every
--- callout reads Shoot (player colour) / the text (white) / notes.
 local function hudSet(color, text, notes)
-	if ktHud then
-		-- The cone's readout everyone sees (kt-hud.lua ktHud), kept until replaced.
-		if hudColor and (color ~= hudColor or not text) then ktHudHide(hudColor, true) end
-		hudColor = text and color or nil
-		if color and text then ktHud(color, { type = "Shoot", text = text, notes = notes, shared = true }) end
-		return
-	end
-	if hudColor and (color ~= hudColor or not text) then
-		local old = hudColor
-		pcall(function()
-			Global.UI.setAttribute("ktmove_txt_" .. old, "active", "false")
-			Global.UI.setValue("ktmove_txt_" .. old, " ")
-		end)
-		hudColor, hudText = nil, nil
-	end
-	if not color or not text or text == hudText then return end
-	local created = (not hudColor) and ensureHud()
-	hudColor, hudText = color, text
-	hudApply(color, text)
-	if created then
-		-- Re-apply once the new HUD XML has loaded (if it is still current).
-		Wait.frames(function()
-			if hudColor == color and hudText then hudApply(color, hudText) end
-		end, 5)
-	end
+	if not ktHud then return end
+	if hudColor and (color ~= hudColor or not text) then ktHudHide(hudColor, true) end
+	hudColor = text and color or nil
+	if color and text then ktHud(color, { type = "Shoot", text = text, notes = notes, shared = true }) end
 end
 
-local function stateText(rich)
+local function stateText()
 	local text = coverState == "heavy" and "Heavy cover" or (coverState == "light" and "Light cover" or "No cover")
 	if tooCloseState then text = "Target within 2\" - all cover is ignored" end
 	if obscuredState then text = text .. "  +  Obscured" end
-	if restrictedBy and rich then text = text .. "  <color=#FF9F1A>(Not a valid target)</color>" end
 	return text
 end
 
@@ -969,11 +915,7 @@ function refrescaVectores(forceAnalysis)
 	dragFrames = pickedUp and dragFrames + 1 or 0
 	if forceAnalysis or dragFrames % ANALYSE_EVERY == 0 then
 		analyseTerrain(target, sp)
-		if ktHud then
-			hudSet(activeColor, stateText(false), restrictedBy and { { text = "- Not a valid target", color = "FF9F1A" } })
-		else
-			hudSet(activeColor, stateText(true))
-		end
+		hudSet(activeColor, stateText(), restrictedBy and { { text = "- Not a valid target", color = "FF9F1A" } })
 		refrescaTextoRango()
 	end
 	local lineColor = colorLinea
