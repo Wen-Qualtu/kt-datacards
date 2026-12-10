@@ -8824,6 +8824,13 @@ function diffAndApply(model, data, playerColor, replaceScript, modelScript)
         pcall(function() modelVer = model.getVar("KT_MODELSCRIPT_VERSION") end)
         ktuiOutdated = modelVer ~= KTUI_MODELSCRIPT_VERSION
     end
+    if isManaged and not ktuiOutdated then
+        local movement = (hasKeyword("MOUNTED") and SPRINT_TOOL_CODE) or MOVE_TOOL_CODE
+        if type(movement) == "string" and movement ~= "" then
+            local okScript, current = pcall(function() return model.getLuaScript() end)
+            ktuiOutdated = not (okScript and type(current) == "string" and current:find(movement, 1, true))
+        end
+    end
     ms.stats = ms.stats or {}
     ms.info  = ms.info or {}
     ensureKtuiState(ms, data)
@@ -10100,6 +10107,12 @@ function refreshUI(...)
   ktCounterFollowTp_pyromortis()
   if ktCounterFollowTp_pyromortis_refresh then return ktCounterFollowTp_pyromortis_refresh(...) end
 end
+
+-- The turning point changes on the scoreboard, which tells no model: check it
+-- every few seconds (one call to the scoreboard; the UI only on a change).
+Wait.time(function()
+  if ktCounterFollowTp_pyromortis() and refreshUI then refreshUI() end
+end, 3, -1)
 
 if KT_UI_PARTS then
   table.insert(KT_UI_PARTS, {

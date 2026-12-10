@@ -2794,62 +2794,11 @@ if KT_UI_PARTS then
 end
 -- END <<TAG>> --'''
 
-# Appended to a counter block with `turning_point`: the counter follows the turning
-# point on the base table's scoreboard (339b7f getCurrentRound: the highest
-# turning point with initiative entered, 0 before the game starts). Once per
-# turning point -- on Ready Operatives (KTUI_ReadyOperative) or, when Ready was
-# pressed before initiative was entered, on the next UI refresh (order change) --
-# the value becomes the turning point (+1 with a bonus keyword), up to max.
-# Manual changes go up to turning point + 1. No scoreboard: manual only.
-_COUNTER_TP_LUA = r'''
-
-function <<FOLLOW>>_tp()
-  local board = getObjectFromGUID("339b7f")
-  if board == nil then return nil end
-  local ok, round = pcall(function() return board.call("getCurrentRound") end)
-  if not ok or type(round) ~= "number" then return nil end
-  return math.max(1, round)
-end
-
-function <<FOLLOW>>_cap()
-  local tp = <<FOLLOW>>_tp()
-  return tp and tp + 1
-end
-
-function <<FOLLOW>>()
-  local counter = state and state.<<KEY>>
-  if not counter then return false end
-  local tp = <<FOLLOW>>_tp()
-  if not tp or counter.tp == tp then return false end
-  local bonus = 0
-  for _, keyword in ipairs((state.info or {}).categories or {}) do
-    if (<<BONUS_SET>>)[tostring(keyword):upper()] then bonus = 1 end
-  end
-  counter.tp = tp
-  counter.current = math.min(counter.max or <<MAX_VAL>>, tp + bonus)
-  return true
-end
-
-local <<FOLLOW>>_ready = KTUI_ReadyOperative
-function KTUI_ReadyOperative(...)
-  local changed = <<FOLLOW>>()
-  local result = <<FOLLOW>>_ready and <<FOLLOW>>_ready(...)
-  if changed and refreshUI then refreshUI() end
-  return result
-end
-
-local <<FOLLOW>>_refresh = refreshUI
-function refreshUI(...)
-  <<FOLLOW>>()
-  if <<FOLLOW>>_refresh then return <<FOLLOW>>_refresh(...) end
-end'''
-
-
 # Added to a counter block with `turning_point`: the counter follows the turning
 # point on the base table's scoreboard (339b7f getCurrentRound: the highest
 # turning point with initiative entered, 0 before the game starts). Once per
-# turning point -- on Ready Operatives (KTUI_ReadyOperative) or, when Ready was
-# pressed before initiative was entered, on the next UI refresh (order change) --
+# turning point -- on Ready Operatives (KTUI_ReadyOperative), on a UI refresh, or
+# by a check every 3 s (the scoreboard tells no model when the turn changes) --
 # the value becomes the turning point (+1 with a bonus keyword), up to max.
 # Manual changes go up to turning point + 1. No scoreboard: manual only.
 _COUNTER_TP_LUA = r'''
@@ -2893,7 +2842,13 @@ local <<FOLLOW>>_refresh = refreshUI
 function refreshUI(...)
   <<FOLLOW>>()
   if <<FOLLOW>>_refresh then return <<FOLLOW>>_refresh(...) end
-end'''
+end
+
+-- The turning point changes on the scoreboard, which tells no model: check it
+-- every few seconds (one call to the scoreboard; the UI only on a change).
+Wait.time(function()
+  if <<FOLLOW>>() and refreshUI then refreshUI() end
+end, 3, -1)'''
 
 
 # Lua shared by the counter installers (cards + command node): replace a tagged

@@ -175,6 +175,38 @@ assert(count == 1 and not model.script:find("KT_MOVE_TOOL", 1, true), model.scri
 print("card ok")
 """, "card ok")
 
+
+def test_load_stats_restamps_an_outdated_movement_block():
+    loader = (CONFIG / "defaults" / "tts-script" / "datacard-load-stats.lua").read_text(encoding="utf-8")
+    run_lua(f"""
+JSON = {{encode = function() return "{{}}" end, decode = function() return {{}} end}}
+Player, Color = {{}}, {{}}
+function broadcastToColor() end
+local env = setmetatable({{KTUI_MODELSCRIPT = 'KT_MODELSCRIPT_VERSION = "v1"\\nmodel',
+    KTUI_MODELSCRIPT_VERSION = "v1", MOVE_TOOL_CODE = "-- START KT_TOOLS --\\nnew connector\\n-- END KT_TOOLS --",
+    self = {{getGMNotes = function() return '{{"keywords":["SPECTRAL"]}}' end}}}}, {{__index = _G}})
+assert(load({lua_long(loader.replace('!=', '~='))}, "card", "t", env))()
+-- Our mini on the current model script, but its connector is from before a new
+-- context item (e.g. Burn): Load stats re-stamps it; with the current one it doesn't.
+local model = {{tags = {{KTUIMini = true, KTUIMiniDatacard = true}}, reloads = 0,
+    script = 'KT_MODELSCRIPT_VERSION = "v1"\\nmodel\\n\\n-- START KT_TOOLS --\\nold connector\\n-- END KT_TOOLS --'}}
+function model.hasTag(t) return model.tags[t] end
+function model.addTag(t) model.tags[t] = true end
+function model.getVar() return "v1" end
+function model.getLuaScript() return model.script end
+function model.setLuaScript(s) model.script = s end
+function model.reload() model.reloads = model.reloads + 1 end
+function model.call() end
+function model.getName() return "" end
+function model.setName() end
+env.diffAndApply(model, {{stats = {{}}}}, "White")
+assert(model.reloads == 1 and model.script:find("new connector", 1, true)
+    and not model.script:find("old connector", 1, true), model.script)
+env.diffAndApply(model, {{stats = {{}}}}, "White")
+assert(model.reloads == 1, "current connector: no re-stamp")
+print("restamp ok")
+""", "restamp ok")
+
 def test_clean_model_base_builds_the_operative_ui():
     from pipeline.utils.lua_minify import read_lua
     base = read_lua(CONFIG / "defaults" / "tts-script" / "kt-model-base.lua")

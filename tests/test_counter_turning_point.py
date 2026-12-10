@@ -24,6 +24,8 @@ function broadcastToColor() end
 Color = {{}}
 function KTUI_ReadyOperative() readied = readied + 1 end
 function refreshUI() refreshed = refreshed + 1 end
+local poll, every
+Wait = {{time = function(fn, seconds, repeats) poll, every = fn, seconds; assert(repeats == -1) end}}
 state = {{info = {{categories = {{"LEGION OF THE DAMNED", "SPECTRAL"}}}},
          operative_counter_pyromortis = {{current = 1, min = 1, max = 4}}}}
 assert(load({lua_long(block)}))()
@@ -50,6 +52,14 @@ state.info.categories = {{"LEGION OF THE DAMNED", "SERGEANT"}}
 c.tp, round = nil, 1
 refreshUI()
 assert(c.current == 2, "Sergeant in TP 1: level 2")
+-- The turn changes on the scoreboard only: the poll catches it, the UI refreshes once.
+assert(poll and every == 3, "polls the scoreboard every 3 s")
+round = 2
+local before = refreshed
+poll()
+assert(c.current == 3 and refreshed == before + 1, "poll: TP 2 -> level 3, one refresh")
+poll()
+assert(refreshed == before + 1, "no change: no refresh")
 -- No scoreboard: manual only, no cap.
 board = nil
 function getObjectFromGUID() return nil end
