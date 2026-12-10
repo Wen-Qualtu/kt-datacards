@@ -2993,7 +2993,14 @@ def test_main_publishes_the_pinned_release_files(tmp_path):
     tts_impl.write_ktui_model_scripts(CONFIG, tmp_path)
     tts_impl.write_generic_saved_objects(CONFIG, tmp_path, "main")
     pinned = [f for f in pin.rglob("*") if f.is_file()]
-    assert len(pinned) == 15
+    assert len(pinned) == 12
+    # The Command Node's own logic is main's (custom teams, edit model); its loader
+    # stays the released one that stamps the own tools on the models.
+    assert not (pin / "scripts" / "command-node").exists() and (pin / "command-node-loader.lua").exists()
+    node = (tmp_path / "_generic-tts-objects" / "scripts" / "command-node" / "node.lua").read_text(encoding="utf-8")
+    assert "KT_CUSTOM_TEAM_BUILDER" in node and "commandNodeEditModel" in node
+    loader = (tmp_path / "_generic-tts-objects" / "command-node-loader.lua").read_text(encoding="utf-8")
+    assert "MOVE_TOOL_CODE" in loader and "KT_NODE_MODEL =" not in loader
     for f in pinned:
         published = tmp_path / "_generic-tts-objects" / f.relative_to(pin)
         assert published.read_bytes() == f.read_bytes().replace(b"\r\n", b"\n"), f.name
