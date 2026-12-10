@@ -40,6 +40,15 @@ integration layer and are source-agnostic.
 Output assets are referenced by TTS via `main`-branch raw URLs:
 `https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main/output/{team}/...`
 
+### main vs. the release branch
+`main` keeps the LAST RELEASE's tools until the big release: the self-updating UI
+Extender, Command Node (+ `command-node-loader.lua`) and Spawner download files pinned in
+`config/defaults/release-pin/` (published as is by `tts_impl._release_pinned`), and the cards
+download `config/defaults/card-tools-release/`. Own tools on the models, no KT Move /
+Targeting node needed. New tool work (shared nodes, custom teams, HUD, ...) goes to
+`release/big-upgrade` (its test objects: `(acc)` in ACC); that branch drops both pin folders.
+Team data, cards and balance updates still ship from `main`.
+
 ### Config Structure
 - `config/team-config.yaml` — Master team registry (canonical names, factions, aliases, token definitions)
 - `config/team-guids.json` — TTS GUID mappings per team
