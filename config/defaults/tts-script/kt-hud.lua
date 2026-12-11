@@ -245,6 +245,14 @@ function ktHud(color, callout)
 	if callout.seconds or ktHudSent[id] ~= text then
 		ktHudSent[id] = text
 		ktHudSet(id, text)
+		-- The private and the shared row sit in the same place: the newest
+		-- message replaces whatever that player's other row shows (no overlap).
+		local other = ktHudRow(color, not shared)
+		local okOther, otherShown = pcall(function() return Global.getVar("KTHUD_" .. other) end)
+		if okOther and type(otherShown) == "string" and otherShown ~= "" then
+			ktHudSent[other] = nil
+			ktHudWrite(other, nil)
+		end
 		-- A new panel's XML loads a few frames later: send the text again then.
 		if created then
 			Wait.frames(function() if ktHudSent[id] == text then ktHudSet(id, text) end end, 5)
