@@ -1176,6 +1176,12 @@ local rows, globalXml, lines, loops = {}, "ktmove_hud_v5 ktmove_hud_v4 ktmove_hu
 Global = {UI = {getXml = function() return globalXml end, setXml = function(x) globalXml = x end,
     setAttribute = function() end, setValue = function(id, v) rows[id] = v end},
     getVar = function(k) return rows["var:" .. k] end, setVar = function(k, v) rows["var:" .. k] = v end}
+local decals = {{name = "someone else's", url = "x"}}
+Global.getDecals = function() return decals end
+Global.setDecals = function(d) decals = d end
+local function burnDecal()
+    for _, d in ipairs(decals) do if d.name == "KTBurn_Red" then return d end end
+end
 dofile("tests/hud-test-shim.lua"); ktHudTestShim(Global.UI)
 Color = {fromString = function() return nil end}
 Wait = {time = function(fn) loops[#loops + 1] = fn; return #loops end, stop = function(id) loops[id] = nil end,
@@ -1239,6 +1245,11 @@ assert(lines and #lines == 3, "marker circle + two side lines")
 local c = lines[1].points[1]
 assert(math.abs(c[3] - 20 / 25.4 - maxD) < 1e-6, "clamped marker: " .. c[3])
 assert(near.highlighted and far.highlighted and not beside.highlighted and not shooter.highlighted)
+-- The Burn token's picture lies under the marker (a decal: no collider), 40mm across.
+local decal = burnDecal()
+assert(decal and decal.url:find("/output/nobz-mob/tokens/nobz-mob-burn.png", 1, true), "token decal")
+assert(math.abs(decal.position[3] - c[3] + 20 / 25.4) < 1e-6 and math.abs(decal.scale[1] - 40 / 25.4) < 1e-6)
+assert(#decals == 2 and decals[1].name == "someone else's", "other decals kept")
 assert(rows.kttip_txt_Red:find("2 operatives in the burn zone", 1, true), rows.kttip_txt_Red)
 -- A small transparent button follows the cursor and catches the click.
 assert(#buttons == 1 and buttons[1].click_function == "ktBurnClick" and buttons[1].color[4] == 0)
@@ -1252,6 +1263,7 @@ ktBurnClick(self, "Red", false)
 local shown = rows.ktmove_txt_Red
 assert(shown:find("Burn\nNear\nFar (obscured)", 1, true) and not shown:find('"', 1, true), shown)
 assert(not near.highlighted and not far.highlighted and #lines == 0 and #buttons == 0, "applied: zone removed")
+assert(not burnDecal() and #decals == 1, "the token picture goes too")
 pointer = {x = 4, y = 1, z = 3}
 tick()
 assert(not beside.highlighted, "nothing follows the cursor after applying")
