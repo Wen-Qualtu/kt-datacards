@@ -1295,3 +1295,30 @@ onLoad()
 assert((items["Burn"] == true) == {expected}, "Burn item")
 print("ok")
 """, "ok")
+
+
+def test_hud_newest_message_replaces_the_players_other_row():
+    hud = (CONFIG / "defaults" / "tts-script" / "kt-hud.lua").read_text(encoding="utf-8")
+    run_lua(f"""
+local rows, vars = {{}}, {{}}
+Global = {{UI = {{getXml = function() return "ktmove_hud_v5 kttip_hud_v4" end, setXml = function() end,
+    setAttribute = function() end, setValue = function(id, v) rows[id] = v end}},
+    getVar = function(k) return vars[k] end, setVar = function(k, v) vars[k] = v end}}
+dofile("tests/hud-test-shim.lua"); ktHudTestShim(Global.UI)
+Player = {{Red = {{}}, Blue = {{}}}}
+Color = {{fromString = function() return nil end}}
+Wait = {{time = function() end, frames = function() end}}
+{hud}
+local function shown(id) return rows[id] ~= nil and rows[id] ~= " " end
+-- A move readout (shared), then a button hint (private) in the same spot: the hint replaces it.
+ktHud("Red", {{type = "Move", text = '2.0" / 6"', shared = true}})
+ktHud("Blue", {{type = "Move", text = '1.0" / 6"', shared = true}})
+ktHud("Red", {{type = "Shoot", text = "Select a target", seconds = 4}})
+assert(shown("kttip_txt_Red") and not shown("ktmove_txt_Red"), "the hint replaced Red's readout")
+assert(shown("ktmove_txt_Blue"), "other players are untouched")
+-- The readout changes again: it replaces the hint.
+ktHud("Red", {{type = "Move", text = '2.5" / 6"', shared = true}})
+assert(shown("ktmove_txt_Red") and not shown("kttip_txt_Red"), "the newest message wins")
+print("hud ok")
+""", "hud ok")
+

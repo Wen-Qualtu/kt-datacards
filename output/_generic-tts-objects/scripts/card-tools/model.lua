@@ -1,4 +1,4 @@
-KT_MODELSCRIPT_VERSION = "e7ffeadf755e"
+KT_MODELSCRIPT_VERSION = "1c33e4e27b19"
 
 -- START KTUI_EXTENDER_BASE --
 self.clearContextMenu()
@@ -867,6 +867,12 @@ function ktHud(color, callout)
 	if callout.seconds or ktHudSent[id] ~= text then
 		ktHudSent[id] = text
 		ktHudSet(id, text)
+		local other = ktHudRow(color, not shared)
+		local okOther, otherShown = pcall(function() return Global.getVar("KTHUD_" .. other) end)
+		if okOther and type(otherShown) == "string" and otherShown ~= "" then
+			ktHudSent[other] = nil
+			ktHudWrite(other, nil)
+		end
 		if created then
 			Wait.frames(function() if ktHudSent[id] == text then ktHudSet(id, text) end end, 5)
 		end
