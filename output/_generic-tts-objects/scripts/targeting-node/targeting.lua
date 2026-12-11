@@ -1451,6 +1451,28 @@ local function burnLines(b)
     end
     return lines
 end
+local BURN_DECAL_PREFIX = "KTBurn_"
+local BURN_TOKEN_PATH = "/output/nobz-mob/tokens/nobz-mob-burn.png"
+local function burnTokenUrl()
+    local base = type(KT_SHARED_MANIFEST_URL) == "string" and KT_SHARED_MANIFEST_URL:match("^(.-)/output/")
+    return (base or "https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/refs/heads/acc") .. BURN_TOKEN_PATH
+end
+local function burnDecals()
+    local keep = {}
+    local ok, current = pcall(function() return Global.getDecals() end)
+    for _, d in ipairs(ok and type(current) == "table" and current or {}) do
+        if tostring(d.name or ""):sub(1, #BURN_DECAL_PREFIX) ~= BURN_DECAL_PREFIX then keep[#keep + 1] = d end
+    end
+    local size = BURN_RADIUS * 2
+    for color, b in pairs(burns) do
+        if b.marker then
+            keep[#keep + 1] = {name = BURN_DECAL_PREFIX .. color, url = burnTokenUrl(),
+                position = {b.marker.x, b.marker.y + 0.03, b.marker.z}, rotation = {90, 0, 0},
+                scale = {size, size, 1}}
+        end
+    end
+    pcall(function() Global.setDecals(keep) end)
+end
 local function burnDrawAll()
     local all = {}
     for _, b in pairs(burns) do
@@ -1459,6 +1481,7 @@ local function burnDrawAll()
         end
     end
     self.setVectorLines(all)
+    burnDecals()
 end
 local function burnSetTargets(b, targets)
     local keep = {}
