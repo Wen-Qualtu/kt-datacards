@@ -416,7 +416,7 @@ assert(startButton.label == "" and startButton.width == 0 and startButton.height
 assert(not lastXml:find("<VerticalScrollView", 1, true))
 assert(not lastXml:find('allowDragging="true"', 1, true))
 local teamPanelHeight = assertPanelAboveNode(1000)
-assert(teamPanelHeight == 840)
+assert(teamPanelHeight == 888, teamPanelHeight)
 assert(lastXml:find('alignment="UpperCenter" preferredHeight="48">Choose a team</Text>', 1, true))
 assert(lastXml:find('id="node_team_search" onValueChanged="commandNodeSearch" onSubmit="commandNodeSubmit"', 1, true))
 assert(lastXml:find('constraint="FixedColumnCount" constraintCount="3"', 1, true))
@@ -1160,6 +1160,27 @@ for _, enabled in ipairs({true, false}) do
     else
         assert(#model.applied.abilities == 0)
     end
+end
+-- Not opened by hand: Next asks for the faction rule before any model is set
+-- up (never silently the first options), and Done carries on.
+spawnedSlots = {}
+commandNodeStart(nil, "White")
+commandNodeChooseTeam({color = "White"}, nil, "team_1")
+commandNodeChangeCount({color = "White"}, nil, "plus_1")
+commandNodeNext({color = "White"})
+flushCallbacks()
+assert(lastXml:find("Primary", 1, true) and #spawnedSlots == 0, "Next asks for the faction rule first")
+commandNodeRuleOption({color = "White"}, nil, "rule_1_3")
+commandNodeRulesDone({color = "White"})
+flushCallbacks()
+assert(#spawnedSlots == 1, "Done carries on with the setup")
+do
+    local marker = spawnedSlots[1]
+    local model = newObject("Figurine", Vector(0, 1, 0))
+    hits[string.format("%.1f,%.1f", marker.position.x, marker.position.z)] = {{hit_object = model}}
+    commandNodeConfirm({color = "White"})
+    flushCallbacks()
+    assert(model.applied.abilities[1].name == tacticNames[3] .. " (Primary)", model.applied.abilities[1].name)
 end
 choicesSupported = false
 

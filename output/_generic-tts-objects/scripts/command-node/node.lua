@@ -1698,7 +1698,12 @@ end
 function commandNodeRulesDone(player)
 if not isSessionPlayer(player) or panelRender ~= showRuleChoices then return end
 panelPage = 1
+currentTeam.rulesChosen = true
 showRoster()
+if currentTeam.continueAfterRules then
+currentTeam.continueAfterRules = false
+commandNodeNext(player)
+end
 end
 function commandNodeToggleRules(player)
 if not isSessionPlayer(player) or panelRender ~= showRoster or building then return end
@@ -1712,6 +1717,17 @@ showRoster()
 end
 function commandNodeNext(player)
 if not isSessionPlayer(player) or applying or building or panelRender ~= showRoster then return end
+local rule = currentTeam.counterRule
+if currentTeam.useSpecialRules and rule and rule.options and not currentTeam.rulesChosen then
+local total = 0
+for _, count in pairs(counts) do total = total + count end
+if total > 0 then
+currentTeam.continueAfterRules = true
+panelPage = 1
+showRuleChoices()
+return
+end
+end
 if commandNodeCreateSlots(player) then commandNodeSpawnSupplies(player) end
 end
 function commandNodePage(player, _, id)
@@ -2073,7 +2089,9 @@ texts[cleanText(option.name, true):lower()] = option.text
 end
 end
 for _, option in ipairs(rule.options) do
-option.text = option.text or texts[cleanText(option.name, true):lower()] or ""
+local linked = option.rule and texts[cleanText(option.rule, true):lower()]
+option.text = option.text or texts[cleanText(option.name, true):lower()]
+or (linked and (option.rule .. ": ".. linked)) or ""
 end
 for choice = 1, ruleChoiceCount(rule) do currentTeam.ruleChoices[choice] = choice end
 end

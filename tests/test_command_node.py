@@ -3019,3 +3019,25 @@ def test_published_objects_point_at_the_branch_they_are_built_for(tmp_path):
             assert obj["Nickname"].endswith(" (acc)") == (branch == "acc"), obj["Nickname"]
             header = [line for line in obj["LuaScript"].split("\n")[:5] if "MANIFEST_URL" in line]
             assert len(header) == 1 and base + "scripts/" in header[0], (path.name, header)
+
+
+def test_command_node_workflow_lua():
+    """tests/command-node-test.lua: the node's whole setup flow (teams, loadouts,
+    counters, faction rules asked before set-up) with stubbed TTS objects."""
+    script = (ROOT / "tests" / "command-node-test.lua").read_text(encoding="utf-8")
+    result = subprocess.run(
+        [shutil.which("npx"), "--yes", "--package=fengari-node-cli", "fengari", "-"],
+        input=script, cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
+    )
+    assert result.stdout.strip().endswith("command node workflow passed"), result.stderr
+
+
+@pytest.mark.parametrize("team", ["angels-of-death", "chaos-cult", "legionaries"])
+def test_faction_rule_choices_carry_their_rule_text(team):
+    """Every choice the card popup offers has its rule text (Marks of Chaos: the
+    god's rule via `rule` in team-config)."""
+    box = next(p for p in (ROOT / "output" / team / "tts_objects").glob("*.json") if "token-bag" not in p.name)
+    text = box.read_text(encoding="utf-8")
+    block = text.split("FACTION_RULE_OPTIONS = {", 1)[1].split("}\\n}", 1)[0]
+    assert 'text = \\"\\"' not in block, f"{team}: a faction rule option without text"
+

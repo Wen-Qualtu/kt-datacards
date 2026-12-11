@@ -3335,6 +3335,10 @@ def _get_faction_rule_code(team: str, team_data: dict, operative: dict, team_con
         for opt in options:
             opt_name = opt.get('name', '')
             text = opt.get('text') or extracted_text_by_name.get(opt_name.strip().lower(), '')
+            # `rule`: the option's rule on the card (a Mark of Chaos's god -> its rule).
+            linked = opt.get('rule')
+            if not text and linked and extracted_text_by_name.get(linked.strip().lower()):
+                text = f"{linked}: {extracted_text_by_name[linked.strip().lower()]}"
             name_esc = opt_name.replace('"', '\\"')
             text_esc = text.replace('\\', '\\\\').replace('"', '\\"').replace("'", "\\'").replace('\n', '\\n')
             lua_options += f'    {{name = "{name_esc}", text = "{text_esc}"}},\n'
