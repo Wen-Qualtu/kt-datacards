@@ -39,6 +39,16 @@ card loader resizes the base ring (`state.base`) and resets wounds to the new
 value. **Card values** puts the card's values back. Models, cards and the
 Extender are unchanged.
 
+**Faction rule choices.** Teams whose faction rule needs a choice (Chapter Tactics, Marks of
+Chaos, Chaos Cult mutations / torments; team-config) are asked for it when the player clicks
+**Next**, before the slots are made (`continueAfterRules`). An option with `rule:` in
+team-config links to that rule's text so the player can read it. With `per_operative: true`
+(Legionaries Marks of Chaos) the choice is made per slot in the slot's loadout screen
+(`slotRule`, `commandNodeSelectRuleChoice`), and Confirm refuses while a slot has no choice.
+Choices are stored as abilities in the model's `script_state` and survive re-stamps. The
+Command Node loader also carries every team feature block (`KT_MODEL_FEATURES`: Burn, Skill
+at Arms, Pyromortis), so models placed through the node get the same as card Load stats.
+
 ## Custom teams
 
 Choose **Custom teams** below the official team list to create a team not yet in
