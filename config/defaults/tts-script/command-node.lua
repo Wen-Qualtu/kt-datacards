@@ -538,7 +538,13 @@ end
 function commandNodeRulesDone(player)
     if not isSessionPlayer(player) or panelRender ~= showRuleChoices then return end
     panelPage = 1
+    currentTeam.rulesChosen = true
     showRoster()
+    -- Opened by Next: carry on with the setup.
+    if currentTeam.continueAfterRules then
+        currentTeam.continueAfterRules = false
+        commandNodeNext(player)
+    end
 end
 
 function commandNodeToggleRules(player)
@@ -555,6 +561,19 @@ end
 
 function commandNodeNext(player)
     if not isSessionPlayer(player) or applying or building or panelRender ~= showRoster then return end
+    -- A faction rule with choices (Chapter Tactics, Marks of Chaos, ...) is asked
+    -- before the models are set up, never silently left at the first options.
+    local rule = currentTeam.counterRule
+    if currentTeam.useSpecialRules and rule and rule.options and not currentTeam.rulesChosen then
+        local total = 0
+        for _, count in pairs(counts) do total = total + count end
+        if total > 0 then
+            currentTeam.continueAfterRules = true
+            panelPage = 1
+            showRuleChoices()
+            return
+        end
+    end
     if commandNodeCreateSlots(player) then commandNodeSpawnSupplies(player) end
 end
 
@@ -952,7 +971,10 @@ function commandNodeChooseTeam(player, _, id)
                         end
                     end
                     for _, option in ipairs(rule.options) do
-                        option.text = option.text or texts[cleanText(option.name, true):lower()] or ""
+                        -- `rule`: the option's rule on the card (a Mark of Chaos's god -> its rule).
+                        local linked = option.rule and texts[cleanText(option.rule, true):lower()]
+                        option.text = option.text or texts[cleanText(option.name, true):lower()]
+                            or (linked and (option.rule .. ": " .. linked)) or ""
                     end
                     for choice = 1, ruleChoiceCount(rule) do currentTeam.ruleChoices[choice] = choice end
                 end
