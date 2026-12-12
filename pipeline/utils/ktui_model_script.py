@@ -216,6 +216,85 @@ def _short_version(text: str) -> str:
     return hashlib.sha1(text.encode("utf-8")).hexdigest()[:12]
 
 
+# Team features that live on the model as their own tagged block, installed by
+# card Load stats / the Command Node on operatives with a weapon that has the
+# rule (datacard-load-stats.lua modelFeatureBlocks). Links point at main; a
+# build for acc rewrites them (localize_links).
+_MODEL_FEATURES = (
+    # (block tag, weapon rule, script, token picture)
+    ("KT_BURN", "Burn", "burn-action.lua", "output/nobz-mob/tokens/nobz-mob-burn.png"),
+)
+_RAW_MAIN = "https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/refs/heads/main/"
+
+
+def model_feature_rules() -> tuple[str, ...]:
+    return tuple(rule for _, rule, _, _ in _MODEL_FEATURES)
+
+
+# Appended AFTER the card loader (datacard-load-stats.lua) on the cards that need
+# a feature and in the Command Node loader: wraps diffAndApply so the feature's
+# block is installed with the model script. The generic loader on every other
+# card stays untouched.
+_FEATURES_INSTALLER = '''
+local ktFeatureBaseApply = diffAndApply
+local function ktFeatureBlocks(weapons)
+    local out = {}
+    for _, feature in ipairs(KT_MODEL_FEATURES) do
+        for _, weapon in ipairs(type(weapons) == "table" and weapons or {}) do
+            local rules = type(weapon) == "table" and type(weapon.stats) == "table" and weapon.stats.WR
+            if type(rules) == "string" and rules:find(feature.weaponRule, 1, true) then
+                out[#out + 1] = feature.block
+                break
+            end
+        end
+    end
+    return out
+end
+-- Installs (or updates) the blocks an operative needs; re-stamps keep them.
+function diffAndApply(model, data, playerColor, replaceScript, modelScript)
+    local blocks = ktFeatureBlocks(type(data) == "table" and data.weapons)
+    local script = modelScript
+    if not script and type(KTUI_MODELSCRIPT) == "string" and withMovementBlock then
+        script = withMovementBlock(KTUI_MODELSCRIPT)
+    end
+    local current = ""
+    pcall(function() current = model.getLuaScript() or "" end)
+    local missing = false
+    for _, block in ipairs(blocks) do
+        if not current:find(block, 1, true) then missing = true end
+    end
+    if #blocks == 0 or not script or (not missing and not replaceScript) then
+        return ktFeatureBaseApply(model, data, playerColor, replaceScript, modelScript)
+    end
+    for _, block in ipairs(blocks) do script = script .. "\\n\\n" .. block end
+    return ktFeatureBaseApply(model, data, playerColor, true, script)
+end
+'''
+
+
+def features_lua(entries: list[tuple[str, str]]) -> str:
+    """`KT_MODEL_FEATURES` + the installer for (weapon rule, tagged block) pairs."""
+    lines = []
+    for rule, block in entries:
+        equals = "="
+        while "]" + equals + "]" in block:
+            equals += "="
+        lines.append(f'    {{weaponRule = "{rule}", block = [{equals}[{block}]{equals}]}},')
+    return "KT_MODEL_FEATURES = {\n" + "\n".join(lines) + "\n}\n" + _FEATURES_INSTALLER
+
+
+def compose_model_features(config_dir: Path, rules: set[str] | None = None) -> str:
+    """Code appended after the card loader; `rules` limits it to the features a
+    card needs (None = all, the Command Node loader). Empty when none apply."""
+    entries = []
+    for tag, rule, script, picture in _MODEL_FEATURES:
+        if rules is not None and rule not in rules:
+            continue
+        body = f'KT_BURN_TOKEN_URL = "{_RAW_MAIN}{picture}"\n' + read_lua(config_dir / "defaults" / "tts-script" / script)
+        entries.append((rule, tagged_block(tag, body, _short_version(body))))
+    return features_lua(entries) if entries else ""
+
+
 def compose_extender_board_logic(config_dir: Path) -> str:
     """The extender board's logic as published: its button XML + its Lua."""
     defaults = config_dir / "defaults"
@@ -302,6 +381,7 @@ def compose_command_node_loader(config_dir: Path) -> str:
         if team not in setups and rule and rule.get("options"):
             setups[team] = {**rule, "kind": "choice"}
     metadata = json.dumps(setups)
+    parts.append("\n" + compose_model_features(config_dir))
     parts.append(f"\nNODE_COUNTER_SETUP = [====[{metadata}]====]\n")
     parts.append("\nfunction ktCommandNodeAddCounters(params)\n"
                  "    local findModelOnCard = function() return params.model end\n")

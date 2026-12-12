@@ -6265,6 +6265,66 @@ local function refreshBaseDims()
 end
 local function halfLong() return (BASE_MM_LONG * 0.5) * MM_TO_INCH * UNITS_PER_INCH end
 local function halfWide() return (BASE_MM_WIDE * 0.5) * MM_TO_INCH * UNITS_PER_INCH end
+local Enemies = { list = {}, RANGE_IN = 1, COLOR = { 1.00, 0.55, 0.00 } }
+function Enemies.scan(pc)
+	Enemies.list = {}
+	local function decode(obj)
+		local ss = obj.script_state
+		if type(ss) ~= "string" or ss == "" then return nil end
+		local ok, data = pcall(function() return JSON.decode(ss) end)
+		return ok and type(data) == "table" and data or nil
+	end
+	local function teamOf(data)
+		local cats = data and type(data.info) == "table" and data.info.categories
+		for _, k in ipairs(type(cats) == "table" and cats or {}) do
+			local key = tostring(k):upper()
+			if key ~= "OPERATIVE" then return key end
+		end
+		return nil
+	end
+	local myData = decode(self)
+	local mine = myData and myData.owner ~= nil and myData.owner ~= "" and tostring(myData.owner) or nil
+	if mine == nil and pc and Player[pc] and Player[pc].steam_id then mine = tostring(Player[pc].steam_id) end
+	local myTeam = teamOf(myData)
+	if mine == nil and myTeam == nil then return end
+	for _, obj in ipairs(getAllObjects() or {}) do
+		if obj ~= self and obj.hasTag and obj.hasTag("KTUIMini") then
+			local data = decode(obj)
+			local team = teamOf(data)
+			local owner = data and data.owner ~= nil and data.owner ~= "" and tostring(data.owner) or nil
+			local enemy
+			if myTeam and team and team ~= myTeam then
+				enemy = true
+			else
+				enemy = owner ~= nil and mine ~= nil and owner ~= mine
+			end
+			if enemy then
+				local wide, long = DEF_BASE_MM_WIDE, DEF_BASE_MM_LONG
+				if data and type(data.base) == "table" and tonumber(data.base.x) and tonumber(data.base.z) then
+					wide, long = tonumber(data.base.x), tonumber(data.base.z)
+				end
+				local p, f = obj.getPosition(), obj.getTransformForward()
+				local h = headingOf(f.x, f.z) + (data and tonumber(data.kt_front) or 0)
+				Enemies.list[#Enemies.list + 1] = {
+					x = p.x, y = p.y, z = p.z, fdir = dirFromHeading(h), sdir = dirFromHeading(h + 90),
+					a = toUnits(long * 0.5 * MM_TO_INCH + Enemies.RANGE_IN),
+					b = toUnits(wide * 0.5 * MM_TO_INCH + Enemies.RANGE_IN),
+				}
+			end
+		end
+	end
+end
+function Enemies.append(out)
+	for _, e in ipairs(Enemies.list) do
+		local pts = {}
+		for i = 0, 40 do
+			local t = i / 40 * 2 * math.pi
+			local fl, sl = e.a * math.cos(t), e.b * math.sin(t)
+			pts[#pts + 1] = { e.x + e.fdir.x * fl + e.sdir.x * sl, e.y + LINE_HEIGHT, e.z + e.fdir.z * fl + e.sdir.z * sl }
+		end
+		table.insert(out, { points = pts, color = Enemies.COLOR, thickness = LINE_THICKNESS * 0.6 })
+	end
+end
 local function remainingInches() return math.max(0, MAX_INCHES - spentInches) end
 local function fwdAvail()
 	if legDir < 0 then return 0 end
@@ -6481,6 +6541,7 @@ local function redraw(active, endPos, endHeading)
 	if endPos then
 		appendGhost(lines, endPos.x, endPos.y or curPos.y, endPos.z, endHeading)
 	end
+	Enemies.append(lines)
 	Global.setVectorLines(lines)
 end
 local function clearPreview() Global.setVectorLines({}) end
@@ -6816,6 +6877,7 @@ local function cancelSprint(pc)
 end
 local function beginSprint(pc)
 	refreshBaseDims()
+	Enemies.scan(pc)
 	controlColor = pc
 	local p      = self.getPosition()
 	startY       = p.y
@@ -6842,6 +6904,7 @@ local function beginSprint(pc)
 end
 local function beginTurn(pc)
 	refreshBaseDims()
+	Enemies.scan(pc)
 	controlColor = pc
 	local p      = self.getPosition()
 	startY       = p.y
@@ -6868,6 +6931,7 @@ local function beginTurn(pc)
 end
 local function beginLeap(pc)
 	refreshBaseDims()
+	Enemies.scan(pc)
 	controlColor = pc
 	local p      = self.getPosition()
 	startY       = p.y
@@ -8237,17 +8301,6 @@ ktToolsStartMove = startMove
 local function startTargeting(pc)
     callNode("KTTargetingNode", "sharedStartTargeting", {color = pc}, "KT Targeting Node", "Shoot")
 end
-local function hasBurnWeapon()
-    local weapons = type(state) == "table" and type(state.info) == "table" and state.info.weapons
-    for _, weapon in ipairs(type(weapons) == "table" and weapons or {}) do
-        local rules = type(weapon) == "table" and type(weapon.stats) == "table" and weapon.stats.WR
-        if type(rules) == "string" and rules:find("Burn", 1, true) then return true end
-    end
-    return false
-end
-local function startBurn(pc)
-    callNode("KTTargetingNode", "sharedStartBurn", {color = pc}, "KT Targeting Node", "Burn")
-end
 KT_MOVE_MODES = {
     {name = "Reposition", label = "Reposition / Fall Back", item = "Move", icon = "Reposition_Icon", action = "move"},
     {name = "Dash", label = "Dash", item = "Dash", icon = "Dash_Icon", action = "dash"},
@@ -8297,7 +8350,6 @@ end
 function onLoad(...)
     if previousLoad then previousLoad(...) end
     self.addContextMenuItem("Targeting lines", startTargeting)
-    if hasBurnWeapon() then self.addContextMenuItem("Burn", startBurn) end
     loadModes(5)
 end
 function onNumberTyped(pc, number, alt)
@@ -8337,17 +8389,6 @@ ktToolsStartMove = startMove
 local function startTargeting(pc)
     callNode("KTTargetingNode", "sharedStartTargeting", {color = pc}, "KT Targeting Node", "Shoot")
 end
-local function hasBurnWeapon()
-    local weapons = type(state) == "table" and type(state.info) == "table" and state.info.weapons
-    for _, weapon in ipairs(type(weapons) == "table" and weapons or {}) do
-        local rules = type(weapon) == "table" and type(weapon.stats) == "table" and weapon.stats.WR
-        if type(rules) == "string" and rules:find("Burn", 1, true) then return true end
-    end
-    return false
-end
-local function startBurn(pc)
-    callNode("KTTargetingNode", "sharedStartBurn", {color = pc}, "KT Targeting Node", "Burn")
-end
 KT_MOVE_MODES = {
     {name = "Reposition", label = "Reposition / Fall Back", item = "Move", icon = "Reposition_Icon", action = "move"},
     {name = "Dash", label = "Dash", item = "Dash", icon = "Dash_Icon", action = "dash"},
@@ -8397,7 +8438,6 @@ end
 function onLoad(...)
     if previousLoad then previousLoad(...) end
     self.addContextMenuItem("Targeting lines", startTargeting)
-    if hasBurnWeapon() then self.addContextMenuItem("Burn", startBurn) end
     loadModes(5)
 end
 function onNumberTyped(pc, number, alt)
@@ -9427,7 +9467,450 @@ function loadStatsToModel(playerColor)
     proceedLoad(playerColor, data, model, false)
 end
 
-NODE_COUNTER_SETUP = [====[{"goremongers": {"name": "Gore Tank", "kind": "counter"}, "exodite-dragon-masters": {"name": "Exodite Counters", "kind": "counter"}, "legion-of-the-damned": {"name": "Pyromortis Level", "kind": "counter"}, "angels-of-death": {"name": "Chapter Tactics", "select": 2, "options": [{"name": "Aggressive"}, {"name": "Dueller"}, {"name": "Resolute"}, {"name": "Stealthy"}, {"name": "Mobile"}, {"name": "Hardy"}, {"name": "Sharpshooter"}, {"name": "Siege Specialist"}], "kind": "choice"}, "chaos-cult": {"name": "Accursed Gifts", "select": 1, "applies_to": ["MUTANT", "TORMENT"], "operative_select_count": {"MUTANT": 1, "TORMENT": 2}, "options": [{"name": "Deformed Wings"}, {"name": "Fleet"}, {"name": "Chitinous"}, {"name": "Horned"}, {"name": "Sinewed"}, {"name": "Barbed"}], "kind": "choice"}, "legionaries": {"name": "Marks of Chaos", "select": 1, "options": [{"name": "Khorne"}, {"name": "Nurgle"}, {"name": "Slaanesh"}, {"name": "Tzeentch"}, {"name": "Undivided"}], "kind": "choice"}}]====]
+KT_MODEL_FEATURES = {
+    {weaponRule = "Burn", block = [=[-- START KT_BURN --
+-- VERSION e353dda98abf --
+KT_BURN_TOKEN_URL = "https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/refs/heads/main/output/nobz-mob/tokens/nobz-mob-burn.png"
+;(function()
+local RANGE = 6
+local RADIUS = 20 / 25.4
+local TICK = 0.05
+local HIGHLIGHT = {1, 0.35, 0}
+local HIGHLIGHT_OBSCURED = {0.7, 0.3, 1}
+local LINE_COLOR = {1, 0.45, 0}
+local UNITS_PER_IN = 450
+local HUD_SECONDS = 10
+local FOLLOW_SIZE = 2
+local FOLLOW_RECENTER = 0.6
+local MM = 1 / 25.4
+local DECAL = "KTBurn_"
+local burns = {}
+local obscuredFor
+local function hud(color, text, seconds, shared, notes)
+    if ktHud then ktHud(color, {type = "Burn", text = text, notes = notes, seconds = seconds, shared = shared}) end
+end
+local function hasBurnWeapon()
+    local weapons = type(state) == "table" and type(state.info) == "table" and state.info.weapons
+    for _, weapon in ipairs(type(weapons) == "table" and weapons or {}) do
+        local rules = type(weapon) == "table" and type(weapon.stats) == "table" and weapon.stats.WR
+        if type(rules) == "string" and rules:find("Burn", 1, true) then return true end
+    end
+    return false
+end
+local function baseOf(obj)
+    local pos = obj.getPosition()
+    local ok, st = pcall(function() return obj.getTable("state") end)
+    local bx, bz
+    if ok and type(st) == "table" and type(st.base) == "table" then
+        bx = tonumber(st.base.x)
+        bz = tonumber(st.base.z) or bx
+    end
+    if not bx or not bz or bx <= 0 or bz <= 0 then
+        local size = obj.getBoundsNormalized().size
+        local r = math.max(size.x, size.z) * 0.5
+        return {x = pos.x, y = pos.y, z = pos.z, a = r, b = r, h = 0}
+    end
+    local front = (ok and type(st) == "table" and tonumber(st.kt_front)) or 0
+    return {x = pos.x, y = pos.y, z = pos.z, a = bx * MM * 0.5, b = bz * MM * 0.5,
+            h = math.rad(obj.getRotation().y + front)}
+end
+local function radius(base, dx, dz)
+    if base.a == base.b then return base.a end
+    local len = math.sqrt(dx * dx + dz * dz)
+    if len < 1e-6 then return base.b end
+    local angle = math.atan2(dx, dz) - base.h
+    local c, s = math.cos(angle), math.sin(angle)
+    return 1 / math.sqrt((c / base.b) ^ 2 + (s / base.a) ^ 2)
+end
+local function clamp(shooter, px, pz)
+    local dx, dz = px - shooter.x, pz - shooter.z
+    local d = math.sqrt(dx * dx + dz * dz)
+    if d < 1e-6 then return shooter.x, shooter.z end
+    local maxD = radius(shooter, dx, dz) + RANGE - RADIUS
+    if d <= maxD then return px, pz end
+    return shooter.x + dx / d * maxD, shooter.z + dz / d * maxD
+end
+local function zoneGap(shooter, mx, mz, base)
+    local sx, sz = shooter.x, shooter.z
+    local vx, vz = mx - sx, mz - sz
+    local len2 = vx * vx + vz * vz
+    local t = 0
+    if len2 > 1e-9 then
+        t = math.max(0, math.min(1, ((base.x - sx) * vx + (base.z - sz) * vz) / len2))
+    end
+    local cx, cz = sx + vx * t, sz + vz * t
+    local side = len2 > 1e-9 and radius(shooter, -vz, vx) or radius(shooter, 1, 0)
+    local zoneR = side + (RADIUS - side) * t
+    local dx, dz = base.x - cx, base.z - cz
+    return math.sqrt(dx * dx + dz * dz) - zoneR - radius(base, -dx, -dz)
+end
+local function targetsIn(shooter, mx, mz)
+    local found = {}
+    for _, obj in ipairs(getObjectsWithTag("KTUIMini")) do
+        if obj ~= self and obj.getGUID() ~= self.getGUID() then
+            local base = baseOf(obj)
+            if zoneGap(shooter, mx, mz, base) <= 0 then
+                local dx, dz = base.x - shooter.x, base.z - shooter.z
+                local gap = math.sqrt(dx * dx + dz * dz) - radius(shooter, dx, dz) - radius(base, -dx, -dz)
+                found[#found + 1] = {obj = obj, gap = math.max(0, gap)}
+            end
+        end
+    end
+    table.sort(found, function(p, q) return p.gap < q.gap end)
+    return found
+end
+local function line(points)
+    local loc = {}
+    for i, p in ipairs(points) do
+        local l = self.positionToLocal(p)
+        loc[i] = {l.x, l.y, l.z}
+    end
+    return {points = loc, color = LINE_COLOR, thickness = 0.05 / math.max(0.01, self.getScale().x)}
+end
+local function zoneLines(b)
+    local lines, s, m = {}, b.shooterBase, b.marker
+    local y = m.y + 0.06
+    local circle = {}
+    for i = 0, 40 do
+        local t = i / 40 * 2 * math.pi
+        circle[#circle + 1] = Vector(m.x + math.sin(t) * RADIUS, y, m.z + math.cos(t) * RADIUS)
+    end
+    lines[#lines + 1] = line(circle)
+    local vx, vz = m.x - s.x, m.z - s.z
+    local len = math.sqrt(vx * vx + vz * vz)
+    if len > 1e-3 then
+        local nx, nz = -vz / len, vx / len
+        local rs = radius(s, nx, nz)
+        for _, sign in ipairs({1, -1}) do
+            lines[#lines + 1] = line({
+                Vector(s.x + nx * rs * sign, s.y + 0.06, s.z + nz * rs * sign),
+                Vector(m.x + nx * RADIUS * sign, y, m.z + nz * RADIUS * sign)})
+        end
+    end
+    return lines
+end
+local function drawAll()
+    local all = {}
+    for _, l in ipairs(type(burns.baseLines) == "table" and burns.baseLines or {}) do all[#all + 1] = l end
+    local keep = {}
+    local ok, current = pcall(function() return Global.getDecals() end)
+    for _, d in ipairs(ok and type(current) == "table" and current or {}) do
+        if tostring(d.name or ""):sub(1, #DECAL) ~= DECAL then keep[#keep + 1] = d end
+    end
+    local any = false
+    for color, b in pairs(burns) do
+        if type(b) == "table" and b.marker then
+            any = true
+            for _, l in ipairs(zoneLines(b)) do all[#all + 1] = l end
+            if type(KT_BURN_TOKEN_URL) == "string" then
+                keep[#keep + 1] = {name = DECAL .. self.getGUID() .. color, url = KT_BURN_TOKEN_URL,
+                    position = {b.marker.x, b.marker.y + 0.03, b.marker.z}, rotation = {90, 0, 0},
+                    scale = {RADIUS * 2, RADIUS * 2, 1}}
+            end
+        end
+    end
+    pcall(function() Global.setDecals(keep) end)
+    if any then
+        self.setVectorLines(all)
+    elseif refreshVectors then
+        pcall(refreshVectors)
+    else
+        self.setVectorLines(all)
+    end
+end
+local function setTargets(b, targets)
+    local keep = {}
+    for _, t in ipairs(targets) do keep[t.obj.getGUID()] = true end
+    for guid, obj in pairs(b.inZone) do
+        if not keep[guid] and obj ~= nil then obj.highlightOff() end
+    end
+    b.inZone = {}
+    for _, t in ipairs(targets) do
+        t.obj.highlightOn(t.obscured and HIGHLIGHT_OBSCURED or HIGHLIGHT)
+        b.inZone[t.obj.getGUID()] = t.obj
+    end
+end
+local function buttonIndex(color)
+    for _, b in ipairs(self.getButtons() or {}) do
+        if b.click_function == "ktBurnClick" and b.label == color then return b.index end
+    end
+    return nil
+end
+local function follow(color, pointer)
+    local b = burns[color]
+    if b.followAt then
+        local dx, dz = pointer.x - b.followAt.x, pointer.z - b.followAt.z
+        if dx * dx + dz * dz < FOLLOW_RECENTER ^ 2 then return end
+    end
+    b.followAt = {x = pointer.x, z = pointer.z}
+    local lp = self.positionToLocal(Vector(pointer.x, pointer.y + 0.7, pointer.z))
+    local pos = {-lp.x, lp.y, lp.z}
+    local idx = buttonIndex(color)
+    if idx then return self.editButton({index = idx, position = pos}) end
+    local sc = self.getScale()
+    local span = FOLLOW_SIZE * UNITS_PER_IN
+    local clear = {0, 0, 0, 0}
+    self.createButton({
+        click_function = "ktBurnClick", function_owner = self, label = color, font_color = clear,
+        position = pos, rotation = {0, 0, 0},
+        width = span / (sc.x ~= 0 and sc.x or 1), height = span / (sc.z ~= 0 and sc.z or 1),
+        font_size = 100, color = clear, hover_color = clear, press_color = clear,
+        tooltip = "Click: apply Burn\nRight-click: cancel",
+    })
+end
+local function clear(color, text)
+    local b = burns[color]
+    if not b then return end
+    if b.loop then Wait.stop(b.loop) end
+    for _, obj in pairs(b.inZone) do
+        if obj ~= nil then obj.highlightOff() end
+    end
+    burns[color] = nil
+    local idx = buttonIndex(color)
+    if idx then self.removeButton(idx) end
+    local active = false
+    for _, other in pairs(burns) do if type(other) == "table" and other.inZone then active = true end end
+    drawAll()
+    if not active then burns.baseLines = nil end
+    if ktHudHide then ktHudHide(color, true); ktHudHide(color) end
+    if text then hud(color, text, 3) end
+end
+local function tick(color)
+    local b = burns[color]
+    if not b then return end
+    local pointer = Player[color] and Player[color].getPointerPosition()
+    if not pointer then return end
+    follow(color, pointer)
+    local shooter = baseOf(self)
+    local mx, mz = clamp(shooter, pointer.x, pointer.z)
+    local key = string.format("%.2f|%.2f|%.2f|%.2f", mx, mz, shooter.x, shooter.z)
+    if key == b.key then return end
+    b.key = key
+    b.shooterBase = shooter
+    b.marker = {x = mx, y = pointer.y, z = mz}
+    local targets = targetsIn(shooter, mx, mz)
+    for _, t in ipairs(targets) do t.obscured = obscuredFor(shooter, t.obj) end
+    setTargets(b, targets)
+    drawAll()
+    hud(color, #targets .. " operative" .. (#targets == 1 and "" or "s") .. " in the burn zone")
+end
+local function nameOf(obj)
+    local name = tostring(obj.getName() or "operative"):gsub("%b[]", "")
+    name = name:gsub("^.-{%d+/%d+}%s*", ""):gsub("^%s+", ""):gsub("%s+$", "")
+    return name ~= "" and name or "operative"
+end
+local IGNORE_TYPES = {Scripting = true, Surface = true, Hand = true, Card = true, Deck = true,
+    Dice = true, Tile = true}
+local NO_COVER = {"teleport", "fire step", "razor wire", "ladder"}
+local function ignored(obj)
+    if obj == nil or obj == self or IGNORE_TYPES[obj.type] then return true end
+    local name = tostring(obj.getName() or ""):lower():gsub("^%s+", "")
+    for _, prefix in ipairs(NO_COVER) do
+        if name:sub(1, #prefix) == prefix then return true end
+    end
+    if obj.type == "Board" then
+        local size = obj.getBoundsNormalized().size
+        if math.min(size.x, size.z) >= 12 then return true end
+    end
+    for _, tag in ipairs(obj.getTags() or {}) do
+        tag = tostring(tag)
+        if tag == "KTUIMini" or tag == "KTUI_ToolActive" or tag == "KT24Token" or tag == "KT_Objective"
+            or tag:find("KTUIToken", 1, true) == 1 then return true end
+    end
+    return false
+end
+local function heavy(obj)
+    local desc = tostring(obj.getDescription() or ""):lower()
+    local first = desc:match("^%s*([^\n]*)") or ""
+    for _, text in ipairs({tostring(obj.getName() or ""):lower(), first, desc}) do
+        if text:find("heavy", 1, true) then return true end
+        if text:find("light", 1, true) or text:find("portable", 1, true) then return false end
+    end
+    return true
+end
+local function bottom(obj)
+    local b = obj.getBounds()
+    return b.center.y - b.size.y * 0.5
+end
+local function supports(obj, skip)
+    local pos = obj.getPosition()
+    for _, hit in ipairs(Physics.cast({origin = {x = pos.x, y = bottom(obj) + 0.5, z = pos.z},
+            direction = {x = 0, y = -1, z = 0}, type = 1, max_distance = 1.5}) or {}) do
+        if hit.hit_object ~= nil then skip[hit.hit_object.getGUID()] = true end
+    end
+end
+local function gapTo(base, px, pz)
+    local dx, dz = px - base.x, pz - base.z
+    return math.sqrt(dx * dx + dz * dz) - radius(base, dx, dz)
+end
+local function lineHitsHeavy(a, b, s, t, skip)
+    local d = {x = b.x - a.x, y = b.y - a.y, z = b.z - a.z}
+    local len = math.sqrt(d.x * d.x + d.y * d.y + d.z * d.z)
+    if len < 1e-6 then return false end
+    local pieces = {}
+    local function record(hits)
+        for _, hit in ipairs(hits or {}) do
+            local obj = hit.hit_object
+            if hit.point and not ignored(obj) and not skip[obj.getGUID()] then
+                local p = hit.point
+                local at = ((p.x - a.x) * d.x + (p.y - a.y) * d.y + (p.z - a.z) * d.z) / len
+                local piece = pieces[obj.getGUID()] or {obj = obj, sIn = at, sOut = at}
+                piece.sIn, piece.sOut = math.min(piece.sIn, at), math.max(piece.sOut, at)
+                pieces[obj.getGUID()] = piece
+            end
+        end
+    end
+    record(Physics.cast({origin = a, direction = d, type = 1, max_distance = len}))
+    record(Physics.cast({origin = b, direction = {x = -d.x, y = -d.y, z = -d.z}, type = 1, max_distance = len}))
+    for _, piece in pairs(pieces) do
+        if heavy(piece.obj) then
+            for _, at in ipairs({piece.sIn, (piece.sIn + piece.sOut) / 2, piece.sOut}) do
+                local px, pz = a.x + d.x * at / len, a.z + d.z * at / len
+                if gapTo(s, px, pz) > 1 and gapTo(t, px, pz) > 1 then return true end
+            end
+        end
+    end
+    return false
+end
+local function obscured(s, targetObj, t)
+    local skip = {}
+    supports(self, skip)
+    supports(targetObj, skip)
+    local ay, ty = bottom(self) + 0.1, bottom(targetObj) + 0.1
+    local dx, dz = t.x - s.x, t.z - s.z
+    local flat = math.sqrt(dx * dx + dz * dz)
+    if flat < 1e-6 then return false end
+    local nx, nz = -dz / flat, dx / flat
+    local side = radius(t, nx, nz) * 0.95
+    local facing = {}
+    for _, k in ipairs({0, -1, 1, -0.5, 0.5}) do
+        facing[#facing + 1] = {x = t.x + nx * side * k, y = ty, z = t.z + nz * side * k}
+    end
+    local origins = {{x = s.x, y = ay, z = s.z}}
+    for i = 0, 7 do
+        local ang = i * math.pi / 4
+        local ox, oz = math.sin(ang), math.cos(ang)
+        local r = radius(s, ox, oz) * 0.95
+        origins[#origins + 1] = {x = s.x + ox * r, y = ay, z = s.z + oz * r}
+    end
+    for _, a in ipairs(origins) do
+        for _, b in ipairs(facing) do
+            if lineHitsHeavy(a, b, s, t, skip) then return true end
+        end
+    end
+    return false
+end
+local obscuredCache = {}
+obscuredFor = function(shooter, targetObj)
+    local t = baseOf(targetObj)
+    local key = string.format("%s|%.2f|%.2f|%.2f|%.2f|%.2f", targetObj.getGUID(), shooter.x, shooter.z, t.x, t.y, t.z)
+    if obscuredCache[key] == nil then
+        local ok, result = pcall(obscured, shooter, targetObj, t)
+        obscuredCache[key] = ok and result == true
+    end
+    return obscuredCache[key]
+end
+local function apply(color)
+    local b = burns[color]
+    if not b or not b.marker then return end
+    local targets = targetsIn(b.shooterBase, b.marker.x, b.marker.z)
+    local names = {}
+    for _, t in ipairs(targets) do
+        names[#names + 1] = nameOf(t.obj) .. (obscuredFor(b.shooterBase, t.obj) and " (obscured)" or "")
+    end
+    obscuredCache = {}
+    clear(color)
+    if #names == 0 then return hud(color, "No operatives in the burn zone", HUD_SECONDS, true) end
+    hud(color, names[1], HUD_SECONDS, true, {(table.unpack or unpack)(names, 2)})
+end
+local function start(color)
+    if burns[color] then return apply(color) end
+    if not burns.baseLines then burns.baseLines = self.getVectorLines() or {} end
+    burns[color] = {inZone = {}}
+    burns[color].loop = Wait.time(function() tick(color) end, TICK, -1)
+    hud(color, "Aim the Burn marker, click to apply")
+end
+ktBurnStart = start
+function ktBurnClick(obj, color, alt)
+    if not burns[color] then return end
+    if alt then return clear(color, "Burn cancelled.") end
+    apply(color)
+end
+local previousButton = onScriptingButtonDown
+function onScriptingButtonDown(index, color, ...)
+    if burns[color] then
+        if index == 10 then return clear(color, "Burn cancelled.") end
+        if index == 9 then return apply(color) end
+    end
+    if previousButton then return previousButton(index, color, ...) end
+end
+local previousLoad = onLoad
+function onLoad(...)
+    if previousLoad then previousLoad(...) end
+    if hasBurnWeapon() then self.addContextMenuItem("Burn", start) end
+end
+function ktBurnUiClick(player, value)
+    local color = player and player.color
+    if not color then return end
+    if value == "-2" then
+        if burns[color] then clear(color, "Burn cancelled.") end
+        return
+    end
+    start(color)
+end
+if KT_UI_PARTS and type(KT_BURN_TOKEN_URL) == "string" then
+    table.insert(KT_UI_PARTS, {
+        assets = {{name = "kt_burn_icon", url = KT_BURN_TOKEN_URL}},
+        xml = function(xml)
+            if not hasBurnWeapon() then return xml end
+            local panel = '<Panel color="#00000000" width="45" height="45" offsetXY="0 -10">'
+                .. '<Image image="kt_burn_icon" preserveAspect="true" rectAlignment="MiddleCenter"'
+                .. ' onClick="ktBurnUiClick" tooltip="Burn" /></Panel>'
+            return (xml:gsub('<HorizontalLayout spacing="3" width="[^"]*" height="30"', function(layout)
+                return panel .. "\n    " .. layout
+            end, 1))
+        end,
+    })
+end
+end)()
+-- END KT_BURN --]=]},
+}
+
+local ktFeatureBaseApply = diffAndApply
+local function ktFeatureBlocks(weapons)
+    local out = {}
+    for _, feature in ipairs(KT_MODEL_FEATURES) do
+        for _, weapon in ipairs(type(weapons) == "table" and weapons or {}) do
+            local rules = type(weapon) == "table" and type(weapon.stats) == "table" and weapon.stats.WR
+            if type(rules) == "string" and rules:find(feature.weaponRule, 1, true) then
+                out[#out + 1] = feature.block
+                break
+            end
+        end
+    end
+    return out
+end
+-- Installs (or updates) the blocks an operative needs; re-stamps keep them.
+function diffAndApply(model, data, playerColor, replaceScript, modelScript)
+    local blocks = ktFeatureBlocks(type(data) == "table" and data.weapons)
+    local script = modelScript
+    if not script and type(KTUI_MODELSCRIPT) == "string" and withMovementBlock then
+        script = withMovementBlock(KTUI_MODELSCRIPT)
+    end
+    local current = ""
+    pcall(function() current = model.getLuaScript() or "" end)
+    local missing = false
+    for _, block in ipairs(blocks) do
+        if not current:find(block, 1, true) then missing = true end
+    end
+    if #blocks == 0 or not script or (not missing and not replaceScript) then
+        return ktFeatureBaseApply(model, data, playerColor, replaceScript, modelScript)
+    end
+    for _, block in ipairs(blocks) do script = script .. "\n\n" .. block end
+    return ktFeatureBaseApply(model, data, playerColor, true, script)
+end
+
+NODE_COUNTER_SETUP = [====[{"goremongers": {"name": "Gore Tank", "kind": "counter"}, "exodite-dragon-masters": {"name": "Exodite Counters", "kind": "counter"}, "legion-of-the-damned": {"name": "Pyromortis Level", "kind": "counter"}, "angels-of-death": {"name": "Chapter Tactics", "select": 2, "options": [{"name": "Aggressive"}, {"name": "Dueller"}, {"name": "Resolute"}, {"name": "Stealthy"}, {"name": "Mobile"}, {"name": "Hardy"}, {"name": "Sharpshooter"}, {"name": "Siege Specialist"}], "kind": "choice"}, "chaos-cult": {"name": "Accursed Gifts", "select": 1, "applies_to": ["MUTANT", "TORMENT"], "operative_select_count": {"MUTANT": 1, "TORMENT": 2}, "options": [{"name": "Deformed Wings"}, {"name": "Fleet"}, {"name": "Chitinous"}, {"name": "Horned"}, {"name": "Sinewed"}, {"name": "Barbed"}], "kind": "choice"}, "legionaries": {"name": "Marks of Chaos", "select": 1, "per_operative": true, "options": [{"name": "Khorne", "rule": "Wrathful Onslaught"}, {"name": "Nurgle", "rule": "Disgusting Vigour"}, {"name": "Slaanesh", "rule": "Unnatural Agility"}, {"name": "Tzeentch", "rule": "Empyreal Guidance"}, {"name": "Undivided", "rule": "Vicious Reavers"}], "kind": "choice"}}]====]
 
 function ktCommandNodeAddCounters(params)
     local findModelOnCard = function() return params.model end

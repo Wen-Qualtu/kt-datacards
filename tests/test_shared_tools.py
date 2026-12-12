@@ -7,7 +7,7 @@ import subprocess
 import pytest
 
 from pipeline.steps import tts_impl
-from pipeline.utils import shared_tools, tts_saved_objects
+from pipeline.utils import ktui_model_script, shared_tools, tts_saved_objects
 from pipeline.utils.ktui_model_script import compose_extender_static, compose_ktui_model_script
 from tools.build_command_node import ROOT
 
@@ -716,7 +716,7 @@ def test_own_sprint_tool_catches_clicks_like_the_move_tool():
 math.atan2 = math.atan2 or function(y, x) return math.atan(y, x) end
 vars, waits, spawns, buttons = {}, {}, {}, {}
 Global = {getVar = function(k) return vars[k] end, setVar = function(k, v) vars[k] = v end,
-    setVectorLines = function() end,
+    setVectorLines = function(l) drawn = l end,
     UI = {getXml = function() return "" end, setXml = function() end, setAttribute = function() end, setValue = function() end}}
 pointer = {x = 0, y = 1, z = 2}
 local clock = 0
@@ -724,7 +724,16 @@ os.clock = function() clock = clock + 1; return clock end
 Player = {Red = {getPointerPosition = function() return pointer end, broadcast = function() end}}
 Wait = {time = function(fn, _, repetitions) if repetitions == -1 then waits[#waits + 1] = fn end return #waits end,
     stop = function() end, frames = function() end}
-JSON = {decode = function() return {base = {x = 42, z = 75}} end}
+local states = {s = {base = {x = 42, z = 75}, owner = "me", info = {categories = {"OPERATIVE", "EXODITE"}}},
+    enemy = {base = {x = 32, z = 32}, owner = "them", info = {categories = {"OPERATIVE", "KASRKIN"}}},
+    friend = {base = {x = 32, z = 32}, owner = "me", info = {categories = {"OPERATIVE", "EXODITE"}}}}
+JSON = {decode = function(s) return states[s] or {base = {x = 42, z = 75}} end}
+local function mini(state, x, z)
+    return {script_state = state, hasTag = function(t) return t == "KTUIMini" end,
+        getPosition = function() return {x = x, y = 1, z = z} end,
+        getTransformForward = function() return {x = 0, y = 0, z = 1} end}
+end
+function getAllObjects() return {mini("enemy", 6, 0), mini("friend", -6, 0)} end
 function Vector(x, y, z) return {x = x, y = y, z = z} end
 function getObjectsWithTag() return {} end
 function spawnObjectData(p) spawns[#spawns + 1] = p end
@@ -746,6 +755,15 @@ end
 """ + f"assert(load({lua_long(sprint)}))()\n" + r"""
 KT_MOVE_START("Red", "Sprint")
 waits[#waits]()
+-- Enemy control range shown as an orange ring (a Sprint may enter it); none for a friend.
+local rings = {}
+for _, l in ipairs(drawn or {}) do
+    if l.color[1] == 1 and l.color[2] == 0.55 then rings[#rings + 1] = l end
+end
+assert(#rings == 1, "one control-range ring: " .. #rings)
+local r = 32 / 2 / 25.4 + 1
+assert(math.abs(rings[1].points[1][1] - 6) < 0.01 and math.abs(rings[1].points[1][3] - r) < 0.01,
+    "around the enemy, 1 inch out: " .. rings[1].points[1][3])
 assert(#buttons == 1 and buttons[1].click_function == "sprintCatcherClick" and buttons[1].position[3] > 1,
     "a button under the cursor")
 pointer = {x = 0, y = 1, z = 5}
@@ -1046,11 +1064,11 @@ function printToAll(m) said[#said + 1] = m end
 function sharedToolsBusy() return busy end
 ''' + updater + r'''
 onLoad()
-assert(#requests == 0 and #timers == 0, "nothing is checked on load")
+assert(#requests == 0 and #timers == 1, "nothing is requested during the load, one delayed check is scheduled")
 manifestVersion = "old"
+timers[1]()
 sharedCheckOnFirstUse()
-sharedCheckOnFirstUse()
-assert(#requests == 1 and self.script == "installed", "first use: one check, same version: nothing downloaded")
+assert(#requests == 1 and self.script == "installed", "after load: one check, same version: nothing downloaded")
 assert(#said == 0, "the automatic check says nothing")
 sharedCheckUpdates("Red")
 assert(#requests == 2 and said[#said]:find("Already up to date", 1, true), "Refresh reports")
@@ -1169,6 +1187,10 @@ def test_model_base_keeps_the_npo_tag_on_load():
 
 
 def test_burn_marker_zone_lists_operatives_closest_first():
+    features = ktui_model_script.compose_model_features(CONFIG)
+    assert "/refs/heads/main/output/nobz-mob/tokens/nobz-mob-burn.png" in features
+    # The model's own HUD (KT_ACTION_BUTTONS carries kt-hud.lua).
+    features = (CONFIG / "defaults" / "tts-script" / "kt-hud.lua").read_text(encoding="utf-8") + "\n" + features
     script = r'''
 local function noChat() error("feedback must go to the HUD, not the chat") end
 broadcastToColor, broadcastToAll, printToColor, printToAll = noChat, noChat, noChat, noChat
@@ -1176,6 +1198,12 @@ local rows, globalXml, lines, loops = {}, "ktmove_hud_v5 ktmove_hud_v4 ktmove_hu
 Global = {UI = {getXml = function() return globalXml end, setXml = function(x) globalXml = x end,
     setAttribute = function() end, setValue = function(id, v) rows[id] = v end},
     getVar = function(k) return rows["var:" .. k] end, setVar = function(k, v) rows["var:" .. k] = v end}
+local decals = {{name = "someone else's", url = "x"}}
+Global.getDecals = function() return decals end
+Global.setDecals = function(d) decals = d end
+local function burnDecal()
+    for _, d in ipairs(decals) do if d.name == "KTBurn_bossRed" then return d end end
+end
 dofile("tests/hud-test-shim.lua"); ktHudTestShim(Global.UI)
 Color = {fromString = function() return nil end}
 Wait = {time = function(fn) loops[#loops + 1] = fn; return #loops end, stop = function(id) loops[id] = nil end,
@@ -1193,7 +1221,7 @@ local function mini(guid, name, x, z)
     o.getRotation = function() return {x = 0, y = 0, z = 0} end
     o.getTable = function() return {base = {x = 32, z = 32}} end
     o.getBounds = function() return {center = {x = x, y = 1.5, z = z}, size = {x = 1.26, y = 1, z = 1.26}} end
-    o.highlightOn = function() o.highlighted = true end
+    o.highlightOn = function(c) o.highlighted, o.highlightColor = true, c end
     o.highlightOff = function() o.highlighted = false end
     return o
 end
@@ -1212,14 +1240,24 @@ Physics = {cast = function(c)
     local from, to = c.origin.z, c.origin.z + c.direction.z
     if math.min(from, to) < 3 and math.max(from, to) > 3 then
         local s = (3 - c.origin.z) / c.direction.z
-        return {{hit_object = wall, point = {x = c.origin.x + c.direction.x * s, y = c.origin.y, z = 3}}}
+        local x = c.origin.x + c.direction.x * s
+        if wallMaxX and x > wallMaxX then return {} end
+        return {{hit_object = wall, point = {x = x, y = c.origin.y, z = 3}}}
     end
     return {}
 end}
 function getObjectFromGUID(guid) for _, o in ipairs(all) do if o.guid == guid then return o end end end
-self = {getGUID = function() return "node" end, addContextMenuItem = function() end,
-    positionToLocal = function(p) return p end, getScale = function() return {x = 1, y = 1, z = 1} end,
-    setVectorLines = function(l) lines = l end}
+-- The block runs on the shooter itself.
+self = shooter
+local items, ring = {}, {points = {}, color = {1, 1, 1}}
+self.addContextMenuItem = function(name, fn) items[name] = fn end
+self.positionToLocal = function(p) return p end
+self.getScale = function() return {x = 1, y = 1, z = 1} end
+self.getVectorLines = function() return lines end
+self.setVectorLines = function(l) lines = l end
+lines = {ring}
+function refreshVectors() lines = {ring} end
+state = {info = {weapons = {{stats = {WR = "Range 6\", Burn*"}}}}}
 local buttons = {}
 self.getButtons = function()
     local out = {}
@@ -1229,16 +1267,31 @@ end
 self.createButton = function(b) buttons[#buttons + 1] = b end
 self.removeButton = function(i) table.remove(buttons, i + 1) end
 self.editButton = function(e) for k, v in pairs(e) do if k ~= "index" then buttons[e.index + 1][k] = v end end end
-''' + node_script("targeting") + r'''
+''' + features + r'''
+assert(#KT_MODEL_FEATURES == 1 and KT_MODEL_FEATURES[1].weaponRule == "Burn")
+KT_UI_PARTS = {}
+assert(load(KT_MODEL_FEATURES[1].block))()
+onLoad()
+-- A small Burn token on the health bar (KT_UI_PARTS) starts it too.
+assert(#KT_UI_PARTS == 1 and KT_UI_PARTS[1].assets[1].name == "kt_burn_icon")
+local bar = KT_UI_PARTS[1].xml('<HorizontalLayout spacing="3" width="100" height="30">')
+assert(bar:find('onClick="ktBurnUiClick"', 1, true) and bar:find('image="kt_burn_icon"', 1, true), bar)
+local function startBurn(color) items.Burn(color) end
 local function tick() for _, fn in pairs(loops) do fn() end end
-sharedStartBurn({guid = "boss", color = "Red"})
+startBurn("Red")
 tick()
 -- Aimed 10" away: clamped so the marker is wholly within 6" of the base edge.
 local maxD = 32 / 25.4 / 2 + 6 - 20 / 25.4
-assert(lines and #lines == 3, "marker circle + two side lines")
-local c = lines[1].points[1]
+assert(lines and #lines == 4 and lines[1] == ring, "its own ring + marker circle + two side lines")
+local c = lines[2].points[1]
 assert(math.abs(c[3] - 20 / 25.4 - maxD) < 1e-6, "clamped marker: " .. c[3])
 assert(near.highlighted and far.highlighted and not beside.highlighted and not shooter.highlighted)
+assert(far.highlightColor[1] == 0.7 and near.highlightColor[1] == 1, "obscured targets in their own colour while aiming")
+-- The Burn token's picture lies under the marker (a decal: no collider), 40mm across.
+local decal = burnDecal()
+assert(decal and decal.url:find("/output/nobz-mob/tokens/nobz-mob-burn.png", 1, true), "token decal")
+assert(math.abs(decal.position[3] - c[3] + 20 / 25.4) < 1e-6 and math.abs(decal.scale[1] - 40 / 25.4) < 1e-6)
+assert(#decals == 2 and decals[1].name == "someone else's", "other decals kept")
 assert(rows.kttip_txt_Red:find("2 operatives in the burn zone", 1, true), rows.kttip_txt_Red)
 -- A small transparent button follows the cursor and catches the click.
 assert(#buttons == 1 and buttons[1].click_function == "ktBurnClick" and buttons[1].color[4] == 0)
@@ -1251,46 +1304,108 @@ pointer = {x = 0, y = 1, z = 10}
 ktBurnClick(self, "Red", false)
 local shown = rows.ktmove_txt_Red
 assert(shown:find("Burn\nNear\nFar (obscured)", 1, true) and not shown:find('"', 1, true), shown)
-assert(not near.highlighted and not far.highlighted and #lines == 0 and #buttons == 0, "applied: zone removed")
+assert(not near.highlighted and not far.highlighted and #lines == 1 and lines[1] == ring and #buttons == 0, "applied: zone removed, own ring back")
+assert(not burnDecal() and #decals == 1, "the token picture goes too")
 pointer = {x = 4, y = 1, z = 3}
 tick()
 assert(not beside.highlighted, "nothing follows the cursor after applying")
 -- Another player's click on the button does nothing.
 ktBurnClick(self, "Blue", false)
 -- Aiming at the side: only that operative; 0 cancels.
-sharedStartBurn({guid = "boss", color = "Red"})
+startBurn("Red")
 tick()
 assert(beside.highlighted and not near.highlighted, "zone follows the marker")
 onScriptingButtonDown(10, "Red")
 assert(not beside.highlighted and rows.kttip_txt_Red:find("Burn cancelled", 1, true))
 -- A Light wall doesn't obscure.
 wallName = "Light Wall"
-sharedStartBurn({guid = "boss", color = "Red"})
+startBurn("Red")
 pointer = {x = 0, y = 1, z = 10}
 tick()
 ktBurnClick(self, "Red", false)
 assert(rows.ktmove_txt_Red:find("Burn\nNear\nFar", 1, true) and not rows.ktmove_txt_Red:find("obscured", 1, true), rows.ktmove_txt_Red)
 pointer = {x = 4, y = 1, z = 3}
+-- A short Heavy wall that only one line (from the shooter's left, past the
+-- target's left side) passes through: obscured all the same.
+wallName, wallMaxX = "Heavy Wall", -0.6
+startBurn("Red")
+pointer = {x = 0, y = 1, z = 10}
+tick()
+ktBurnClick(self, "Red", false)
+assert(rows.ktmove_txt_Red:find("Far (obscured)", 1, true), rows.ktmove_txt_Red)
+wallMaxX = nil
+pointer = {x = 4, y = 1, z = 3}
+-- The health-bar button: left-click starts, right-click cancels.
+ktBurnUiClick({color = "Red"}, "-1")
+tick()
+assert(#buttons == 1, "started from the health bar")
+ktBurnUiClick({color = "Red"}, "-2")
+assert(#buttons == 0)
 -- Right-click cancels too.
-sharedStartBurn({guid = "boss", color = "Red"})
+startBurn("Red")
 tick()
 ktBurnClick(self, "Red", true)
-assert(not beside.highlighted and #buttons == 0 and #lines == 0 and rows.kttip_txt_Red:find("Burn cancelled", 1, true))
+assert(not beside.highlighted and #buttons == 0 and #lines == 1 and rows.kttip_txt_Red:find("Burn cancelled", 1, true))
 print("burn ok")
 '''
     run_lua(script, "burn ok")
 
 
-def test_connector_offers_burn_only_with_a_burn_weapon():
-    connector = (CONFIG / "defaults" / "tts-script" / "kt-tools-connector.lua").read_text(encoding="utf-8")
+
+def test_load_stats_installs_team_features_on_operatives_that_need_them():
+    """KT_MODEL_FEATURES blocks (KT_BURN), appended after the generic card loader,
+    go onto operatives with the weapon rule and stay up to date; others never get them."""
+    loader = (CONFIG / "defaults" / "tts-script" / "datacard-load-stats.lua").read_text(encoding="utf-8")
+    features = ktui_model_script.features_lua([("Burn", "-- START KT_BURN --\nburn v2\n-- END KT_BURN --")])
+    run_lua(f"""
+JSON = {{encode = function() return "{{}}" end, decode = function() return {{}} end}}
+Player, Color = {{}}, {{}}
+function broadcastToColor() end
+local env = setmetatable({{KTUI_MODELSCRIPT = 'KT_MODELSCRIPT_VERSION = "v1"\\nmodel',
+    KTUI_MODELSCRIPT_VERSION = "v1", MOVE_TOOL_CODE = "-- START KT_TOOLS --\\nconnector\\n-- END KT_TOOLS --",
+    self = {{getGMNotes = function() return '{{"keywords":["NOB"]}}' end}}}}, {{__index = _G}})
+assert(load({lua_long(loader.replace('!=', '~='))}, "card", "t", env))()
+-- Only the card that needs a feature appends its installer after the loader.
+assert(load({lua_long(features)}, "features", "t", env))()
+local function mini(script)
+    local m = {{tags = {{KTUIMini = true, KTUIMiniDatacard = true}}, reloads = 0, script = script}}
+    function m.hasTag(t) return m.tags[t] end
+    function m.addTag(t) m.tags[t] = true end
+    function m.getVar() return "v1" end
+    function m.getLuaScript() return m.script end
+    function m.setLuaScript(s) m.script = s end
+    function m.reload() m.reloads = m.reloads + 1 end
+    function m.call() end
+    function m.getName() return "" end
+    function m.setName() end
+    return m
+end
+local current = 'KT_MODELSCRIPT_VERSION = "v1"\\nmodel\\n\\n-- START KT_TOOLS --\\nconnector\\n-- END KT_TOOLS --'
+local skorcha = {{weapons = {{{{name = "Skorcha", stats = {{WR = "Range 6\\", Burn*"}}}}}}, stats = {{}}}}
+local boss = mini(current .. "\\n\\n-- START KT_BURN --\\nburn v1\\n-- END KT_BURN --")
+env.diffAndApply(boss, skorcha, "White")
+assert(boss.reloads == 1 and boss.script:find("burn v2", 1, true) and not boss.script:find("burn v1", 1, true), boss.script)
+env.diffAndApply(boss, skorcha, "White")
+assert(boss.reloads == 1, "current block: no re-stamp")
+local nob = mini(current)
+env.diffAndApply(nob, {{weapons = {{{{name = "Choppa", stats = {{WR = "Lethal 5+"}}}}}}, stats = {{}}}}, "White")
+assert(nob.reloads == 0 and not nob.script:find("KT_BURN", 1, true), "no Burn weapon: no block")
+print("features ok")
+""", "features ok")
+
+
+def test_burn_lives_on_the_model_not_the_shared_tools():
+    """Burn is the model's own KT_BURN block (only operatives with a Burn weapon get
+    the item); the connector and the Targeting node carry none of it."""
+    for name in ("kt-tools-connector.lua", "shared-targeting-node.lua"):
+        assert "burn" not in (CONFIG / "defaults" / "tts-script" / name).read_text(encoding="utf-8").lower()
+    features = ktui_model_script.compose_model_features(CONFIG)
     for weapons, expected in (('{{stats = {WR = "Range 6\\", Saturate, Burn*"}}}', "true"), ("{{stats = {WR = \"Lethal 5+\"}}}", "false")):
-        run_lua(f"""
+        run_lua(features + f"""
 local items = {{}}
 self = {{addContextMenuItem = function(name) items[name] = true end, getGUID = function() return "m" end}}
 state = {{info = {{weapons = {weapons}}}}}
-function getObjectsWithTag() return {{}} end
-Wait = {{time = function() end}}
-assert(load({lua_long(connector.replace('!=', '~='))}))()
+assert(load(KT_MODEL_FEATURES[1].block))()
 onLoad()
 assert((items["Burn"] == true) == {expected}, "Burn item")
 print("ok")
