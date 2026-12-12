@@ -3533,6 +3533,7 @@ end
 function onDestroy()
     sharedShutdown()
 end
+KT_NODE_RELEASE = "2026-12-12"
 
 
 -- KT_SHARED_UPDATER --
