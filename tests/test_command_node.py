@@ -2837,7 +2837,7 @@ self = {setName = function() end, getScale = function() return {x = 1, y = 1, z 
     getBoundsNormalized = function() return {size = {x = 1, y = 0.2, z = 1}} end, setVectorLines = function() end,
     createButton = function() end, editButton = function() end, getGUID = function() return "node" end,
     UI = {setXml = function() end},
-    setLuaScript = function(s) set = s end, reload = function() reloads = reloads + 1 end}
+    setLuaScript = function(s) set = s end, reload = function() reloads = reloads + 1; stateAtReload = self.script_state end}
 function getObjectsWithTag() return {} end
 '''
     same_version = node + harness + r'''
@@ -2866,6 +2866,7 @@ assert(set == 'NODE_REPO_BASE_URL = "' .. NODE_REPO_BASE_URL .. '"\nKT_NODE_MANI
     .. KT_NODE_MANIFEST_URL .. '"\nKT_NODE_VERSION = "new1"\n\n-- KT_NODE_LOGIC\nlogic', set)
 assert(reloads == 1 and not teamListRequested())
 assert(onSave() == "resume" and saved.resume == "White")
+assert(stateAtReload == "resume", "the resume state is written before the reload (reload runs no onSave)")
 print("node update passed")
 '''
     resumed = node + harness + r'''
@@ -2924,7 +2925,7 @@ self = {setName = function() end, setDescription = function() end,
     getBoundsNormalized = function() return {size = {x = 1, y = 0.2, z = 1}} end,
     createButton = function() end,
     UI = {setXml = function(xml) if xml ~= "" then menus = menus + 1 end end},
-    setLuaScript = function(s) set = s end, reload = function() reloads = reloads + 1 end}
+    setLuaScript = function(s) set = s end, reload = function() reloads = reloads + 1; stateAtReload = self.script_state end}
 """
     same_version = spawner + harness + r"""
 onLoad()
@@ -2953,6 +2954,7 @@ onSpawnClick(nil, "White")
 assert(set == 'SPAWNER_REPO_BASE_URL = "' .. SPAWNER_REPO_BASE_URL .. '"\nKT_SPAWNER_MANIFEST_URL = "'
     .. KT_SPAWNER_MANIFEST_URL .. '"\nKT_SPAWNER_VERSION = "new1"\n\n-- KT_SPAWNER_LOGIC\nlogic', set)
 assert(reloads == 1 and menus == 0 and onSave() == "resume" and saved.resume == "White")
+assert(stateAtReload == "resume", "the resume state is written before the reload (reload runs no onSave)")
 print("spawner update passed")
 """
     resumed = spawner + harness + r"""

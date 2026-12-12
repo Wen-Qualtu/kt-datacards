@@ -773,6 +773,9 @@ local function updateNode(playerColor, continue)
             self.setLuaScript('NODE_REPO_BASE_URL = "' .. REPO_BASE_URL .. '"\n'
                 .. 'KT_NODE_MANIFEST_URL = "' .. KT_NODE_MANIFEST_URL .. '"\n'
                 .. 'KT_NODE_VERSION = "' .. entry.version .. '"\n\n' .. logic.text)
+            -- reload() doesn't run onSave: write the resume state itself, so the new
+            -- logic opens the menu for this player without a second click.
+            self.script_state = onSave()
             self.reload()
         end)
     end)

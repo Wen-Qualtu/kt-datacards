@@ -75,6 +75,8 @@ local function updateSpawner(playerColor, continue)
             self.setLuaScript('SPAWNER_REPO_BASE_URL = "' .. REPO_BASE_URL .. '"\n'
                 .. 'KT_SPAWNER_MANIFEST_URL = "' .. KT_SPAWNER_MANIFEST_URL .. '"\n'
                 .. 'KT_SPAWNER_VERSION = "' .. entry.version .. '"\n\n' .. logic.text)
+            -- reload() doesn't run onSave: write the resume state itself.
+            self.script_state = onSave()
             self.reload()
         end)
     end)

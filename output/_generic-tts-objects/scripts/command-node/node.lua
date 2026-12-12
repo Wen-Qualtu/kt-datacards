@@ -1897,6 +1897,7 @@ resumeColor = playerColor
 self.setLuaScript('NODE_REPO_BASE_URL = "'.. REPO_BASE_URL .. '"\n'
 .. 'KT_NODE_MANIFEST_URL = "'.. KT_NODE_MANIFEST_URL .. '"\n'
 .. 'KT_NODE_VERSION = "'.. entry.version .. '"\n\n'.. logic.text)
+self.script_state = onSave()
 self.reload()
 end)
 end)
