@@ -50,8 +50,8 @@ finish with `localize_links`, so acc's output only links to acc. **Never commit 
 directly**: main changes only by promoting acc -- the "Promote acc to main" workflow
 (`.github/workflows/promote-acc-to-main.yml`, run manually) or `python -m tools.promote --push`.
 Both branches are locked (GitHub rulesets "lock acc" / "lock main": pull requests only, no
-force-push or deletion), so `--push` pushes `promote/<acc sha>` and merges it into main with a PR
-(`gh`). Feature work reaches acc only through a PR.
+force-push or deletion), so `--push` pushes `promote/<acc sha>` and opens a **draft** PR into main
+(`gh`); it is never merged automatically: the user reviews, marks it ready and merges it. Feature work reaches acc only through a PR.
 That makes main a merge of acc whose files are exactly acc's with our repo's raw links rewritten
 acc -> main (other repos' links untouched; no merge conflicts; acc stays an ancestor of main).
 Feature branches start from and merge into acc; their builds link to acc.
