@@ -167,13 +167,14 @@ integration layer, source-agnostic (no `--source` needed).
   numbered per-value PNGs into `output/{team}/tokens/counters/`. That subfolder is skipped by
   the **non-recursive** box-dispenser scan (`tokens_dir.glob('*.obj')`), so counters never
   become token bags. Exodite uses it for a Movement Remaining 0-12 counter (PR #69).
-- **Targeted rebuild for embedded-Lua changes**: the movement tools are baked into card
-  LuaScripts at `generate_tts` time (`MOVE_TOOL_CODE`/`SPRINT_TOOL_CODE`). A change that only
-  affects MOUNTED teams (e.g. the Sprint tool / `kt_front` facing, PR #72) only needs
-  `generate_tts --teams exodite-dragon-masters` — rebuilding all 48 boxes is wasteful and
-  triggers needless in-game re-downloads. When only the LuaScript changes, just the box
-  object's `?v=`/`modified`/`hash` churns (0 card/token churn); stabilise image mtimes first
-  (a `restore_image_mtimes`-style pass) so tokens/cards don't bump their `?v=`.
+- **Targeted rebuild**: cards no longer embed the model script or the movement tools; they
+  download `scripts/card-tools/*.lua` (built by `tools.build_generic_objects`), and movement /
+  targeting run on the shared KT Move / KT Targeting nodes. So tool changes need
+  `python -m tools.build_generic_objects` only, no team boxes. A team feature (a
+  `KT_MODEL_FEATURES` block, `card_scripts`, counters) needs `generate_tts --force --teams <team>`
+  for that team only, then the churn revert in `.github/copilot-instructions.md` ("Rebuilding
+  one team"). Changing the generic card loader (`datacard-load-stats.lua`) rebuilds every box:
+  avoid it for team-specific work.
 
 ## Onboarding on a New Machine
 

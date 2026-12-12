@@ -29,7 +29,7 @@ rules:
   tasks:
     - Include a TTS test step (what to do on the acc table and what to expect)
     - Include the rebuild command scoped to the affected teams / generic objects
-    - Tests run with the project venv: $env:PYTHONPATH="."; .venv\Scripts\python.exe -m pytest <files> -q
+    - 'Tests run with the project venv: $env:PYTHONPATH="."; .venv\Scripts\python.exe -m pytest <files> -q'
 
 # Per-artifact rules (optional)
 # Add custom rules for specific artifacts.
