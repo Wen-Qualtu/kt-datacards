@@ -440,4 +440,31 @@ function onLoad(...)
     if previousLoad then previousLoad(...) end
     if hasBurnWeapon() then self.addContextMenuItem("Burn", start) end
 end
+
+-- A small Burn token on top of the health bar, like the counters' images (through
+-- the extender's KT_UI_PARTS): left-click starts / applies Burn, right-click cancels.
+function ktBurnUiClick(player, value)
+    local color = player and player.color
+    if not color then return end
+    if value == "-2" then
+        if burns[color] then clear(color, "Burn cancelled.") end
+        return
+    end
+    start(color)
+end
+
+if KT_UI_PARTS and type(KT_BURN_TOKEN_URL) == "string" then
+    table.insert(KT_UI_PARTS, {
+        assets = {{name = "kt_burn_icon", url = KT_BURN_TOKEN_URL}},
+        xml = function(xml)
+            if not hasBurnWeapon() then return xml end
+            local panel = '<Panel color="#00000000" width="45" height="45" offsetXY="0 -10">'
+                .. '<Image image="kt_burn_icon" preserveAspect="true" rectAlignment="MiddleCenter"'
+                .. ' onClick="ktBurnUiClick" tooltip="Burn" /></Panel>'
+            return (xml:gsub('<HorizontalLayout spacing="3" width="[^"]*" height="30"', function(layout)
+                return panel .. "\n    " .. layout
+            end, 1))
+        end,
+    })
+end
 end)()

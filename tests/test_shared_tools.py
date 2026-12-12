@@ -1251,8 +1251,13 @@ self.removeButton = function(i) table.remove(buttons, i + 1) end
 self.editButton = function(e) for k, v in pairs(e) do if k ~= "index" then buttons[e.index + 1][k] = v end end end
 ''' + features + r'''
 assert(#KT_MODEL_FEATURES == 1 and KT_MODEL_FEATURES[1].weaponRule == "Burn")
+KT_UI_PARTS = {}
 assert(load(KT_MODEL_FEATURES[1].block))()
 onLoad()
+-- A small Burn token on the health bar (KT_UI_PARTS) starts it too.
+assert(#KT_UI_PARTS == 1 and KT_UI_PARTS[1].assets[1].name == "kt_burn_icon")
+local bar = KT_UI_PARTS[1].xml('<HorizontalLayout spacing="3" width="100" height="30">')
+assert(bar:find('onClick="ktBurnUiClick"', 1, true) and bar:find('image="kt_burn_icon"', 1, true), bar)
 local function startBurn(color) items.Burn(color) end
 local function tick() for _, fn in pairs(loops) do fn() end end
 startBurn("Red")
@@ -1312,6 +1317,12 @@ ktBurnClick(self, "Red", false)
 assert(rows.ktmove_txt_Red:find("Far (obscured)", 1, true), rows.ktmove_txt_Red)
 wallMaxX = nil
 pointer = {x = 4, y = 1, z = 3}
+-- The health-bar button: left-click starts, right-click cancels.
+ktBurnUiClick({color = "Red"}, "-1")
+tick()
+assert(#buttons == 1, "started from the health bar")
+ktBurnUiClick({color = "Red"}, "-2")
+assert(#buttons == 0)
 -- Right-click cancels too.
 startBurn("Red")
 tick()
@@ -1324,18 +1335,20 @@ print("burn ok")
 
 
 def test_load_stats_installs_team_features_on_operatives_that_need_them():
-    """KT_MODEL_FEATURES blocks (KT_BURN) go onto operatives with the weapon rule
-    and stay up to date; others never get them."""
+    """KT_MODEL_FEATURES blocks (KT_BURN), appended after the generic card loader,
+    go onto operatives with the weapon rule and stay up to date; others never get them."""
     loader = (CONFIG / "defaults" / "tts-script" / "datacard-load-stats.lua").read_text(encoding="utf-8")
+    features = ktui_model_script.features_lua([("Burn", "-- START KT_BURN --\nburn v2\n-- END KT_BURN --")])
     run_lua(f"""
 JSON = {{encode = function() return "{{}}" end, decode = function() return {{}} end}}
 Player, Color = {{}}, {{}}
 function broadcastToColor() end
 local env = setmetatable({{KTUI_MODELSCRIPT = 'KT_MODELSCRIPT_VERSION = "v1"\\nmodel',
     KTUI_MODELSCRIPT_VERSION = "v1", MOVE_TOOL_CODE = "-- START KT_TOOLS --\\nconnector\\n-- END KT_TOOLS --",
-    KT_MODEL_FEATURES = {{{{weaponRule = "Burn", block = "-- START KT_BURN --\\nburn v2\\n-- END KT_BURN --"}}}},
     self = {{getGMNotes = function() return '{{"keywords":["NOB"]}}' end}}}}, {{__index = _G}})
 assert(load({lua_long(loader.replace('!=', '~='))}, "card", "t", env))()
+-- Only the card that needs a feature appends its installer after the loader.
+assert(load({lua_long(features)}, "features", "t", env))()
 local function mini(script)
     local m = {{tags = {{KTUIMini = true, KTUIMiniDatacard = true}}, reloads = 0, script = script}}
     function m.hasTag(t) return m.tags[t] end

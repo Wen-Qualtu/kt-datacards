@@ -564,14 +564,6 @@ function diffAndApply(model, data, playerColor, replaceScript, modelScript)
             ktuiOutdated = not (okScript and type(current) == "string" and current:find(movement, 1, true))
         end
     end
-    -- Team features this operative needs (e.g. KT_BURN) missing or outdated: re-stamp.
-    local features = modelFeatureBlocks(data.weapons or (ms.info or {}).weapons)
-    if isManaged and not ktuiOutdated and #features > 0 then
-        local okScript, current = pcall(function() return model.getLuaScript() end)
-        for _, block in ipairs(features) do
-            if not (okScript and type(current) == "string" and current:find(block, 1, true)) then ktuiOutdated = true end
-        end
-    end
 
     ms.stats = ms.stats or {}
     ms.info  = ms.info or {}
@@ -717,9 +709,6 @@ function diffAndApply(model, data, playerColor, replaceScript, modelScript)
     -- superset of the original extender's. Command-node replacement always
     -- reinstalls. playerColor (optional) assigns the KTUI owner on a (re)stamp.
     local installedScript = modelScript or withMovementBlock(KTUI_MODELSCRIPT)
-    if installedScript and installedScript ~= "" then
-        for _, block in ipairs(features) do installedScript = installedScript .. "\n\n" .. block end
-    end
     local isForeign = isKtui and not isManaged
     local needsScript = (replaceScript or (not isKtui) or isForeign or ktuiOutdated)
         and installedScript ~= nil and installedScript ~= ""
@@ -857,24 +846,6 @@ function hasKeyword(kw)
         if tostring(k):upper() == kw then return true end
     end
     return false
-end
-
--- Team features installed on the model as their own tagged blocks, for
--- operatives with a weapon that has the feature's rule: KT_MODEL_FEATURES =
--- {{weaponRule = "Burn", block = "-- START KT_BURN --..."}} (set by the build on
--- cards that need one, always in the Command Node loader).
-function modelFeatureBlocks(weapons)
-    local out = {}
-    for _, feature in ipairs(type(KT_MODEL_FEATURES) == "table" and KT_MODEL_FEATURES or {}) do
-        for _, weapon in ipairs(type(weapons) == "table" and weapons or {}) do
-            local rules = type(weapon) == "table" and type(weapon.stats) == "table" and weapon.stats.WR
-            if type(rules) == "string" and rules:find(feature.weaponRule, 1, true) then
-                out[#out + 1] = feature.block
-                break
-            end
-        end
-    end
-    return out
 end
 
 -- The card's model script plus its movement block (Sprint/Turn/Leap for

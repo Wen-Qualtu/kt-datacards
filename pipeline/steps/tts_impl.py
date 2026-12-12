@@ -1818,8 +1818,9 @@ def embed_datacard_stats(bag_obj: dict, team_name: str, output_dir: Path, config
                 if isinstance(w, dict))
             feature_rules = {rule for rule in model_feature_rules() if rule in weapon_rules_text}
             features_code = compose_model_features(config_dir, feature_rules) if feature_rules else ""
-            lua_script = (card_tools_prefix + features_code + datacard_lua_script + "\n\n" + faction_rule_code
-                          + "\n\n" + (single_object_updater_script or ""))
+            lua_script = (card_tools_prefix + datacard_lua_script
+                          + ("\n\n" + features_code if features_code else "")
+                          + "\n\n" + faction_rule_code + "\n\n" + (single_object_updater_script or ""))
             
             # Set GMNotes and Lua script
             card["GMNotes"] = gm_notes_json

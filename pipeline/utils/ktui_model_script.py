@@ -231,22 +231,68 @@ def model_feature_rules() -> tuple[str, ...]:
     return tuple(rule for _, rule, _, _ in _MODEL_FEATURES)
 
 
+# Appended AFTER the card loader (datacard-load-stats.lua) on the cards that need
+# a feature and in the Command Node loader: wraps diffAndApply so the feature's
+# block is installed with the model script. The generic loader on every other
+# card stays untouched.
+_FEATURES_INSTALLER = '''
+local ktFeatureBaseApply = diffAndApply
+local function ktFeatureBlocks(weapons)
+    local out = {}
+    for _, feature in ipairs(KT_MODEL_FEATURES) do
+        for _, weapon in ipairs(type(weapons) == "table" and weapons or {}) do
+            local rules = type(weapon) == "table" and type(weapon.stats) == "table" and weapon.stats.WR
+            if type(rules) == "string" and rules:find(feature.weaponRule, 1, true) then
+                out[#out + 1] = feature.block
+                break
+            end
+        end
+    end
+    return out
+end
+-- Installs (or updates) the blocks an operative needs; re-stamps keep them.
+function diffAndApply(model, data, playerColor, replaceScript, modelScript)
+    local blocks = ktFeatureBlocks(type(data) == "table" and data.weapons)
+    local script = modelScript
+    if not script and type(KTUI_MODELSCRIPT) == "string" and withMovementBlock then
+        script = withMovementBlock(KTUI_MODELSCRIPT)
+    end
+    local current = ""
+    pcall(function() current = model.getLuaScript() or "" end)
+    local missing = false
+    for _, block in ipairs(blocks) do
+        if not current:find(block, 1, true) then missing = true end
+    end
+    if #blocks == 0 or not script or (not missing and not replaceScript) then
+        return ktFeatureBaseApply(model, data, playerColor, replaceScript, modelScript)
+    end
+    for _, block in ipairs(blocks) do script = script .. "\\n\\n" .. block end
+    return ktFeatureBaseApply(model, data, playerColor, true, script)
+end
+'''
+
+
+def features_lua(entries: list[tuple[str, str]]) -> str:
+    """`KT_MODEL_FEATURES` + the installer for (weapon rule, tagged block) pairs."""
+    lines = []
+    for rule, block in entries:
+        equals = "="
+        while "]" + equals + "]" in block:
+            equals += "="
+        lines.append(f'    {{weaponRule = "{rule}", block = [{equals}[{block}]{equals}]}},')
+    return "KT_MODEL_FEATURES = {\n" + "\n".join(lines) + "\n}\n" + _FEATURES_INSTALLER
+
+
 def compose_model_features(config_dir: Path, rules: set[str] | None = None) -> str:
-    """`KT_MODEL_FEATURES = {...}` for the loaders; `rules` limits it to the
-    features a card needs (None = all, the Command Node loader)."""
+    """Code appended after the card loader; `rules` limits it to the features a
+    card needs (None = all, the Command Node loader). Empty when none apply."""
     entries = []
     for tag, rule, script, picture in _MODEL_FEATURES:
         if rules is not None and rule not in rules:
             continue
         body = f'KT_BURN_TOKEN_URL = "{_RAW_MAIN}{picture}"\n' + read_lua(config_dir / "defaults" / "tts-script" / script)
-        block = tagged_block(tag, body, _short_version(body))
-        equals = "="
-        while "]" + equals + "]" in block:
-            equals += "="
-        entries.append(f'    {{weaponRule = "{rule}", block = [{equals}[{block}]{equals}]}},')
-    if not entries:
-        return ""
-    return "KT_MODEL_FEATURES = {\n" + "\n".join(entries) + "\n}\n"
+        entries.append((rule, tagged_block(tag, body, _short_version(body))))
+    return features_lua(entries) if entries else ""
 
 
 def compose_extender_board_logic(config_dir: Path) -> str:
