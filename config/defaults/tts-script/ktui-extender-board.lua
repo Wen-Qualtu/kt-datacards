@@ -138,17 +138,29 @@ local function boardHeader(version)
 end
 
 -- On load (LOAD_DELAY after it): swap in newer board logic, else prefetch the
--- model scripts so the first Extend doesn't wait for a download.
-local function updateBoard()
+-- model scripts so the first Extend doesn't wait for a download. `player`:
+-- Refresh from the context menu (reports the result to that player).
+local function refreshMessage(player, text)
+  if player then printToColor("[KT UI extender] " .. text, player, {1, 0.75, 0.3}) end
+end
+
+local function updateBoard(player)
   getManifest(function(current)
-    if not current or current.board.version == KT_EXTENDER_BOARD_VERSION then
+    if not current then
+      refreshMessage(player, "Could not read the manifest; keeping version " .. tostring(KT_EXTENDER_BOARD_VERSION) .. ".")
+      return withScripts(function() end, true)
+    end
+    if current.board.version == KT_EXTENDER_BOARD_VERSION then
+      refreshMessage(player, "Already up to date (version " .. tostring(KT_EXTENDER_BOARD_VERSION) .. ").")
       return withScripts(function() end, true)
     end
     WebRequest.get(fileUrl(current.board), function(req)
       local logic = downloaded(req)
       if not logic or not logic:find("KT_EXTENDER_BOARD_LOGIC", 1, true) then
+        refreshMessage(player, "Could not download version " .. current.board.version .. "; keeping the current one.")
         return withScripts(function() end, true)
       end
+      refreshMessage(player, "Updated to " .. current.board.version .. ".")
       self.setLuaScript(boardHeader(current.board.version) .. logic)
       self.reload()
     end)
@@ -159,7 +171,8 @@ function onLoad()
   if type(KT_EXTENDER_XML) == "string" and self.UI.getXml() ~= KT_EXTENDER_XML then
     self.UI.setXml(KT_EXTENDER_XML)
   end
-  Wait.time(updateBoard, LOAD_DELAY)
+  self.addContextMenuItem("Refresh", function(player) updateBoard(player) end)
+  Wait.time(function() updateBoard() end, LOAD_DELAY)
 end
 
 local function isMounted(model)
