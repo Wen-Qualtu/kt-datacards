@@ -1405,14 +1405,25 @@ print("features ok")
 """, "features ok")
 
 
-def test_kasrkin_skill_at_arms_toggles_for_all_own_kasrkin():
-    """A token on the health bar (or right-click) switches an option for all of that
-    player's Kasrkin, greyed out when off; Light 'Em Up adds Severe to ranged weapons
-    and undoes it exactly; For Cadia! / Ice In Your Veins only track."""
+def test_kasrkin_skill_at_arms_per_operative_and_option_cards():
+    """A token on the health bar (or right-click) switches an option for that one
+    operative, greyed out when off; an option card's "All my Kasrkin" switches it for
+    all of that player's Kasrkin. Light 'Em Up = Severe on ranged weapons, For Cadia!
+    = +1 Atk on melee weapons (max 4), each undone exactly, also when both are on;
+    Load stats in between gets them again."""
+    from pipeline.steps import tts_impl
     features = ktui_model_script.compose_model_features(CONFIG, {"KASRKIN"})
     assert "KT_SKILL_AT_ARMS" in features and "KT_BURN" not in features
-    block = features.split("block = [", 1)[1]
-    run_lua(features + r"""
+    card = tts_impl._card_scripts("kasrkin", CONFIG)
+    assert set(card) == {f"kasrkin-skill-at-arms-card{i}" for i in (2, 3, 4, 5)}
+    deck = {"Nickname": "Faction Rules", "ContainedObjects": [
+        {"Nickname": "kasrkin-skill-at-arms-card1", "LuaScript": "updater"},
+        {"Nickname": "kasrkin-skill-at-arms-card5", "LuaScript": "updater"}]}
+    tts_impl._add_card_scripts(deck, card)
+    assert deck["ContainedObjects"][0]["LuaScript"] == "updater"
+    cadia_card = deck["ContainedObjects"][1]["LuaScript"]
+    assert cadia_card.startswith("updater\n\nKT_SAA_KEY = \"cadia\"\nKT_SAA_LABEL = \"For Cadia!\"\n")
+    run_lua(features + "\nCADIA_CARD = " + lua_long(cadia_card[len("updater"):]) + r"""
 local hud
 local all = {}
 local function mini(name, owner, team, weaponList, desc)
@@ -1422,6 +1433,7 @@ local function mini(name, owner, team, weaponList, desc)
     env.KT_UI_PARTS = {}
     obj.attrs = {}
     env.self = {addContextMenuItem = function(label, fn) obj.items[label] = fn end,
+        getName = function() return "[FF5500]C[-] {8/8} " .. name end,
         getDescription = function() return obj.desc end, setDescription = function(d) obj.desc = d end,
         UI = {setAttribute = function(id, k, v) obj.attrs[id .. "." .. k] = v end}}
     env.saveState = function() obj.saves = obj.saves + 1 end
@@ -1435,15 +1447,17 @@ end
 function getObjectsWithTag(tag) assert(tag == "KTUIMini"); return all end
 local desc = "[31B32B]Weapons[-]\n[1E87FF]R[-] Hot-shot lasgun\n[84E680]ATK[-] 4 [84E680]HIT[-] 3+ [84E680]DMG[-] 3/4\n\n"
     .. "[1E87FF]R[-] Bolt pistol\n[84E680]ATK[-] 4 [84E680]HIT[-] 3+ [84E680]DMG[-] 3/4\n[84E680]WR[-]: Range 8\"\n\n"
-    .. "[F4641D]M[-] Fists\n[84E680]ATK[-] 3 [84E680]HIT[-] 4+ [84E680]DMG[-] 2/3"
+    .. "[F4641D]M[-] Fists\n[84E680]ATK[-] 3 [84E680]HIT[-] 4+ [84E680]DMG[-] 2/3\n\n"
+    .. "[F4641D]M[-] Chainsword\n[84E680]ATK[-] 4 [84E680]HIT[-] 3+ [84E680]DMG[-] 4/5"
 local function guns() return {
-    {name = "[1E87FF]R[-] Hot-shot lasgun", stats = {WR = ""}},
-    {name = "[1E87FF]R[-] Bolt pistol", stats = {WR = "Range 8\""}},
-    {name = "[F4641D]M[-] Fists", stats = {WR = ""}}} end
-local a = mini("A", "me", "KASRKIN", guns(), desc)
-local b = mini("B", "me", "KASRKIN", guns(), desc)
-local theirs = mini("C", "them", "KASRKIN", guns(), desc)
-local other = mini("D", "me", "VETERAN GUARDSMEN", guns(), desc)
+    {name = "[1E87FF]R[-] Hot-shot lasgun", stats = {ATK = "4", WR = ""}},
+    {name = "[1E87FF]R[-] Bolt pistol", stats = {ATK = "4", WR = "Range 8\""}},
+    {name = "[F4641D]M[-] Fists", stats = {ATK = "3", WR = ""}},
+    {name = "[F4641D]M[-] Chainsword", stats = {ATK = "4", WR = ""}}} end
+local a = mini("KASRKIN GUNNER", "me", "KASRKIN", guns(), desc)
+local b = mini("KASRKIN MEDIC", "me", "KASRKIN", guns(), desc)
+local theirs = mini("KASRKIN SNIPER", "them", "KASRKIN", guns(), desc)
+local other = mini("VETERAN", "me", "VETERAN GUARDSMEN", guns(), desc)
 for _, m in ipairs(all) do
     if m ~= other then assert(load(KT_MODEL_FEATURES[1].block, "saa", "t", m.env))(); m.env.onLoad() end
 end
@@ -1453,34 +1467,46 @@ assert(#part.assets == 4 and part.assets[3].url:find("kasrkin-for-cadia.png", 1,
 local xml = part.xml('<Panel><HorizontalLayout spacing="3" width="60" height="30" offsetXY="0 0"></HorizontalLayout></Panel>')
 local _, images = xml:gsub('<Image id="kt_saa_', "")
 assert(images == 4 and xml:find('id="kt_saa_strike" image="kt_saa_strike_icon" color="#5A5A5A99"', 1, true), xml)
-assert(xml:find('onClick="ktSaaUiClick" tooltip="Ice In Your Veins: off', 1, true), xml)
--- Strike Fast token clicked on A: all my Kasrkin, not the opponent's; token lights up.
+-- A token: that operative only.
 a.env.ktSaaUiClick({color = "Red"}, "-1", "kt_saa_strike")
-assert(a.env.state.kt_reposition_bonus == 1 and b.env.state.kt_reposition_bonus == 1)
-assert(theirs.env.state.kt_reposition_bonus == nil and other.env.state.kt_reposition_bonus == nil)
-assert(hud.text == "Strike Fast on for 2 Kasrkin" and #hud.notes == 0, hud.text)
-assert(b.attrs["kt_saa_strike.color"] == "#FFFFFF" and b.attrs["kt_saa_light.color"] == "#5A5A5A99")
-assert(theirs.attrs["kt_saa_strike.color"] == nil)
--- For Cadia! is a tracker: on / off, nothing else changes.
+assert(a.env.state.kt_reposition_bonus == 1 and b.env.state.kt_reposition_bonus == nil)
+assert(a.attrs["kt_saa_strike.color"] == "#FFFFFF" and b.attrs["kt_saa_strike.color"] == nil)
+assert(hud.text == "Strike Fast on: KASRKIN GUNNER", hud.text)
+-- For Cadia! on A: +1 Atk on melee weapons below 4, data and description.
 a.items["Skill: For Cadia!"]("Red")
-assert(b.env.state.kt_skill_at_arms.cadia == true and b.attrs["kt_saa_cadia.color"] == "#FFFFFF")
-assert(hud.notes[1] == "Strike Fast: on" and a.desc == desc)
-a.env.ktSaaUiClick({color = "Red"}, "-1", "kt_saa_cadia")
-assert(b.env.state.kt_skill_at_arms.cadia == nil and b.attrs["kt_saa_cadia.color"] == "#5A5A5A99")
--- Light 'Em Up from B: Severe on ranged weapons only, in the data and the description.
-b.items["Skill: Light 'Em Up"]("Red")
 local w = a.env.state.info.weapons
-assert(w[1].stats.WR == "Severe" and w[2].stats.WR == "Range 8\", Severe" and w[3].stats.WR == "", w[2].stats.WR)
+assert(w[3].stats.ATK == "4" and w[4].stats.ATK == "4" and w[1].stats.ATK == "4")
+assert(a.desc:find("Fists\n[84E680]ATK[-] 4 [84E680]HIT[-] 4+", 1, true), a.desc)
+assert(hud.notes[1] == "Strike Fast: on")
+-- Light 'Em Up on A too, then For Cadia! off: Severe stays, Atk back.
+a.env.ktSaaUiClick({color = "Red"}, "-1", "kt_saa_light")
+assert(w[1].stats.WR == "Severe" and w[2].stats.WR == "Range 8\", Severe" and w[3].stats.WR == "")
 assert(a.desc:find("Hot-shot lasgun\n[84E680]ATK[-] 4 [84E680]HIT[-] 3+ [84E680]DMG[-] 3/4\n[84E680]WR[-]: Severe\n", 1, true), a.desc)
-assert(a.desc:find("[84E680]WR[-]: Range 8\", Severe", 1, true) and not a.desc:find("Fists\n[84E680]ATK[-] 3 [84E680]HIT[-] 4+ [84E680]DMG[-] 2/3\n[84E680]WR", 1, true))
-assert(a.env.state.kt_reposition_bonus == 1, "the other option stays")
-assert(theirs.desc == desc)
--- Both off again: exactly as before.
+a.items["Skill: For Cadia!"]("Red")
+assert(w[3].stats.ATK == "3" and a.desc:find("Fists\n[84E680]ATK[-] 3 [84E680]HIT", 1, true), a.desc)
+assert(a.desc:find("[84E680]WR[-]: Range 8\", Severe", 1, true))
 a.items["Skill: Light 'Em Up"]("Red")
-a.items["Skill: Strike Fast"]("Red")
-assert(a.desc == desc and b.desc == desc, a.desc)
-assert(a.env.state.info.weapons[1].stats.WR == "" and a.env.state.info.weapons[2].stats.WR == "Range 8\"")
-assert(a.env.state.kt_reposition_bonus == nil)
+assert(a.desc == desc, a.desc)
+-- Load stats while Light 'Em Up is on: fresh weapons get it again on load.
+a.items["Skill: Light 'Em Up"]("Red")
+a.env.state.info.weapons = guns(); a.desc = desc
+a.env.onLoad()
+assert(a.env.state.info.weapons[1].stats.WR == "Severe" and a.desc:find("WR[-]: Severe", 1, true))
+a.items["Skill: Light 'Em Up"]("Red")
+assert(a.desc == desc and a.env.state.info.weapons[1].stats.WR == "", a.desc)
+-- The For Cadia! card: all of the clicking player's Kasrkin, not the opponent's.
+Player = {Red = {steam_id = "me"}}
+local cardEnv = setmetatable({}, {__index = _G})
+local cardItems = {}
+cardEnv.self = {addContextMenuItem = function(label, fn) cardItems[label] = fn end}
+assert(load(CADIA_CARD, "card", "t", cardEnv))()
+cardEnv.onLoad()
+cardItems["All my Kasrkin: on"]("Red")
+assert(a.env.state.kt_skill_at_arms.cadia and b.env.state.kt_skill_at_arms.cadia)
+assert(theirs.env.state.kt_skill_at_arms.cadia == nil and b.env.state.info.weapons[3].stats.ATK == "4")
+assert(b.attrs["kt_saa_cadia.color"] == "#FFFFFF" and hud.text == "For Cadia! on for 2 Kasrkin", hud.text)
+cardItems["All my Kasrkin: off"]("Red")
+assert(b.env.state.kt_skill_at_arms.cadia == nil and b.desc == desc and a.env.state.kt_reposition_bonus == 1)
 print("skill at arms ok")
 """, "skill at arms ok")
 
