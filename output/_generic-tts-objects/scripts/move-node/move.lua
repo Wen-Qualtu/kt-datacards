@@ -3701,11 +3701,16 @@ function onLoad(...)
         if not ok then sharedUpdaterMessage("Original onLoad failed: " .. tostring(err)) end
     end
     self.addContextMenuItem("Refresh", function(player) sharedCheckUpdates(player) end)
+    -- Check quietly a while after the table has loaded (a small manifest request;
+    -- nothing heavy during the load). Installs once no move is running.
+    Wait.time(function()
+        if not sharedUpdaterDestroyed then sharedCheckOnFirstUse() end
+    end, 15)
 end
 
--- Called by the node on its first use after the table loads (a move / targeting):
--- the update check runs then, quietly, never on load. A newer version is
--- installed once no move is running (sharedToolsBusy).
+-- Called after load (above) and by the node on its first use (a move /
+-- targeting), whichever comes first; checks once per load, quietly. A newer
+-- version is installed once no move is running (sharedToolsBusy).
 function sharedCheckOnFirstUse()
     if sharedUpdaterFirstUseDone then return end
     sharedUpdaterFirstUseDone = true

@@ -1046,11 +1046,11 @@ function printToAll(m) said[#said + 1] = m end
 function sharedToolsBusy() return busy end
 ''' + updater + r'''
 onLoad()
-assert(#requests == 0 and #timers == 0, "nothing is checked on load")
+assert(#requests == 0 and #timers == 1, "nothing is requested during the load, one delayed check is scheduled")
 manifestVersion = "old"
+timers[1]()
 sharedCheckOnFirstUse()
-sharedCheckOnFirstUse()
-assert(#requests == 1 and self.script == "installed", "first use: one check, same version: nothing downloaded")
+assert(#requests == 1 and self.script == "installed", "after load: one check, same version: nothing downloaded")
 assert(#said == 0, "the automatic check says nothing")
 sharedCheckUpdates("Red")
 assert(#requests == 2 and said[#said]:find("Already up to date", 1, true), "Refresh reports")
