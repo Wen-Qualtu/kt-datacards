@@ -619,7 +619,9 @@ def test_custom_operatives_apply_in_both_stamping_modes(shared):
                  if shared else ""))
     lua = r'''
 dofile("config/defaults/tts-script/command-node.lua")
-JSON = {decode = function() return {} end, encode = function() return "{}" end}
+local encoded
+JSON = {decode = function() return {} end, encode = function(value) encoded = value; return "{}" end}
+Player = {White = {steam_id = "white-steam"}}
 function rebuildDescription() return "" end
 local stamped = {}
 function diffAndApply(model, data, color, force, modelScript) stamped[data.name] = modelScript; return {} end
@@ -639,6 +641,8 @@ for _, operative in ipairs({
     operative.abilities, operative.actions = {}, {}
     local data = assert(commandNodeModelData(operative))
     assert(ktCommandNodeApply({model = model(), data = data, playerColor = "White", heading = 0}).applied)
+    -- The player setting up the team owns the models (team-wide rules find "your" operatives).
+    assert(encoded.owner == "white-steam", tostring(encoded.owner))
 end
 print(stamped.Rider .. "|" .. stamped.Trooper)
 '''

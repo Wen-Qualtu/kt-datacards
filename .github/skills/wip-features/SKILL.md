@@ -69,6 +69,11 @@ only `main` with explicit per-time approval; experimental work on feature branch
   script is on every card of every team, so the change rebuilds ALL boxes: bundle it with the
   next change that has to rebuild every box anyway (or do it on its own when the user OKs a
   full rebuild).
+- Card **Load stats** should make the clicking player the model's owner (`state.owner`), like
+  the Extender and (since `fix/kasrkin-card-owner`) the Command Node; today it keeps an
+  existing owner (`datacard-load-stats.lua` ~line 721), so models loaded from another seat /
+  saved team stay "someone else's" for team-wide rules and table Save / Ready. Same full-rebuild
+  caveat as "Update card": do both together.
 - Parked branches: `wip/dynamic-reach-levels` (dynamic reach), `feat/attack-callout-poc`.
 
 **Housekeeping**: merged feature branches on origin can be deleted (`feat/burn-on-model`,
