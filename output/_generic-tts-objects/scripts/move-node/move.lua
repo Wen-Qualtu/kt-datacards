@@ -379,6 +379,66 @@ local function refreshBaseDims()
 end
 local function halfLong() return (BASE_MM_LONG * 0.5) * MM_TO_INCH * UNITS_PER_INCH end
 local function halfWide() return (BASE_MM_WIDE * 0.5) * MM_TO_INCH * UNITS_PER_INCH end
+local Enemies = { list = {}, RANGE_IN = 1, COLOR = { 1.00, 0.55, 0.00 } }
+function Enemies.scan(pc)
+	Enemies.list = {}
+	local function decode(obj)
+		local ss = obj.script_state
+		if type(ss) ~= "string" or ss == "" then return nil end
+		local ok, data = pcall(function() return JSON.decode(ss) end)
+		return ok and type(data) == "table" and data or nil
+	end
+	local function teamOf(data)
+		local cats = data and type(data.info) == "table" and data.info.categories
+		for _, k in ipairs(type(cats) == "table" and cats or {}) do
+			local key = tostring(k):upper()
+			if key ~= "OPERATIVE" then return key end
+		end
+		return nil
+	end
+	local myData = decode(self)
+	local mine = myData and myData.owner ~= nil and myData.owner ~= "" and tostring(myData.owner) or nil
+	if mine == nil and pc and Player[pc] and Player[pc].steam_id then mine = tostring(Player[pc].steam_id) end
+	local myTeam = teamOf(myData)
+	if mine == nil and myTeam == nil then return end
+	for _, obj in ipairs(getAllObjects() or {}) do
+		if obj ~= self and obj.hasTag and obj.hasTag("KTUIMini") then
+			local data = decode(obj)
+			local team = teamOf(data)
+			local owner = data and data.owner ~= nil and data.owner ~= "" and tostring(data.owner) or nil
+			local enemy
+			if myTeam and team and team ~= myTeam then
+				enemy = true
+			else
+				enemy = owner ~= nil and mine ~= nil and owner ~= mine
+			end
+			if enemy then
+				local wide, long = DEF_BASE_MM_WIDE, DEF_BASE_MM_LONG
+				if data and type(data.base) == "table" and tonumber(data.base.x) and tonumber(data.base.z) then
+					wide, long = tonumber(data.base.x), tonumber(data.base.z)
+				end
+				local p, f = obj.getPosition(), obj.getTransformForward()
+				local h = headingOf(f.x, f.z) + (data and tonumber(data.kt_front) or 0)
+				Enemies.list[#Enemies.list + 1] = {
+					x = p.x, y = p.y, z = p.z, fdir = dirFromHeading(h), sdir = dirFromHeading(h + 90),
+					a = toUnits(long * 0.5 * MM_TO_INCH + Enemies.RANGE_IN),
+					b = toUnits(wide * 0.5 * MM_TO_INCH + Enemies.RANGE_IN),
+				}
+			end
+		end
+	end
+end
+function Enemies.append(out)
+	for _, e in ipairs(Enemies.list) do
+		local pts = {}
+		for i = 0, 40 do
+			local t = i / 40 * 2 * math.pi
+			local fl, sl = e.a * math.cos(t), e.b * math.sin(t)
+			pts[#pts + 1] = { e.x + e.fdir.x * fl + e.sdir.x * sl, e.y + LINE_HEIGHT, e.z + e.fdir.z * fl + e.sdir.z * sl }
+		end
+		table.insert(out, { points = pts, color = Enemies.COLOR, thickness = LINE_THICKNESS * 0.6 })
+	end
+end
 local function remainingInches() return math.max(0, MAX_INCHES - spentInches) end
 local function fwdAvail()
 	if legDir < 0 then return 0 end
@@ -595,6 +655,7 @@ local function redraw(active, endPos, endHeading)
 	if endPos then
 		appendGhost(lines, endPos.x, endPos.y or curPos.y, endPos.z, endHeading)
 	end
+	Enemies.append(lines)
 	bridge.lines(lines)
 end
 local function clearPreview() bridge.lines({}) end
@@ -930,6 +991,7 @@ local function cancelSprint(pc)
 end
 local function beginSprint(pc)
 	refreshBaseDims()
+	Enemies.scan(pc)
 	controlColor = pc
 	local p      = self.getPosition()
 	startY       = p.y
@@ -956,6 +1018,7 @@ local function beginSprint(pc)
 end
 local function beginTurn(pc)
 	refreshBaseDims()
+	Enemies.scan(pc)
 	controlColor = pc
 	local p      = self.getPosition()
 	startY       = p.y
@@ -982,6 +1045,7 @@ local function beginTurn(pc)
 end
 local function beginLeap(pc)
 	refreshBaseDims()
+	Enemies.scan(pc)
 	controlColor = pc
 	local p      = self.getPosition()
 	startY       = p.y
