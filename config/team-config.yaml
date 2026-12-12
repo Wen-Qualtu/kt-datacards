@@ -994,6 +994,21 @@ teams:
     faction: imperium
     army: imperial-guard
     aliases: []
+    # Skill at Arms option cards: right-click "All my Kasrkin: on / off" (the
+    # strategic gambit); each operative's own tokens switch one operative.
+    card_scripts:
+      kasrkin-skill-at-arms-card2:
+        script: kasrkin-skill-at-arms-card.lua
+        vars: {KT_SAA_KEY: light, KT_SAA_LABEL: "Light 'Em Up"}
+      kasrkin-skill-at-arms-card3:
+        script: kasrkin-skill-at-arms-card.lua
+        vars: {KT_SAA_KEY: strike, KT_SAA_LABEL: Strike Fast}
+      kasrkin-skill-at-arms-card4:
+        script: kasrkin-skill-at-arms-card.lua
+        vars: {KT_SAA_KEY: ice, KT_SAA_LABEL: Ice In Your Veins}
+      kasrkin-skill-at-arms-card5:
+        script: kasrkin-skill-at-arms-card.lua
+        vars: {KT_SAA_KEY: cadia, KT_SAA_LABEL: For Cadia!}
     tokens:
     - name: Auspex Scan
       shape: operative
