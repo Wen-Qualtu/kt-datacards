@@ -716,7 +716,7 @@ def test_own_sprint_tool_catches_clicks_like_the_move_tool():
 math.atan2 = math.atan2 or function(y, x) return math.atan(y, x) end
 vars, waits, spawns, buttons = {}, {}, {}, {}
 Global = {getVar = function(k) return vars[k] end, setVar = function(k, v) vars[k] = v end,
-    setVectorLines = function() end,
+    setVectorLines = function(l) drawn = l end,
     UI = {getXml = function() return "" end, setXml = function() end, setAttribute = function() end, setValue = function() end}}
 pointer = {x = 0, y = 1, z = 2}
 local clock = 0
@@ -724,7 +724,16 @@ os.clock = function() clock = clock + 1; return clock end
 Player = {Red = {getPointerPosition = function() return pointer end, broadcast = function() end}}
 Wait = {time = function(fn, _, repetitions) if repetitions == -1 then waits[#waits + 1] = fn end return #waits end,
     stop = function() end, frames = function() end}
-JSON = {decode = function() return {base = {x = 42, z = 75}} end}
+local states = {s = {base = {x = 42, z = 75}, owner = "me", info = {categories = {"OPERATIVE", "EXODITE"}}},
+    enemy = {base = {x = 32, z = 32}, owner = "them", info = {categories = {"OPERATIVE", "KASRKIN"}}},
+    friend = {base = {x = 32, z = 32}, owner = "me", info = {categories = {"OPERATIVE", "EXODITE"}}}}
+JSON = {decode = function(s) return states[s] or {base = {x = 42, z = 75}} end}
+local function mini(state, x, z)
+    return {script_state = state, hasTag = function(t) return t == "KTUIMini" end,
+        getPosition = function() return {x = x, y = 1, z = z} end,
+        getTransformForward = function() return {x = 0, y = 0, z = 1} end}
+end
+function getAllObjects() return {mini("enemy", 6, 0), mini("friend", -6, 0)} end
 function Vector(x, y, z) return {x = x, y = y, z = z} end
 function getObjectsWithTag() return {} end
 function spawnObjectData(p) spawns[#spawns + 1] = p end
@@ -746,6 +755,15 @@ end
 """ + f"assert(load({lua_long(sprint)}))()\n" + r"""
 KT_MOVE_START("Red", "Sprint")
 waits[#waits]()
+-- Enemy control range shown as an orange ring (a Sprint may enter it); none for a friend.
+local rings = {}
+for _, l in ipairs(drawn or {}) do
+    if l.color[1] == 1 and l.color[2] == 0.55 then rings[#rings + 1] = l end
+end
+assert(#rings == 1, "one control-range ring: " .. #rings)
+local r = 32 / 2 / 25.4 + 1
+assert(math.abs(rings[1].points[1][1] - 6) < 0.01 and math.abs(rings[1].points[1][3] - r) < 0.01,
+    "around the enemy, 1 inch out: " .. rings[1].points[1][3])
 assert(#buttons == 1 and buttons[1].click_function == "sprintCatcherClick" and buttons[1].position[3] > 1,
     "a button under the cursor")
 pointer = {x = 0, y = 1, z = 5}
