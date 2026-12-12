@@ -2771,12 +2771,19 @@ JSON = {decode = function()
 end}
 local delays = {}
 Wait = {time = function(fn, s) delays[#delays + 1] = s; fn() end}
+local menu, said = {}, {}
+function printToColor(text, color) said[#said + 1] = color .. ": " .. text end
 self = {UI = {getXml = function() return xml or "old" end, setXml = function(x) xml = x end},
-    setLuaScript = function(s) set = s end, reload = function() reloads = reloads + 1 end}
+    setLuaScript = function(s) set = s end, reload = function() reloads = reloads + 1 end,
+    addContextMenuItem = function(label, fn) menu[label] = fn end}
 onLoad()
 assert(delays[1] and delays[1] >= 3, "waits after the table loads")
 assert(xml == KT_EXTENDER_XML and xml:find("ExtendUI", 1, true), "buttons come with the logic")
 assert(requests == 4 and prefetches == 3 and set == nil and reloads == 0, "same version: no update, scripts prefetched")
+assert(#said == 0, "the automatic check says nothing")
+menu.Refresh("Red")
+assert(said[1] == "Red: [KT UI extender] Already up to date (version " .. boardV .. ").", said[1])
+requests = 4
 boardV = "new1"
 boardText = {text = "404: Not Found", response_code = 404}
 onLoad()
