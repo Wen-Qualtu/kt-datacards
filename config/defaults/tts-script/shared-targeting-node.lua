@@ -524,3 +524,5 @@ function onScriptingButtonDown(index, color)
         burnPlace(color)
     end
 end
+
+KT_NODE_RELEASE = "2026-12-12"
