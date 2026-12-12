@@ -1406,8 +1406,9 @@ print("features ok")
 
 
 def test_kasrkin_skill_at_arms_toggles_for_all_own_kasrkin():
-    """Right-click a Kasrkin -> Strike Fast / Light 'Em Up switches it for all of that
-    player's Kasrkin; Light 'Em Up adds Severe to ranged weapons and undoes it exactly."""
+    """A token on the health bar (or right-click) switches an option for all of that
+    player's Kasrkin, greyed out when off; Light 'Em Up adds Severe to ranged weapons
+    and undoes it exactly; For Cadia! / Ice In Your Veins only track."""
     features = ktui_model_script.compose_model_features(CONFIG, {"KASRKIN"})
     assert "KT_SKILL_AT_ARMS" in features and "KT_BURN" not in features
     block = features.split("block = [", 1)[1]
@@ -1418,8 +1419,11 @@ local function mini(name, owner, team, weaponList, desc)
     local env = setmetatable({}, {__index = _G})
     local obj = {items = {}, desc = desc, saves = 0}
     env.state = {owner = owner, info = {categories = {"OPERATIVE", team}, weapons = weaponList}}
+    env.KT_UI_PARTS = {}
+    obj.attrs = {}
     env.self = {addContextMenuItem = function(label, fn) obj.items[label] = fn end,
-        getDescription = function() return obj.desc end, setDescription = function(d) obj.desc = d end}
+        getDescription = function() return obj.desc end, setDescription = function(d) obj.desc = d end,
+        UI = {setAttribute = function(id, k, v) obj.attrs[id .. "." .. k] = v end}}
     env.saveState = function() obj.saves = obj.saves + 1 end
     env.ktHud = function(color, msg) hud = msg end
     obj.env = env
@@ -1443,11 +1447,26 @@ local other = mini("D", "me", "VETERAN GUARDSMEN", guns(), desc)
 for _, m in ipairs(all) do
     if m ~= other then assert(load(KT_MODEL_FEATURES[1].block, "saa", "t", m.env))(); m.env.onLoad() end
 end
--- Strike Fast from A: all my Kasrkin, not the opponent's.
-a.items["Skill: Strike Fast"]("Red")
+-- Four tokens on top of the health bar, all greyed out (off).
+local part = a.env.KT_UI_PARTS[1]
+assert(#part.assets == 4 and part.assets[3].url:find("kasrkin-for-cadia.png", 1, true))
+local xml = part.xml('<Panel><HorizontalLayout spacing="3" width="60" height="30" offsetXY="0 0"></HorizontalLayout></Panel>')
+local _, images = xml:gsub('<Image id="kt_saa_', "")
+assert(images == 4 and xml:find('id="kt_saa_strike" image="kt_saa_strike_icon" color="#5A5A5A99"', 1, true), xml)
+assert(xml:find('onClick="ktSaaUiClick" tooltip="Ice In Your Veins: off', 1, true), xml)
+-- Strike Fast token clicked on A: all my Kasrkin, not the opponent's; token lights up.
+a.env.ktSaaUiClick({color = "Red"}, "-1", "kt_saa_strike")
 assert(a.env.state.kt_reposition_bonus == 1 and b.env.state.kt_reposition_bonus == 1)
 assert(theirs.env.state.kt_reposition_bonus == nil and other.env.state.kt_reposition_bonus == nil)
-assert(hud.text == "Strike Fast on for 2 Kasrkin" and hud.notes[1] == "Light 'Em Up: off", hud.text)
+assert(hud.text == "Strike Fast on for 2 Kasrkin" and #hud.notes == 0, hud.text)
+assert(b.attrs["kt_saa_strike.color"] == "#FFFFFF" and b.attrs["kt_saa_light.color"] == "#5A5A5A99")
+assert(theirs.attrs["kt_saa_strike.color"] == nil)
+-- For Cadia! is a tracker: on / off, nothing else changes.
+a.items["Skill: For Cadia!"]("Red")
+assert(b.env.state.kt_skill_at_arms.cadia == true and b.attrs["kt_saa_cadia.color"] == "#FFFFFF")
+assert(hud.notes[1] == "Strike Fast: on" and a.desc == desc)
+a.env.ktSaaUiClick({color = "Red"}, "-1", "kt_saa_cadia")
+assert(b.env.state.kt_skill_at_arms.cadia == nil and b.attrs["kt_saa_cadia.color"] == "#5A5A5A99")
 -- Light 'Em Up from B: Severe on ranged weapons only, in the data and the description.
 b.items["Skill: Light 'Em Up"]("Red")
 local w = a.env.state.info.weapons
