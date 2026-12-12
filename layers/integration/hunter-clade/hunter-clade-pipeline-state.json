@@ -1,7 +1,7 @@
 {
   "team": "hunter-clade",
   "pipeline_version": "2.0",
-  "last_updated": "2026-12-10T20:10:44.906846+00:00",
+  "last_updated": "2026-12-12T12:41:04.543999+00:00",
   "steps": {
     "content_analysis": {
       "outputs": {
@@ -516,13 +516,13 @@
       "outputs": {
         "tts_objects/Hunter Clade.json": {
           "path": "output/hunter-clade/tts_objects/Hunter Clade.json",
-          "hash": "c986c81fd0fc555d602efcfc71f98827b82cad0c9e80168227a1984679d7fb9b",
-          "modified": "2026-12-10T20:10:44.728446+00:00"
+          "hash": "6af887eb9736b74c4d51b7d9502a463f62a60252c5ddd79c680ba521f8a7cc4e",
+          "modified": "2026-12-12T12:41:04.166265+00:00"
         }
       },
-      "completed": "2026-12-10T20:10:44.906846+00:00",
+      "completed": "2026-12-12T12:41:04.543999+00:00",
       "inputs": {
-        "config/team-config.yaml": "44608ac97f6d96719506d3641cfb7b37226a389e765bc8b750d79efebeae076a",
+        "config/team-config.yaml": "076d55478a07707ea030de09a36fe524ba2a46196cef350984c470f4bd618853",
         "config/team-guids.json": "740d5c6c3dc465f79d52338ac56237ce19a1b44e134d5194ec00d69e4dacae9e",
         "output/hunter-clade/cards/datacards/sicarian-infiltrator-princeps-back.jpg": "9a88fb6a81e31b17f0b79414f2fbdfeacfdc99ad00d11c7102c94222f91efb7f",
         "output/hunter-clade/cards/datacards/sicarian-infiltrator-princeps-front.jpg": "f2bd26a0752e55a80a99eb06d8a2573cf8ebed1ac52b9e236f8fa408b61eb2b1",
@@ -591,22 +591,23 @@
         "output/hunter-clade/dice/hunter-clade-dice-team.jpg": "b895e2a85d2cd1129501edf2aac7be82aabd01b3125ea0c19c59e09ce815df0c",
         "output/hunter-clade/data/hunter-clade-team-data.json": "688cf3144aaa5189fc7d434236135959855c6117b5c584cf15048fd050a3d9df",
         "config/defaults/tts-script/bag-of-bags-reload-script.lua": "0568079805699a7d3b5f6e93807c0420a7c9fe2c3b297f2273f4dcc4e2aea2b0",
+        "config/defaults/tts-script/burn-action.lua": "64f3acd1c20f708db75996533791fdd4a758b70dcdd8147d38df34d0ef065f0f",
         "config/defaults/tts-script/command-node-custom.lua": "93cd6c7d18759a5b835d3a9f0f3430404b5a6aff324df0aad1bc6309c26d6a6c",
-        "config/defaults/tts-script/datacard-load-stats.lua": "69eeff914a4a313a1d470339b309a3fd432855de2fa2ab69af2b88bbce783e2c",
+        "config/defaults/tts-script/datacard-load-stats.lua": "7562d04d66253df32c2e214e551b36fe5aef48e064a61ca7641d3991adc4deb8",
         "config/defaults/tts-script/display-table-manager-script.lua": "4a2db35e0276b038baa740a9ee8b7ba84d9d551fdfaa0b8d5fcf08eb4da36dd3",
         "config/defaults/tts-script/intermediate-updater.lua": "1a2d6dbc1a8c9c57ba6a3e7a3d4bc4b7a38a6c242a93f6ef3dae698123384d35",
-        "config/defaults/tts-script/kt-hud.lua": "3f00ba930849568f2826f79f18ff85322c4cdac6053d24ba62116978d8d2f8a3",
+        "config/defaults/tts-script/kt-hud.lua": "a83861d3dd3391be7e455dd24c0627b6a5ca81139df44d9177b68676af458f7d",
         "config/defaults/tts-script/kt-model-base.lua": "82ed99edb93bb5894fcee0451064b0765151ded88a4e0ce42f896ece0b107106",
-        "config/defaults/tts-script/kt-tools-connector.lua": "501b14d698088ed670a929c509745c22f595d8af26b445f9813c16ec41cae659",
+        "config/defaults/tts-script/kt-tools-connector.lua": "15df037ac5ab6c9ffbeeb90ee08ca3781d103167bfb15bbdfcaf5c0aa7194076",
         "config/defaults/tts-script/ktui-action-buttons.lua": "7509ca09ee5ff33dcc9ae05b4c93d579eda3dbd68965f51965cdbbe6bc46bc53",
         "config/defaults/tts-script/ktui-extender-board.lua": "d2f5a70fc9fdb36921256aabd69f53143c0f309a1f55ad7934c38a030f4c46e7",
         "config/defaults/tts-script/ktui-extender-modelscript.lua": "efaa258acaadc765e64e274a97c327161d6d9f3f1068582b8e097bdbb87318f7",
         "config/defaults/tts-script/ktui-target-cone.lua": "5c61e9b4437a443ab61011c459cb981aefebc3eeefc5c84b5198ac7e9534a88b",
         "config/defaults/tts-script/model-facing.lua": "371932a2ab90adce6672c746affe7955c955eed9351882f87782351db5930f8e",
         "config/defaults/tts-script/move-tool.lua": "23214fb4e6dfadc4083b2f57b93805a46b20cc07cf30cf849eef81395e441b2c",
-        "config/defaults/tts-script/shared-move-node.lua": "829783e993c67e87393a600c5d1df7ce2d126973e0675cb54ddee816e79ddacb",
-        "config/defaults/tts-script/shared-node-updater.lua": "2354e4d22b4b308946d5a03da953ac578cf987ba107b8023199002be422cd542",
-        "config/defaults/tts-script/shared-targeting-node.lua": "7b5368eab9dbac7e26b63448b9e2bca7ae7bb36fcbf3843e6afa906a796af649",
+        "config/defaults/tts-script/shared-move-node.lua": "5f0b28905c8f85eff16c2700ed092729117c39e9baf526996451797b627d412d",
+        "config/defaults/tts-script/shared-node-updater.lua": "73289bd71fc99e3d8d9ebfc1ce1baf9f5e59d5f809d313bab2c439dd7a86b88a",
+        "config/defaults/tts-script/shared-targeting-node.lua": "2700121192eeef7044deeb2a828bd0d159de8b740434d368b0920c58107fbb1c",
         "config/defaults/tts-script/single-object-updater.lua": "3613b85169e986a8e50ebe221482079e27c18037e3f48920aa0f7e138c0ccacc",
         "config/defaults/tts-script/sprint-movement-tool.lua": "e129f2bd73d91392d1f1147c7259ae12551b5e8750de70e14cad1fc6205ed8a1",
         "config/defaults/tts-script/team-spawner-clean-script.lua": "39b182ccbf048f7782e24154f0f7b5d15c102fbe2a0a75d95fe1eb7ec327ce5b",

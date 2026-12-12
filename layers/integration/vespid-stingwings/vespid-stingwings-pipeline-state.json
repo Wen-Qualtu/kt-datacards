@@ -1,7 +1,7 @@
 {
   "team": "vespid-stingwings",
   "pipeline_version": "2.0",
-  "last_updated": "2026-12-10T22:11:30.199573+00:00",
+  "last_updated": "2026-12-12T12:41:11.517876+00:00",
   "steps": {
     "content_analysis": {
       "outputs": {
@@ -523,18 +523,18 @@
       "outputs": {
         "tts_objects/Vespid Stingwings.json": {
           "path": "output/vespid-stingwings/tts_objects/Vespid Stingwings.json",
-          "hash": "625c104e9a2ec0717bab80ca753caa40e8ba2dbee290e358ca418f28fd00c08c",
-          "modified": "2026-12-10T22:11:29.920140+00:00"
+          "hash": "c817a31268e8be1216c311702771ea6173d179f6152f2f7749cc34c8b3456638",
+          "modified": "2026-12-12T12:41:11.239880+00:00"
         },
         "tts_objects/vespid-stingwings-token-bag.json": {
           "path": "output/vespid-stingwings/tts_objects/vespid-stingwings-token-bag.json",
-          "hash": "fdcad3890ccfad65e85e74c187754654e45d9d035b6d073c2391ff02fe6bf628",
-          "modified": "2026-12-10T22:11:29.963336+00:00"
+          "hash": "c09d21dd6b0e784654d659e94b1e1fb54b54450d0ffd899d5610c13e974f8189",
+          "modified": "2026-12-12T12:41:11.282915+00:00"
         }
       },
-      "completed": "2026-12-10T22:11:30.199573+00:00",
+      "completed": "2026-12-12T12:41:11.517876+00:00",
       "inputs": {
-        "config/team-config.yaml": "44608ac97f6d96719506d3641cfb7b37226a389e765bc8b750d79efebeae076a",
+        "config/team-config.yaml": "076d55478a07707ea030de09a36fe524ba2a46196cef350984c470f4bd618853",
         "config/team-guids.json": "740d5c6c3dc465f79d52338ac56237ce19a1b44e134d5194ec00d69e4dacae9e",
         "output/vespid-stingwings/cards/datacards/oversight-drone-back.jpg": "3946d9f540e468d832799f905ba41f67d651f1fd1eac1734b6586097cf6a29ee",
         "output/vespid-stingwings/cards/datacards/oversight-drone-front.jpg": "50e71cd74c5ab771ed9c1281b53928647a9c8e7c67ba796d234b7b8f8a2fbd71",
@@ -603,22 +603,23 @@
         "output/vespid-stingwings/dice/vespid-stingwings-dice-team.jpg": "7304dd5a3b7770515378457cf02b41a4ae8a919d57a876e15bd4c43b5fffbb90",
         "output/vespid-stingwings/data/vespid-stingwings-team-data.json": "bb8eb69fd789d38516d8a2b7d7267adfc7156801f9a9e455f6ddf29a27176dca",
         "config/defaults/tts-script/bag-of-bags-reload-script.lua": "0568079805699a7d3b5f6e93807c0420a7c9fe2c3b297f2273f4dcc4e2aea2b0",
+        "config/defaults/tts-script/burn-action.lua": "7cf1b9ba3a06027ce6c8506bdbbfc8318187218b39b4badbbb60e02cfa482642",
         "config/defaults/tts-script/command-node-custom.lua": "93cd6c7d18759a5b835d3a9f0f3430404b5a6aff324df0aad1bc6309c26d6a6c",
-        "config/defaults/tts-script/datacard-load-stats.lua": "69eeff914a4a313a1d470339b309a3fd432855de2fa2ab69af2b88bbce783e2c",
+        "config/defaults/tts-script/datacard-load-stats.lua": "7562d04d66253df32c2e214e551b36fe5aef48e064a61ca7641d3991adc4deb8",
         "config/defaults/tts-script/display-table-manager-script.lua": "4a2db35e0276b038baa740a9ee8b7ba84d9d551fdfaa0b8d5fcf08eb4da36dd3",
         "config/defaults/tts-script/intermediate-updater.lua": "1a2d6dbc1a8c9c57ba6a3e7a3d4bc4b7a38a6c242a93f6ef3dae698123384d35",
-        "config/defaults/tts-script/kt-hud.lua": "512f1d37bbd79828d83b5273c513e1b9cdcc05275821e74c4eb4675093d0d7e8",
+        "config/defaults/tts-script/kt-hud.lua": "a83861d3dd3391be7e455dd24c0627b6a5ca81139df44d9177b68676af458f7d",
         "config/defaults/tts-script/kt-model-base.lua": "82ed99edb93bb5894fcee0451064b0765151ded88a4e0ce42f896ece0b107106",
-        "config/defaults/tts-script/kt-tools-connector.lua": "501b14d698088ed670a929c509745c22f595d8af26b445f9813c16ec41cae659",
+        "config/defaults/tts-script/kt-tools-connector.lua": "15df037ac5ab6c9ffbeeb90ee08ca3781d103167bfb15bbdfcaf5c0aa7194076",
         "config/defaults/tts-script/ktui-action-buttons.lua": "7509ca09ee5ff33dcc9ae05b4c93d579eda3dbd68965f51965cdbbe6bc46bc53",
         "config/defaults/tts-script/ktui-extender-board.lua": "d2f5a70fc9fdb36921256aabd69f53143c0f309a1f55ad7934c38a030f4c46e7",
         "config/defaults/tts-script/ktui-extender-modelscript.lua": "efaa258acaadc765e64e274a97c327161d6d9f3f1068582b8e097bdbb87318f7",
         "config/defaults/tts-script/ktui-target-cone.lua": "5c61e9b4437a443ab61011c459cb981aefebc3eeefc5c84b5198ac7e9534a88b",
         "config/defaults/tts-script/model-facing.lua": "371932a2ab90adce6672c746affe7955c955eed9351882f87782351db5930f8e",
         "config/defaults/tts-script/move-tool.lua": "23214fb4e6dfadc4083b2f57b93805a46b20cc07cf30cf849eef81395e441b2c",
-        "config/defaults/tts-script/shared-move-node.lua": "829783e993c67e87393a600c5d1df7ce2d126973e0675cb54ddee816e79ddacb",
-        "config/defaults/tts-script/shared-node-updater.lua": "2354e4d22b4b308946d5a03da953ac578cf987ba107b8023199002be422cd542",
-        "config/defaults/tts-script/shared-targeting-node.lua": "ec0e292fdb283d1c0d232324169ac33aca79018ee3c13b33e08f2ec70a735696",
+        "config/defaults/tts-script/shared-move-node.lua": "5f0b28905c8f85eff16c2700ed092729117c39e9baf526996451797b627d412d",
+        "config/defaults/tts-script/shared-node-updater.lua": "73289bd71fc99e3d8d9ebfc1ce1baf9f5e59d5f809d313bab2c439dd7a86b88a",
+        "config/defaults/tts-script/shared-targeting-node.lua": "2700121192eeef7044deeb2a828bd0d159de8b740434d368b0920c58107fbb1c",
         "config/defaults/tts-script/single-object-updater.lua": "3613b85169e986a8e50ebe221482079e27c18037e3f48920aa0f7e138c0ccacc",
         "config/defaults/tts-script/sprint-movement-tool.lua": "e129f2bd73d91392d1f1147c7259ae12551b5e8750de70e14cad1fc6205ed8a1",
         "config/defaults/tts-script/team-spawner-clean-script.lua": "39b182ccbf048f7782e24154f0f7b5d15c102fbe2a0a75d95fe1eb7ec327ce5b",

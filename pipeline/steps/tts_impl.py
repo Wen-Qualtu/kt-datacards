@@ -47,8 +47,9 @@ from ..utils import tts_saved_objects
 from ..utils import shared_tools
 from ..utils.lua_minify import read_lua
 from ..utils.ktui_model_script import (
-    compose_command_node_loader, compose_ktui_model_script, compose_model_scripts_bundle,
-    EXTENDER_STATIC_DIR, MOVE_TOOL_TAG, SPRINT_TOOL_TAG, compose_extender_static, tagged_block,
+    compose_command_node_loader, compose_ktui_model_script, compose_model_features, compose_model_scripts_bundle,
+    EXTENDER_STATIC_DIR, MOVE_TOOL_TAG, SPRINT_TOOL_TAG, compose_extender_static, model_feature_rules,
+    tagged_block,
 )
 
 # Setup logging
@@ -1811,7 +1812,14 @@ def embed_datacard_stats(bag_obj: dict, team_name: str, output_dir: Path, config
             
             # Get faction rule code if applicable
             faction_rule_code = _get_faction_rule_code(team_name, team_data, operative, team_config)
-            lua_script = card_tools_prefix + datacard_lua_script + "\n\n" + faction_rule_code + "\n\n" + (single_object_updater_script or "")
+            # Team features (e.g. KT_BURN) only on cards whose operative has the weapon rule.
+            weapon_rules_text = " ".join(
+                str((w.get('stats') or {}).get('WR') or '') for w in gm_notes_data.get('weapons') or []
+                if isinstance(w, dict))
+            feature_rules = {rule for rule in model_feature_rules() if rule in weapon_rules_text}
+            features_code = compose_model_features(config_dir, feature_rules) if feature_rules else ""
+            lua_script = (card_tools_prefix + features_code + datacard_lua_script + "\n\n" + faction_rule_code
+                          + "\n\n" + (single_object_updater_script or ""))
             
             # Set GMNotes and Lua script
             card["GMNotes"] = gm_notes_json
