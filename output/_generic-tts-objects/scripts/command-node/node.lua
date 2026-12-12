@@ -1641,7 +1641,7 @@ controls = controls .. '<HorizontalLayout preferredHeight="34" flexibleHeight="0
 .. button("setup_rules", "commandNodeToggleRules",
 currentTeam.useSpecialRules and name .. " added"or "Add ".. name,
 currentTeam.useSpecialRules and "#237A60"or nil)
-if currentTeam.counterRule.options and currentTeam.useSpecialRules then
+if currentTeam.counterRule.options and currentTeam.useSpecialRules and not currentTeam.counterRule.per_operative then
 controls = controls .. button("choose_rules", "commandNodeChooseRules", "Select ".. name)
 end
 controls = controls .. '</HorizontalLayout>'
@@ -1718,7 +1718,7 @@ end
 function commandNodeNext(player)
 if not isSessionPlayer(player) or applying or building or panelRender ~= showRoster then return end
 local rule = currentTeam.counterRule
-if currentTeam.useSpecialRules and rule and rule.options and not currentTeam.rulesChosen then
+if currentTeam.useSpecialRules and rule and rule.options and not rule.per_operative and not currentTeam.rulesChosen then
 local total = 0
 for _, count in pairs(counts) do total = total + count end
 if total > 0 then
@@ -1897,6 +1897,7 @@ resumeColor = playerColor
 self.setLuaScript('NODE_REPO_BASE_URL = "'.. REPO_BASE_URL .. '"\n'
 .. 'KT_NODE_MANIFEST_URL = "'.. KT_NODE_MANIFEST_URL .. '"\n'
 .. 'KT_NODE_VERSION = "'.. entry.version .. '"\n\n'.. logic.text)
+self.script_state = onSave()
 self.reload()
 end)
 end)
@@ -2220,12 +2221,29 @@ marker.setVectorLines({
 }, color = color, thickness = 0.05},
 })
 end
-local function hasLoadout(slot)
+local function ruleAppliesTo(rule, keywords)
+if not rule.applies_to then return true end
+for _, keyword in ipairs(rule.applies_to) do
+for _, operativeKeyword in ipairs(keywords or {}) do
+if keyword:upper() == operativeKeyword:upper() then return true end
+end
+end
+return false
+end
+local function slotRule(slot)
+local rule = currentTeam and currentTeam.counterRule
+if not (currentTeam.useSpecialRules and rule and rule.options and rule.per_operative) then return nil end
+return ruleAppliesTo(rule, operatives[slot.operative].data.keywords) and rule or nil
+end
+local function hasWeaponLoadout(slot)
 local selection = operatives[slot.operative].data.selection
 return selection and selection.groups and #selection.groups > 0
 end
+local function hasLoadout(slot)
+return hasWeaponLoadout(slot) or slotRule(slot) ~= nil
+end
 local function loadoutButtonLabel(slot)
-return slot.loadoutChosen and "Change loadout"or "Choose loadout"
+return (slot.loadoutChosen or slot.ruleChoice) and "Change loadout"or "Choose loadout"
 end
 local function activeGroups(slot, selection)
 local active = {}
@@ -2238,15 +2256,27 @@ return active
 end
 local function loadoutSummary(slot)
 local selection = operatives[slot.operative].data.selection
-local active = activeGroups(slot, selection)
 local lines, longest = {}, 1
-for groupIndex, group in ipairs(selection.groups) do
-local option = active[groupIndex] and group[slot.choices[groupIndex] or 1]
-if option then
-local wrapped, width = wrapWords(cleanText(option.label or "Option", true), 22)
+local function add(text)
+local wrapped, width = wrapWords(text, 22)
 for _, line in ipairs(wrapped) do lines[#lines + 1] = line end
 longest = math.max(longest, width)
 end
+if hasWeaponLoadout(slot) then
+if slot.loadoutChosen then
+local active = activeGroups(slot, selection)
+for groupIndex, group in ipairs(selection.groups) do
+local option = active[groupIndex] and group[slot.choices[groupIndex] or 1]
+if option then add(cleanText(option.label or "Option", true)) end
+end
+else
+add("All weapons")
+end
+end
+local rule = slotRule(slot)
+if rule then
+local option = slot.ruleChoice and rule.options[slot.ruleChoice]
+add(option and option.name or ("Choose ".. rule.name))
 end
 return table.concat(lines, "\n"), math.min(50, math.floor(1000 / longest))
 end
@@ -2262,8 +2292,7 @@ local function refreshSlotTile(slot)
 local marker = getObjectFromGUID(slot.guid)
 if not marker then return end
 if hasLoadout(slot) then
-local summary, fontSize = "All weapons", 50
-if slot.loadoutChosen then summary, fontSize = loadoutSummary(slot) end
+local summary, fontSize = loadoutSummary(slot)
 marker.editButton({index = 1, label = loadoutButtonLabel(slot)})
 marker.editButton({index = 2, label = summary, font_size = fontSize})
 end
@@ -2430,9 +2459,33 @@ end
 end
 end
 end
-panel(selectedSlot .. ". ".. operatives[slot.operative].name, rows,
-button("loadout_all", "commandNodeLoadoutAll", "All weapons", not slot.loadoutChosen and "#237A60"or nil)
-.. button("loadout_done", "commandNodeLoadoutDone", "Done", "#237A60"), nil, rowGroups)
+local rule = slotRule(slot)
+if rule then
+rowGroups[#rows + 1] = #rule.options + 1
+rows[#rows + 1] = '<Text preferredHeight="26" fontSize="16" color="#A8BEB7">'.. xmlEscape(rule.name) .. ': choose one</Text>'
+for optionIndex, option in ipairs(rule.options) do
+rows[#rows + 1] = button("rulechoice_".. optionIndex, "commandNodeSelectRuleChoice",
+(slot.ruleChoice == optionIndex and "[x] "or "[ ] ") .. option.name
+.. (option.rule and (" (".. option.rule .. ")") or ""))
+end
+end
+local footer = button("loadout_done", "commandNodeLoadoutDone", "Done", "#237A60")
+if hasWeaponLoadout(slot) then
+footer = button("loadout_all", "commandNodeLoadoutAll", "All weapons", not slot.loadoutChosen and "#237A60"or nil)
+.. footer
+end
+panel(selectedSlot .. ". ".. operatives[slot.operative].name, rows, footer, nil, rowGroups)
+end
+function commandNodeSelectRuleChoice(player, _, id)
+if not isSessionPlayer(player) or panelRender ~= showSlotLoadout then return end
+local index = tonumber(id:match("^rulechoice_(%d+)$"))
+local slot = slots[selectedSlot]
+local rule = slotRule(slot)
+if index and rule and rule.options[index] then
+slot.ruleChoice = index
+refreshSlotTile(slot)
+showSlotLoadout()
+end
 end
 function commandNodeCreateSlots(player)
 if not isSessionPlayer(player) or building then return end
@@ -2502,7 +2555,7 @@ marker.setName(index .. ". ".. operative.name)
 marker.setColorTint({0, 0, 0})
 marker.addTag("KTCommandNodeSlot-".. self.getGUID())
 local label, fontSize = slotLabel(index, operative.name)
-local loadout = selection and selection.groups and #selection.groups > 0
+local loadout = hasLoadout(slot)
 local buttonScale = {1 / markerScale.x, 12.5, 1 / markerScale.z}
 marker.createButton({label = label,
 click_function = "commandNodeSlotLabel", function_owner = self,
@@ -2513,9 +2566,10 @@ marker.createButton({label = loadoutButtonLabel(slot),
 click_function = "commandNodeSlotLoadout", function_owner = self,
 position = {0, 0.8, 0.8 / markerScale.z}, width = 1000, height = 280, font_size = 110,
 font_color = {1, 1, 1}, color = {0.14, 0.48, 0.38}, scale = buttonScale})
-marker.createButton({label = "All weapons",
+local summary, summarySize = loadoutSummary(slot)
+marker.createButton({label = summary,
 click_function = "commandNodeSlotLabel", function_owner = self,
-position = {0, 0.7, 0.25 / markerScale.z}, width = 0, height = 0, font_size = 50,
+position = {0, 0.7, 0.25 / markerScale.z}, width = 0, height = 0, font_size = summarySize,
 font_color = {0.66, 0.75, 0.72}, scale = buttonScale})
 end
 slot.statsButton = loadout and 3 or 1
@@ -2679,14 +2733,15 @@ data.weapons = weapons
 end
 for key, value in pairs(slot.overrides or {}) do data.stats[key] = value end
 local rule = currentTeam.counterRule
-if currentTeam.useSpecialRules and rule and rule.options then
-local applies = not rule.applies_to
-for _, keyword in ipairs(rule.applies_to or {}) do
-for _, operativeKeyword in ipairs(data.keywords or {}) do
-if keyword:upper() == operativeKeyword:upper() then applies = true end
+local perOperative = slotRule(slot)
+if perOperative then
+local option = slot.ruleChoice and perOperative.options[slot.ruleChoice]
+if not option then
+return nil, "Slot ".. index .. ": choose its ".. perOperative.name .. " (Choose loadout)."
 end
-end
-if applies then
+data.abilities[#data.abilities + 1] = {name = option.name, text = option.text}
+elseif currentTeam.useSpecialRules and rule and rule.options and not rule.per_operative then
+if ruleAppliesTo(rule, data.keywords) then
 local selectCount = rule.select or 1
 local overrideCount = 0
 for _, keyword in ipairs(data.keywords or {}) do

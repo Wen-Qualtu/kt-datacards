@@ -1224,6 +1224,49 @@ assert(cultModels[2].applied.abilities[1].name == "Fleet (Primary)")
 assert(cultModels[2].applied.abilities[2].name == "Chitinous (Secondary)")
 assert(#cultModels[3].applied.abilities == 0)
 for _, model in ipairs(cultModels) do assert(model.uiVisible and not model.counterInstalls) end
+-- Marks of Chaos: chosen per operative on each slot's loadout screen.
+choiceOverride = {
+    name = "Marks of Chaos", select = 1, kind = "choice", per_operative = true,
+    options = {{name = "Khorne", rule = "Wrathful Onslaught", text = "Wrathful Onslaught: severe"},
+        {name = "Nurgle", rule = "Disgusting Vigour", text = "Disgusting Vigour: tough"}},
+}
+cardData.name = "A LEGIONARY"
+cardData.keywords = {"LEGIONARY"}
+extraCards = {copy(cardData)}
+extraCards[1].name = "B LEGIONARY"
+spawnedSlots = {}
+commandNodeStart(nil, "White")
+commandNodeChooseTeam({color = "White"}, nil, "team_1")
+assert(lastXml:find('>Marks of Chaos added</Button>', 1, true))
+assert(not lastXml:find('id="choose_rules"', 1, true), "no team-wide choice")
+commandNodeChangeCount({color = "White"}, nil, "plus_1")
+commandNodeChangeCount({color = "White"}, nil, "plus_2")
+commandNodeNext({color = "White"})
+flushCallbacks()
+assert(#spawnedSlots == 2, "Next doesn't ask: the choice is per operative")
+local legionModels = {}
+for _, marker in ipairs(spawnedSlots) do
+    local model = newObject("Figurine", Vector(0, 1, 0))
+    legionModels[#legionModels + 1] = model
+    hits[string.format("%.1f,%.1f", marker.position.x, marker.position.z)] = {{hit_object = model}}
+end
+commandNodeConfirm({color = "White"})
+flushCallbacks()
+assert(not legionModels[1].applied and messages[#messages]:find("choose its Marks of Chaos", 1, true),
+    "every operative needs its mark: " .. tostring(messages[#messages]))
+commandNodeSelectSlot({color = "White"}, nil, "slot_1")
+assert(lastXml:find("Marks of Chaos: choose one", 1, true) and lastXml:find("[ ] Nurgle (Disgusting Vigour)", 1, true))
+commandNodeSelectRuleChoice({color = "White"}, nil, "rulechoice_2")
+assert(lastXml:find("[x] Nurgle", 1, true))
+commandNodeLoadoutDone({color = "White"})
+commandNodeSelectSlot({color = "White"}, nil, "slot_2")
+commandNodeSelectRuleChoice({color = "White"}, nil, "rulechoice_1")
+commandNodeLoadoutDone({color = "White"})
+commandNodeConfirm({color = "White"})
+flushCallbacks()
+assert(legionModels[1].applied.abilities[#legionModels[1].applied.abilities].name == "Nurgle")
+assert(legionModels[1].applied.abilities[#legionModels[1].applied.abilities].text == "Disgusting Vigour: tough")
+assert(legionModels[2].applied.abilities[#legionModels[2].applied.abilities].name == "Khorne")
 cardData = originalCard
 extraCards = {}
 choicesSupported = false

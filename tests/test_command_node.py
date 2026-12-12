@@ -2771,12 +2771,19 @@ JSON = {decode = function()
 end}
 local delays = {}
 Wait = {time = function(fn, s) delays[#delays + 1] = s; fn() end}
+local menu, said = {}, {}
+function printToColor(text, color) said[#said + 1] = color .. ": " .. text end
 self = {UI = {getXml = function() return xml or "old" end, setXml = function(x) xml = x end},
-    setLuaScript = function(s) set = s end, reload = function() reloads = reloads + 1 end}
+    setLuaScript = function(s) set = s end, reload = function() reloads = reloads + 1 end,
+    addContextMenuItem = function(label, fn) menu[label] = fn end}
 onLoad()
 assert(delays[1] and delays[1] >= 3, "waits after the table loads")
 assert(xml == KT_EXTENDER_XML and xml:find("ExtendUI", 1, true), "buttons come with the logic")
 assert(requests == 4 and prefetches == 3 and set == nil and reloads == 0, "same version: no update, scripts prefetched")
+assert(#said == 0, "the automatic check says nothing")
+menu.Refresh("Red")
+assert(said[1] == "Red: [KT UI extender] Already up to date (version " .. boardV .. ").", said[1])
+requests = 4
 boardV = "new1"
 boardText = {text = "404: Not Found", response_code = 404}
 onLoad()
@@ -2830,7 +2837,7 @@ self = {setName = function() end, getScale = function() return {x = 1, y = 1, z 
     getBoundsNormalized = function() return {size = {x = 1, y = 0.2, z = 1}} end, setVectorLines = function() end,
     createButton = function() end, editButton = function() end, getGUID = function() return "node" end,
     UI = {setXml = function() end},
-    setLuaScript = function(s) set = s end, reload = function() reloads = reloads + 1 end}
+    setLuaScript = function(s) set = s end, reload = function() reloads = reloads + 1; stateAtReload = self.script_state end}
 function getObjectsWithTag() return {} end
 '''
     same_version = node + harness + r'''
@@ -2859,6 +2866,7 @@ assert(set == 'NODE_REPO_BASE_URL = "' .. NODE_REPO_BASE_URL .. '"\nKT_NODE_MANI
     .. KT_NODE_MANIFEST_URL .. '"\nKT_NODE_VERSION = "new1"\n\n-- KT_NODE_LOGIC\nlogic', set)
 assert(reloads == 1 and not teamListRequested())
 assert(onSave() == "resume" and saved.resume == "White")
+assert(stateAtReload == "resume", "the resume state is written before the reload (reload runs no onSave)")
 print("node update passed")
 '''
     resumed = node + harness + r'''
@@ -2917,7 +2925,7 @@ self = {setName = function() end, setDescription = function() end,
     getBoundsNormalized = function() return {size = {x = 1, y = 0.2, z = 1}} end,
     createButton = function() end,
     UI = {setXml = function(xml) if xml ~= "" then menus = menus + 1 end end},
-    setLuaScript = function(s) set = s end, reload = function() reloads = reloads + 1 end}
+    setLuaScript = function(s) set = s end, reload = function() reloads = reloads + 1; stateAtReload = self.script_state end}
 """
     same_version = spawner + harness + r"""
 onLoad()
@@ -2946,6 +2954,7 @@ onSpawnClick(nil, "White")
 assert(set == 'SPAWNER_REPO_BASE_URL = "' .. SPAWNER_REPO_BASE_URL .. '"\nKT_SPAWNER_MANIFEST_URL = "'
     .. KT_SPAWNER_MANIFEST_URL .. '"\nKT_SPAWNER_VERSION = "new1"\n\n-- KT_SPAWNER_LOGIC\nlogic', set)
 assert(reloads == 1 and menus == 0 and onSave() == "resume" and saved.resume == "White")
+assert(stateAtReload == "resume", "the resume state is written before the reload (reload runs no onSave)")
 print("spawner update passed")
 """
     resumed = spawner + harness + r"""
