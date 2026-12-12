@@ -222,10 +222,15 @@ def _short_version(text: str) -> str:
 # keyword (keyword). Links point at main; a build for acc rewrites them
 # (localize_links).
 _MODEL_FEATURES = (
-    # (block tag, match kind, match, script, URL variable, picture)
-    ("KT_BURN", "weaponRule", "Burn", "burn-action.lua", "KT_BURN_TOKEN_URL", "output/nobz-mob/tokens/nobz-mob-burn.png"),
-    ("KT_SKILL_AT_ARMS", "keyword", "KASRKIN", "kasrkin-skill-at-arms.lua", None, None),
-    ("KT_PYROMORTIS", "keyword", "LEGION OF THE DAMNED", "pyromortis-effects.lua", None, None),
+    # (block tag, match kind, match, script, ((URL variable, picture), ...))
+    ("KT_BURN", "weaponRule", "Burn", "burn-action.lua",
+     (("KT_BURN_TOKEN_URL", "output/nobz-mob/tokens/nobz-mob-burn.png"),)),
+    ("KT_SKILL_AT_ARMS", "keyword", "KASRKIN", "kasrkin-skill-at-arms.lua",
+     (("KT_SAA_STRIKE_URL", "config/teams/kasrkin/ui-icons/kasrkin-strike-fast.png"),
+      ("KT_SAA_LIGHT_URL", "config/teams/kasrkin/ui-icons/kasrkin-light-em-up.png"),
+      ("KT_SAA_CADIA_URL", "config/teams/kasrkin/ui-icons/kasrkin-for-cadia.png"),
+      ("KT_SAA_ICE_URL", "config/teams/kasrkin/ui-icons/kasrkin-ice-in-your-veins.png"))),
+    ("KT_PYROMORTIS", "keyword", "LEGION OF THE DAMNED", "pyromortis-effects.lua", ()),
 )
 _RAW_MAIN = "https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/refs/heads/main/"
 
@@ -234,7 +239,7 @@ def card_feature_matches(weapon_rules_text: str, keywords) -> set[str]:
     """The feature matches a card's operative needs (for compose_model_features)."""
     upper = {str(k).upper() for k in (keywords or [])}
     out = set()
-    for _, kind, match, _, _, _ in _MODEL_FEATURES:
+    for _, kind, match, _, _ in _MODEL_FEATURES:
         if (kind == "weaponRule" and match in weapon_rules_text) or (kind == "keyword" and match in upper):
             out.add(match)
     return out
@@ -304,11 +309,11 @@ def compose_model_features(config_dir: Path, matches: set[str] | None = None) ->
     """Code appended after the card loader; `matches` limits it to the features a
     card needs (card_feature_matches; None = all, the Command Node loader)."""
     entries = []
-    for tag, kind, match, script, url_var, picture in _MODEL_FEATURES:
+    for tag, kind, match, script, pictures in _MODEL_FEATURES:
         if matches is not None and match not in matches:
             continue
         body = read_lua(config_dir / "defaults" / "tts-script" / script)
-        if url_var:
+        for url_var, picture in reversed(pictures):
             body = f'{url_var} = "{_RAW_MAIN}{picture}"\n' + body
         entries.append((kind, match, tagged_block(tag, body, _short_version(body))))
     return features_lua(entries) if entries else ""

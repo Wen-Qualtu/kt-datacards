@@ -9875,16 +9875,40 @@ end
 end)()
 -- END KT_BURN --]=]},
     {keyword = "KASRKIN", block = [=[-- START KT_SKILL_AT_ARMS --
--- VERSION 1bd8fb4c1fce --
+-- VERSION 3c3474965c1a --
+KT_SAA_STRIKE_URL = "https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/refs/heads/acc/config/teams/kasrkin/ui-icons/kasrkin-strike-fast.png"
+KT_SAA_LIGHT_URL = "https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/refs/heads/acc/config/teams/kasrkin/ui-icons/kasrkin-light-em-up.png"
+KT_SAA_CADIA_URL = "https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/refs/heads/acc/config/teams/kasrkin/ui-icons/kasrkin-for-cadia.png"
+KT_SAA_ICE_URL = "https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/refs/heads/acc/config/teams/kasrkin/ui-icons/kasrkin-ice-in-your-veins.png"
 ;(function()
 local SEVERE = "Severe"
 local RANGED = "[1E87FF]R[-]"
 local WR_LINE = "[84E680]WR[-]: "
-local LABELS = {strike = "Strike Fast", light = "Light 'Em Up"}
+local KEYS = {"strike", "light", "cadia", "ice"}
+local LABELS = {strike = "Strike Fast", light = "Light 'Em Up", cadia = "For Cadia!",
+    ice = "Ice In Your Veins"}
 local function skill()
     if type(state) ~= "table" then return {} end
     if type(state.kt_skill_at_arms) ~= "table" then state.kt_skill_at_arms = {} end
     return state.kt_skill_at_arms
+end
+local ON_COLOR, OFF_COLOR = "#FFFFFF", "#5A5A5A99"
+local TOKENS = {}
+for _, key in ipairs(KEYS) do TOKENS[key] = {id = "kt_saa_" .. key, icon = "kt_saa_" .. key .. "_icon"} end
+local function tokenLook(key)
+    local on = type(state) == "table" and type(state.kt_skill_at_arms) == "table"
+        and state.kt_skill_at_arms[key] == true
+    return on and ON_COLOR or OFF_COLOR, LABELS[key] .. (on and ": on" or ": off")
+        .. " (click: toggle for all your Kasrkin)"
+end
+local function showTokens()
+    for key, t in pairs(TOKENS) do
+        local color, tip = tokenLook(key)
+        pcall(function()
+            self.UI.setAttribute(t.id, "color", color)
+            self.UI.setAttribute(t.id, "tooltip", tip)
+        end)
+    end
 end
 local function weapons()
     local w = type(state) == "table" and type(state.info) == "table" and state.info.weapons
@@ -9948,6 +9972,8 @@ function ktSkillAtArmsApply(params)
     local saa = skill()
     state.kt_reposition_bonus = params.strike and 1 or nil
     saa.strike = params.strike and true or nil
+    saa.cadia = params.cadia and true or nil
+    saa.ice = params.ice and true or nil
     if params.light and not saa.light then
         applyLight(saa)
     elseif not params.light and saa.light then
@@ -9955,11 +9981,14 @@ function ktSkillAtArmsApply(params)
     end
     saa.light = params.light and true or nil
     if saveState then saveState() end
+    showTokens()
     return true
 end
 function ktSkillAtArmsState()
     local saa = skill()
-    return {strike = saa.strike == true, light = saa.light == true}
+    local out = {}
+    for _, key in ipairs(KEYS) do out[key] = saa[key] == true end
+    return out
 end
 local function isKasrkin(st)
     local cats = type(st) == "table" and type(st.info) == "table" and st.info.categories
@@ -9982,8 +10011,8 @@ local function toggle(pc, key)
     end
     if ktHud then
         local notes = {}
-        for _, k in ipairs({"strike", "light"}) do
-            if k ~= key then notes[#notes + 1] = LABELS[k] .. ": " .. (current[k] and "on" or "off") end
+        for _, k in ipairs(KEYS) do
+            if k ~= key and current[k] then notes[#notes + 1] = LABELS[k] .. ": on" end
         end
         ktHud(pc, {type = "Skill at Arms",
             text = LABELS[key] .. " " .. (current[key] and "on" or "off") .. " for " .. count .. " Kasrkin",
@@ -9993,14 +10022,48 @@ end
 local previousLoad = onLoad
 function onLoad(...)
     if previousLoad then previousLoad(...) end
-    self.addContextMenuItem("Skill: Strike Fast", function(pc) toggle(pc, "strike") end)
-    self.addContextMenuItem("Skill: Light 'Em Up", function(pc) toggle(pc, "light") end)
+    for _, key in ipairs(KEYS) do
+        self.addContextMenuItem("Skill: " .. LABELS[key], function(pc) toggle(pc, key) end)
+    end
     local saa = skill()
     if saa.light and saa.lightBackup and self.getDescription() ~= saa.lightBackup.appliedDesc then
         saa.lightBackup = nil
         applyLight(saa)
         if saveState then saveState() end
     end
+end
+function ktSaaUiClick(player, value, id)
+    local color = player and player.color
+    if not color then return end
+    for _, key in ipairs(KEYS) do
+        if id == TOKENS[key].id then return toggle(color, key) end
+    end
+end
+local URLS = {strike = KT_SAA_STRIKE_URL, light = KT_SAA_LIGHT_URL, cadia = KT_SAA_CADIA_URL,
+    ice = KT_SAA_ICE_URL}
+local assets = {}
+for _, key in ipairs(KEYS) do
+    if type(URLS[key]) == "string" then assets[#assets + 1] = {name = TOKENS[key].icon, url = URLS[key]} end
+end
+if KT_UI_PARTS and #assets == #KEYS then
+    table.insert(KT_UI_PARTS, {
+        assets = assets,
+        xml = function(xml)
+            local images = {}
+            for _, key in ipairs(KEYS) do
+                local color, tip = tokenLook(key)
+                images[#images + 1] = '<Image id="' .. TOKENS[key].id .. '" image="' .. TOKENS[key].icon
+                    .. '" color="' .. color .. '" preserveAspect="true" onClick="ktSaaUiClick"'
+                    .. ' tooltip="' .. tip .. '" />'
+            end
+            local panel = '<HorizontalLayout spacing="3" width="153" height="36" offsetXY="0 -10"'
+                .. ' childForceExpandWidth="false" childAlignment="MiddleCenter">'
+                .. table.concat(images) .. '</HorizontalLayout>'
+            return (xml:gsub('<HorizontalLayout spacing="3" width="[^"]*" height="30"', function(layout)
+                return panel .. "\n    " .. layout
+            end, 1))
+        end,
+    })
 end
 end)()
 -- END KT_SKILL_AT_ARMS --]=]},
