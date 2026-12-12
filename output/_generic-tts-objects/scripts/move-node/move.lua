@@ -3264,6 +3264,10 @@ local function beginMove(pc, forcedBase, mode)
 	scanEnemies(pc)
 	Rules.scanNear(startPos)
 	fallbackMode = (mode == nil) and (forcedBase == nil) and inEnemyRange(p.x, p.y, p.z)
+	if mode == nil and forcedBase == nil and not fallbackMode then
+		local bonus = fromModelState(self, function(d) return tonumber(d.kt_reposition_bonus) end)
+		if bonus and bonus > 0 then baseMove = baseMove + bonus end
+	end
 	modifier     = 0
 	adjustQueue  = 0
 	usedInches   = 0
