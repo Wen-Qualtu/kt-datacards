@@ -842,6 +842,17 @@ assert(not sharedStartMove({guid = "m1", color = "Blue"}), "one session per mode
 assert(not sharedModelEvent({guid = "m1", color = "Blue", event = "number", number = 0}), "only the driver")
 assert(sharedModelEvent({guid = "m1", color = "Red", event = "number", number = 0}))
 assert(vars.KT_SHARED_MOVE_ACTIVE_Red == "")
+-- Kasrkin Strike Fast: +1" on a Reposition only (not on a Charge).
+models.m1.liveState.kt_reposition_bonus = 1
+assert(sharedStartMove({guid = "m1", color = "Red", action = "move"}))
+waits[#waits]()
+assert(hud.ktmove_txt_Red:find(' / 6"', 1, true), "Reposition 7 - 2 + 1: " .. tostring(hud.ktmove_txt_Red))
+assert(sharedModelEvent({guid = "m1", color = "Red", event = "number", number = 0}))
+assert(sharedStartMove({guid = "m1", color = "Red", action = "charge"}))
+waits[#waits]()
+assert(hud.ktmove_txt_Red:find(' / 7"', 1, true), "Charge 7 + 2 - 2, no bonus: " .. tostring(hud.ktmove_txt_Red))
+assert(sharedModelEvent({guid = "m1", color = "Red", event = "number", number = 0}))
+models.m1.liveState.kt_reposition_bonus = nil
 assert(sharedToolsBusy(), "a session or helper spawn is still active")
 onObjectPickUp("Blue", models.m2)
 assert(vars.KT_SHARED_MOVE_ACTIVE_Blue == "")
@@ -1187,7 +1198,7 @@ def test_model_base_keeps_the_npo_tag_on_load():
 
 
 def test_burn_marker_zone_lists_operatives_closest_first():
-    features = ktui_model_script.compose_model_features(CONFIG)
+    features = ktui_model_script.compose_model_features(CONFIG, {"Burn"})
     assert "/refs/heads/main/output/nobz-mob/tokens/nobz-mob-burn.png" in features
     # The model's own HUD (KT_ACTION_BUTTONS carries kt-hud.lua).
     features = (CONFIG / "defaults" / "tts-script" / "kt-hud.lua").read_text(encoding="utf-8") + "\n" + features
@@ -1356,7 +1367,7 @@ def test_load_stats_installs_team_features_on_operatives_that_need_them():
     """KT_MODEL_FEATURES blocks (KT_BURN), appended after the generic card loader,
     go onto operatives with the weapon rule and stay up to date; others never get them."""
     loader = (CONFIG / "defaults" / "tts-script" / "datacard-load-stats.lua").read_text(encoding="utf-8")
-    features = ktui_model_script.features_lua([("Burn", "-- START KT_BURN --\nburn v2\n-- END KT_BURN --")])
+    features = ktui_model_script.features_lua([("weaponRule", "Burn", "-- START KT_BURN --\nburn v2\n-- END KT_BURN --")])
     run_lua(f"""
 JSON = {{encode = function() return "{{}}" end, decode = function() return {{}} end}}
 Player, Color = {{}}, {{}}
@@ -1394,12 +1405,73 @@ print("features ok")
 """, "features ok")
 
 
+def test_kasrkin_skill_at_arms_toggles_for_all_own_kasrkin():
+    """Right-click a Kasrkin -> Strike Fast / Light 'Em Up switches it for all of that
+    player's Kasrkin; Light 'Em Up adds Severe to ranged weapons and undoes it exactly."""
+    features = ktui_model_script.compose_model_features(CONFIG, {"KASRKIN"})
+    assert "KT_SKILL_AT_ARMS" in features and "KT_BURN" not in features
+    block = features.split("block = [", 1)[1]
+    run_lua(features + r"""
+local hud
+local all = {}
+local function mini(name, owner, team, weaponList, desc)
+    local env = setmetatable({}, {__index = _G})
+    local obj = {items = {}, desc = desc, saves = 0}
+    env.state = {owner = owner, info = {categories = {"OPERATIVE", team}, weapons = weaponList}}
+    env.self = {addContextMenuItem = function(label, fn) obj.items[label] = fn end,
+        getDescription = function() return obj.desc end, setDescription = function(d) obj.desc = d end}
+    env.saveState = function() obj.saves = obj.saves + 1 end
+    env.ktHud = function(color, msg) hud = msg end
+    obj.env = env
+    obj.getTable = function() return env.state end
+    obj.call = function(fn, params) return env[fn](params) end
+    all[#all + 1] = obj
+    return obj
+end
+function getObjectsWithTag(tag) assert(tag == "KTUIMini"); return all end
+local desc = "[31B32B]Weapons[-]\n[1E87FF]R[-] Hot-shot lasgun\n[84E680]ATK[-] 4 [84E680]HIT[-] 3+ [84E680]DMG[-] 3/4\n\n"
+    .. "[1E87FF]R[-] Bolt pistol\n[84E680]ATK[-] 4 [84E680]HIT[-] 3+ [84E680]DMG[-] 3/4\n[84E680]WR[-]: Range 8\"\n\n"
+    .. "[F4641D]M[-] Fists\n[84E680]ATK[-] 3 [84E680]HIT[-] 4+ [84E680]DMG[-] 2/3"
+local function guns() return {
+    {name = "[1E87FF]R[-] Hot-shot lasgun", stats = {WR = ""}},
+    {name = "[1E87FF]R[-] Bolt pistol", stats = {WR = "Range 8\""}},
+    {name = "[F4641D]M[-] Fists", stats = {WR = ""}}} end
+local a = mini("A", "me", "KASRKIN", guns(), desc)
+local b = mini("B", "me", "KASRKIN", guns(), desc)
+local theirs = mini("C", "them", "KASRKIN", guns(), desc)
+local other = mini("D", "me", "VETERAN GUARDSMEN", guns(), desc)
+for _, m in ipairs(all) do
+    if m ~= other then assert(load(KT_MODEL_FEATURES[1].block, "saa", "t", m.env))(); m.env.onLoad() end
+end
+-- Strike Fast from A: all my Kasrkin, not the opponent's.
+a.items["Skill: Strike Fast"]("Red")
+assert(a.env.state.kt_reposition_bonus == 1 and b.env.state.kt_reposition_bonus == 1)
+assert(theirs.env.state.kt_reposition_bonus == nil and other.env.state.kt_reposition_bonus == nil)
+assert(hud.text == "Strike Fast on for 2 Kasrkin" and hud.notes[1] == "Light 'Em Up: off", hud.text)
+-- Light 'Em Up from B: Severe on ranged weapons only, in the data and the description.
+b.items["Skill: Light 'Em Up"]("Red")
+local w = a.env.state.info.weapons
+assert(w[1].stats.WR == "Severe" and w[2].stats.WR == "Range 8\", Severe" and w[3].stats.WR == "", w[2].stats.WR)
+assert(a.desc:find("Hot-shot lasgun\n[84E680]ATK[-] 4 [84E680]HIT[-] 3+ [84E680]DMG[-] 3/4\n[84E680]WR[-]: Severe\n", 1, true), a.desc)
+assert(a.desc:find("[84E680]WR[-]: Range 8\", Severe", 1, true) and not a.desc:find("Fists\n[84E680]ATK[-] 3 [84E680]HIT[-] 4+ [84E680]DMG[-] 2/3\n[84E680]WR", 1, true))
+assert(a.env.state.kt_reposition_bonus == 1, "the other option stays")
+assert(theirs.desc == desc)
+-- Both off again: exactly as before.
+a.items["Skill: Light 'Em Up"]("Red")
+a.items["Skill: Strike Fast"]("Red")
+assert(a.desc == desc and b.desc == desc, a.desc)
+assert(a.env.state.info.weapons[1].stats.WR == "" and a.env.state.info.weapons[2].stats.WR == "Range 8\"")
+assert(a.env.state.kt_reposition_bonus == nil)
+print("skill at arms ok")
+""", "skill at arms ok")
+
+
 def test_burn_lives_on_the_model_not_the_shared_tools():
     """Burn is the model's own KT_BURN block (only operatives with a Burn weapon get
     the item); the connector and the Targeting node carry none of it."""
     for name in ("kt-tools-connector.lua", "shared-targeting-node.lua"):
         assert "burn" not in (CONFIG / "defaults" / "tts-script" / name).read_text(encoding="utf-8").lower()
-    features = ktui_model_script.compose_model_features(CONFIG)
+    features = ktui_model_script.compose_model_features(CONFIG, {"Burn"})
     for weapons, expected in (('{{stats = {WR = "Range 6\\", Saturate, Burn*"}}}', "true"), ("{{stats = {WR = \"Lethal 5+\"}}}", "false")):
         run_lua(features + f"""
 local items = {{}}

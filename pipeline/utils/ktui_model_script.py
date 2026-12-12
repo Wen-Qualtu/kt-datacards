@@ -217,18 +217,26 @@ def _short_version(text: str) -> str:
 
 
 # Team features that live on the model as their own tagged block, installed by
-# card Load stats / the Command Node on operatives with a weapon that has the
-# rule (datacard-load-stats.lua modelFeatureBlocks). Links point at main; a
-# build for acc rewrites them (localize_links).
+# card Load stats / the Command Node (wrapped diffAndApply, _FEATURES_INSTALLER)
+# on the operatives that need them: a weapon with the rule (weaponRule) or the
+# keyword (keyword). Links point at main; a build for acc rewrites them
+# (localize_links).
 _MODEL_FEATURES = (
-    # (block tag, weapon rule, script, token picture)
-    ("KT_BURN", "Burn", "burn-action.lua", "output/nobz-mob/tokens/nobz-mob-burn.png"),
+    # (block tag, match kind, match, script, URL variable, picture)
+    ("KT_BURN", "weaponRule", "Burn", "burn-action.lua", "KT_BURN_TOKEN_URL", "output/nobz-mob/tokens/nobz-mob-burn.png"),
+    ("KT_SKILL_AT_ARMS", "keyword", "KASRKIN", "kasrkin-skill-at-arms.lua", None, None),
 )
 _RAW_MAIN = "https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/refs/heads/main/"
 
 
-def model_feature_rules() -> tuple[str, ...]:
-    return tuple(rule for _, rule, _, _ in _MODEL_FEATURES)
+def card_feature_matches(weapon_rules_text: str, keywords) -> set[str]:
+    """The feature matches a card's operative needs (for compose_model_features)."""
+    upper = {str(k).upper() for k in (keywords or [])}
+    out = set()
+    for _, kind, match, _, _, _ in _MODEL_FEATURES:
+        if (kind == "weaponRule" and match in weapon_rules_text) or (kind == "keyword" and match in upper):
+            out.add(match)
+    return out
 
 
 # Appended AFTER the card loader (datacard-load-stats.lua) on the cards that need
@@ -237,22 +245,30 @@ def model_feature_rules() -> tuple[str, ...]:
 # card stays untouched.
 _FEATURES_INSTALLER = '''
 local ktFeatureBaseApply = diffAndApply
-local function ktFeatureBlocks(weapons)
+local function ktFeatureBlocks(data)
     local out = {}
+    local weapons = type(data) == "table" and type(data.weapons) == "table" and data.weapons or {}
+    local keywords = type(data) == "table" and type(data.keywords) == "table" and data.keywords or {}
     for _, feature in ipairs(KT_MODEL_FEATURES) do
-        for _, weapon in ipairs(type(weapons) == "table" and weapons or {}) do
-            local rules = type(weapon) == "table" and type(weapon.stats) == "table" and weapon.stats.WR
-            if type(rules) == "string" and rules:find(feature.weaponRule, 1, true) then
-                out[#out + 1] = feature.block
-                break
+        local needed = false
+        if feature.weaponRule then
+            for _, weapon in ipairs(weapons) do
+                local rules = type(weapon) == "table" and type(weapon.stats) == "table" and weapon.stats.WR
+                if type(rules) == "string" and rules:find(feature.weaponRule, 1, true) then needed = true end
             end
         end
+        if feature.keyword then
+            for _, keyword in ipairs(keywords) do
+                if tostring(keyword):upper() == feature.keyword then needed = true end
+            end
+        end
+        if needed then out[#out + 1] = feature.block end
     end
     return out
 end
 -- Installs (or updates) the blocks an operative needs; re-stamps keep them.
 function diffAndApply(model, data, playerColor, replaceScript, modelScript)
-    local blocks = ktFeatureBlocks(type(data) == "table" and data.weapons)
+    local blocks = ktFeatureBlocks(data)
     local script = modelScript
     if not script and type(KTUI_MODELSCRIPT) == "string" and withMovementBlock then
         script = withMovementBlock(KTUI_MODELSCRIPT)
@@ -272,26 +288,28 @@ end
 '''
 
 
-def features_lua(entries: list[tuple[str, str]]) -> str:
-    """`KT_MODEL_FEATURES` + the installer for (weapon rule, tagged block) pairs."""
+def features_lua(entries: list[tuple[str, str, str]]) -> str:
+    """`KT_MODEL_FEATURES` + the installer for (match kind, match, tagged block)."""
     lines = []
-    for rule, block in entries:
+    for kind, match, block in entries:
         equals = "="
         while "]" + equals + "]" in block:
             equals += "="
-        lines.append(f'    {{weaponRule = "{rule}", block = [{equals}[{block}]{equals}]}},')
+        lines.append(f'    {{{kind} = "{match}", block = [{equals}[{block}]{equals}]}},')
     return "KT_MODEL_FEATURES = {\n" + "\n".join(lines) + "\n}\n" + _FEATURES_INSTALLER
 
 
-def compose_model_features(config_dir: Path, rules: set[str] | None = None) -> str:
-    """Code appended after the card loader; `rules` limits it to the features a
-    card needs (None = all, the Command Node loader). Empty when none apply."""
+def compose_model_features(config_dir: Path, matches: set[str] | None = None) -> str:
+    """Code appended after the card loader; `matches` limits it to the features a
+    card needs (card_feature_matches; None = all, the Command Node loader)."""
     entries = []
-    for tag, rule, script, picture in _MODEL_FEATURES:
-        if rules is not None and rule not in rules:
+    for tag, kind, match, script, url_var, picture in _MODEL_FEATURES:
+        if matches is not None and match not in matches:
             continue
-        body = f'KT_BURN_TOKEN_URL = "{_RAW_MAIN}{picture}"\n' + read_lua(config_dir / "defaults" / "tts-script" / script)
-        entries.append((rule, tagged_block(tag, body, _short_version(body))))
+        body = read_lua(config_dir / "defaults" / "tts-script" / script)
+        if url_var:
+            body = f'{url_var} = "{_RAW_MAIN}{picture}"\n' + body
+        entries.append((kind, match, tagged_block(tag, body, _short_version(body))))
     return features_lua(entries) if entries else ""
 
 
