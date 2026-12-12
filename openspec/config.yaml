@@ -1,0 +1,54 @@
+schema: spec-driven
+githubCopilot:
+  cloudAgent: false
+
+context: |
+  Kill Team datacards + Tabletop Simulator (TTS) tools used live by hundreds of players.
+  Work lands on the acc branch through a PR and is tested in TTS with "(acc)" objects;
+  main only changes by promoting acc (a draft PR the owner reviews). Never touch main directly.
+  Rebuild only the teams a change is about (generate_tts --teams X); never all teams
+  unless the generic card loader changes. Shared-node / extender changes use
+  tools.build_generic_objects.
+  TTS Lua runs in MoonSharp: never JSON.decode large data, no Lua patterns over huge
+  text, max 200 locals per function. Player feedback goes to the shared HUD (ktHud),
+  never the chat.
+  Game rules come from the team's card content (layers/integration/<team>/content) and
+  official FAQs; quote the rule text a requirement implements.
+  GitHub issues are for bugs; OpenSpec changes for features and design.
+
+# Project context (optional)
+# Add only constraints that should guide OpenSpec artifacts and workflows.
+# Include constraints an agent cannot infer by reading the code.
+# Keep general project documentation and discoverable codebase facts out.
+# Example:
+#   context: |
+#     Designs and tasks must cover Windows, macOS, and Linux
+#     Write all artifacts in Spanish
+
+rules:
+  tasks:
+    - Include a TTS test step (what to do on the acc table and what to expect)
+    - Include the rebuild command scoped to the affected teams / generic objects
+    - Tests run with the project venv: $env:PYTHONPATH="."; .venv\Scripts\python.exe -m pytest <files> -q
+
+# Per-artifact rules (optional)
+# Add custom rules for specific artifacts.
+# Example:
+#   rules:
+#     proposal:
+#       - Keep proposals under 500 words
+#       - Always state what is out of scope
+#     tasks:
+#       - Break tasks into chunks of max 2 hours
+
+# Per-operation guidance (optional)
+# Add advisory guidance for how apply and archive work should be conducted.
+# This is separate from artifact rules above.
+# Example:
+#   operations:
+#     apply:
+#       guidance:
+#         - Keep test summaries concise
+#     archive:
+#       guidance:
+#         - Summarize the archive outcome before finishing

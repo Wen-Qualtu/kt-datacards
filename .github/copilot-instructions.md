@@ -69,6 +69,13 @@ Feature branches start from and merge into acc; their builds link to acc.
 - `steps/` — One module per pipeline step
 - `utils/` — Shared helpers (`paths.py` for all path resolution, `artwork.py` for pixel work, etc.)
 
+### Planning: OpenSpec for features, GitHub issues for bugs
+Features and design work are planned as OpenSpec changes in `openspec/changes/<name>/`
+(proposal, specs, design, tasks; skills in `.agents/skills/openspec-*`: propose -> apply ->
+archive). Specs quote the game rule text they implement. GitHub issues are for bug reports;
+a feature request that arrives as an issue gets an OpenSpec change, then the issue is closed
+with a link to it. CLI: `npm.cmd install -g @fission-ai/openspec`, `openspec validate <change> --strict`.
+
 ## Pipeline Steps (`pipeline/main.py` → `STEP_ORDER`)
 1. `front_end` — raw source → per-card split PDFs (`layers/{track}/extracted`)
 2. `extract_artwork` — raw source → lore art + icons (`layers/integration/{team}/artwork`)
