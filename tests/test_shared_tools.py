@@ -1466,6 +1466,55 @@ print("skill at arms ok")
 """, "skill at arms ok")
 
 
+def test_pyromortis_level_sets_apl_and_damage():
+    """LoD Pyromortis on the model: level 2+ = APL 3, level 4 = +1 to both Dmg stats,
+    in the stats and the description, undone exactly; a Load stats in between
+    (fresh stats) gets the effects again."""
+    features = ktui_model_script.compose_model_features(CONFIG, {"LEGION OF THE DAMNED"})
+    assert "KT_PYROMORTIS" in features and "KT_SKILL_AT_ARMS" not in features
+    run_lua(features + r"""
+local desc = "[D36B3E][[84E680]APL[-] [ffffff]2[-]] [[84E680]MOVE[-] [ffffff]6\"[-]]\n[31B32B]Weapons[-]\n"
+    .. "[1E87FF]R[-] Boltgun\n[84E680]ATK[-] 4 [84E680]HIT[-] 3+ [84E680]DMG[-] 3/4\n\n"
+    .. "[F4641D]M[-] Spectral weapons\n[84E680]ATK[-] 4 [84E680]HIT[-] 3+ [84E680]DMG[-] 3/4\n[84E680]WR[-]: Brutal"
+local obj = {desc = desc, saves = 0, refreshes = 0}
+local env = setmetatable({}, {__index = _G})
+local function fresh() return {stats = {APL = 2, Move = 6}, operative_counter_pyromortis = {current = 1},
+    info = {weapons = {{name = "[1E87FF]R[-] Boltgun", stats = {DMG = "3/4"}},
+        {name = "[F4641D]M[-] Spectral weapons", stats = {DMG = "3/4", WR = "Brutal"}}}}} end
+env.state = fresh()
+env.self = {getDescription = function() return obj.desc end, setDescription = function(d) obj.desc = d end}
+env.saveState = function() obj.saves = obj.saves + 1 end
+env.refreshUI = function() obj.refreshes = obj.refreshes + 1 end
+assert(load(KT_MODEL_FEATURES[1].block, "pyro", "t", env))()
+local st = function() return env.state end
+local function at(level) st().operative_counter_pyromortis.current = level; env.refreshUI() end
+at(1)
+assert(st().stats.APL == 2 and obj.desc == desc and obj.saves == 0 and obj.refreshes == 1)
+at(2)
+assert(st().stats.APL == 3 and obj.desc:find("APL[-] [ffffff]3[-]", 1, true), obj.desc)
+assert(st().info.weapons[1].stats.DMG == "3/4")
+at(4)
+assert(st().info.weapons[1].stats.DMG == "4/5" and st().info.weapons[2].stats.DMG == "4/5")
+assert(obj.desc:find("Boltgun\n[84E680]ATK[-] 4 [84E680]HIT[-] 3+ [84E680]DMG[-] 4/5\n", 1, true), obj.desc)
+assert(obj.desc:find("Spectral weapons\n[84E680]ATK[-] 4 [84E680]HIT[-] 3+ [84E680]DMG[-] 4/5\n", 1, true), obj.desc)
+at(4)
+assert(st().info.weapons[1].stats.DMG == "4/5", "applied once")
+at(3)
+assert(st().info.weapons[1].stats.DMG == "3/4" and st().stats.APL == 3)
+at(1)
+assert(st().stats.APL == 2 and obj.desc == desc, obj.desc)
+-- Load stats at level 4: fresh stats and description, the effects come back.
+at(4)
+env.state = fresh(); env.state.operative_counter_pyromortis.current = 4
+env.state.kt_pyromortis = {apl = {orig = 2, applied = 3}, dmg = {["1"] = {orig = "3/4", applied = "4/5"}}}
+obj.desc = desc
+env.refreshUI()
+assert(st().stats.APL == 3 and st().info.weapons[2].stats.DMG == "4/5", tostring(st().stats.APL))
+assert(obj.desc:find("APL[-] [ffffff]3[-]", 1, true) and obj.desc:find("DMG[-] 4/5\n\n", 1, true), obj.desc)
+print("pyromortis ok")
+""", "pyromortis ok")
+
+
 def test_burn_lives_on_the_model_not_the_shared_tools():
     """Burn is the model's own KT_BURN block (only operatives with a Burn weapon get
     the item); the connector and the Targeting node carry none of it."""

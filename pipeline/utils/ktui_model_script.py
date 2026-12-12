@@ -225,6 +225,7 @@ _MODEL_FEATURES = (
     # (block tag, match kind, match, script, URL variable, picture)
     ("KT_BURN", "weaponRule", "Burn", "burn-action.lua", "KT_BURN_TOKEN_URL", "output/nobz-mob/tokens/nobz-mob-burn.png"),
     ("KT_SKILL_AT_ARMS", "keyword", "KASRKIN", "kasrkin-skill-at-arms.lua", None, None),
+    ("KT_PYROMORTIS", "keyword", "LEGION OF THE DAMNED", "pyromortis-effects.lua", None, None),
 )
 _RAW_MAIN = "https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/refs/heads/main/"
 
