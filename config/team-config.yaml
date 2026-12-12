@@ -1053,12 +1053,20 @@ teams:
     faction_rule:
       name: Marks of Chaos
       select: 1
+      # Chosen per operative (Command Node: on each slot's loadout screen).
+      per_operative: true
+      # `rule`: each god's rule on the Marks of Chaos card (its text is used).
       options:
       - name: Khorne
+        rule: Wrathful Onslaught
       - name: Nurgle
+        rule: Disgusting Vigour
       - name: Slaanesh
+        rule: Unnatural Agility
       - name: Tzeentch
+        rule: Empyreal Guidance
       - name: Undivided
+        rule: Vicious Reavers
     tokens:
     - name: Grisly
       shape: round

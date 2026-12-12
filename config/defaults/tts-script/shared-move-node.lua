@@ -2691,6 +2691,12 @@ local function beginMove(pc, forcedBase, mode)
 	-- Starting in enemy control range, a Move can only be a Fall Back: it may
 	-- move through control range (a Dash can't be done there at all).
 	fallbackMode = (mode == nil) and (forcedBase == nil) and inEnemyRange(p.x, p.y, p.z)
+	-- A Reposition bonus the model carries (Kasrkin Strike Fast: state.kt_reposition_bonus).
+	-- Only a Reposition: not a Fall Back, Dash or Charge.
+	if mode == nil and forcedBase == nil and not fallbackMode then
+		local bonus = fromModelState(self, function(d) return tonumber(d.kt_reposition_bonus) end)
+		if bonus and bonus > 0 then baseMove = baseMove + bonus end
+	end
 	modifier     = 0
 	adjustQueue  = 0
 	usedInches   = 0
@@ -3091,3 +3097,5 @@ end
 function onDestroy()
     sharedShutdown()
 end
+
+KT_NODE_RELEASE = "2026-12-12"

@@ -25,7 +25,8 @@ jobs:
         with:
           python-version: "3.11"
       - name: Promote
-        # main only takes pull requests: this pushes promote/<acc sha> and merges it with a PR.
+        # main only takes pull requests: this pushes promote/<acc sha> and opens a DRAFT PR.
+        # It is never merged here: review it, mark it ready and merge it by hand.
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
