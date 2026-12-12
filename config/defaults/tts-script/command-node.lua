@@ -237,6 +237,10 @@ function ktCommandNodeApply(params)
     state.kt_front = front
     state.uiAngle = (-front) % 360
     state.uiPositionIndex = 1
+    -- The player setting up the team owns these models (team-wide rules, table
+    -- Save / Ready find "your" operatives by it), as the Extender does.
+    local player = params.playerColor and Player and Player[params.playerColor]
+    if player and player.steam_id and player.steam_id ~= "" then state.owner = player.steam_id end
     params.model.script_state = JSON.encode(state)
     params.model.measure_movement = true
     params.model.clearButtons()

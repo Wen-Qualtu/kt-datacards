@@ -1507,6 +1507,21 @@ assert(theirs.env.state.kt_skill_at_arms.cadia == nil and b.env.state.info.weapo
 assert(b.attrs["kt_saa_cadia.color"] == "#FFFFFF" and hud.text == "For Cadia! on for 2 Kasrkin", hud.text)
 cardItems["All my Kasrkin: off"]("Red")
 assert(b.env.state.kt_skill_at_arms.cadia == nil and b.desc == desc and a.env.state.kt_reposition_bonus == 1)
+-- Not the owner of any Kasrkin and two owners on the table (mirror match): nothing changes.
+local said
+Player.Green = {steam_id = "nobody", broadcast = function(msg) said = msg end}
+cardItems["All my Kasrkin: on"]("Green")
+assert(a.env.state.kt_skill_at_arms.cadia == nil and said:find("None of the Kasrkin are yours", 1, true), said)
+-- One owner on the table (models loaded from another seat): those are used.
+theirs.env.state.owner = "me"
+cardItems["All my Kasrkin: on"]("Green")
+assert(theirs.env.state.kt_skill_at_arms.cadia and a.env.state.kt_skill_at_arms.cadia)
+cardItems["All my Kasrkin: off"]("Green")
+-- A model with an older block (no ktSkillAtArmsSet): told to Load stats again.
+b.env.ktSkillAtArmsSet = nil
+said = nil
+cardItems["All my Kasrkin: on"]("Green")
+assert(said == "1 Kasrkin have an older script: use Load stats on them again.", tostring(said))
 print("skill at arms ok")
 """, "skill at arms ok")
 

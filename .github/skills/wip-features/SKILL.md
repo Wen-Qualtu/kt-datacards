@@ -28,17 +28,21 @@ only `main` with explicit per-time approval; experimental work on feature branch
 **Branches / PRs (check `gh pr list` - the user merges, often between sessions)**
 - main is still at the #146 promotion. acc is ahead with #147-#156 (Burn token, Command Node
   faction choices, node self-update on load, Refresh / per-operative Marks, Burn on the model,
-  draft promotions, MOUNTED rings), #158 (LoD Pyromortis stats) and #160 (Kasrkin tokens).
-- #159 draft promotion of acc `960f29383` (does NOT contain #158 / #160 / #161). When the user
+  draft promotions, MOUNTED rings), #158 (LoD Pyromortis stats), #160 / #161 (Kasrkin Skill at
+  Arms tokens, option cards, For Cadia!) and #164 (OpenSpec + docs).
+- #159 draft promotion of acc `960f29383` (does NOT contain #158 and later). When the user
   is happy with acc, run `python -m tools.promote --push` again in a clean worktree from
   `origin/acc` (it opens a new draft) and close #159.
-- #161 Kasrkin Skill at Arms per operative + option cards "All my Kasrkin: on / off" + For
-  Cadia! +1 Atk (open into acc).
-- #164 OpenSpec setup + changes + docs (open into acc).
+- `fix/kasrkin-card-owner` (PR into acc): option cards' "All my Kasrkin" fell back to "No
+  Kasrkin of yours" when the models' `state.owner` was another Steam ID (models loaded from
+  another seat / a saved team) or the models had the #160 block (no `ktSkillAtArmsSet`). Now:
+  your Kasrkin, else all Kasrkin when they share one owner, plus a "Load stats again" message
+  for outdated models.
 
 **Waiting for the user's TTS test on acc**
-- LoD Pyromortis stats (#158): counter 2 -> APL 3 on the datasheet; 4 -> Dmg +1; back -> printed.
-- Kasrkin Skill at Arms (#160, #161): tokens per operative, option card items, For Cadia! Atk,
+- LoD Pyromortis stats (#158): TESTED OK by the user (2026-12-12).
+- Kasrkin Skill at Arms (#160, #161): tokens per operative TESTED OK; option card items need a
+  retest after `fix/kasrkin-card-owner`; For Cadia! Atk,
   Light 'Em Up Severe. Strike Fast +1" only works with a Move node that has the
   `kt_reposition_bonus` code: the "(acc)" Move node, or any node after promotion to main.
 
@@ -60,6 +64,16 @@ only `main` with explicit per-time approval; experimental work on feature branch
 - Pyromortis level 2 / 3 / 4 rule TEXT as abilities on the model (stats are done; the
   counteract / two Shoot-Fight / dematerialise texts are not added) - from #148.
 - Exodite Fight action control range 1" horizontal / 4" vertical (not modelled).
+- Card context menu "Update" -> "Update card" (and "Update deck" / "Update token bag" for those
+  objects): label in `config/defaults/tts-script/single-object-updater.lua` (line ~154). That
+  script is on every card of every team, so the change rebuilds ALL boxes: bundle it with the
+  next change that has to rebuild every box anyway (or do it on its own when the user OKs a
+  full rebuild).
+- Card **Load stats** should make the clicking player the model's owner (`state.owner`), like
+  the Extender and (since `fix/kasrkin-card-owner`) the Command Node; today it keeps an
+  existing owner (`datacard-load-stats.lua` ~line 721), so models loaded from another seat /
+  saved team stay "someone else's" for team-wide rules and table Save / Ready. Same full-rebuild
+  caveat as "Update card": do both together.
 - Parked branches: `wip/dynamic-reach-levels` (dynamic reach), `feat/attack-callout-poc`.
 
 **Housekeeping**: merged feature branches on origin can be deleted (`feat/burn-on-model`,
