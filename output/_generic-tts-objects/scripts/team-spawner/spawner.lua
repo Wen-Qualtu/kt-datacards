@@ -45,6 +45,7 @@ local allTeams = {}  -- { {slug, name, url}, ... } sorted by name
 local started = false      -- the update check runs once, on the first click
 local checkingUpdate = false
 local resumeColor = nil    -- set just before a self-update reload, read back in onLoad
+local refreshedColor, refreshedVersion = nil, nil -- Refresh installed an update: say so after the reload
 
 local function slugToName(slug)
     local out = {}
@@ -54,24 +55,38 @@ local function slugToName(slug)
     return table.concat(out, " ")
 end
 
-local function updateSpawner(playerColor, continue)
-    if type(KT_SPAWNER_MANIFEST_URL) ~= "string" then return continue() end
+local function updateSpawner(playerColor, continue, refresh)
+    -- refresh (Refresh item): report the result to that player, don't open the menu.
+    local function done(text)
+        if refresh and playerColor then
+            broadcastToColor("[Kill Team Spawner] " .. text, playerColor, {1, 0.75, 0.3})
+        end
+        return continue()
+    end
+    if type(KT_SPAWNER_MANIFEST_URL) ~= "string" then return done("No update address; keeping this version.") end
     WebRequest.get(KT_SPAWNER_MANIFEST_URL .. "?t=" .. tostring(os.time()), function(req)
-        if req.is_error then return continue() end
+        if req.is_error then return done("Could not read the manifest; keeping this version.") end
         local ok, data = pcall(function() return JSON.decode(req.text or "") end)
         local entry = ok and type(data) == "table" and data.spawner
         if type(entry) ~= "table" or type(entry.file) ~= "string" or not entry.file:match("^[%w%._%-]+$")
             or type(entry.version) ~= "string" or not entry.version:match("^[%w%._%-]+$")
-            or entry.version == KT_SPAWNER_VERSION then
-            return continue()
+            then
+            return done("Could not read the manifest; keeping this version.")
+        end
+        if entry.version == KT_SPAWNER_VERSION then
+            return done("Already up to date (version " .. KT_SPAWNER_VERSION .. ").")
         end
         WebRequest.get(KT_SPAWNER_MANIFEST_URL:match("^(.*/)") .. entry.file .. "?v=" .. entry.version, function(logic)
             local code = tonumber(logic.response_code)
             if logic.is_error or (code and (code < 200 or code >= 300)) or type(logic.text) ~= "string"
                 or not logic.text:find("KT_SPAWNER_LOGIC", 1, true) then
-                return continue()
+                return done("Could not download version " .. entry.version .. "; keeping this one.")
             end
-            resumeColor = playerColor
+            if refresh then
+                refreshedColor, refreshedVersion = playerColor, entry.version
+            else
+                resumeColor = playerColor
+            end
             self.setLuaScript('SPAWNER_REPO_BASE_URL = "' .. REPO_BASE_URL .. '"\n'
                 .. 'KT_SPAWNER_MANIFEST_URL = "' .. KT_SPAWNER_MANIFEST_URL .. '"\n'
                 .. 'KT_SPAWNER_VERSION = "' .. entry.version .. '"\n\n' .. logic.text)
@@ -83,6 +98,9 @@ local function updateSpawner(playerColor, continue)
 end
 
 function onSave()
+    if refreshedColor then
+        return JSON.encode({refreshed = refreshedColor, version = refreshedVersion, at = os.time()})
+    end
     if not resumeColor then return "" end
     return JSON.encode({resume = resumeColor, at = os.time()})
 end
@@ -111,6 +129,16 @@ function onLoad(savedState)
         started = true
         Wait.frames(function() onSpawnClick(nil, saved.resume) end, 5)
     end
+    if ok and type(saved) == "table" and type(saved.refreshed) == "string"
+        and tonumber(saved.at) and math.abs(os.time() - tonumber(saved.at)) < 60 then
+        broadcastToColor("[Kill Team Spawner] Updated to " .. tostring(saved.version) .. ".", saved.refreshed, {1, 0.75, 0.3})
+    end
+    -- Manual update check (the automatic one runs on Spawn Team).
+    self.addContextMenuItem("Refresh", function(playerColor)
+        if checkingUpdate then return end
+        checkingUpdate = true
+        updateSpawner(playerColor, function() checkingUpdate = false end, true)
+    end)
 end
 
 -- Downloaded on the first Spawn Team click, not on load: most tables carry the

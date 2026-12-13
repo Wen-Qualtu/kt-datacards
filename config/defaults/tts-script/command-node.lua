@@ -721,6 +721,7 @@ end
 local started = false
 local checkingUpdate = false
 local resumeColor = nil -- set just before a self-update reload, read back in onLoad
+local refreshedColor, refreshedVersion = nil, nil -- Refresh installed an update: say so after the reload
 
 local function setStartVisible(visible)
     self.editButton({index = 0, label = visible and "Start" or "",
@@ -756,24 +757,38 @@ end
 -- the logic, keeps the three lines (new version) and reloads, then opens the team
 -- list for the same player. A failed download keeps the current logic.
 -- KT_NODE_LOGIC (marker: a downloaded node must contain it)
-local function updateNode(playerColor, continue)
-    if type(KT_NODE_MANIFEST_URL) ~= "string" then return continue() end
+local function updateNode(playerColor, continue, refresh)
+    -- refresh (Refresh item): report the result to that player, don't open the menu.
+    local function done(text)
+        if refresh and playerColor then
+            broadcastToColor("[Command Node] " .. text, playerColor, {1, 0.75, 0.3})
+        end
+        return continue()
+    end
+    if type(KT_NODE_MANIFEST_URL) ~= "string" then return done("No update address; keeping this version.") end
     WebRequest.get(KT_NODE_MANIFEST_URL .. "?t=" .. tostring(os.time()), function(req)
-        if req.is_error then return continue() end
+        if req.is_error then return done("Could not read the manifest; keeping this version.") end
         local ok, data = pcall(function() return JSON.decode(req.text or "") end)
         local entry = ok and type(data) == "table" and data.node
         if type(entry) ~= "table" or type(entry.file) ~= "string" or not entry.file:match("^[%w%._%-]+$")
             or type(entry.version) ~= "string" or not entry.version:match("^[%w%._%-]+$")
-            or entry.version == KT_NODE_VERSION then
-            return continue()
+            then
+            return done("Could not read the manifest; keeping this version.")
+        end
+        if entry.version == KT_NODE_VERSION then
+            return done("Already up to date (version " .. KT_NODE_VERSION .. ").")
         end
         WebRequest.get(KT_NODE_MANIFEST_URL:match("^(.*/)") .. entry.file .. "?v=" .. entry.version, function(logic)
             local code = tonumber(logic.response_code)
             if logic.is_error or (code and (code < 200 or code >= 300)) or type(logic.text) ~= "string"
                 or not logic.text:find("KT_NODE_LOGIC", 1, true) then
-                return continue()
+                return done("Could not download version " .. entry.version .. "; keeping this one.")
             end
-            resumeColor = playerColor
+            if refresh then
+                refreshedColor, refreshedVersion = playerColor, entry.version
+            else
+                resumeColor = playerColor
+            end
             self.setLuaScript('NODE_REPO_BASE_URL = "' .. REPO_BASE_URL .. '"\n'
                 .. 'KT_NODE_MANIFEST_URL = "' .. KT_NODE_MANIFEST_URL .. '"\n'
                 .. 'KT_NODE_VERSION = "' .. entry.version .. '"\n\n' .. logic.text)
@@ -786,11 +801,13 @@ local function updateNode(playerColor, continue)
 end
 
 function onSave()
-    if not resumeColor and #savedCustomTeams == 0 then return "" end
+    if not resumeColor and not refreshedColor and #savedCustomTeams == 0 then return "" end
     local state = {customTeams = savedCustomTeams}
     if resumeColor then
         state.resume = resumeColor
         state.at = os.time()
+    elseif refreshedColor then
+        state.refreshed, state.version, state.at = refreshedColor, refreshedVersion, os.time()
     end
     return JSON.encode(state)
 end
@@ -836,7 +853,20 @@ function onLoad(savedState)
             setStartVisible(false)
             Wait.frames(function() commandNodeStart(nil, saved.resume) end, 5)
         end
+        if type(saved.refreshed) == "string" and tonumber(saved.at)
+            and math.abs(os.time() - tonumber(saved.at)) < 60 then
+            notify(saved.refreshed, "[Command Node] Updated to " .. tostring(saved.version) .. ".")
+        end
     end
+    -- Manual update check (the automatic one runs on Start).
+    self.addContextMenuItem("Refresh", function(playerColor)
+        if sessionColor or checkingUpdate then
+            notify(playerColor, "Finish or cancel the current setup first.")
+            return
+        end
+        checkingUpdate = true
+        updateNode(playerColor, function() checkingUpdate = false end, true)
+    end)
 end
 
 function commandNodeStart(_, playerColor)
