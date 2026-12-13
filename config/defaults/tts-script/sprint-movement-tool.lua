@@ -649,7 +649,7 @@ end
 
 -- The three corridor lines a -> b (centre and both base edges, `side` = unit
 -- vector to one side, `hw` = half the base's width) at foot level: the parts
--- they run into ({height, wall, insig, name}) and whether a line hit Wall terrain.
+-- they run into ({height, wall, insig, razor, name}) and whether a line hit Wall terrain.
 function Ter.corridor(a, b, side, hw)
 	local all, wall = {}, false
 	for _, k in ipairs({ 0, 1, -1 }) do
@@ -658,14 +658,14 @@ function Ter.corridor(a, b, side, hw)
 		if hitWall then wall = true end
 		for key, p in pairs(pieces) do
 			local q = all[key]
-			if not q then all[key] = { top = p.top, obj = p.obj, insig = p.insig }
+			if not q then all[key] = { top = p.top, obj = p.obj, insig = p.insig, razor = p.razor }
 			elseif p.top > q.top then q.top = p.top end
 		end
 	end
 	local list = {}
 	for _, p in pairs(all) do
 		list[#list + 1] = { height = Ter.height(p.top), wall = p.obj ~= nil and Ter.T.isWall(p.obj),
-			insig = p.insig == true, name = Ter.name(p.obj) }
+			insig = p.insig == true, razor = p.razor == true, name = Ter.name(p.obj) }
 	end
 	return list, wall
 end
@@ -1027,8 +1027,10 @@ function Ter.straight(pointer, active)
 	local why = leg.blocked
 	Ter.cur = { leg = leg, why = why }
 	appendCorridor(active, curPos, e, h, why and COL_BLOCKED or COL_LEG)
+	-- The cost breakdown is the rules' (leg.costText), e.g. +1" Accessible +1" razor wire.
+	local cost = type(leg.costText) == "string" and leg.costText or string.format('+%d"', leg.extra)
 	local text = string.format('%.1f"', ((d >= 0) and ceilToShown(d) or math.abs(d)) + leg.extra)
-		.. (d < 0 and " back" or "") .. (leg.extra > 0 and string.format('  (+%d" Accessible)', leg.extra) or "")
+		.. (d < 0 and " back" or "") .. (leg.extra > 0 and ("  (" .. cost .. ")") or "")
 	-- Where it would end, then what is in the way (a later pivot / leg may still
 	-- move it off a place it can't end on; finishing there is refused).
 	if endWhy then text = text .. Ter.note(endWhy) end
