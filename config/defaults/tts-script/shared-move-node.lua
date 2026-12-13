@@ -39,6 +39,7 @@ local PATH_IGNORE_TYPES = { Scripting = true, Surface = true, Hand = true, Card 
                             Dice = true, Tile = true }
 local PATH_IGNORE_TAGS  = { "KTUIMini", "KTUI_ToolActive", "KT24Token", "KT_Objective", "KTMoveCatcher", "KTSprintCatcher", "KTSharedMoveCatcher" }
 local PATH_BOARD_MIN_SIDE = 12  -- Board-type objects this wide are mats/boards, not terrain
+local CLIMB_IGNORE_IN = 0.25    -- rises under this are no climb (and no door crossing)
 local function newTerrain(ignore)
 local T = { PATH_LIFTS_IN = PATH_LIFTS_IN }
 local function toUnits(inches) return inches end
@@ -275,14 +276,15 @@ local function isFloor(obj)
 end
 
 -- What the base would stand on at (x, z) below fromY, and the killzone
--- floor there: highest terrain / floor hit; nil when the ray finds neither.
-local function surface(x, z, fromY)
+-- floor there: highest terrain / floor hit (at most maxY when given: an upper
+-- floor overhead is not under the base); nil when the ray finds neither.
+local function surface(x, z, fromY, maxY)
 	local hits = Physics.cast({ origin = { x = x, y = fromY, z = z },
 		direction = { 0, -1, 0 }, type = 1, max_distance = toUnits(40) })
 	local top, floor = nil, nil
 	for _, h in ipairs(hits or {}) do
 		local obj = h.hit_object
-		if h.point and not ignore(obj) then
+		if h.point and not ignore(obj) and (maxY == nil or h.point.y <= maxY) then
 			if isFloor(obj) then
 				if floor == nil or h.point.y > floor then floor = h.point.y end
 				if top == nil or h.point.y > top then top = h.point.y end
@@ -294,9 +296,117 @@ local function surface(x, z, fromY)
 	return top, floor
 end
 
+-- The leg a -> b (centre line) against every open access point: the base's
+-- CENTRE crossing its halfway line within the open span is a way through
+-- (+ACCESS_COST each); crossing it elsewhere along the piece is through its
+-- wall. Returns accessCount, blocked.
+local function crossOpenings(a, b, hw)
+	local count, blocked = 0, false
+	for _, g in pairs(openings) do
+		local ua, va = toLocalFrame(g.frame, a.x, a.z)
+		local ub, vb = toLocalFrame(g.frame, b.x, b.z)
+		local alA, acA = g.alongX and ua or va, g.alongX and va or ua
+		local alB, acB = g.alongX and ub or vb, g.alongX and vb or ub
+		if (acA > 0) ~= (acB > 0) and math.abs(acA - acB) > 1e-9 then
+			local t = acA / (acA - acB)
+			local along = alA + (alB - alA) * t
+			if math.abs(along) <= g.halfLen + hw then
+				if along >= g.lo and along <= g.hi then
+					count = count + 1
+				else
+					blocked = true
+				end
+			end
+		end
+	end
+	return count, blocked
+end
+
+-- Doors that are only part of a building's mesh (Volkus ruins / strongholds,
+-- Octarius buildings): no separate object to find, so they are listed per
+-- building MESH (the file id at the end of its mesh URL) as door lines in the
+-- mesh's own coordinates (found from the models: the door panel's span on the
+-- wall). A leg whose base CENTRE crosses a door line goes through the door:
+-- Accessible, +ACCESS_COST, and that building is no climb for that leg -- but
+-- only at the door's own LEVEL (5th value: its floor in mesh y): walking through
+-- a ground-floor door on the floor, or dropping off a Vantage through an opening
+-- in its rampart (Stronghold 2: no rampart to climb, +1" Accessible, the drop
+-- still costs). A drop from a Vantage over a ground-floor door is no door
+-- crossing, and nothing counts as a door on a climb.
+-- TTS mirrors OBJ meshes on x; Global KT_MOVE_DOOR_MIRROR = false undoes that
+-- (debug, from the test node) in case a door shows up on the wrong side.
+-- One local table: the enclosing function is close to Lua's 200-local limit.
+local Doors = (function()
+	local D = { segs = {} }
+	local DOOR_LEVEL_IN = 0.6   -- the base must be this close to a door's floor to go through it
+	local MESH_DOORS = {
+		-- Volkus
+		["AD671DAAEC50D82C1A73515931A59AADFE3AB5A2"] = { { 0.35, -3.40, 1.48, -3.40, 0 } },   -- Stronghold
+		["8751201E85CFFF5A52FC0377CBEB9D46D0A30182"] = {                                       -- Stronghold 2:
+			{ 3.74, -0.37, 3.74, 0.51, 0 },       -- the door
+			{ 3.74, -0.30, 3.74, 0.45, 2.90 },    -- the opening in the rampart above it
+		},
+		["4D04F0ACACDB65108880718A329CEBBDF7CA55AE"] = { { -0.38, -2.20, 0.65, -2.20, 0 } },  -- Large Ruin
+		["DE502F598CA96040DFE03B564D2F38A31D165FA8"] = { { -0.96, 1.88, 0.45, 1.88, 0 } },    -- Large Ruin 2
+		-- Octarius
+		["AB485627B5B6A87F6CBFDF62C3FAE711DF8D8EB3"] = { { -1.20, 0.90, 0.04, 0.90, 0 } },    -- Heavy, Door, Vantage (round door: its widest span)
+		["C2D85719F06A5F3F0E5FC0276D54AB8DDE12A753"] = { { 0.19, 1.30, 0.90, 1.30, 0 } },     -- Heavy, Door, Vantage, Hatch
+	}
+
+	local function meshKey(obj)
+		local ok, c = pcall(function() return obj.getCustomObject() end)
+		local url = ok and type(c) == "table" and c.mesh or nil
+		if type(url) ~= "string" then return nil end
+		return (url:match("(%x+)/?$") or ""):upper()
+	end
+
+	-- Door lines in world space for every listed building on the table (taken
+	-- once per move: buildings don't move during it).
+	function D.scan()
+		D.segs = {}
+		local mx = (Global.getVar("KT_MOVE_DOOR_MIRROR") == false) and 1 or -1
+		for _, obj in ipairs(getAllObjects() or {}) do
+			if obj.getCustomObject and obj.positionToWorld then
+				local doors = MESH_DOORS[meshKey(obj) or ""]
+				for _, d in ipairs(doors or {}) do
+					local p = obj.positionToWorld({ mx * d[1], d[5] or 0, d[2] })
+					local q = obj.positionToWorld({ mx * d[3], d[5] or 0, d[4] })
+					D.segs[#D.segs + 1] = { ax = p.x, az = p.z, bx = q.x, bz = q.z, y = math.min(p.y, q.y), key = guidKey(obj) }
+				end
+			end
+		end
+	end
+
+	-- Doors the centre line a -> b passes through: count and { [building key] = true }.
+	-- The base crosses at the start height on a level leg or a drop (it walks
+	-- level, then drops at the end); a climb never goes through a door.
+	function D.cross(a, b)
+		local count, through = 0, {}
+		if b.y > a.y + toUnits(CLIMB_IGNORE_IN) then return count, through end
+		local rx, rz = b.x - a.x, b.z - a.z
+		for _, s in ipairs(D.segs) do
+			local sx, sz = s.bx - s.ax, s.bz - s.az
+			local den = rx * sz - rz * sx
+			if math.abs(den) > 1e-9 and math.abs(a.y - s.y) <= toUnits(DOOR_LEVEL_IN) then
+				local qx, qz = s.ax - a.x, s.az - a.z
+				local t = (qx * sz - qz * sx) / den     -- along the leg
+				local u = (qx * rz - qz * rx) / den     -- along the door
+				if t >= 0 and t <= 1 and u >= 0 and u <= 1 then
+					count = count + 1
+					through[s.key] = true
+				end
+			end
+		end
+		return count, through
+	end
+
+	return D
+end)()
+
 T.isPathTerrain, T.samePiece, T.topOf, T.nameStarts, T.firstLine = isPathTerrain, samePiece, topOf, nameStarts, firstLine
 T.toLocalFrame, T.guidKey, T.scanOpenings, T.isInsignificant = toLocalFrame, guidKey, scanOpenings, isInsignificant
 T.isRazorWire, T.isWall, T.lineTerrain, T.isFloor, T.surface = isRazorWire, isWall, lineTerrain, isFloor, surface
+T.crossOpenings, T.Doors = crossOpenings, Doors
 return T
 end
 
@@ -407,7 +517,6 @@ local COL_DOOR       = { 0.25, 0.55, 1.00 }  -- a door in a building's mesh (blu
 -- foot level, so walking UNDER an overhang is not a climb. AUTO_PENALTY = false
 -- keeps the colouring but leaves the cost to the 1/2 keys.
 local AUTO_PENALTY    = true
-local CLIMB_IGNORE_IN = 0.25
 local CLIMB_MIN_COST  = 2
 local DROP_FREE_IN    = 2
 -- Close Quarters (Gallowdark, Tomb World): walls block movement outright. An
@@ -712,113 +821,7 @@ local T = bridge.terrain(function(o) return o == self or o == bridge.host or o =
 local isPathTerrain, topOf, nameStarts, firstLine, toLocalFrame = T.isPathTerrain, T.topOf, T.nameStarts, T.firstLine, T.toLocalFrame
 local openings, openingKeys, guidKey, scanOpenings = T.openings, T.openingKeys, T.guidKey, T.scanOpenings
 local isInsignificant, isRazorWire, isWall, lineTerrain = T.isInsignificant, T.isRazorWire, T.isWall, T.lineTerrain
-
--- The leg a -> b (centre line) against every open access point: the base's
--- CENTRE crossing its halfway line within the open span is a way through
--- (+ACCESS_COST each); crossing it elsewhere along the piece is through its
--- wall. Returns accessCount, blocked.
-local function crossOpenings(a, b, hw)
-	local count, blocked = 0, false
-	for _, g in pairs(openings) do
-		local ua, va = toLocalFrame(g.frame, a.x, a.z)
-		local ub, vb = toLocalFrame(g.frame, b.x, b.z)
-		local alA, acA = g.alongX and ua or va, g.alongX and va or ua
-		local alB, acB = g.alongX and ub or vb, g.alongX and vb or ub
-		if (acA > 0) ~= (acB > 0) and math.abs(acA - acB) > 1e-9 then
-			local t = acA / (acA - acB)
-			local along = alA + (alB - alA) * t
-			if math.abs(along) <= g.halfLen + hw then
-				if along >= g.lo and along <= g.hi then
-					count = count + 1
-				else
-					blocked = true
-				end
-			end
-		end
-	end
-	return count, blocked
-end
-
--- Doors that are only part of a building's mesh (Volkus ruins / strongholds,
--- Octarius buildings): no separate object to find, so they are listed per
--- building MESH (the file id at the end of its mesh URL) as door lines in the
--- mesh's own coordinates (found from the models: the door panel's span on the
--- wall). A leg whose base CENTRE crosses a door line goes through the door:
--- Accessible, +ACCESS_COST, and that building is no climb for that leg -- but
--- only at the door's own LEVEL (5th value: its floor in mesh y): walking through
--- a ground-floor door on the floor, or dropping off a Vantage through an opening
--- in its rampart (Stronghold 2: no rampart to climb, +1" Accessible, the drop
--- still costs). A drop from a Vantage over a ground-floor door is no door
--- crossing, and nothing counts as a door on a climb.
--- TTS mirrors OBJ meshes on x; Global KT_MOVE_DOOR_MIRROR = false undoes that
--- (debug, from the test node) in case a door shows up on the wrong side.
--- One local table: the enclosing function is close to Lua's 200-local limit.
-local Doors = (function()
-	local D = { segs = {} }
-	local DOOR_LEVEL_IN = 0.6   -- the base must be this close to a door's floor to go through it
-	local MESH_DOORS = {
-		-- Volkus
-		["AD671DAAEC50D82C1A73515931A59AADFE3AB5A2"] = { { 0.35, -3.40, 1.48, -3.40, 0 } },   -- Stronghold
-		["8751201E85CFFF5A52FC0377CBEB9D46D0A30182"] = {                                       -- Stronghold 2:
-			{ 3.74, -0.37, 3.74, 0.51, 0 },       -- the door
-			{ 3.74, -0.30, 3.74, 0.45, 2.90 },    -- the opening in the rampart above it
-		},
-		["4D04F0ACACDB65108880718A329CEBBDF7CA55AE"] = { { -0.38, -2.20, 0.65, -2.20, 0 } },  -- Large Ruin
-		["DE502F598CA96040DFE03B564D2F38A31D165FA8"] = { { -0.96, 1.88, 0.45, 1.88, 0 } },    -- Large Ruin 2
-		-- Octarius
-		["AB485627B5B6A87F6CBFDF62C3FAE711DF8D8EB3"] = { { -1.20, 0.90, 0.04, 0.90, 0 } },    -- Heavy, Door, Vantage (round door: its widest span)
-		["C2D85719F06A5F3F0E5FC0276D54AB8DDE12A753"] = { { 0.19, 1.30, 0.90, 1.30, 0 } },     -- Heavy, Door, Vantage, Hatch
-	}
-
-	local function meshKey(obj)
-		local ok, c = pcall(function() return obj.getCustomObject() end)
-		local url = ok and type(c) == "table" and c.mesh or nil
-		if type(url) ~= "string" then return nil end
-		return (url:match("(%x+)/?$") or ""):upper()
-	end
-
-	-- Door lines in world space for every listed building on the table (taken
-	-- once per move: buildings don't move during it).
-	function D.scan()
-		D.segs = {}
-		local mx = (Global.getVar("KT_MOVE_DOOR_MIRROR") == false) and 1 or -1
-		for _, obj in ipairs(getAllObjects() or {}) do
-			if obj.getCustomObject and obj.positionToWorld then
-				local doors = MESH_DOORS[meshKey(obj) or ""]
-				for _, d in ipairs(doors or {}) do
-					local p = obj.positionToWorld({ mx * d[1], d[5] or 0, d[2] })
-					local q = obj.positionToWorld({ mx * d[3], d[5] or 0, d[4] })
-					D.segs[#D.segs + 1] = { ax = p.x, az = p.z, bx = q.x, bz = q.z, y = math.min(p.y, q.y), key = guidKey(obj) }
-				end
-			end
-		end
-	end
-
-	-- Doors the centre line a -> b passes through: count and { [building key] = true }.
-	-- The base crosses at the start height on a level leg or a drop (it walks
-	-- level, then drops at the end); a climb never goes through a door.
-	function D.cross(a, b)
-		local count, through = 0, {}
-		if b.y > a.y + toUnits(CLIMB_IGNORE_IN) then return count, through end
-		local rx, rz = b.x - a.x, b.z - a.z
-		for _, s in ipairs(D.segs) do
-			local sx, sz = s.bx - s.ax, s.bz - s.az
-			local den = rx * sz - rz * sx
-			if math.abs(den) > 1e-9 and math.abs(a.y - s.y) <= toUnits(DOOR_LEVEL_IN) then
-				local qx, qz = s.ax - a.x, s.az - a.z
-				local t = (qx * sz - qz * sx) / den     -- along the leg
-				local u = (qx * rz - qz * rx) / den     -- along the door
-				if t >= 0 and t <= 1 and u >= 0 and u <= 1 then
-					count = count + 1
-					through[s.key] = true
-				end
-			end
-		end
-		return count, through
-	end
-
-	return D
-end)()
+local crossOpenings, Doors = T.crossOpenings, T.Doors
 
 -- --------------------------------- jumps, gaps, Accessible floors, budget ---
 -- One local for all of it (the 200-local limit).
