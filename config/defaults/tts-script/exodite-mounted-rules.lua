@@ -5,8 +5,8 @@
 -- ktSprintRules(p) -- Drakesteed Agility, the Leap ploy and the pivot FAQ, asked by
 --   the KT Move node's Sprint / Turn / Leap (heights in inches above the killzone
 --   floor; the node only asks while the model has KT_SPRINT_RULES):
---     kind "leg":   p.pieces = {{height, wall, insig, razor, name}}, p.wall
---                   -> {extra, costText, blocked, notes}
+--     kind "leg":   p.pieces = {{height, wall, insig, razor, name}}, p.wall, p.access
+--                   (open doors / mesh doors gone through) -> {extra, costText, blocked, notes}
 --     kind "leap":  same pieces                                 -> {blocked}
 --     kind "pivot": p.hits = {{height, wall, insig}}             -> {blocked}
 --     kind "end":   p.lo, p.hi (surface under the base), p.onOperative -> {blocked}
@@ -70,6 +70,8 @@ function ktSprintRules(p)
 				end
 			end
 		end
+		-- An access point (open door, breach, a door in a building) is Accessible: +1" each.
+		if p.kind == "leg" then accessible = accessible + (tonumber(p.access) or 0) end
 		out.extra = accessible + razor
 		local parts = {}
 		if accessible > 0 then parts[#parts + 1] = string.format('+%d" Accessible', accessible) end

@@ -548,7 +548,7 @@ local function clampLeapPos(desired, heading)
 	return { x = leapOrig.x + ux * lo, y = startY, z = leapOrig.z + uz * lo }
 end
 local TERRAIN_HELPERS = bridge.terrain
-local Ter = { auto = true, T = nil, minis = {}, floor = 0, STEP_IN = 0.5, WARN = "FF9F1A" }
+local Ter = { auto = true, T = nil, minis = {}, floor = 0, STEP_IN = 0.5, REACH_IN = 2.5, WARN = "FF9F1A" }
 function Ter.on() return Ter.auto and Ter.T ~= nil and Ter.rules end
 function Ter.begin()
 	Ter.auto = true
@@ -561,6 +561,7 @@ function Ter.begin()
 	Ter.minis = {}
 	if not Ter.T then return end
 	pcall(Ter.T.scanOpenings)
+	pcall(Ter.T.Doors.scan)
 	local p = self.getPosition()
 	local _, floor = Ter.T.surface(p.x, p.z, p.y + toUnits(0.3))
 	Ter.floor = floor or p.y
@@ -607,12 +608,17 @@ function Ter.corridor(a, b, side, hw)
 			elseif p.top > q.top then q.top = p.top end
 		end
 	end
+	local ca, cb = { x = a.x, y = startY, z = a.z }, { x = b.x, y = startY, z = b.z }
+	local doors, through = Ter.T.Doors.cross(ca, cb)
+	local openings, besideOpening = Ter.T.crossOpenings(ca, cb, hw)
+	for key in pairs(through) do all[key] = nil end
+	if besideOpening then wall = true end
 	local list = {}
 	for _, p in pairs(all) do
 		list[#list + 1] = { height = Ter.height(p.top), wall = p.obj ~= nil and Ter.T.isWall(p.obj),
 			insig = p.insig == true, razor = p.razor == true, name = Ter.name(p.obj) }
 	end
-	return list, wall
+	return list, wall, doors + openings
 end
 function Ter.leg(a, b, heading)
 	if not Ter.on() then return { extra = 0, notes = {} } end
@@ -620,8 +626,8 @@ function Ter.leg(a, b, heading)
 	if dx * dx + dz * dz < 1e-8 then return { extra = 0, notes = {} } end
 	local key = string.format("L%.2f|%.2f|%.2f|%.2f", a.x, a.z, b.x, b.z)
 	if Ter.cache[key] then return Ter.cache[key] end
-	local pieces, wall = Ter.corridor(a, b, dirFromHeading(heading + 90), halfWide())
-	local out = Ter.ask({ kind = "leg", pieces = pieces, wall = wall })
+	local pieces, wall, access = Ter.corridor(a, b, dirFromHeading(heading + 90), halfWide())
+	local out = Ter.ask({ kind = "leg", pieces = pieces, wall = wall, access = access })
 	Ter.cache[key] = out
 	return out
 end
@@ -661,6 +667,9 @@ function Ter.endCheck(pos, heading)
 	local lo, hi = nil, nil
 	for _, p in ipairs(Ter.outline(pos.x, pos.z, heading, 12)) do
 		local top = Ter.T.surface(p.x, p.z, startY + toUnits(6)) or Ter.floor
+		if Ter.height(top) > Ter.REACH_IN and Ter.overhead(nil, p.x, p.z, top) then
+			top = Ter.T.surface(p.x, p.z, startY + toUnits(6), startY + toUnits(Ter.REACH_IN)) or Ter.floor
+		end
 		lo, hi = math.min(lo or top, top), math.max(hi or top, top)
 	end
 	local why = Ter.ask({ kind = "end", lo = Ter.height(lo), hi = Ter.height(hi),
@@ -668,6 +677,19 @@ function Ter.endCheck(pos, heading)
 	local y = (not why and Ter.height(hi) >= Ter.STEP_IN and toInches(hi - lo) < Ter.STEP_IN) and hi or nil
 	Ter.cache[key] = { why = why, y = y }
 	return why, y
+end
+function Ter.overhead(obj, x, z, topY)
+	local hits = Physics.cast({ origin = { x = x, y = startY + toUnits(0.1), z = z },
+		direction = { 0, 1, 0 }, type = 1, max_distance = math.max(0, topY - startY) })
+	local key = obj and Ter.T.guidKey(obj)
+	for _, h in ipairs(hits or {}) do
+		local o = h.hit_object
+		if h.point and o and Ter.T.isPathTerrain(o) and (key == nil or Ter.T.guidKey(o) == key)
+			and h.point.y > startY + toUnits(Ter.STEP_IN) then
+			return true
+		end
+	end
+	return false
 end
 function Ter.pivot(pos, heading, origin, delta)
 	if not Ter.on() or math.abs(delta) < 1e-3 then return nil end
@@ -687,7 +709,8 @@ function Ter.pivot(pos, heading, origin, delta)
 				direction = { 0, -1, 0 }, type = 1, max_distance = toUnits(12) })
 			for _, r in ipairs(hits or {}) do
 				local obj = r.hit_object
-				if r.point and Ter.T.isPathTerrain(obj) and not Ter.T.openingKeys[Ter.T.guidKey(obj)] then
+				if r.point and Ter.T.isPathTerrain(obj) and not Ter.T.openingKeys[Ter.T.guidKey(obj)]
+					and not (Ter.height(r.point.y) > Ter.REACH_IN and Ter.overhead(obj, p.x, p.z, r.point.y)) then
 					local k = Ter.T.guidKey(obj)
 					local q = found[k]
 					if not q then
@@ -1504,6 +1527,7 @@ local PATH_IGNORE_TYPES = { Scripting = true, Surface = true, Hand = true, Card 
                             Dice = true, Tile = true }
 local PATH_IGNORE_TAGS  = { "KTUIMini", "KTUI_ToolActive", "KT24Token", "KT_Objective", "KTMoveCatcher", "KTSprintCatcher", "KTSharedMoveCatcher" }
 local PATH_BOARD_MIN_SIDE = 12
+local CLIMB_IGNORE_IN = 0.25
 local function newTerrain(ignore)
 local T = { PATH_LIFTS_IN = PATH_LIFTS_IN }
 local function toUnits(inches) return inches end
@@ -1685,13 +1709,13 @@ local function isFloor(obj)
 	local ok, b = pcall(obj.getBoundsNormalized)
 	return ok and b and math.min(b.size.x, b.size.z) >= PATH_BOARD_MIN_SIDE
 end
-local function surface(x, z, fromY)
+local function surface(x, z, fromY, maxY)
 	local hits = Physics.cast({ origin = { x = x, y = fromY, z = z },
 		direction = { 0, -1, 0 }, type = 1, max_distance = toUnits(40) })
 	local top, floor = nil, nil
 	for _, h in ipairs(hits or {}) do
 		local obj = h.hit_object
-		if h.point and not ignore(obj) then
+		if h.point and not ignore(obj) and (maxY == nil or h.point.y <= maxY) then
 			if isFloor(obj) then
 				if floor == nil or h.point.y > floor then floor = h.point.y end
 				if top == nil or h.point.y > top then top = h.point.y end
@@ -1702,9 +1726,86 @@ local function surface(x, z, fromY)
 	end
 	return top, floor
 end
+local function crossOpenings(a, b, hw)
+	local count, blocked = 0, false
+	for _, g in pairs(openings) do
+		local ua, va = toLocalFrame(g.frame, a.x, a.z)
+		local ub, vb = toLocalFrame(g.frame, b.x, b.z)
+		local alA, acA = g.alongX and ua or va, g.alongX and va or ua
+		local alB, acB = g.alongX and ub or vb, g.alongX and vb or ub
+		if (acA > 0) ~= (acB > 0) and math.abs(acA - acB) > 1e-9 then
+			local t = acA / (acA - acB)
+			local along = alA + (alB - alA) * t
+			if math.abs(along) <= g.halfLen + hw then
+				if along >= g.lo and along <= g.hi then
+					count = count + 1
+				else
+					blocked = true
+				end
+			end
+		end
+	end
+	return count, blocked
+end
+local Doors = (function()
+	local D = { segs = {} }
+	local DOOR_LEVEL_IN = 0.6
+	local MESH_DOORS = {
+		["AD671DAAEC50D82C1A73515931A59AADFE3AB5A2"] = { { 0.35, -3.40, 1.48, -3.40, 0 } },
+		["8751201E85CFFF5A52FC0377CBEB9D46D0A30182"] = {
+			{ 3.74, -0.37, 3.74, 0.51, 0 },
+			{ 3.74, -0.30, 3.74, 0.45, 2.90 },
+		},
+		["4D04F0ACACDB65108880718A329CEBBDF7CA55AE"] = { { -0.38, -2.20, 0.65, -2.20, 0 } },
+		["DE502F598CA96040DFE03B564D2F38A31D165FA8"] = { { -0.96, 1.88, 0.45, 1.88, 0 } },
+		["AB485627B5B6A87F6CBFDF62C3FAE711DF8D8EB3"] = { { -1.20, 0.90, 0.04, 0.90, 0 } },
+		["C2D85719F06A5F3F0E5FC0276D54AB8DDE12A753"] = { { 0.19, 1.30, 0.90, 1.30, 0 } },
+	}
+	local function meshKey(obj)
+		local ok, c = pcall(function() return obj.getCustomObject() end)
+		local url = ok and type(c) == "table" and c.mesh or nil
+		if type(url) ~= "string" then return nil end
+		return (url:match("(%x+)/?$") or ""):upper()
+	end
+	function D.scan()
+		D.segs = {}
+		local mx = (Global.getVar("KT_MOVE_DOOR_MIRROR") == false) and 1 or -1
+		for _, obj in ipairs(getAllObjects() or {}) do
+			if obj.getCustomObject and obj.positionToWorld then
+				local doors = MESH_DOORS[meshKey(obj) or ""]
+				for _, d in ipairs(doors or {}) do
+					local p = obj.positionToWorld({ mx * d[1], d[5] or 0, d[2] })
+					local q = obj.positionToWorld({ mx * d[3], d[5] or 0, d[4] })
+					D.segs[#D.segs + 1] = { ax = p.x, az = p.z, bx = q.x, bz = q.z, y = math.min(p.y, q.y), key = guidKey(obj) }
+				end
+			end
+		end
+	end
+	function D.cross(a, b)
+		local count, through = 0, {}
+		if b.y > a.y + toUnits(CLIMB_IGNORE_IN) then return count, through end
+		local rx, rz = b.x - a.x, b.z - a.z
+		for _, s in ipairs(D.segs) do
+			local sx, sz = s.bx - s.ax, s.bz - s.az
+			local den = rx * sz - rz * sx
+			if math.abs(den) > 1e-9 and math.abs(a.y - s.y) <= toUnits(DOOR_LEVEL_IN) then
+				local qx, qz = s.ax - a.x, s.az - a.z
+				local t = (qx * sz - qz * sx) / den
+				local u = (qx * rz - qz * rx) / den
+				if t >= 0 and t <= 1 and u >= 0 and u <= 1 then
+					count = count + 1
+					through[s.key] = true
+				end
+			end
+		end
+		return count, through
+	end
+	return D
+end)()
 T.isPathTerrain, T.samePiece, T.topOf, T.nameStarts, T.firstLine = isPathTerrain, samePiece, topOf, nameStarts, firstLine
 T.toLocalFrame, T.guidKey, T.scanOpenings, T.isInsignificant = toLocalFrame, guidKey, scanOpenings, isInsignificant
 T.isRazorWire, T.isWall, T.lineTerrain, T.isFloor, T.surface = isRazorWire, isWall, lineTerrain, isFloor, surface
+T.crossOpenings, T.Doors = crossOpenings, Doors
 return T
 end
 local function newSession(self, bridge)
@@ -1752,7 +1853,6 @@ local COL_TOUCH      = { 1.00, 0.55, 0.00 }
 local COL_BLOCKED    = { 0.95, 0.10, 0.10 }
 local COL_DOOR       = { 0.25, 0.55, 1.00 }
 local AUTO_PENALTY    = true
-local CLIMB_IGNORE_IN = 0.25
 local CLIMB_MIN_COST  = 2
 local DROP_FREE_IN    = 2
 local ACCESS_COST     = 1
@@ -1966,82 +2066,7 @@ local T = bridge.terrain(function(o) return o == self or o == bridge.host or o =
 local isPathTerrain, topOf, nameStarts, firstLine, toLocalFrame = T.isPathTerrain, T.topOf, T.nameStarts, T.firstLine, T.toLocalFrame
 local openings, openingKeys, guidKey, scanOpenings = T.openings, T.openingKeys, T.guidKey, T.scanOpenings
 local isInsignificant, isRazorWire, isWall, lineTerrain = T.isInsignificant, T.isRazorWire, T.isWall, T.lineTerrain
-local function crossOpenings(a, b, hw)
-	local count, blocked = 0, false
-	for _, g in pairs(openings) do
-		local ua, va = toLocalFrame(g.frame, a.x, a.z)
-		local ub, vb = toLocalFrame(g.frame, b.x, b.z)
-		local alA, acA = g.alongX and ua or va, g.alongX and va or ua
-		local alB, acB = g.alongX and ub or vb, g.alongX and vb or ub
-		if (acA > 0) ~= (acB > 0) and math.abs(acA - acB) > 1e-9 then
-			local t = acA / (acA - acB)
-			local along = alA + (alB - alA) * t
-			if math.abs(along) <= g.halfLen + hw then
-				if along >= g.lo and along <= g.hi then
-					count = count + 1
-				else
-					blocked = true
-				end
-			end
-		end
-	end
-	return count, blocked
-end
-local Doors = (function()
-	local D = { segs = {} }
-	local DOOR_LEVEL_IN = 0.6
-	local MESH_DOORS = {
-		["AD671DAAEC50D82C1A73515931A59AADFE3AB5A2"] = { { 0.35, -3.40, 1.48, -3.40, 0 } },
-		["8751201E85CFFF5A52FC0377CBEB9D46D0A30182"] = {
-			{ 3.74, -0.37, 3.74, 0.51, 0 },
-			{ 3.74, -0.30, 3.74, 0.45, 2.90 },
-		},
-		["4D04F0ACACDB65108880718A329CEBBDF7CA55AE"] = { { -0.38, -2.20, 0.65, -2.20, 0 } },
-		["DE502F598CA96040DFE03B564D2F38A31D165FA8"] = { { -0.96, 1.88, 0.45, 1.88, 0 } },
-		["AB485627B5B6A87F6CBFDF62C3FAE711DF8D8EB3"] = { { -1.20, 0.90, 0.04, 0.90, 0 } },
-		["C2D85719F06A5F3F0E5FC0276D54AB8DDE12A753"] = { { 0.19, 1.30, 0.90, 1.30, 0 } },
-	}
-	local function meshKey(obj)
-		local ok, c = pcall(function() return obj.getCustomObject() end)
-		local url = ok and type(c) == "table" and c.mesh or nil
-		if type(url) ~= "string" then return nil end
-		return (url:match("(%x+)/?$") or ""):upper()
-	end
-	function D.scan()
-		D.segs = {}
-		local mx = (Global.getVar("KT_MOVE_DOOR_MIRROR") == false) and 1 or -1
-		for _, obj in ipairs(getAllObjects() or {}) do
-			if obj.getCustomObject and obj.positionToWorld then
-				local doors = MESH_DOORS[meshKey(obj) or ""]
-				for _, d in ipairs(doors or {}) do
-					local p = obj.positionToWorld({ mx * d[1], d[5] or 0, d[2] })
-					local q = obj.positionToWorld({ mx * d[3], d[5] or 0, d[4] })
-					D.segs[#D.segs + 1] = { ax = p.x, az = p.z, bx = q.x, bz = q.z, y = math.min(p.y, q.y), key = guidKey(obj) }
-				end
-			end
-		end
-	end
-	function D.cross(a, b)
-		local count, through = 0, {}
-		if b.y > a.y + toUnits(CLIMB_IGNORE_IN) then return count, through end
-		local rx, rz = b.x - a.x, b.z - a.z
-		for _, s in ipairs(D.segs) do
-			local sx, sz = s.bx - s.ax, s.bz - s.az
-			local den = rx * sz - rz * sx
-			if math.abs(den) > 1e-9 and math.abs(a.y - s.y) <= toUnits(DOOR_LEVEL_IN) then
-				local qx, qz = s.ax - a.x, s.az - a.z
-				local t = (qx * sz - qz * sx) / den
-				local u = (qx * rz - qz * rx) / den
-				if t >= 0 and t <= 1 and u >= 0 and u <= 1 then
-					count = count + 1
-					through[s.key] = true
-				end
-			end
-		end
-		return count, through
-	end
-	return D
-end)()
+local crossOpenings, Doors = T.crossOpenings, T.Doors
 local Rules = (function()
 	local R = {}
 	R.STEP_IGNORE_IN     = 0.5
