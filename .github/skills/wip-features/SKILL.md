@@ -41,16 +41,20 @@ only `main` with explicit per-time approval; experimental work on feature branch
 
 **Waiting for the user's TTS test on acc**
 - LoD Pyromortis stats (#158): TESTED OK by the user (2026-12-12).
-- Kasrkin Skill at Arms (#160, #161): tokens per operative TESTED OK; option card items need a
-  retest after `fix/kasrkin-card-owner`; For Cadia! Atk,
-  Light 'Em Up Severe. Strike Fast +1" only works with a Move node that has the
-  `kt_reposition_bonus` code: the "(acc)" Move node, or any node after promotion to main.
+- Kasrkin Skill at Arms (#160, #161, #165): TESTED OK by the user (2026-12-12): tokens per
+  operative, option cards "All my Kasrkin" (after the owner fix), Strike Fast 7" on Reposition
+  with the "(acc)" Move node (datasheet Move stays 6, by design).
 
 **OpenSpec changes ready to apply** (planning reviewed in #164)
 - `mounted-sprint-terrain` (GitHub #163): Sprint / Turn / Leap terrain costs and limits.
 - `mounted-targeting-cover`: MOUNTED Exodite targets only get cover from wholly intervening
   Heavy terrain 2"+.
 - `faction-rules-trays` (GitHub #148): Faction Rules node in the Kasrkin box with 2 card trays.
+- `model-latest-data`: right-click "Update model" on every operative fetches its latest published
+  data (per-operative files) and applies it, keeping loadout, wounds and choices.
+- `self-update-schedule`: nodes check 5 s after load, back-off retry on failure, recheck every
+  15 min, never per use; Extender / Command Node / Spawner check on every click, wait (max 5 s)
+  and continue the clicked action after an update.
 
 **Open bugs**
 - #162 Sprint: "Error Building Xml UI on Global: '=' ... cannot be included in a name" on the
@@ -64,11 +68,8 @@ only `main` with explicit per-time approval; experimental work on feature branch
 - Pyromortis level 2 / 3 / 4 rule TEXT as abilities on the model (stats are done; the
   counteract / two Shoot-Fight / dematerialise texts are not added) - from #148.
 - Exodite Fight action control range 1" horizontal / 4" vertical (not modelled).
-- Card context menu "Update" -> "Update card" (and "Update deck" / "Update token bag" for those
-  objects): label in `config/defaults/tts-script/single-object-updater.lua` (line ~154). That
-  script is on every card of every team, so the change rebuilds ALL boxes: bundle it with the
-  next change that has to rebuild every box anyway (or do it on its own when the user OKs a
-  full rebuild).
+- DONE (2026-12-13): card context menu "Update" -> "Update card" / "Update token", box "Update box",
+  "Refresh" -> "Check for update" on the nodes, Extender, Command Node and Spawner.
 - Card **Load stats** should make the clicking player the model's owner (`state.owner`), like
   the Extender and (since `fix/kasrkin-card-owner`) the Command Node; today it keeps an
   existing owner (`datacard-load-stats.lua` ~line 721), so models loaded from another seat /

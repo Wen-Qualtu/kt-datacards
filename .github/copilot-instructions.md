@@ -55,6 +55,11 @@ force-push or deletion), so `--push` pushes `promote/<acc sha>` and opens a **dr
 That makes main a merge of acc whose files are exactly acc's with our repo's raw links rewritten
 acc -> main (other repos' links untouched; no merge conflicts; acc stays an ancestor of main).
 Feature branches start from and merge into acc; their builds link to acc.
+**Legacy branches** (`.github/workflows/mirror-legacy-branches.yml`): branches that old saved
+objects on players' tables still read (e.g. `feat/custom-team-builder`: an early Command Node
+test copy on the base table that can't self-update) are force-pushed to main on every push to
+main. Never work on them; add a branch to that list when an object turns up pointing at a
+deleted branch.
 
 ### Config Structure
 - `config/team-config.yaml` — Master team registry (canonical names, factions, aliases, token definitions)

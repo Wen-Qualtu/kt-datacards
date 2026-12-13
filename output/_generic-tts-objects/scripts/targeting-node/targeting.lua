@@ -1511,7 +1511,7 @@ function onLoad(...)
         local ok, err = pcall(sharedUpdaterPreviousLoad, ...)
         if not ok then sharedUpdaterMessage("Original onLoad failed: " .. tostring(err)) end
     end
-    self.addContextMenuItem("Refresh", function(player) sharedCheckUpdates(player) end)
+    self.addContextMenuItem("Check for update", function(player) sharedCheckUpdates(player) end)
     -- Check quietly a while after the table has loaded (a small manifest request;
     -- nothing heavy during the load). Installs once no move is running.
     Wait.time(function()

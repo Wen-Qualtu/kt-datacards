@@ -171,7 +171,7 @@ function onLoad()
   if type(KT_EXTENDER_XML) == "string" and self.UI.getXml() ~= KT_EXTENDER_XML then
     self.UI.setXml(KT_EXTENDER_XML)
   end
-  self.addContextMenuItem("Refresh", function(player) updateBoard(player) end)
+  self.addContextMenuItem("Check for update", function(player) updateBoard(player) end)
   Wait.time(function() updateBoard() end, LOAD_DELAY)
 end
 
