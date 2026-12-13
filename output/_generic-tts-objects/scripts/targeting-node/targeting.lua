@@ -352,6 +352,7 @@ local MARKER_MIN_HEIGHT = 1
 local MARKER_MAX_RADIUS = 20 * 0.0393701
 local OPENING_NAMES = { "open door", "breached wall", "open hatchway" }
 coverState = nil
+coverRuleNote = nil
 obscuredState = false
 tooCloseState = false
 activeColor = nil
@@ -454,6 +455,15 @@ local function baseBottom(obj)
 end
 local function guidOf(obj)
 	return obj.getGUID and obj.getGUID() or tostring(obj)
+end
+local coverRuleCache = nil
+local function hasCoverRule(obj)
+	if obj == nil then return false end
+	local key = guidOf(obj)
+	if coverRuleCache and coverRuleCache.key == key then return coverRuleCache.on end
+	local ok, on = pcall(function() return obj.getVar("KT_TARGET_COVER_RULE") end)
+	coverRuleCache = { key = key, on = ok and on == true }
+	return coverRuleCache.on
 end
 local function addStretch(pieces, obj, s)
 	local key = guidOf(obj)
@@ -673,6 +683,8 @@ local lastReport = { order = {}, pieces = {}, exposed = {} }
 function analyseTerrain(target, sp)
 	coverState, obscuredState, tooCloseState = nil, false, false
 	lastReport = { order = {}, pieces = {}, exposed = {} }
+	local ruled = hasCoverRule(ObjMiniTarget)
+	coverRuleNote = nil
 	local shooterBottom, targetBottom = baseBottom(objModel), baseBottom(ObjMiniTarget)
 	local low = math.min(shooterBottom, targetBottom)
 	local shooterUp = heightAboveFloor(objModel, low)
@@ -720,6 +732,18 @@ function analyseTerrain(target, sp)
 			if entry.cover ~= "heavy" then entry.cover, entry.why = "light", why end
 		end
 	end
+	local function qualify(entry, kind, o, u, sIn, sOut, ctx)
+		if not ruled then return end
+		local height = rampartTop(entry.obj, o, u, sIn, sOut) - floorY
+		if height == math.huge then height = 99 end
+		entry.rays = entry.rays or {}
+		local r = entry.rays[ctx.ray] or { heavy = false, height = 0 }
+		entry.rays[ctx.ray] = r
+		if kind == "heavy" then
+			r.heavy = true
+			if height > r.height then r.height = height end
+		end
+	end
 	local function judge(entry, o, u, sIn, sOut, ctx)
 		local obj = entry.obj
 		if targetSupport[guidOf(obj)] then
@@ -732,6 +756,7 @@ function analyseTerrain(target, sp)
 				else
 					entry.rampart = rampartKind(obj)
 					giveCover(entry, entry.rampart, "rampart")
+					qualify(entry, entry.rampart, o, u, sIn, sOut, ctx)
 				end
 			end
 			return
@@ -743,6 +768,7 @@ function analyseTerrain(target, sp)
 			kind = rampartKind(obj)
 			entry.rampart = kind
 		end
+		qualify(entry, kind, o, u, sIn, sOut, ctx)
 		if sOut >= ctx.nearTarget then
 			if fromBelow and not ctx.level and math.max(yIn, yOut) < targetBottom - 0.05 then
 				entry.hidden = true
@@ -792,7 +818,8 @@ function analyseTerrain(target, sp)
 			end
 		end
 	end
-	for _, p in ipairs(facingPoints(target, sp.x, sp.z)) do
+	local rays = facingPoints(target, sp.x, sp.z)
+	for ray, p in ipairs(rays) do
 		local b = { x = p[1], y = ty, z = p[2] }
 		local dx, dy, dz = b.x - a.x, b.y - a.y, b.z - a.z
 		local len = math.sqrt(dx * dx + dy * dy + dz * dz)
@@ -801,10 +828,43 @@ function analyseTerrain(target, sp)
 			local tIn = rayThroughZone(fullTarget, a.x, a.z, dx, dz, CONTROL_RANGE)
 			local _, sOut = rayThroughZone(shooter, a.x, a.z, dx, dz, CONTROL_RANGE)
 			local nearTarget = tIn and math.max(0, tIn) or len
-			walk(a, b, { nearTarget = nearTarget, leaveShooter = sOut and math.max(0, sOut) or 0 })
+			walk(a, b, { nearTarget = nearTarget, leaveShooter = sOut and math.max(0, sOut) or 0, ray = ray })
 			if fromBelow and nearTarget < len then
 				local o = { x = a.x + dx * nearTarget, y = ty, z = a.z + dz * nearTarget }
-				walk(o, b, { nearTarget = 0, leaveShooter = math.huge, level = true })
+				walk(o, b, { nearTarget = 0, leaveShooter = math.huge, level = true, ray = ray })
+			end
+		end
+	end
+	if ruled then
+		local list = {}
+		for _, key in ipairs(lastReport.order) do
+			local entry = lastReport.pieces[key]
+			if entry.cover or entry.obscures then
+				local per = {}
+				for ray = 1, #rays do
+					local r = entry.rays and entry.rays[ray]
+					per[ray] = { heavy = r ~= nil and r.heavy, height = r and r.height or 0 }
+				end
+				list[#list + 1] = { key = key, cover = entry.cover, obscures = entry.obscures == true, rays = per }
+			end
+		end
+		local ok, verdict = pcall(function()
+			return ObjMiniTarget.call("ktTargetCover", { rays = #rays, pieces = list })
+		end)
+		if ok and type(verdict) == "table" and verdict.apply then
+			coverRuleNote = type(verdict.note) == "string" and verdict.note or nil
+			for _, ig in ipairs(type(verdict.ignore) == "table" and verdict.ignore or {}) do
+				local entry = type(ig) == "table" and lastReport.pieces[ig.key]
+				if entry then
+					entry.ignoredWhy = tostring(ig.why or "the target's rule")
+					entry.cover, entry.obscures = nil, nil
+				end
+			end
+			light, heavy, obscuredState = false, false, false
+			for _, key in ipairs(lastReport.order) do
+				local entry = lastReport.pieces[key]
+				if entry.cover == "heavy" then heavy = true elseif entry.cover == "light" then light = true end
+				if entry.obscures then obscuredState = true end
 			end
 		end
 	end
@@ -828,6 +888,7 @@ end
 local REPORT_COLORS = { heavy = COL_HEAVY, light = COL_LIGHT, obscures = COL_OBSCURED, none = { 0.8, 0.8, 0.8 } }
 local COVER_WHY = { vantage = " (the Vantage the target is on)", rampart = " (rampart)" }
 local function pieceText(entry)
+	if entry.ignoredWhy then return "ignored (" .. entry.ignoredWhy .. ")", "none" end
 	local parts = {}
 	if entry.cover then parts[#parts + 1] = entry.cover .. " cover" .. (COVER_WHY[entry.why] or "") end
 	if entry.obscures then parts[#parts + 1] = "obscures the target" end
@@ -851,6 +912,7 @@ function explainTerrain(pc)
 	end
 	analyseTerrain(shrink(baseEllipse(ObjMiniTarget), 0.02), self.getPosition())
 	printToColor("Targeting: " .. stateText(), pc, { 1, 1, 1 })
+	if coverRuleNote then printToColor("  " .. coverRuleNote, pc, { 1, 1, 1 }) end
 	if restrictedBy then
 		printToColor("  Not a valid target: the lines cross the footprint of a gantry (" .. tostring(restrictedBy.getName() or "")
 			.. ") between Vantage and the killzone floor (Bheta-Decima restricted targeting).",
@@ -934,7 +996,10 @@ function refrescaVectores(forceAnalysis)
 	dragFrames = pickedUp and dragFrames + 1 or 0
 	if forceAnalysis or dragFrames % ANALYSE_EVERY == 0 then
 		analyseTerrain(target, sp)
-		hudSet(activeColor, stateText(), restrictedBy and { { text = "- Not a valid target", color = "FF9F1A" } })
+		local notes = {}
+		if restrictedBy then notes[#notes + 1] = { text = "- Not a valid target", color = "FF9F1A" } end
+		if coverRuleNote then notes[#notes + 1] = coverRuleNote end
+		hudSet(activeColor, stateText(), #notes > 0 and notes or nil)
 		refrescaTextoRango()
 	end
 	local lineColor = colorLinea
@@ -1023,6 +1088,7 @@ function onObjectPickUp(selfpc, targetObj)
 		activeColor = selfpc
 		estado_cono = 2
 		markerCache = nil
+		coverRuleCache = nil
 		Gantry.cache = nil
 		posicionLock(true)
 	end

@@ -35,4 +35,5 @@ Leap (firefight ploy):
 - `config/defaults/tts-script/sprint-movement-tool.lua` (Sprint / Turn / Leap session, composed into the KT Move Node by `compose_sprint_session`).
 - `config/defaults/tts-script/shared-move-node.lua`: the terrain helpers (height along a leg, Wall / Vantage / Accessible detection) become available to the Sprint session.
 - `pipeline/utils/shared_tools.py` (composition), tests in `tests/test_shared_tools.py` / `tests/test_command_node.py`.
-- Rebuild: `python -m tools.build_generic_objects` only (Move node scripts); no team boxes.
+- `config/defaults/tts-script/exodite-mounted-rules.lua` (new `KT_EXODITE_MOUNTED` model block, `_MODEL_FEATURES` in `pipeline/utils/ktui_model_script.py`): the rules themselves, on MOUNTED operatives.
+- Rebuild: `python -m tools.build_generic_objects` (Move node, Command Node loader) and the Exodite box only (`--step generate_tts --force --teams exodite-dragon-masters`).

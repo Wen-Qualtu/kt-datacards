@@ -45,10 +45,16 @@ only `main` with explicit per-time approval; experimental work on feature branch
   operative, option cards "All my Kasrkin" (after the owner fix), Strike Fast 7" on Reposition
   with the "(acc)" Move node (datasheet Move stays 6, by design).
 
-**OpenSpec changes ready to apply** (planning reviewed in #164)
-- `mounted-sprint-terrain` (GitHub #163): Sprint / Turn / Leap terrain costs and limits.
+**Exodite (`feat/exodite-mounted`, 2026-12-13): implemented, waiting for the TTS check on acc**
+- `mounted-sprint-terrain` (GitHub #163): Sprint / Turn / Leap on the Move node follow the terrain
+  (the node's shared helpers `newTerrain` -> `bridge.terrain`; the node only measures). The rules live
+  on the model: `KT_EXODITE_MOUNTED` (`exodite-mounted-rules.lua`, `ktSprintRules` / `ktTargetCover`) on the
+  MOUNTED cards -> models need Load stats again. Tasks 1-5.1 done; 5.2 = TTS check.
 - `mounted-targeting-cover`: MOUNTED Exodite targets only get cover from wholly intervening
-  Heavy terrain 2"+.
+  Heavy terrain 2"+. Tasks 1-3 done; 4.2 = TTS check.
+- #162 (Sprint Global XML error) is handled separately on `fix/hud-strip-any-rich-tag` (kt-hud strips any rich-text tag).
+
+**OpenSpec changes ready to apply** (planning reviewed in #164)
 - `faction-rules-trays` (GitHub #148): Faction Rules node in the Kasrkin box with 2 card trays.
 - `model-latest-data`: right-click "Update model" on every operative fetches its latest published
   data (per-operative files) and applies it, keeping loadout, wounds and choices.
