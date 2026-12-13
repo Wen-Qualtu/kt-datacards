@@ -26,6 +26,280 @@ local function publishLines()
  Global.setVectorLines(all)
 end
 
+-- ------------------------------------------------------------- terrain ----
+-- What a leg runs into, shared by the Move session and the Sprint / Turn / Leap
+-- session (bridge.terrain): newTerrain(ignore) gives one set per session,
+-- `ignore(obj)` = that session's own objects (the model, this node, its
+-- catcher helper). Terrain is told apart by name / first description line.
+local PATH_LIFTS_IN   = { 0.1, 0.5 }   -- foot-level ray heights (0.5: some Tomb World walls float above the board)
+local TOP_PROBE_IN    = 12      -- look for a hit terrain's top from this far above
+local OPENING_NAMES   = { "open door", "breached wall", "open hatchway" }
+local WALL_NAMES      = { "closed door", "breachable wall", "closed hatchway", "hatchway closed" }
+local PATH_IGNORE_TYPES = { Scripting = true, Surface = true, Hand = true, Card = true, Deck = true,
+                            Dice = true, Tile = true }
+local PATH_IGNORE_TAGS  = { "KTUIMini", "KTUI_ToolActive", "KT24Token", "KT_Objective", "KTMoveCatcher", "KTSprintCatcher", "KTSharedMoveCatcher" }
+local PATH_BOARD_MIN_SIDE = 12  -- Board-type objects this wide are mats/boards, not terrain
+local function newTerrain(ignore)
+local T = { PATH_LIFTS_IN = PATH_LIFTS_IN }
+local function toUnits(inches) return inches end
+-- ------------------------------------------------------ terrain on the path --
+-- Whether a ray hit is terrain the base runs into (not an operative, token,
+-- objective, mat/board, table, our own model or catcher helper).
+local function isPathTerrain(obj)
+	if obj == nil or ignore(obj) then return false end
+	if PATH_IGNORE_TYPES[obj.type] then return false end
+	if obj.type == "Board" then
+		local ok, b = pcall(obj.getBoundsNormalized)
+		if ok and b and math.min(b.size.x, b.size.z) >= PATH_BOARD_MIN_SIDE then return false end
+	end
+	for _, tag in ipairs(PATH_IGNORE_TAGS) do
+		if obj.hasTag(tag) then return false end
+	end
+	for _, tag in ipairs(obj.getTags() or {}) do
+		if tostring(tag):find("KTUIToken", 1, true) == 1 then return false end
+	end
+	return true
+end
+
+-- Whether two hit objects are the same piece (by reference or GUID: separate
+-- Physics.cast calls may hand back different references to one object).
+local function samePiece(a, b)
+	if a == b then return true end
+	local ok1, g1 = pcall(function() return a.getGUID() end)
+	local ok2, g2 = pcall(function() return b.getGUID() end)
+	return ok1 and ok2 and g1 ~= nil and g1 == g2
+end
+
+-- Top of `obj` at (x, z): the first hit on it of a ray straight down from well
+-- above `fromY`. nil if the ray doesn't find it.
+local function topOf(obj, x, z, fromY)
+	local hits = Physics.cast({ origin = { x = x, y = fromY + toUnits(TOP_PROBE_IN), z = z },
+		direction = { 0, -1, 0 }, type = 1, max_distance = toUnits(TOP_PROBE_IN) * 2 })
+	local best = nil
+	for _, h in ipairs(hits or {}) do
+		if h.point and samePiece(h.hit_object, obj) and (best == nil or h.point.y > best) then best = h.point.y end
+	end
+	return best
+end
+
+-- How far past a path ray's entry point the top is probed. The entry point is
+-- ON the piece's side face, where a straight-down ray grazes the edge and hits
+-- or misses at random (seen in-game: the climb came and went while the path
+-- stayed orange); a little further in, the probe lands on the piece's top.
+local TOP_PROBE_STEPS_IN = { 0.02, 0.06, 0.15, 0.3, 0.6 }
+
+-- ------------------------------------------------- walls and access points ---
+local function nameStarts(obj, list)
+	local name = tostring(obj.getName() or ""):lower()
+	local first = name:find("%S") or 1
+	for _, prefix in ipairs(list) do
+		if name:sub(first, first + #prefix - 1) == prefix then return true end
+	end
+	return false
+end
+
+-- First non-blank description line, lower-cased (plain finds only: Lua patterns
+-- over long table text can throw "pattern too complex" in TTS).
+local function firstLine(obj)
+	local text = tostring(obj.getDescription() or ""):lower()
+	local start = text:find("%S") or 1
+	local stop = text:find("\n", start, true)
+	return text:sub(start, stop and stop - 1 or #text)
+end
+
+-- Frame helpers (same convention as the targeting cone).
+local function toLocalFrame(f, wx, wz)
+	local dx, dz = wx - f.x, wz - f.z
+	local c, s = math.cos(f.h), math.sin(f.h)
+	return dx * c - dz * s, dx * s + dz * c
+end
+
+-- An open access point's geometry (same as the targeting cone's): the span
+-- along its long side covered by the outline its script draws. nil = not an
+-- open access point (or no outline: then it's a plain wall).
+local function openingGeometry(obj)
+	if not nameStarts(obj, OPENING_NAMES) then return nil end
+	local script = obj.script_code or ""
+	if not obj.getVectorLines or not obj.positionToWorld or
+		not script:find('__bundle_register("base-board/hatchway"', 1, true) or
+		not script:find("function refreshVectors()", 1, true) then return nil end
+	local lines = obj.getVectorLines() or {}
+	if not lines[1] and obj.call then
+		obj.call("refreshVectors")
+		lines = obj.getVectorLines() or {}
+	end
+	local points = lines[1] and lines[1].points
+	if not points or #points < 4 then return nil end
+	local size = obj.getBoundsNormalized().size
+	local c = obj.getBounds().center
+	local g = { frame = { x = c.x, z = c.z, h = math.rad(obj.getRotation().y) }, alongX = size.x >= size.z }
+	g.halfLen = (g.alongX and size.x or size.z) * 0.5
+	local lo, hi = math.huge, -math.huge
+	for _, point in ipairs(points) do
+		local world = obj.positionToWorld(point)
+		local u, v = toLocalFrame(g.frame, world.x, world.z)
+		local along = g.alongX and u or v
+		lo, hi = math.min(lo, along), math.max(hi, along)
+	end
+	if hi <= lo then return nil end
+	g.lo, g.hi = lo, hi
+	return g
+end
+
+-- Open access points on the table, found once per move (beginMove):
+-- { [guid] = geometry }; openingKeys[guid] marks ray hits to leave to them.
+local openings, openingKeys = {}, {}
+T.openings, T.openingKeys = openings, openingKeys
+local function guidKey(obj)
+	local ok, g = pcall(function() return obj.getGUID() end)
+	return (ok and g) or tostring(obj)
+end
+
+local function scanOpenings()
+	for k in pairs(openings) do openings[k] = nil end
+	for k in pairs(openingKeys) do openingKeys[k] = nil end
+	for _, obj in ipairs(getAllObjects() or {}) do
+		if nameStarts(obj, OPENING_NAMES) then
+			local g = openingGeometry(obj)
+			if g then
+				openings[guidKey(obj)] = g
+				openingKeys[guidKey(obj)] = true
+			end
+		end
+	end
+end
+
+-- Insignificant terrain (fire steps, teleport pads, ...) is climbed onto and
+-- over for free. Its name or first description line says so, or its
+-- description does without "all other parts" (that is a whole feature, e.g. a
+-- Stronghold whose description lists its Insignificant fire steps).
+local function isInsignificant(obj)
+	if obj == nil then return false end
+	if tostring(obj.getName() or ""):lower():find("insignificant", 1, true) then return true end
+	if firstLine(obj):find("insignificant", 1, true) then return true end
+	local desc = tostring(obj.getDescription() or ""):lower()
+	return desc:find("insignificant", 1, true) ~= nil and not desc:find("all other parts", 1, true)
+end
+
+-- Razor wire: moving over it costs +RAZOR_WIRE_COST on top of the climb. Its
+-- name or first description line says "razor wire" / "razorwire".
+local function isRazorWire(obj)
+	if obj == nil then return false end
+	for _, text in ipairs({ tostring(obj.getName() or ""):lower(), firstLine(obj) }) do
+		if text:find("razor wire", 1, true) or text:find("razorwire", 1, true) then return true end
+	end
+	return false
+end
+
+-- Wall terrain (blocks movement): "Wall..." descriptions (wall, wall column, wall
+-- end, pillar), anything described as Wall terrain (closed doors, breachable
+-- walls), closed hatchways, and an "open" piece with no outline to go through.
+local function isWall(obj)
+	if openingKeys[guidKey(obj)] then return false end
+	local line = firstLine(obj)
+	if line:sub(1, 4) == "wall" then return true end
+	if tostring(obj.getDescription() or ""):lower():find("wall terrain", 1, true) then return true end
+	return nameStarts(obj, WALL_NAMES) or nameStarts(obj, OPENING_NAMES)
+end
+
+-- One corridor line a -> b at foot level. A base walks LEVEL and then climbs or
+-- drops, so the line is cast horizontally at the start height (a rampart on a
+-- Vantage edge) and at the end height (terrain at the destination) -- a straight
+-- a->b line dives under a rampart when dropping off a platform. Each is cast
+-- BOTH ways (a ray reports where it ENTERS a collider; starting inside one
+-- reports nothing). Returns the pieces it runs into:
+-- { [key] = { tIn, tOut, top } } with t the fraction along the leg (a forward
+-- hit is where the line enters a piece, a backward hit where it leaves; a side
+-- never hit means the line starts/ends inside it).
+local function lineTerrain(a, b)
+	local pieces, wall = {}, false
+	local function scan(origin, dir, len, forward)
+		local hits = Physics.cast({ origin = origin, direction = dir, type = 1, max_distance = len })
+		local hl = math.sqrt(dir.x * dir.x + dir.z * dir.z)
+		local ux, uz = 0, 0
+		if hl > 1e-9 then ux, uz = dir.x / hl, dir.z / hl end
+		for _, h in ipairs(hits or {}) do
+			local obj = h.hit_object
+			if h.point and isPathTerrain(obj) and not openingKeys[guidKey(obj)] and isWall(obj) then
+				wall = true
+			elseif h.point and isPathTerrain(obj) and not openingKeys[guidKey(obj)] then
+				local top = nil
+				for _, k in ipairs(TOP_PROBE_STEPS_IN) do
+					local t = topOf(obj, h.point.x + ux * toUnits(k), h.point.z + uz * toUnits(k), h.point.y)
+					if t and (top == nil or t > top) then top = t end
+				end
+				top = top or h.point.y
+				local dx, dz = h.point.x - origin.x, h.point.z - origin.z
+				local t = math.min(1, math.sqrt(dx * dx + dz * dz) / len)
+				if not forward then t = 1 - t end
+				local ok, g = pcall(function() return obj.getGUID() end)
+				local key = (ok and g) or tostring(obj)
+				local p = pieces[key]
+				if not p then
+					p = { top = top, insig = isInsignificant(obj), razor = isRazorWire(obj), obj = obj }
+					pieces[key] = p
+				end
+				if top > p.top then p.top = top end
+				if forward then p.tIn = math.min(p.tIn or t, t) else p.tOut = math.max(p.tOut or t, t) end
+			end
+		end
+	end
+	local dx, dz = b.x - a.x, b.z - a.z
+	local len = math.sqrt(dx * dx + dz * dz)
+	if len < 1e-6 then return pieces, false end
+	local levels = { a.y }
+	if math.abs(b.y - a.y) > toUnits(0.05) then levels[2] = b.y end
+	for _, y in ipairs(levels) do
+		for _, liftIn in ipairs(PATH_LIFTS_IN) do
+			local lift = toUnits(liftIn)
+			local p1 = { x = a.x, y = y + lift, z = a.z }
+			local p2 = { x = b.x, y = y + lift, z = b.z }
+			scan(p1, { x = dx, y = 0, z = dz }, len, true)
+			scan(p2, { x = -dx, y = 0, z = -dz }, len, false)
+		end
+	end
+	for _, p in pairs(pieces) do
+		p.tIn, p.tOut = p.tIn or 0, p.tOut or 1
+	end
+	return pieces, wall
+end
+
+local FLOOR_TYPES = { Surface = true, Board = true, Tile = true }
+-- The killzone floor (table / mat / board) a hit is on, or nil.
+local function isFloor(obj)
+	if obj == nil then return true end
+	if not FLOOR_TYPES[obj.type] then return false end
+	if obj.type == "Surface" then return true end
+	local ok, b = pcall(obj.getBoundsNormalized)
+	return ok and b and math.min(b.size.x, b.size.z) >= PATH_BOARD_MIN_SIDE
+end
+
+-- What the base would stand on at (x, z) below fromY, and the killzone
+-- floor there: highest terrain / floor hit; nil when the ray finds neither.
+local function surface(x, z, fromY)
+	local hits = Physics.cast({ origin = { x = x, y = fromY, z = z },
+		direction = { 0, -1, 0 }, type = 1, max_distance = toUnits(40) })
+	local top, floor = nil, nil
+	for _, h in ipairs(hits or {}) do
+		local obj = h.hit_object
+		if h.point and not ignore(obj) then
+			if isFloor(obj) then
+				if floor == nil or h.point.y > floor then floor = h.point.y end
+				if top == nil or h.point.y > top then top = h.point.y end
+			elseif isPathTerrain(obj) and (top == nil or h.point.y > top) then
+				top = h.point.y
+			end
+		end
+	end
+	return top, floor
+end
+
+T.isPathTerrain, T.samePiece, T.topOf, T.nameStarts, T.firstLine = isPathTerrain, samePiece, topOf, nameStarts, firstLine
+T.toLocalFrame, T.guidKey, T.scanOpenings, T.isInsignificant = toLocalFrame, guidKey, scanOpenings, isInsignificant
+T.isRazorWire, T.isWall, T.lineTerrain, T.isFloor, T.surface = isRazorWire, isWall, lineTerrain, isFloor, surface
+return T
+end
+
 local function newSession(self, bridge)
 -- ------------------------------------------------------------------ tuning ---
 local MOVE_DEFAULT   = 6        -- fallback Move stat when none can be read (inches)
@@ -133,11 +407,9 @@ local COL_DOOR       = { 0.25, 0.55, 1.00 }  -- a door in a building's mesh (blu
 -- foot level, so walking UNDER an overhang is not a climb. AUTO_PENALTY = false
 -- keeps the colouring but leaves the cost to the 1/2 keys.
 local AUTO_PENALTY    = true
-local PATH_LIFTS_IN   = { 0.1, 0.5 }   -- foot-level ray heights (0.5: some Tomb World walls float above the board)
 local CLIMB_IGNORE_IN = 0.25
 local CLIMB_MIN_COST  = 2
 local DROP_FREE_IN    = 2
-local TOP_PROBE_IN    = 12      -- look for a hit terrain's top from this far above
 -- Close Quarters (Gallowdark, Tomb World): walls block movement outright. An
 -- open access point (open door, breached wall, open hatchway -- the outline its
 -- script draws, as used by the targeting lines) can be moved through when part
@@ -145,12 +417,6 @@ local TOP_PROBE_IN    = 12      -- look for a hit terrain's top from this far ab
 -- +ACCESS_COST. Crossing the halfway line outside the span is through the wall.
 local ACCESS_COST     = 1
 local RAZOR_WIRE_COST = 1       -- extra inches for each razor wire obstacle moved over
-local OPENING_NAMES   = { "open door", "breached wall", "open hatchway" }
-local WALL_NAMES      = { "closed door", "breachable wall", "closed hatchway", "hatchway closed" }
-local PATH_IGNORE_TYPES = { Scripting = true, Surface = true, Hand = true, Card = true, Deck = true,
-                            Dice = true, Tile = true }
-local PATH_IGNORE_TAGS  = { "KTUIMini", "KTUI_ToolActive", "KT24Token", "KT_Objective", "KTMoveCatcher", "KTSprintCatcher", "KTSharedMoveCatcher" }
-local PATH_BOARD_MIN_SIDE = 12  -- Board-type objects this wide are mats/boards, not terrain
 
 
 -- Ignore a 2nd left-click within this many seconds of the previous accepted one:
@@ -441,162 +707,11 @@ local function legPreview(pointer)
 end
 
 -- ------------------------------------------------------ terrain on the path --
--- Whether a ray hit is terrain the base runs into (not an operative, token,
--- objective, mat/board, table, our own model or catcher helper).
-local function isPathTerrain(obj)
-	if obj == nil or obj == self or obj == bridge.host or obj == catcherHelper then return false end
-	if PATH_IGNORE_TYPES[obj.type] then return false end
-	if obj.type == "Board" then
-		local ok, b = pcall(obj.getBoundsNormalized)
-		if ok and b and math.min(b.size.x, b.size.z) >= PATH_BOARD_MIN_SIDE then return false end
-	end
-	for _, tag in ipairs(PATH_IGNORE_TAGS) do
-		if obj.hasTag(tag) then return false end
-	end
-	for _, tag in ipairs(obj.getTags() or {}) do
-		if tostring(tag):find("KTUIToken", 1, true) == 1 then return false end
-	end
-	return true
-end
-
--- Whether two hit objects are the same piece (by reference or GUID: separate
--- Physics.cast calls may hand back different references to one object).
-local function samePiece(a, b)
-	if a == b then return true end
-	local ok1, g1 = pcall(function() return a.getGUID() end)
-	local ok2, g2 = pcall(function() return b.getGUID() end)
-	return ok1 and ok2 and g1 ~= nil and g1 == g2
-end
-
--- Top of `obj` at (x, z): the first hit on it of a ray straight down from well
--- above `fromY`. nil if the ray doesn't find it.
-local function topOf(obj, x, z, fromY)
-	local hits = Physics.cast({ origin = { x = x, y = fromY + toUnits(TOP_PROBE_IN), z = z },
-		direction = { 0, -1, 0 }, type = 1, max_distance = toUnits(TOP_PROBE_IN) * 2 })
-	local best = nil
-	for _, h in ipairs(hits or {}) do
-		if h.point and samePiece(h.hit_object, obj) and (best == nil or h.point.y > best) then best = h.point.y end
-	end
-	return best
-end
-
--- How far past a path ray's entry point the top is probed. The entry point is
--- ON the piece's side face, where a straight-down ray grazes the edge and hits
--- or misses at random (seen in-game: the climb came and went while the path
--- stayed orange); a little further in, the probe lands on the piece's top.
-local TOP_PROBE_STEPS_IN = { 0.02, 0.06, 0.15, 0.3, 0.6 }
-
--- ------------------------------------------------- walls and access points ---
-local function nameStarts(obj, list)
-	local name = tostring(obj.getName() or ""):lower()
-	local first = name:find("%S") or 1
-	for _, prefix in ipairs(list) do
-		if name:sub(first, first + #prefix - 1) == prefix then return true end
-	end
-	return false
-end
-
--- First non-blank description line, lower-cased (plain finds only: Lua patterns
--- over long table text can throw "pattern too complex" in TTS).
-local function firstLine(obj)
-	local text = tostring(obj.getDescription() or ""):lower()
-	local start = text:find("%S") or 1
-	local stop = text:find("\n", start, true)
-	return text:sub(start, stop and stop - 1 or #text)
-end
-
--- Frame helpers (same convention as the targeting cone).
-local function toLocalFrame(f, wx, wz)
-	local dx, dz = wx - f.x, wz - f.z
-	local c, s = math.cos(f.h), math.sin(f.h)
-	return dx * c - dz * s, dx * s + dz * c
-end
-
--- An open access point's geometry (same as the targeting cone's): the span
--- along its long side covered by the outline its script draws. nil = not an
--- open access point (or no outline: then it's a plain wall).
-local function openingGeometry(obj)
-	if not nameStarts(obj, OPENING_NAMES) then return nil end
-	local script = obj.script_code or ""
-	if not obj.getVectorLines or not obj.positionToWorld or
-		not script:find('__bundle_register("base-board/hatchway"', 1, true) or
-		not script:find("function refreshVectors()", 1, true) then return nil end
-	local lines = obj.getVectorLines() or {}
-	if not lines[1] and obj.call then
-		obj.call("refreshVectors")
-		lines = obj.getVectorLines() or {}
-	end
-	local points = lines[1] and lines[1].points
-	if not points or #points < 4 then return nil end
-	local size = obj.getBoundsNormalized().size
-	local c = obj.getBounds().center
-	local g = { frame = { x = c.x, z = c.z, h = math.rad(obj.getRotation().y) }, alongX = size.x >= size.z }
-	g.halfLen = (g.alongX and size.x or size.z) * 0.5
-	local lo, hi = math.huge, -math.huge
-	for _, point in ipairs(points) do
-		local world = obj.positionToWorld(point)
-		local u, v = toLocalFrame(g.frame, world.x, world.z)
-		local along = g.alongX and u or v
-		lo, hi = math.min(lo, along), math.max(hi, along)
-	end
-	if hi <= lo then return nil end
-	g.lo, g.hi = lo, hi
-	return g
-end
-
--- Open access points on the table, found once per move (beginMove):
--- { [guid] = geometry }; openingKeys[guid] marks ray hits to leave to them.
-local openings, openingKeys = {}, {}
-local function guidKey(obj)
-	local ok, g = pcall(function() return obj.getGUID() end)
-	return (ok and g) or tostring(obj)
-end
-
-local function scanOpenings()
-	openings, openingKeys = {}, {}
-	for _, obj in ipairs(getAllObjects() or {}) do
-		if nameStarts(obj, OPENING_NAMES) then
-			local g = openingGeometry(obj)
-			if g then
-				openings[guidKey(obj)] = g
-				openingKeys[guidKey(obj)] = true
-			end
-		end
-	end
-end
-
--- Insignificant terrain (fire steps, teleport pads, ...) is climbed onto and
--- over for free. Its name or first description line says so, or its
--- description does without "all other parts" (that is a whole feature, e.g. a
--- Stronghold whose description lists its Insignificant fire steps).
-local function isInsignificant(obj)
-	if obj == nil then return false end
-	if tostring(obj.getName() or ""):lower():find("insignificant", 1, true) then return true end
-	if firstLine(obj):find("insignificant", 1, true) then return true end
-	local desc = tostring(obj.getDescription() or ""):lower()
-	return desc:find("insignificant", 1, true) ~= nil and not desc:find("all other parts", 1, true)
-end
-
--- Razor wire: moving over it costs +RAZOR_WIRE_COST on top of the climb. Its
--- name or first description line says "razor wire" / "razorwire".
-local function isRazorWire(obj)
-	if obj == nil then return false end
-	for _, text in ipairs({ tostring(obj.getName() or ""):lower(), firstLine(obj) }) do
-		if text:find("razor wire", 1, true) or text:find("razorwire", 1, true) then return true end
-	end
-	return false
-end
-
--- Wall terrain (blocks movement): "Wall..." descriptions (wall, wall column, wall
--- end, pillar), anything described as Wall terrain (closed doors, breachable
--- walls), closed hatchways, and an "open" piece with no outline to go through.
-local function isWall(obj)
-	if openingKeys[guidKey(obj)] then return false end
-	local line = firstLine(obj)
-	if line:sub(1, 4) == "wall" then return true end
-	if tostring(obj.getDescription() or ""):lower():find("wall terrain", 1, true) then return true end
-	return nameStarts(obj, WALL_NAMES) or nameStarts(obj, OPENING_NAMES)
-end
+-- The shared terrain helpers (newTerrain, node level), for this session's objects.
+local T = bridge.terrain(function(o) return o == self or o == bridge.host or o == catcherHelper end)
+local isPathTerrain, topOf, nameStarts, firstLine, toLocalFrame = T.isPathTerrain, T.topOf, T.nameStarts, T.firstLine, T.toLocalFrame
+local openings, openingKeys, guidKey, scanOpenings = T.openings, T.openingKeys, T.guidKey, T.scanOpenings
+local isInsignificant, isRazorWire, isWall, lineTerrain = T.isInsignificant, T.isRazorWire, T.isWall, T.lineTerrain
 
 -- The leg a -> b (centre line) against every open access point: the base's
 -- CENTRE crossing its halfway line within the open span is a way through
@@ -705,68 +820,6 @@ local Doors = (function()
 	return D
 end)()
 
--- One corridor line a -> b at foot level. A base walks LEVEL and then climbs or
--- drops, so the line is cast horizontally at the start height (a rampart on a
--- Vantage edge) and at the end height (terrain at the destination) -- a straight
--- a->b line dives under a rampart when dropping off a platform. Each is cast
--- BOTH ways (a ray reports where it ENTERS a collider; starting inside one
--- reports nothing). Returns the pieces it runs into:
--- { [key] = { tIn, tOut, top } } with t the fraction along the leg (a forward
--- hit is where the line enters a piece, a backward hit where it leaves; a side
--- never hit means the line starts/ends inside it).
-local function lineTerrain(a, b)
-	local pieces, wall = {}, false
-	local function scan(origin, dir, len, forward)
-		local hits = Physics.cast({ origin = origin, direction = dir, type = 1, max_distance = len })
-		local hl = math.sqrt(dir.x * dir.x + dir.z * dir.z)
-		local ux, uz = 0, 0
-		if hl > 1e-9 then ux, uz = dir.x / hl, dir.z / hl end
-		for _, h in ipairs(hits or {}) do
-			local obj = h.hit_object
-			if h.point and isPathTerrain(obj) and not openingKeys[guidKey(obj)] and isWall(obj) then
-				wall = true
-			elseif h.point and isPathTerrain(obj) and not openingKeys[guidKey(obj)] then
-				local top = nil
-				for _, k in ipairs(TOP_PROBE_STEPS_IN) do
-					local t = topOf(obj, h.point.x + ux * toUnits(k), h.point.z + uz * toUnits(k), h.point.y)
-					if t and (top == nil or t > top) then top = t end
-				end
-				top = top or h.point.y
-				local dx, dz = h.point.x - origin.x, h.point.z - origin.z
-				local t = math.min(1, math.sqrt(dx * dx + dz * dz) / len)
-				if not forward then t = 1 - t end
-				local ok, g = pcall(function() return obj.getGUID() end)
-				local key = (ok and g) or tostring(obj)
-				local p = pieces[key]
-				if not p then
-					p = { top = top, insig = isInsignificant(obj), razor = isRazorWire(obj) }
-					pieces[key] = p
-				end
-				if top > p.top then p.top = top end
-				if forward then p.tIn = math.min(p.tIn or t, t) else p.tOut = math.max(p.tOut or t, t) end
-			end
-		end
-	end
-	local dx, dz = b.x - a.x, b.z - a.z
-	local len = math.sqrt(dx * dx + dz * dz)
-	if len < 1e-6 then return pieces, false end
-	local levels = { a.y }
-	if math.abs(b.y - a.y) > toUnits(0.05) then levels[2] = b.y end
-	for _, y in ipairs(levels) do
-		for _, liftIn in ipairs(PATH_LIFTS_IN) do
-			local lift = toUnits(liftIn)
-			local p1 = { x = a.x, y = y + lift, z = a.z }
-			local p2 = { x = b.x, y = y + lift, z = b.z }
-			scan(p1, { x = dx, y = 0, z = dz }, len, true)
-			scan(p2, { x = -dx, y = 0, z = -dz }, len, false)
-		end
-	end
-	for _, p in pairs(pieces) do
-		p.tIn, p.tOut = p.tIn or 0, p.tOut or 1
-	end
-	return pieces, wall
-end
-
 -- --------------------------------- jumps, gaps, Accessible floors, budget ---
 -- One local for all of it (the 200-local limit).
 --  * Small steps: a rise / fall under STEP_IGNORE_IN is no climb or drop (the
@@ -792,7 +845,6 @@ local Rules = (function()
 	local JUMP_MAX_GAP_IN    = 4.05
 	R.JUMP_IGNORE_IN     = 1
 	local GAP_SAMPLE_IN      = 0.2    -- surface sampling step along the path
-	local FLOOR_TYPES = { Surface = true, Board = true, Tile = true }
 
 	local function hasText(obj, words)
 		local name, line = tostring(obj.getName() or ""):lower(), firstLine(obj)
@@ -829,34 +881,7 @@ local Rules = (function()
 		return under
 	end
 
-	-- The killzone floor (table / mat / board) a hit is on, or nil.
-	local function isFloor(obj)
-		if obj == nil then return true end
-		if not FLOOR_TYPES[obj.type] then return false end
-		if obj.type == "Surface" then return true end
-		local ok, b = pcall(obj.getBoundsNormalized)
-		return ok and b and math.min(b.size.x, b.size.z) >= PATH_BOARD_MIN_SIDE
-	end
-
-	-- What the base would stand on at (x, z) below fromY, and the killzone
-	-- floor there: highest terrain / floor hit; nil when the ray finds neither.
-	local function surface(x, z, fromY)
-		local hits = Physics.cast({ origin = { x = x, y = fromY, z = z },
-			direction = { 0, -1, 0 }, type = 1, max_distance = toUnits(40) })
-		local top, floor = nil, nil
-		for _, h in ipairs(hits or {}) do
-			local obj = h.hit_object
-			if h.point and obj ~= self and obj ~= bridge.host and obj ~= catcherHelper then
-				if isFloor(obj) then
-					if floor == nil or h.point.y > floor then floor = h.point.y end
-					if top == nil or h.point.y > top then top = h.point.y end
-				elseif isPathTerrain(obj) and (top == nil or h.point.y > top) then
-					top = h.point.y
-				end
-			end
-		end
-		return top, floor
-	end
+	local isFloor, surface = T.isFloor, T.surface
 
 	-- How far the base reaches along the unit direction (ux, uz), centre to edge.
 	local function reach(ux, uz)
@@ -2937,7 +2962,7 @@ function sharedStartMove(params)
  if not model then return false, "model not found" end
  serial = serial + 1
  local rec = {guid=guid, color=color, token=tostring(serial)}
- local bridge = {host=host, token=rec.token}
+ local bridge = {host=host, token=rec.token, terrain=newTerrain}
  bridge.edges = edgeShared
  bridge.pending = function(waiting) pendingHelpers[rec] = waiting or nil end
  bridge.lines = function(lines)

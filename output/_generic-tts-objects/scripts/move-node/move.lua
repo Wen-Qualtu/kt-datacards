@@ -257,6 +257,7 @@ local COL_PIVOT      = { 1.00, 0.75, 0.10 }
 local COL_LIMIT      = { 0.55, 0.55, 0.55 }
 local COL_GHOST      = { 0.30, 0.90, 1.00 }
 local COL_ORIG       = { 0.55, 0.55, 0.55 }
+local COL_BLOCKED    = { 0.95, 0.10, 0.10 }
 local PHASE_IDLE  = "idle"
 local PHASE_S1    = "s1"
 local PHASE_PIVOT = "pivot"
@@ -546,6 +547,177 @@ local function clampLeapPos(desired, heading)
 	end
 	return { x = leapOrig.x + ux * lo, y = startY, z = leapOrig.z + uz * lo }
 end
+local TERRAIN_HELPERS = bridge.terrain
+local Ter = { auto = true, T = nil, minis = {}, floor = 0, STEP_IN = 0.5, WARN = "FF9F1A" }
+function Ter.on() return Ter.auto and Ter.T ~= nil and Ter.rules end
+function Ter.begin()
+	Ter.auto = true
+	Ter.cache = {}
+	local ok, rules = pcall(function() return self.getVar("KT_SPRINT_RULES") end)
+	Ter.rules = ok and rules == true
+	Ter.T = TERRAIN_HELPERS and TERRAIN_HELPERS(function(o)
+		return o == self or o == catcherHelper or (CATCHER.owner ~= nil and o == CATCHER.owner)
+	end) or nil
+	Ter.minis = {}
+	if not Ter.T then return end
+	pcall(Ter.T.scanOpenings)
+	local p = self.getPosition()
+	local _, floor = Ter.T.surface(p.x, p.z, p.y + toUnits(0.3))
+	Ter.floor = floor or p.y
+	for _, obj in ipairs(getAllObjects() or {}) do
+		if obj ~= self and obj.hasTag and obj.hasTag("KTUIMini") then
+			local wide, long = DEF_BASE_MM_WIDE, DEF_BASE_MM_LONG
+			local data = nil
+			local ss = obj.script_state
+			if type(ss) == "string" and ss ~= "" then
+				local dok, d = pcall(function() return JSON.decode(ss) end)
+				if dok and type(d) == "table" then data = d end
+			end
+			if data and type(data.base) == "table" and tonumber(data.base.x) and tonumber(data.base.z) then
+				wide, long = math.min(tonumber(data.base.x), tonumber(data.base.z)), math.max(tonumber(data.base.x), tonumber(data.base.z))
+			end
+			local q, f = obj.getPosition(), obj.getTransformForward()
+			local h = headingOf(f.x, f.z) + (data and tonumber(data.kt_front) or 0)
+			Ter.minis[#Ter.minis + 1] = { x = q.x, y = q.y, z = q.z, fdir = dirFromHeading(h), sdir = dirFromHeading(h + 90),
+				a = toUnits(long * 0.5 * MM_TO_INCH), b = toUnits(wide * 0.5 * MM_TO_INCH) }
+		end
+	end
+end
+function Ter.ask(params)
+	local ok, out = pcall(function() return self.call("ktSprintRules", params) end)
+	if not ok or type(out) ~= "table" then return { extra = 0, notes = {} } end
+	out.extra = tonumber(out.extra) or 0
+	out.notes = type(out.notes) == "table" and out.notes or {}
+	return out
+end
+function Ter.height(top) return toInches(top - Ter.floor) end
+function Ter.name(obj)
+	local n = obj and tostring(obj.getName() or "") or ""
+	return n:find("%S") and n or "terrain"
+end
+function Ter.corridor(a, b, side, hw)
+	local all, wall = {}, false
+	for _, k in ipairs({ 0, 1, -1 }) do
+		local ox, oz = side.x * hw * k, side.z * hw * k
+		local pieces, hitWall = Ter.T.lineTerrain({ x = a.x + ox, y = startY, z = a.z + oz }, { x = b.x + ox, y = startY, z = b.z + oz })
+		if hitWall then wall = true end
+		for key, p in pairs(pieces) do
+			local q = all[key]
+			if not q then all[key] = { top = p.top, obj = p.obj, insig = p.insig, razor = p.razor }
+			elseif p.top > q.top then q.top = p.top end
+		end
+	end
+	local list = {}
+	for _, p in pairs(all) do
+		list[#list + 1] = { height = Ter.height(p.top), wall = p.obj ~= nil and Ter.T.isWall(p.obj),
+			insig = p.insig == true, razor = p.razor == true, name = Ter.name(p.obj) }
+	end
+	return list, wall
+end
+function Ter.leg(a, b, heading)
+	if not Ter.on() then return { extra = 0, notes = {} } end
+	local dx, dz = b.x - a.x, b.z - a.z
+	if dx * dx + dz * dz < 1e-8 then return { extra = 0, notes = {} } end
+	local key = string.format("L%.2f|%.2f|%.2f|%.2f", a.x, a.z, b.x, b.z)
+	if Ter.cache[key] then return Ter.cache[key] end
+	local pieces, wall = Ter.corridor(a, b, dirFromHeading(heading + 90), halfWide())
+	local out = Ter.ask({ kind = "leg", pieces = pieces, wall = wall })
+	Ter.cache[key] = out
+	return out
+end
+function Ter.outline(x, z, heading, n)
+	local pts = { { x = x, z = z } }
+	local f, s = dirFromHeading(heading), dirFromHeading(heading + 90)
+	local hl, hw = math.max(0, halfLong() - toUnits(0.05)), math.max(0, halfWide() - toUnits(0.05))
+	for i = 0, n - 1 do
+		local t = i / n * 2 * math.pi
+		local fl, sl = hl * math.cos(t), hw * math.sin(t)
+		pts[#pts + 1] = { x = x + f.x * fl + s.x * sl, z = z + f.z * fl + s.z * sl }
+	end
+	return pts
+end
+function Ter.onOperative(pos, heading)
+	local function inside(px, pz, e, ea, eb)
+		local dx, dz = px - e.x, pz - e.z
+		local u, v = dx * e.fdir.x + dz * e.fdir.z, dx * e.sdir.x + dz * e.sdir.z
+		return (u / ea) ^ 2 + (v / eb) ^ 2 < 1
+	end
+	local me = { x = pos.x, z = pos.z, fdir = dirFromHeading(heading), sdir = dirFromHeading(heading + 90) }
+	for _, m in ipairs(Ter.minis) do
+		if math.abs(m.y - startY) <= toUnits(1) then
+			if inside(m.x, m.z, me, halfLong(), halfWide()) then return true end
+			for _, p in ipairs(Ter.outline(pos.x, pos.z, heading, 16)) do
+				if inside(p.x, p.z, m, m.a, m.b) then return true end
+			end
+		end
+	end
+	return false
+end
+function Ter.endCheck(pos, heading)
+	if not Ter.on() then return nil, nil end
+	local key = string.format("E%.2f|%.2f|%.1f", pos.x, pos.z, heading)
+	local hit = Ter.cache[key]
+	if hit then return hit.why, hit.y end
+	local lo, hi = nil, nil
+	for _, p in ipairs(Ter.outline(pos.x, pos.z, heading, 12)) do
+		local top = Ter.T.surface(p.x, p.z, startY + toUnits(6)) or Ter.floor
+		lo, hi = math.min(lo or top, top), math.max(hi or top, top)
+	end
+	local why = Ter.ask({ kind = "end", lo = Ter.height(lo), hi = Ter.height(hi),
+		onOperative = Ter.onOperative(pos, heading) }).blocked
+	local y = (not why and Ter.height(hi) >= Ter.STEP_IN and toInches(hi - lo) < Ter.STEP_IN) and hi or nil
+	Ter.cache[key] = { why = why, y = y }
+	return why, y
+end
+function Ter.pivot(pos, heading, origin, delta)
+	if not Ter.on() or math.abs(delta) < 1e-3 then return nil end
+	local key = string.format("P%.2f|%.2f|%.1f|%s|%.0f", pos.x, pos.z, heading, origin, delta)
+	if Ter.cache[key] then return Ter.cache[key].why end
+	local anchor = pivotAnchor(origin, pos, heading)
+	local hl, found = halfLong(), {}
+	local steps = math.max(1, math.ceil(math.abs(delta) / 5))
+	for i = 1, steps do
+		local h = heading + delta * i / steps
+		local f = dirFromHeading(h)
+		local c = { x = pos.x, z = pos.z }
+		if origin == "front" then c = { x = anchor.x - f.x * hl, z = anchor.z - f.z * hl }
+		elseif origin == "back" then c = { x = anchor.x + f.x * hl, z = anchor.z + f.z * hl } end
+		for _, p in ipairs(Ter.outline(c.x, c.z, h, 12)) do
+			local hits = Physics.cast({ origin = { x = p.x, y = startY + toUnits(12), z = p.z },
+				direction = { 0, -1, 0 }, type = 1, max_distance = toUnits(12) })
+			for _, r in ipairs(hits or {}) do
+				local obj = r.hit_object
+				if r.point and Ter.T.isPathTerrain(obj) and not Ter.T.openingKeys[Ter.T.guidKey(obj)] then
+					local k = Ter.T.guidKey(obj)
+					local q = found[k]
+					if not q then
+						found[k] = { height = Ter.height(r.point.y), wall = Ter.T.isWall(obj), insig = Ter.T.isInsignificant(obj) }
+					elseif Ter.height(r.point.y) > q.height then
+						q.height = Ter.height(r.point.y)
+					end
+				end
+			end
+		end
+	end
+	local hits = {}
+	for _, q in pairs(found) do hits[#hits + 1] = q end
+	local why = Ter.ask({ kind = "pivot", hits = hits }).blocked
+	Ter.cache[key] = { why = why }
+	return why
+end
+function Ter.leap(from, pos)
+	if not Ter.on() then return nil end
+	local dx, dz = pos.x - from.x, pos.z - from.z
+	local len = math.sqrt(dx * dx + dz * dz)
+	if len < 1e-6 then return nil end
+	local key = string.format("J%.2f|%.2f|%.2f|%.2f", from.x, from.z, pos.x, pos.z)
+	if Ter.cache[key] then return Ter.cache[key].why end
+	local pieces, wall = Ter.corridor(from, pos, { x = -dz / len, z = dx / len }, math.min(halfWide(), halfLong()))
+	local why = Ter.ask({ kind = "leap", pieces = pieces, wall = wall }).blocked
+	Ter.cache[key] = { why = why }
+	return why
+end
+function Ter.note(text) return "\n<color=#" .. Ter.WARN .. ">- " .. text .. "</color>" end
 local function line(a, b, color, thick)
 	local ay = (a.y or curPos.y) + LINE_HEIGHT
 	local by = (b.y or curPos.y) + LINE_HEIGHT
@@ -653,7 +825,7 @@ local function redraw(active, endPos, endHeading)
 	end
 	for _, l in ipairs(active or {}) do table.insert(lines, l) end
 	if endPos then
-		appendGhost(lines, endPos.x, endPos.y or curPos.y, endPos.z, endHeading)
+		appendGhost(lines, endPos.x, endPos.y or curPos.y, endPos.z, endHeading, Ter.ghostCol)
 	end
 	Enemies.append(lines)
 	bridge.lines(lines)
@@ -711,6 +883,48 @@ local function s1Origin()
 	if s1Mode == "pivotBack" then return "back" end
 	return "center"
 end
+function Ter.straight(pointer, active)
+	local d, e, h = straightPreview(pointer)
+	local leg = Ter.leg(curPos, e, h)
+	if leg.extra > 0 and math.abs(d) > 1e-6 then
+		local avail = (d >= 0) and fwdAvail() or backAvail()
+		local cost = ((d >= 0) and math.ceil(math.abs(d) - 1e-6) or math.abs(d)) + leg.extra
+		if cost > avail + 1e-6 then
+			local s = math.max(0, avail - leg.extra) / math.abs(d)
+			e = { x = curPos.x + (e.x - curPos.x) * s, y = e.y, z = curPos.z + (e.z - curPos.z) * s }
+			d = d * s
+			leg = Ter.leg(curPos, e, h)
+		end
+	end
+	prevStraight, prevEndPos, prevHeading = d, e, h
+	local endWhy = Ter.endCheck(e, h)
+	local why = leg.blocked
+	Ter.cur = { leg = leg, why = why }
+	appendCorridor(active, curPos, e, h, why and COL_BLOCKED or COL_LEG)
+	local cost = type(leg.costText) == "string" and leg.costText or string.format('+%d"', leg.extra)
+	local text = string.format('%.1f"', ((d >= 0) and ceilToShown(d) or math.abs(d)) + leg.extra)
+		.. (d < 0 and " back" or "") .. (leg.extra > 0 and ("  (" .. cost .. ")") or "")
+	if endWhy then text = text .. Ter.note(endWhy) end
+	if why and why ~= endWhy then text = text .. Ter.note(why) end
+	for _, note in ipairs(leg.notes) do text = text .. Ter.note(note) end
+	readoutText = text
+	readoutPos  = { x = (curPos.x + e.x) * 0.5, y = curPos.y, z = (curPos.z + e.z) * 0.5 }
+	return e, h
+end
+function Ter.pivotStep(origin, delta, np, nh)
+	local why = Ter.pivot(curPos, curHeading, origin, delta)
+	if not why and turnOnly then why = Ter.endCheck(np, nh) end
+	Ter.cur = { why = why }
+	if why then
+		Ter.ghostCol = COL_BLOCKED
+		readoutText = "<color=#" .. Ter.WARN .. ">- " .. why .. "</color>"
+	end
+end
+function Ter.refuse(pc, why)
+	if not why then return false end
+	msg(pc, "Can't do that: " .. why .. ".", { 1.0, 0.62, 0.10 })
+	return true
+end
 local function tick()
 	if phase == PHASE_IDLE or not controlColor then return end
 	local pointer = Player[controlColor].getPointerPosition()
@@ -720,14 +934,10 @@ local function tick()
 	local active = {}
 	local endPos, endHeading
 	readoutText, readoutPos = nil, nil
+	Ter.cur, Ter.ghostCol = nil, nil
 	if phase == PHASE_S1 and s1Mode == "straight" then
 		appendRangeGuide(active, curPos, curHeading, fwdAvail(), backAvail(), COL_LIMIT)
-		local d, e, h = straightPreview(pointer)
-		prevStraight, prevEndPos, prevHeading = d, e, h
-		appendCorridor(active, curPos, e, h, COL_LEG)
-		endPos, endHeading = e, h
-		readoutText = string.format('%.1f"', (d >= 0) and ceilToShown(d) or math.abs(d)) .. (d < 0 and " back" or "")
-		readoutPos  = { x = (curPos.x + e.x) * 0.5, y = curPos.y, z = (curPos.z + e.z) * 0.5 }
+		endPos, endHeading = Ter.straight(pointer, active)
 	elseif phase == PHASE_S1 then
 		local nh, np, anchor, delta, valid = pivotPreview(pointer, s1Origin(), curPos, curHeading)
 		appendPivotReach(active, anchor)
@@ -735,6 +945,7 @@ local function tick()
 		if valid then
 			prevStraight, prevEndPos, prevHeading = 0, np, nh
 			endPos, endHeading = np, nh
+			Ter.pivotStep(s1Origin(), delta, np, nh)
 		else
 			prevEndPos = nil
 		end
@@ -745,17 +956,13 @@ local function tick()
 		if valid then
 			prevStraight, prevEndPos, prevHeading = 0, np, nh
 			endPos, endHeading = np, nh
+			Ter.pivotStep(pivotOrigin, delta, np, nh)
 		else
 			prevEndPos = nil
 		end
 	elseif phase == PHASE_S2 then
 		appendRangeGuide(active, curPos, curHeading, fwdAvail(), backAvail(), COL_LIMIT)
-		local d, e, h = straightPreview(pointer)
-		prevStraight, prevEndPos, prevHeading = d, e, h
-		appendCorridor(active, curPos, e, h, COL_LEG)
-		endPos, endHeading = e, h
-		readoutText = string.format('%.1f"', (d >= 0) and ceilToShown(d) or math.abs(d)) .. (d < 0 and " back" or "")
-		readoutPos  = { x = (curPos.x + e.x) * 0.5, y = curPos.y, z = (curPos.z + e.z) * 0.5 }
+		endPos, endHeading = Ter.straight(pointer, active)
 	elseif phase == PHASE_LEAP then
 		if leapPendingRot ~= 0 then
 			curHeading = curHeading + leapPendingRot * LEAP_ROT_STEP
@@ -765,7 +972,14 @@ local function tick()
 		prevStraight, prevEndPos, prevHeading = 0, pos, curHeading
 		appendGhost(active, leapOrig.x, startY, leapOrig.z, leapOrigHeading, COL_ORIG)
 		endPos, endHeading = pos, curHeading
+		local why = Ter.leap(leapOrig, pos) or Ter.endCheck(pos, curHeading)
+		Ter.cur = { why = why }
+		if why then
+			Ter.ghostCol = COL_BLOCKED
+			readoutText = "<color=#" .. Ter.WARN .. ">- " .. why .. "</color>"
+		end
 	end
+	if Ter.T and not Ter.auto then readoutText = "[FREE] " .. (readoutText or "") end
 	redraw(active, endPos, endHeading)
 	updateDistText()
 end
@@ -873,7 +1087,7 @@ local function placeCatcher()
 end
 local function createCatcher(tooltip)
 	if catcherActive then return end
-	catcherTooltip = tooltip or "Left: apply   Right: back   1/2/3/4: mode   9: finish   0: cancel"
+	catcherTooltip = tooltip or "Left: apply   Right: back   1/2/3/4: mode   5: auto / free   9: finish   0: cancel"
 	catcherActive  = true
 	clearCatcherButtons()
 	destroyOwnHelpers()
@@ -958,7 +1172,8 @@ local function restoreFrom(s)
 end
 applyToModel = function()
 	local r = self.getRotation()
-	self.setPosition({ curPos.x, startY, curPos.z })
+	local _, top = Ter.endCheck(curPos, curHeading)
+	self.setPosition({ curPos.x, top and (startY + top - Ter.floor) or startY, curPos.z })
 	self.setRotation({ r.x, curHeading - facingOffset, r.z })
 end
 local function finishSprint(pc, text)
@@ -968,6 +1183,11 @@ local function finishSprint(pc, text)
 	destroyDistText()
 	setActiveSprint(pc or controlColor, false)
 	applyToModel()
+	for _, leg in ipairs(committedLegs) do
+		for _, note in ipairs(leg.notes or {}) do
+			text = (text or "Sprint complete.") .. " " .. note:sub(1, 1):upper() .. note:sub(2) .. "."
+		end
+	end
 	msg(pc, text or "Sprint complete.", COL_LEG)
 	phase        = PHASE_IDLE
 	controlColor = nil
@@ -1011,6 +1231,7 @@ local function beginSprint(pc)
 	turnOnly     = false
 	phase        = PHASE_S1
 	lastReport   = nil
+	Ter.begin()
 	startLoop()
 	createCatcher()
 	ensureDistText()
@@ -1038,8 +1259,9 @@ local function beginTurn(pc)
 	turnOnly     = true
 	phase        = PHASE_PIVOT
 	lastReport   = nil
+	Ter.begin()
 	startLoop()
-	createCatcher("Left: apply   Right: cancel   2/3/4: pivot point   0: cancel")
+	createCatcher("Left: apply   Right: cancel   2/3/4: pivot point   5: auto / free   0: cancel")
 	ensureDistText()
 	setActiveSprint(pc, true)
 end
@@ -1066,23 +1288,26 @@ local function beginLeap(pc)
 	history      = {}
 	phase        = PHASE_LEAP
 	lastReport   = nil
+	Ter.begin()
 	startLoop()
-	createCatcher("Left: apply   Right: cancel   1/2: rotate   0: cancel")
+	createCatcher("Left: apply   Right: cancel   1/2: rotate   5: auto / free   0: cancel")
 	ensureDistText()
 	setActiveSprint(pc, true)
 end
-local function commitStraight(d, endPos)
+local function commitStraight(d, endPos, leg)
+	local extra = leg and leg.extra or 0
 	table.insert(committedLegs, {
 		a = { x = curPos.x, y = curPos.y, z = curPos.z },
 		b = { x = endPos.x, y = curPos.y, z = endPos.z },
 		heading = curHeading,
+		notes = leg and leg.notes or nil,
 	})
 	curPos      = { x = endPos.x, y = curPos.y, z = endPos.z }
 	rawStraight = rawStraight + math.abs(d)
 	if d < 0 then
-		backSpent = backSpent + math.abs(d)
+		backSpent = backSpent + math.abs(d) + extra
 	else
-		spentInches = spentInches + math.ceil(math.abs(d) - 1e-6)
+		spentInches = spentInches + math.ceil(math.abs(d) - 1e-6) + extra
 	end
 	if legDir == 0 and math.abs(d) > 1e-3 then
 		legDir = (d < 0) and -1 or 1
@@ -1096,15 +1321,17 @@ local function advance(pc)
 	if phase == PHASE_S1 then
 		if s1Mode == "straight" then
 			if not prevEndPos then return end
+			if Ter.refuse(pc, Ter.cur and Ter.cur.why) then return end
 			pushHistory()
 			local moved = math.abs(prevStraight)
-			commitStraight(prevStraight, prevEndPos)
+			commitStraight(prevStraight, prevEndPos, Ter.cur and Ter.cur.leg)
 			phase       = PHASE_PIVOT
 			pivotOrigin = "center"
 			lastReport  = nil
 			msg(pc, string.format('Moved: %.1f"%s.', moved, prevStraight < 0 and " back" or ""), COL_LEG)
 		else
 			if not prevEndPos then return end
+			if Ter.refuse(pc, Ter.cur and Ter.cur.why) then return end
 			pushHistory()
 			commitPivot(prevHeading, prevEndPos)
 			phase      = PHASE_S2
@@ -1112,6 +1339,9 @@ local function advance(pc)
 		end
 	elseif phase == PHASE_PIVOT then
 		if not prevEndPos then return end
+		if Ter.refuse(pc, Ter.cur and Ter.cur.why) then return end
+		if not turnOnly and fwdAvail() < 1 and backAvail() < 0.1
+			and Ter.refuse(pc, (Ter.endCheck(prevEndPos, prevHeading))) then return end
 		pushHistory()
 		commitPivot(prevHeading, prevEndPos)
 		lastReport = nil
@@ -1123,9 +1353,12 @@ local function advance(pc)
 			phase = PHASE_S2
 		end
 	elseif phase == PHASE_S2 then
-		if prevEndPos then commitStraight(prevStraight, prevEndPos) end
+		if prevEndPos and Ter.refuse(pc, Ter.cur and Ter.cur.why) then return end
+		if Ter.refuse(pc, (Ter.endCheck(prevEndPos or curPos, prevEndPos and prevHeading or curHeading))) then return end
+		if prevEndPos then commitStraight(prevStraight, prevEndPos, Ter.cur and Ter.cur.leg) end
 		finishSprint(pc, string.format('Sprint complete: %.1f" total.', rawStraight))
 	elseif phase == PHASE_LEAP then
+		if prevEndPos and Ter.refuse(pc, Ter.cur and Ter.cur.why) then return end
 		if prevEndPos then
 			curPos     = { x = prevEndPos.x, y = curPos.y, z = prevEndPos.z }
 			curHeading = prevHeading
@@ -1145,15 +1378,20 @@ local function stepBack(pc)
 end
 local function finishStraightNoPivot(pc)
 	if phase == PHASE_PIVOT then
+		if prevEndPos and Ter.refuse(pc, Ter.cur and Ter.cur.why) then return end
+		if Ter.refuse(pc, (Ter.endCheck(prevEndPos or curPos, prevEndPos and prevHeading or curHeading))) then return end
 		if prevEndPos then commitPivot(prevHeading, prevEndPos) end
 		finishSprint(pc, string.format('Sprint complete: %.1f" total.', rawStraight))
 		return
 	end
 	if phase == PHASE_S1 or phase == PHASE_S2 then
-		local pointer = Player[pc] and Player[pc].getPointerPosition()
-		if pointer then
-			local d, e = straightPreview(pointer)
-			commitStraight(d, e)
+		local straight = phase == PHASE_S2 or s1Mode == "straight"
+		if straight and prevEndPos then
+			if Ter.refuse(pc, Ter.cur and Ter.cur.why) then return end
+			if Ter.refuse(pc, (Ter.endCheck(prevEndPos, prevHeading))) then return end
+			commitStraight(prevStraight, prevEndPos, Ter.cur and Ter.cur.leg)
+		elseif Ter.refuse(pc, (Ter.endCheck(curPos, curHeading))) then
+			return
 		end
 		finishSprint(pc, string.format('Sprint complete: %.1f".', rawStraight))
 	end
@@ -1179,6 +1417,13 @@ end
 local function handleDigit(pc, digit)
 	if phase == PHASE_IDLE then return false end
 	if controlColor and pc ~= controlColor then return false end
+	if digit == 5 then
+		if not Ter.T then return false end
+		Ter.auto = not Ter.auto
+		Ter.cache = {}
+		msg(pc, Ter.auto and "Terrain rules on (auto)." or "Free: distance only, no terrain rules.", COL_PIVOT)
+		return true
+	end
 	if phase == PHASE_LEAP then
 		if digit == 9 then advance(pc); return true
 		elseif digit == 0 then cancelSprint(pc); return true end
@@ -1251,6 +1496,217 @@ local function publishLines()
  end
  Global.setVectorLines(all)
 end
+local PATH_LIFTS_IN   = { 0.1, 0.5 }
+local TOP_PROBE_IN    = 12
+local OPENING_NAMES   = { "open door", "breached wall", "open hatchway" }
+local WALL_NAMES      = { "closed door", "breachable wall", "closed hatchway", "hatchway closed" }
+local PATH_IGNORE_TYPES = { Scripting = true, Surface = true, Hand = true, Card = true, Deck = true,
+                            Dice = true, Tile = true }
+local PATH_IGNORE_TAGS  = { "KTUIMini", "KTUI_ToolActive", "KT24Token", "KT_Objective", "KTMoveCatcher", "KTSprintCatcher", "KTSharedMoveCatcher" }
+local PATH_BOARD_MIN_SIDE = 12
+local function newTerrain(ignore)
+local T = { PATH_LIFTS_IN = PATH_LIFTS_IN }
+local function toUnits(inches) return inches end
+local function isPathTerrain(obj)
+	if obj == nil or ignore(obj) then return false end
+	if PATH_IGNORE_TYPES[obj.type] then return false end
+	if obj.type == "Board" then
+		local ok, b = pcall(obj.getBoundsNormalized)
+		if ok and b and math.min(b.size.x, b.size.z) >= PATH_BOARD_MIN_SIDE then return false end
+	end
+	for _, tag in ipairs(PATH_IGNORE_TAGS) do
+		if obj.hasTag(tag) then return false end
+	end
+	for _, tag in ipairs(obj.getTags() or {}) do
+		if tostring(tag):find("KTUIToken", 1, true) == 1 then return false end
+	end
+	return true
+end
+local function samePiece(a, b)
+	if a == b then return true end
+	local ok1, g1 = pcall(function() return a.getGUID() end)
+	local ok2, g2 = pcall(function() return b.getGUID() end)
+	return ok1 and ok2 and g1 ~= nil and g1 == g2
+end
+local function topOf(obj, x, z, fromY)
+	local hits = Physics.cast({ origin = { x = x, y = fromY + toUnits(TOP_PROBE_IN), z = z },
+		direction = { 0, -1, 0 }, type = 1, max_distance = toUnits(TOP_PROBE_IN) * 2 })
+	local best = nil
+	for _, h in ipairs(hits or {}) do
+		if h.point and samePiece(h.hit_object, obj) and (best == nil or h.point.y > best) then best = h.point.y end
+	end
+	return best
+end
+local TOP_PROBE_STEPS_IN = { 0.02, 0.06, 0.15, 0.3, 0.6 }
+local function nameStarts(obj, list)
+	local name = tostring(obj.getName() or ""):lower()
+	local first = name:find("%S") or 1
+	for _, prefix in ipairs(list) do
+		if name:sub(first, first + #prefix - 1) == prefix then return true end
+	end
+	return false
+end
+local function firstLine(obj)
+	local text = tostring(obj.getDescription() or ""):lower()
+	local start = text:find("%S") or 1
+	local stop = text:find("\n", start, true)
+	return text:sub(start, stop and stop - 1 or #text)
+end
+local function toLocalFrame(f, wx, wz)
+	local dx, dz = wx - f.x, wz - f.z
+	local c, s = math.cos(f.h), math.sin(f.h)
+	return dx * c - dz * s, dx * s + dz * c
+end
+local function openingGeometry(obj)
+	if not nameStarts(obj, OPENING_NAMES) then return nil end
+	local script = obj.script_code or ""
+	if not obj.getVectorLines or not obj.positionToWorld or
+		not script:find('__bundle_register("base-board/hatchway"', 1, true) or
+		not script:find("function refreshVectors()", 1, true) then return nil end
+	local lines = obj.getVectorLines() or {}
+	if not lines[1] and obj.call then
+		obj.call("refreshVectors")
+		lines = obj.getVectorLines() or {}
+	end
+	local points = lines[1] and lines[1].points
+	if not points or #points < 4 then return nil end
+	local size = obj.getBoundsNormalized().size
+	local c = obj.getBounds().center
+	local g = { frame = { x = c.x, z = c.z, h = math.rad(obj.getRotation().y) }, alongX = size.x >= size.z }
+	g.halfLen = (g.alongX and size.x or size.z) * 0.5
+	local lo, hi = math.huge, -math.huge
+	for _, point in ipairs(points) do
+		local world = obj.positionToWorld(point)
+		local u, v = toLocalFrame(g.frame, world.x, world.z)
+		local along = g.alongX and u or v
+		lo, hi = math.min(lo, along), math.max(hi, along)
+	end
+	if hi <= lo then return nil end
+	g.lo, g.hi = lo, hi
+	return g
+end
+local openings, openingKeys = {}, {}
+T.openings, T.openingKeys = openings, openingKeys
+local function guidKey(obj)
+	local ok, g = pcall(function() return obj.getGUID() end)
+	return (ok and g) or tostring(obj)
+end
+local function scanOpenings()
+	for k in pairs(openings) do openings[k] = nil end
+	for k in pairs(openingKeys) do openingKeys[k] = nil end
+	for _, obj in ipairs(getAllObjects() or {}) do
+		if nameStarts(obj, OPENING_NAMES) then
+			local g = openingGeometry(obj)
+			if g then
+				openings[guidKey(obj)] = g
+				openingKeys[guidKey(obj)] = true
+			end
+		end
+	end
+end
+local function isInsignificant(obj)
+	if obj == nil then return false end
+	if tostring(obj.getName() or ""):lower():find("insignificant", 1, true) then return true end
+	if firstLine(obj):find("insignificant", 1, true) then return true end
+	local desc = tostring(obj.getDescription() or ""):lower()
+	return desc:find("insignificant", 1, true) ~= nil and not desc:find("all other parts", 1, true)
+end
+local function isRazorWire(obj)
+	if obj == nil then return false end
+	for _, text in ipairs({ tostring(obj.getName() or ""):lower(), firstLine(obj) }) do
+		if text:find("razor wire", 1, true) or text:find("razorwire", 1, true) then return true end
+	end
+	return false
+end
+local function isWall(obj)
+	if openingKeys[guidKey(obj)] then return false end
+	local line = firstLine(obj)
+	if line:sub(1, 4) == "wall" then return true end
+	if tostring(obj.getDescription() or ""):lower():find("wall terrain", 1, true) then return true end
+	return nameStarts(obj, WALL_NAMES) or nameStarts(obj, OPENING_NAMES)
+end
+local function lineTerrain(a, b)
+	local pieces, wall = {}, false
+	local function scan(origin, dir, len, forward)
+		local hits = Physics.cast({ origin = origin, direction = dir, type = 1, max_distance = len })
+		local hl = math.sqrt(dir.x * dir.x + dir.z * dir.z)
+		local ux, uz = 0, 0
+		if hl > 1e-9 then ux, uz = dir.x / hl, dir.z / hl end
+		for _, h in ipairs(hits or {}) do
+			local obj = h.hit_object
+			if h.point and isPathTerrain(obj) and not openingKeys[guidKey(obj)] and isWall(obj) then
+				wall = true
+			elseif h.point and isPathTerrain(obj) and not openingKeys[guidKey(obj)] then
+				local top = nil
+				for _, k in ipairs(TOP_PROBE_STEPS_IN) do
+					local t = topOf(obj, h.point.x + ux * toUnits(k), h.point.z + uz * toUnits(k), h.point.y)
+					if t and (top == nil or t > top) then top = t end
+				end
+				top = top or h.point.y
+				local dx, dz = h.point.x - origin.x, h.point.z - origin.z
+				local t = math.min(1, math.sqrt(dx * dx + dz * dz) / len)
+				if not forward then t = 1 - t end
+				local ok, g = pcall(function() return obj.getGUID() end)
+				local key = (ok and g) or tostring(obj)
+				local p = pieces[key]
+				if not p then
+					p = { top = top, insig = isInsignificant(obj), razor = isRazorWire(obj), obj = obj }
+					pieces[key] = p
+				end
+				if top > p.top then p.top = top end
+				if forward then p.tIn = math.min(p.tIn or t, t) else p.tOut = math.max(p.tOut or t, t) end
+			end
+		end
+	end
+	local dx, dz = b.x - a.x, b.z - a.z
+	local len = math.sqrt(dx * dx + dz * dz)
+	if len < 1e-6 then return pieces, false end
+	local levels = { a.y }
+	if math.abs(b.y - a.y) > toUnits(0.05) then levels[2] = b.y end
+	for _, y in ipairs(levels) do
+		for _, liftIn in ipairs(PATH_LIFTS_IN) do
+			local lift = toUnits(liftIn)
+			local p1 = { x = a.x, y = y + lift, z = a.z }
+			local p2 = { x = b.x, y = y + lift, z = b.z }
+			scan(p1, { x = dx, y = 0, z = dz }, len, true)
+			scan(p2, { x = -dx, y = 0, z = -dz }, len, false)
+		end
+	end
+	for _, p in pairs(pieces) do
+		p.tIn, p.tOut = p.tIn or 0, p.tOut or 1
+	end
+	return pieces, wall
+end
+local FLOOR_TYPES = { Surface = true, Board = true, Tile = true }
+local function isFloor(obj)
+	if obj == nil then return true end
+	if not FLOOR_TYPES[obj.type] then return false end
+	if obj.type == "Surface" then return true end
+	local ok, b = pcall(obj.getBoundsNormalized)
+	return ok and b and math.min(b.size.x, b.size.z) >= PATH_BOARD_MIN_SIDE
+end
+local function surface(x, z, fromY)
+	local hits = Physics.cast({ origin = { x = x, y = fromY, z = z },
+		direction = { 0, -1, 0 }, type = 1, max_distance = toUnits(40) })
+	local top, floor = nil, nil
+	for _, h in ipairs(hits or {}) do
+		local obj = h.hit_object
+		if h.point and not ignore(obj) then
+			if isFloor(obj) then
+				if floor == nil or h.point.y > floor then floor = h.point.y end
+				if top == nil or h.point.y > top then top = h.point.y end
+			elseif isPathTerrain(obj) and (top == nil or h.point.y > top) then
+				top = h.point.y
+			end
+		end
+	end
+	return top, floor
+end
+T.isPathTerrain, T.samePiece, T.topOf, T.nameStarts, T.firstLine = isPathTerrain, samePiece, topOf, nameStarts, firstLine
+T.toLocalFrame, T.guidKey, T.scanOpenings, T.isInsignificant = toLocalFrame, guidKey, scanOpenings, isInsignificant
+T.isRazorWire, T.isWall, T.lineTerrain, T.isFloor, T.surface = isRazorWire, isWall, lineTerrain, isFloor, surface
+return T
+end
 local function newSession(self, bridge)
 local MOVE_DEFAULT   = 6
 local DASH_INCHES    = 3
@@ -1296,19 +1752,11 @@ local COL_TOUCH      = { 1.00, 0.55, 0.00 }
 local COL_BLOCKED    = { 0.95, 0.10, 0.10 }
 local COL_DOOR       = { 0.25, 0.55, 1.00 }
 local AUTO_PENALTY    = true
-local PATH_LIFTS_IN   = { 0.1, 0.5 }
 local CLIMB_IGNORE_IN = 0.25
 local CLIMB_MIN_COST  = 2
 local DROP_FREE_IN    = 2
-local TOP_PROBE_IN    = 12
 local ACCESS_COST     = 1
 local RAZOR_WIRE_COST = 1
-local OPENING_NAMES   = { "open door", "breached wall", "open hatchway" }
-local WALL_NAMES      = { "closed door", "breachable wall", "closed hatchway", "hatchway closed" }
-local PATH_IGNORE_TYPES = { Scripting = true, Surface = true, Hand = true, Card = true, Deck = true,
-                            Dice = true, Tile = true }
-local PATH_IGNORE_TAGS  = { "KTUIMini", "KTUI_ToolActive", "KT24Token", "KT_Objective", "KTMoveCatcher", "KTSprintCatcher", "KTSharedMoveCatcher" }
-local PATH_BOARD_MIN_SIDE = 12
 local CLICK_DEBOUNCE_SEC = 0.2
 local FINISH_EPS_IN = 0.05
 local PHASE_IDLE = "idle"
@@ -1514,122 +1962,10 @@ local function legPreview(pointer)
 	local endPos = { x = ex, y = surfaceY(ex, ez, curPos.y, pointer.y), z = ez }
 	return toInches(d), endPos
 end
-local function isPathTerrain(obj)
-	if obj == nil or obj == self or obj == bridge.host or obj == catcherHelper then return false end
-	if PATH_IGNORE_TYPES[obj.type] then return false end
-	if obj.type == "Board" then
-		local ok, b = pcall(obj.getBoundsNormalized)
-		if ok and b and math.min(b.size.x, b.size.z) >= PATH_BOARD_MIN_SIDE then return false end
-	end
-	for _, tag in ipairs(PATH_IGNORE_TAGS) do
-		if obj.hasTag(tag) then return false end
-	end
-	for _, tag in ipairs(obj.getTags() or {}) do
-		if tostring(tag):find("KTUIToken", 1, true) == 1 then return false end
-	end
-	return true
-end
-local function samePiece(a, b)
-	if a == b then return true end
-	local ok1, g1 = pcall(function() return a.getGUID() end)
-	local ok2, g2 = pcall(function() return b.getGUID() end)
-	return ok1 and ok2 and g1 ~= nil and g1 == g2
-end
-local function topOf(obj, x, z, fromY)
-	local hits = Physics.cast({ origin = { x = x, y = fromY + toUnits(TOP_PROBE_IN), z = z },
-		direction = { 0, -1, 0 }, type = 1, max_distance = toUnits(TOP_PROBE_IN) * 2 })
-	local best = nil
-	for _, h in ipairs(hits or {}) do
-		if h.point and samePiece(h.hit_object, obj) and (best == nil or h.point.y > best) then best = h.point.y end
-	end
-	return best
-end
-local TOP_PROBE_STEPS_IN = { 0.02, 0.06, 0.15, 0.3, 0.6 }
-local function nameStarts(obj, list)
-	local name = tostring(obj.getName() or ""):lower()
-	local first = name:find("%S") or 1
-	for _, prefix in ipairs(list) do
-		if name:sub(first, first + #prefix - 1) == prefix then return true end
-	end
-	return false
-end
-local function firstLine(obj)
-	local text = tostring(obj.getDescription() or ""):lower()
-	local start = text:find("%S") or 1
-	local stop = text:find("\n", start, true)
-	return text:sub(start, stop and stop - 1 or #text)
-end
-local function toLocalFrame(f, wx, wz)
-	local dx, dz = wx - f.x, wz - f.z
-	local c, s = math.cos(f.h), math.sin(f.h)
-	return dx * c - dz * s, dx * s + dz * c
-end
-local function openingGeometry(obj)
-	if not nameStarts(obj, OPENING_NAMES) then return nil end
-	local script = obj.script_code or ""
-	if not obj.getVectorLines or not obj.positionToWorld or
-		not script:find('__bundle_register("base-board/hatchway"', 1, true) or
-		not script:find("function refreshVectors()", 1, true) then return nil end
-	local lines = obj.getVectorLines() or {}
-	if not lines[1] and obj.call then
-		obj.call("refreshVectors")
-		lines = obj.getVectorLines() or {}
-	end
-	local points = lines[1] and lines[1].points
-	if not points or #points < 4 then return nil end
-	local size = obj.getBoundsNormalized().size
-	local c = obj.getBounds().center
-	local g = { frame = { x = c.x, z = c.z, h = math.rad(obj.getRotation().y) }, alongX = size.x >= size.z }
-	g.halfLen = (g.alongX and size.x or size.z) * 0.5
-	local lo, hi = math.huge, -math.huge
-	for _, point in ipairs(points) do
-		local world = obj.positionToWorld(point)
-		local u, v = toLocalFrame(g.frame, world.x, world.z)
-		local along = g.alongX and u or v
-		lo, hi = math.min(lo, along), math.max(hi, along)
-	end
-	if hi <= lo then return nil end
-	g.lo, g.hi = lo, hi
-	return g
-end
-local openings, openingKeys = {}, {}
-local function guidKey(obj)
-	local ok, g = pcall(function() return obj.getGUID() end)
-	return (ok and g) or tostring(obj)
-end
-local function scanOpenings()
-	openings, openingKeys = {}, {}
-	for _, obj in ipairs(getAllObjects() or {}) do
-		if nameStarts(obj, OPENING_NAMES) then
-			local g = openingGeometry(obj)
-			if g then
-				openings[guidKey(obj)] = g
-				openingKeys[guidKey(obj)] = true
-			end
-		end
-	end
-end
-local function isInsignificant(obj)
-	if obj == nil then return false end
-	if tostring(obj.getName() or ""):lower():find("insignificant", 1, true) then return true end
-	if firstLine(obj):find("insignificant", 1, true) then return true end
-	local desc = tostring(obj.getDescription() or ""):lower()
-	return desc:find("insignificant", 1, true) ~= nil and not desc:find("all other parts", 1, true)
-end
-local function isRazorWire(obj)
-	if obj == nil then return false end
-	for _, text in ipairs({ tostring(obj.getName() or ""):lower(), firstLine(obj) }) do
-		if text:find("razor wire", 1, true) or text:find("razorwire", 1, true) then return true end
-	end
-	return false
-end
-local function isWall(obj)
-	if openingKeys[guidKey(obj)] then return false end
-	local line = firstLine(obj)
-	if line:sub(1, 4) == "wall" then return true end
-	if tostring(obj.getDescription() or ""):lower():find("wall terrain", 1, true) then return true end
-	return nameStarts(obj, WALL_NAMES) or nameStarts(obj, OPENING_NAMES)
-end
+local T = bridge.terrain(function(o) return o == self or o == bridge.host or o == catcherHelper end)
+local isPathTerrain, topOf, nameStarts, firstLine, toLocalFrame = T.isPathTerrain, T.topOf, T.nameStarts, T.firstLine, T.toLocalFrame
+local openings, openingKeys, guidKey, scanOpenings = T.openings, T.openingKeys, T.guidKey, T.scanOpenings
+local isInsignificant, isRazorWire, isWall, lineTerrain = T.isInsignificant, T.isRazorWire, T.isWall, T.lineTerrain
 local function crossOpenings(a, b, hw)
 	local count, blocked = 0, false
 	for _, g in pairs(openings) do
@@ -1706,58 +2042,6 @@ local Doors = (function()
 	end
 	return D
 end)()
-local function lineTerrain(a, b)
-	local pieces, wall = {}, false
-	local function scan(origin, dir, len, forward)
-		local hits = Physics.cast({ origin = origin, direction = dir, type = 1, max_distance = len })
-		local hl = math.sqrt(dir.x * dir.x + dir.z * dir.z)
-		local ux, uz = 0, 0
-		if hl > 1e-9 then ux, uz = dir.x / hl, dir.z / hl end
-		for _, h in ipairs(hits or {}) do
-			local obj = h.hit_object
-			if h.point and isPathTerrain(obj) and not openingKeys[guidKey(obj)] and isWall(obj) then
-				wall = true
-			elseif h.point and isPathTerrain(obj) and not openingKeys[guidKey(obj)] then
-				local top = nil
-				for _, k in ipairs(TOP_PROBE_STEPS_IN) do
-					local t = topOf(obj, h.point.x + ux * toUnits(k), h.point.z + uz * toUnits(k), h.point.y)
-					if t and (top == nil or t > top) then top = t end
-				end
-				top = top or h.point.y
-				local dx, dz = h.point.x - origin.x, h.point.z - origin.z
-				local t = math.min(1, math.sqrt(dx * dx + dz * dz) / len)
-				if not forward then t = 1 - t end
-				local ok, g = pcall(function() return obj.getGUID() end)
-				local key = (ok and g) or tostring(obj)
-				local p = pieces[key]
-				if not p then
-					p = { top = top, insig = isInsignificant(obj), razor = isRazorWire(obj) }
-					pieces[key] = p
-				end
-				if top > p.top then p.top = top end
-				if forward then p.tIn = math.min(p.tIn or t, t) else p.tOut = math.max(p.tOut or t, t) end
-			end
-		end
-	end
-	local dx, dz = b.x - a.x, b.z - a.z
-	local len = math.sqrt(dx * dx + dz * dz)
-	if len < 1e-6 then return pieces, false end
-	local levels = { a.y }
-	if math.abs(b.y - a.y) > toUnits(0.05) then levels[2] = b.y end
-	for _, y in ipairs(levels) do
-		for _, liftIn in ipairs(PATH_LIFTS_IN) do
-			local lift = toUnits(liftIn)
-			local p1 = { x = a.x, y = y + lift, z = a.z }
-			local p2 = { x = b.x, y = y + lift, z = b.z }
-			scan(p1, { x = dx, y = 0, z = dz }, len, true)
-			scan(p2, { x = -dx, y = 0, z = -dz }, len, false)
-		end
-	end
-	for _, p in pairs(pieces) do
-		p.tIn, p.tOut = p.tIn or 0, p.tOut or 1
-	end
-	return pieces, wall
-end
 local Rules = (function()
 	local R = {}
 	R.STEP_IGNORE_IN     = 0.5
@@ -1765,7 +2049,6 @@ local Rules = (function()
 	local JUMP_MAX_GAP_IN    = 4.05
 	R.JUMP_IGNORE_IN     = 1
 	local GAP_SAMPLE_IN      = 0.2
-	local FLOOR_TYPES = { Surface = true, Board = true, Tile = true }
 	local function hasText(obj, words)
 		local name, line = tostring(obj.getName() or ""):lower(), firstLine(obj)
 		for _, w in ipairs(words) do
@@ -1796,30 +2079,7 @@ local Rules = (function()
 		end
 		return under
 	end
-	local function isFloor(obj)
-		if obj == nil then return true end
-		if not FLOOR_TYPES[obj.type] then return false end
-		if obj.type == "Surface" then return true end
-		local ok, b = pcall(obj.getBoundsNormalized)
-		return ok and b and math.min(b.size.x, b.size.z) >= PATH_BOARD_MIN_SIDE
-	end
-	local function surface(x, z, fromY)
-		local hits = Physics.cast({ origin = { x = x, y = fromY, z = z },
-			direction = { 0, -1, 0 }, type = 1, max_distance = toUnits(40) })
-		local top, floor = nil, nil
-		for _, h in ipairs(hits or {}) do
-			local obj = h.hit_object
-			if h.point and obj ~= self and obj ~= bridge.host and obj ~= catcherHelper then
-				if isFloor(obj) then
-					if floor == nil or h.point.y > floor then floor = h.point.y end
-					if top == nil or h.point.y > top then top = h.point.y end
-				elseif isPathTerrain(obj) and (top == nil or h.point.y > top) then
-					top = h.point.y
-				end
-			end
-		end
-		return top, floor
-	end
+	local isFloor, surface = T.isFloor, T.surface
 	local function reach(ux, uz)
 		local f = dirFromHeading(baseHeading)
 		local c = ux * f.x + uz * f.z
@@ -3464,7 +3724,7 @@ function sharedStartMove(params)
  if not model then return false, "model not found" end
  serial = serial + 1
  local rec = {guid=guid, color=color, token=tostring(serial)}
- local bridge = {host=host, token=rec.token}
+ local bridge = {host=host, token=rec.token, terrain=newTerrain}
  bridge.edges = edgeShared
  bridge.pending = function(waiting) pendingHelpers[rec] = waiting or nil end
  bridge.lines = function(lines)

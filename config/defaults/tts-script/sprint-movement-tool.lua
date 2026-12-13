@@ -33,6 +33,7 @@
     4 = pivot from BACK of base
     9 = confirm / finish straight, no (further) pivot
     0 = cancel the whole sprint  (any step)
+    5 = AUTO / FREE: terrain rules on / off for this action (each starts AUTO)
   (9 and 0 are used for finish/cancel - kept apart from the 1-4 mode keys so
    they aren't hit by accident, matching the standard move tool.)
   Mouse (via an invisible click catcher over the reach, like the Move tool):
@@ -51,6 +52,13 @@
   corridors + a ghost and the model lands in one go when the sprint finishes.
   So it can pivot "through" other models/terrain between the legs (Exodite FAQ)
   without having to be physically placed at the pivot point.
+
+  Terrain (only on the KT Move node, which measures it with its shared terrain
+  helpers -- see Ter below): what the operative's rules make of it comes from
+  the MODEL (ktSprintRules, e.g. the Exodite MOUNTED block: Drakesteed Agility,
+  the Leap ploy, the pivot FAQ -- Accessible +1" per part under 2", no crossing
+  2"+ parts or walls, no ending on Vantage over 2", ...). Operatives are passed
+  through; the action can't end where the rules say it can't be placed.
 
   Step flow
   ---------
@@ -166,6 +174,7 @@ local COL_PIVOT      = { 1.00, 0.75, 0.10 }  -- amber pivot marker / prompts
 local COL_LIMIT      = { 0.55, 0.55, 0.55 }  -- grey +/-45 guide lines
 local COL_GHOST      = { 0.30, 0.90, 1.00 }  -- cyan destination footprint
 local COL_ORIG       = { 0.55, 0.55, 0.55 }  -- grey original footprint (Leap)
+local COL_BLOCKED    = { 0.95, 0.10, 0.10 }  -- a step the terrain rules refuse (red)
 
 -- --------------------------------------------------------------- constants ---
 local PHASE_IDLE  = "idle"
@@ -568,6 +577,221 @@ local function clampLeapPos(desired, heading)
 	return { x = leapOrig.x + ux * lo, y = startY, z = leapOrig.z + uz * lo }
 end
 
+-- ---------------------------------------------------------------- terrain ----
+-- Terrain for Sprint / Turn / Leap. This part is generic: it MEASURES (with the
+-- KT Move node's shared terrain helpers, bridge.terrain -- the same lineTerrain
+-- the Move action uses) and asks the MODEL what its rules make of it:
+-- self.call("ktSprintRules", ...) on operatives that carry KT_SPRINT_RULES (the
+-- Exodite MOUNTED block, exodite-mounted-rules.lua: Drakesteed Agility, Leap,
+-- the pivot FAQ). Measured heights are inches above the killzone floor:
+--   leg / leap: the parts the corridor (centre + both base edges) runs into
+--   end:        the lowest / highest surface under the base, on an operative?
+--   pivot:      what the base outline sweeps over (every 5 degrees)
+-- Without the helpers (this file on a model on its own) or without rules on the
+-- model, only distance counts, as before. Key 5: FREE (distance only) for the
+-- current action; each action starts AUTO.
+-- One local table: the Move node's session function is near the 200-local limit.
+local TERRAIN_HELPERS = nil
+local Ter = { auto = true, T = nil, minis = {}, floor = 0, STEP_IN = 0.5, WARN = "FF9F1A" }
+
+function Ter.on() return Ter.auto and Ter.T ~= nil and Ter.rules end
+
+function Ter.begin()
+	Ter.auto = true
+	Ter.cache = {}
+	local ok, rules = pcall(function() return self.getVar("KT_SPRINT_RULES") end)
+	Ter.rules = ok and rules == true
+	Ter.T = TERRAIN_HELPERS and TERRAIN_HELPERS(function(o)
+		return o == self or o == catcherHelper or (CATCHER.owner ~= nil and o == CATCHER.owner)
+	end) or nil
+	Ter.minis = {}
+	if not Ter.T then return end
+	pcall(Ter.T.scanOpenings)
+	local p = self.getPosition()
+	local _, floor = Ter.T.surface(p.x, p.z, p.y + toUnits(0.3))
+	Ter.floor = floor or p.y
+	for _, obj in ipairs(getAllObjects() or {}) do
+		if obj ~= self and obj.hasTag and obj.hasTag("KTUIMini") then
+			local wide, long = DEF_BASE_MM_WIDE, DEF_BASE_MM_LONG
+			local data = nil
+			local ss = obj.script_state
+			if type(ss) == "string" and ss ~= "" then
+				local dok, d = pcall(function() return JSON.decode(ss) end)
+				if dok and type(d) == "table" then data = d end
+			end
+			if data and type(data.base) == "table" and tonumber(data.base.x) and tonumber(data.base.z) then
+				wide, long = math.min(tonumber(data.base.x), tonumber(data.base.z)), math.max(tonumber(data.base.x), tonumber(data.base.z))
+			end
+			local q, f = obj.getPosition(), obj.getTransformForward()
+			local h = headingOf(f.x, f.z) + (data and tonumber(data.kt_front) or 0)
+			Ter.minis[#Ter.minis + 1] = { x = q.x, y = q.y, z = q.z, fdir = dirFromHeading(h), sdir = dirFromHeading(h + 90),
+				a = toUnits(long * 0.5 * MM_TO_INCH), b = toUnits(wide * 0.5 * MM_TO_INCH) }
+		end
+	end
+end
+
+-- The model's verdict on measured terrain ({extra, blocked, notes}).
+function Ter.ask(params)
+	local ok, out = pcall(function() return self.call("ktSprintRules", params) end)
+	if not ok or type(out) ~= "table" then return { extra = 0, notes = {} } end
+	out.extra = tonumber(out.extra) or 0
+	out.notes = type(out.notes) == "table" and out.notes or {}
+	return out
+end
+
+-- Height of a measured top above the killzone floor (inches).
+function Ter.height(top) return toInches(top - Ter.floor) end
+
+function Ter.name(obj)
+	local n = obj and tostring(obj.getName() or "") or ""
+	return n:find("%S") and n or "terrain"
+end
+
+-- The three corridor lines a -> b (centre and both base edges, `side` = unit
+-- vector to one side, `hw` = half the base's width) at foot level: the parts
+-- they run into ({height, wall, insig, razor, name}) and whether a line hit Wall terrain.
+function Ter.corridor(a, b, side, hw)
+	local all, wall = {}, false
+	for _, k in ipairs({ 0, 1, -1 }) do
+		local ox, oz = side.x * hw * k, side.z * hw * k
+		local pieces, hitWall = Ter.T.lineTerrain({ x = a.x + ox, y = startY, z = a.z + oz }, { x = b.x + ox, y = startY, z = b.z + oz })
+		if hitWall then wall = true end
+		for key, p in pairs(pieces) do
+			local q = all[key]
+			if not q then all[key] = { top = p.top, obj = p.obj, insig = p.insig, razor = p.razor }
+			elseif p.top > q.top then q.top = p.top end
+		end
+	end
+	local list = {}
+	for _, p in pairs(all) do
+		list[#list + 1] = { height = Ter.height(p.top), wall = p.obj ~= nil and Ter.T.isWall(p.obj),
+			insig = p.insig == true, razor = p.razor == true, name = Ter.name(p.obj) }
+	end
+	return list, wall
+end
+
+-- A straight Sprint leg: { extra (Accessible inches), blocked (reason), notes }.
+function Ter.leg(a, b, heading)
+	if not Ter.on() then return { extra = 0, notes = {} } end
+	local dx, dz = b.x - a.x, b.z - a.z
+	if dx * dx + dz * dz < 1e-8 then return { extra = 0, notes = {} } end
+	local key = string.format("L%.2f|%.2f|%.2f|%.2f", a.x, a.z, b.x, b.z)
+	if Ter.cache[key] then return Ter.cache[key] end
+	local pieces, wall = Ter.corridor(a, b, dirFromHeading(heading + 90), halfWide())
+	local out = Ter.ask({ kind = "leg", pieces = pieces, wall = wall })
+	Ter.cache[key] = out
+	return out
+end
+
+-- Our base outline at (x, z, heading): the centre + n points around the oval,
+-- shrunk a hair so a base touching something doesn't count as on it.
+function Ter.outline(x, z, heading, n)
+	local pts = { { x = x, z = z } }
+	local f, s = dirFromHeading(heading), dirFromHeading(heading + 90)
+	local hl, hw = math.max(0, halfLong() - toUnits(0.05)), math.max(0, halfWide() - toUnits(0.05))
+	for i = 0, n - 1 do
+		local t = i / n * 2 * math.pi
+		local fl, sl = hl * math.cos(t), hw * math.sin(t)
+		pts[#pts + 1] = { x = x + f.x * fl + s.x * sl, z = z + f.z * fl + s.z * sl }
+	end
+	return pts
+end
+
+-- Whether our base at (pos, heading) overlaps another operative's base.
+function Ter.onOperative(pos, heading)
+	local function inside(px, pz, e, ea, eb)
+		local dx, dz = px - e.x, pz - e.z
+		local u, v = dx * e.fdir.x + dz * e.fdir.z, dx * e.sdir.x + dz * e.sdir.z
+		return (u / ea) ^ 2 + (v / eb) ^ 2 < 1
+	end
+	local me = { x = pos.x, z = pos.z, fdir = dirFromHeading(heading), sdir = dirFromHeading(heading + 90) }
+	for _, m in ipairs(Ter.minis) do
+		if math.abs(m.y - startY) <= toUnits(1) then
+			if inside(m.x, m.z, me, halfLong(), halfWide()) then return true end
+			for _, p in ipairs(Ter.outline(pos.x, pos.z, heading, 16)) do
+				if inside(p.x, p.z, m, m.a, m.b) then return true end
+			end
+		end
+	end
+	return false
+end
+
+-- Why the base can't be placed at (pos, heading), or nil; and the height to place it at.
+function Ter.endCheck(pos, heading)
+	if not Ter.on() then return nil, nil end
+	local key = string.format("E%.2f|%.2f|%.1f", pos.x, pos.z, heading)
+	local hit = Ter.cache[key]
+	if hit then return hit.why, hit.y end
+	local lo, hi = nil, nil
+	for _, p in ipairs(Ter.outline(pos.x, pos.z, heading, 12)) do
+		local top = Ter.T.surface(p.x, p.z, startY + toUnits(6)) or Ter.floor
+		lo, hi = math.min(lo or top, top), math.max(hi or top, top)
+	end
+	local why = Ter.ask({ kind = "end", lo = Ter.height(lo), hi = Ter.height(hi),
+		onOperative = Ter.onOperative(pos, heading) }).blocked
+	-- Placed on what is under it when that is a level, raised surface.
+	local y = (not why and Ter.height(hi) >= Ter.STEP_IN and toInches(hi - lo) < Ter.STEP_IN) and hi or nil
+	Ter.cache[key] = { why = why, y = y }
+	return why, y
+end
+
+-- A pivot from (pos, heading) about `origin` by `delta` degrees: what the base
+-- outline sweeps over, sampled every 5 degrees; nil, or why it can't.
+function Ter.pivot(pos, heading, origin, delta)
+	if not Ter.on() or math.abs(delta) < 1e-3 then return nil end
+	local key = string.format("P%.2f|%.2f|%.1f|%s|%.0f", pos.x, pos.z, heading, origin, delta)
+	if Ter.cache[key] then return Ter.cache[key].why end
+	local anchor = pivotAnchor(origin, pos, heading)
+	local hl, found = halfLong(), {}
+	local steps = math.max(1, math.ceil(math.abs(delta) / 5))
+	for i = 1, steps do
+		local h = heading + delta * i / steps
+		local f = dirFromHeading(h)
+		local c = { x = pos.x, z = pos.z }
+		if origin == "front" then c = { x = anchor.x - f.x * hl, z = anchor.z - f.z * hl }
+		elseif origin == "back" then c = { x = anchor.x + f.x * hl, z = anchor.z + f.z * hl } end
+		for _, p in ipairs(Ter.outline(c.x, c.z, h, 12)) do
+			local hits = Physics.cast({ origin = { x = p.x, y = startY + toUnits(12), z = p.z },
+				direction = { 0, -1, 0 }, type = 1, max_distance = toUnits(12) })
+			for _, r in ipairs(hits or {}) do
+				local obj = r.hit_object
+				if r.point and Ter.T.isPathTerrain(obj) and not Ter.T.openingKeys[Ter.T.guidKey(obj)] then
+					local k = Ter.T.guidKey(obj)
+					local q = found[k]
+					if not q then
+						found[k] = { height = Ter.height(r.point.y), wall = Ter.T.isWall(obj), insig = Ter.T.isInsignificant(obj) }
+					elseif Ter.height(r.point.y) > q.height then
+						q.height = Ter.height(r.point.y)
+					end
+				end
+			end
+		end
+	end
+	local hits = {}
+	for _, q in pairs(found) do hits[#hits + 1] = q end
+	local why = Ter.ask({ kind = "pivot", hits = hits }).blocked
+	Ter.cache[key] = { why = why }
+	return why
+end
+
+-- Leap from the original footprint to (pos): the 1" is measured on the line
+-- between them (the corridor from the old centre to the new one).
+function Ter.leap(from, pos)
+	if not Ter.on() then return nil end
+	local dx, dz = pos.x - from.x, pos.z - from.z
+	local len = math.sqrt(dx * dx + dz * dz)
+	if len < 1e-6 then return nil end
+	local key = string.format("J%.2f|%.2f|%.2f|%.2f", from.x, from.z, pos.x, pos.z)
+	if Ter.cache[key] then return Ter.cache[key].why end
+	local pieces, wall = Ter.corridor(from, pos, { x = -dz / len, z = dx / len }, math.min(halfWide(), halfLong()))
+	local why = Ter.ask({ kind = "leap", pieces = pieces, wall = wall }).blocked
+	Ter.cache[key] = { why = why }
+	return why
+end
+
+-- Orange note lines for the readout.
+function Ter.note(text) return "\n<color=#" .. Ter.WARN .. ">- " .. text .. "</color>" end
+
 -- ----------------------------------------------------------------- drawing ---
 local function line(a, b, color, thick)
 	local ay = (a.y or curPos.y) + LINE_HEIGHT
@@ -702,7 +926,7 @@ local function redraw(active, endPos, endHeading)
 	end
 	for _, l in ipairs(active or {}) do table.insert(lines, l) end
 	if endPos then
-		appendGhost(lines, endPos.x, endPos.y or curPos.y, endPos.z, endHeading)
+		appendGhost(lines, endPos.x, endPos.y or curPos.y, endPos.z, endHeading, Ter.ghostCol)
 	end
 	Enemies.append(lines)
 	Global.setVectorLines(lines)
@@ -782,6 +1006,60 @@ local function s1Origin()
 	return "center"
 end
 
+-- A straight step's preview on the terrain: the leg is shortened to what the
+-- budget still pays for once its Accessible inches are added, drawn red when a
+-- rule refuses it, and the readout shows the cost and why.
+function Ter.straight(pointer, active)
+	local d, e, h = straightPreview(pointer)
+	local leg = Ter.leg(curPos, e, h)
+	if leg.extra > 0 and math.abs(d) > 1e-6 then
+		local avail = (d >= 0) and fwdAvail() or backAvail()
+		local cost = ((d >= 0) and math.ceil(math.abs(d) - 1e-6) or math.abs(d)) + leg.extra
+		if cost > avail + 1e-6 then
+			local s = math.max(0, avail - leg.extra) / math.abs(d)
+			e = { x = curPos.x + (e.x - curPos.x) * s, y = e.y, z = curPos.z + (e.z - curPos.z) * s }
+			d = d * s
+			leg = Ter.leg(curPos, e, h)
+		end
+	end
+	prevStraight, prevEndPos, prevHeading = d, e, h
+	local endWhy = Ter.endCheck(e, h)
+	local why = leg.blocked
+	Ter.cur = { leg = leg, why = why }
+	appendCorridor(active, curPos, e, h, why and COL_BLOCKED or COL_LEG)
+	-- The cost breakdown is the rules' (leg.costText), e.g. +1" Accessible +1" razor wire.
+	local cost = type(leg.costText) == "string" and leg.costText or string.format('+%d"', leg.extra)
+	local text = string.format('%.1f"', ((d >= 0) and ceilToShown(d) or math.abs(d)) + leg.extra)
+		.. (d < 0 and " back" or "") .. (leg.extra > 0 and ("  (" .. cost .. ")") or "")
+	-- Where it would end, then what is in the way (a later pivot / leg may still
+	-- move it off a place it can't end on; finishing there is refused).
+	if endWhy then text = text .. Ter.note(endWhy) end
+	if why and why ~= endWhy then text = text .. Ter.note(why) end
+	for _, note in ipairs(leg.notes) do text = text .. Ter.note(note) end
+	readoutText = text
+	readoutPos  = { x = (curPos.x + e.x) * 0.5, y = curPos.y, z = (curPos.z + e.z) * 0.5 }
+	return e, h
+end
+
+-- A pivot's preview: refused when the base sweeps through a wall / tall part;
+-- a Turn (it ends the action) also needs a place the base can be put.
+function Ter.pivotStep(origin, delta, np, nh)
+	local why = Ter.pivot(curPos, curHeading, origin, delta)
+	if not why and turnOnly then why = Ter.endCheck(np, nh) end
+	Ter.cur = { why = why }
+	if why then
+		Ter.ghostCol = COL_BLOCKED
+		readoutText = "<color=#" .. Ter.WARN .. ">- " .. why .. "</color>"
+	end
+end
+
+-- Why the action can't end at (pos, heading) now (shown, nothing done), or nil.
+function Ter.refuse(pc, why)
+	if not why then return false end
+	msg(pc, "Can't do that: " .. why .. ".", { 1.0, 0.62, 0.10 })
+	return true
+end
+
 local function tick()
 	if phase == PHASE_IDLE or not controlColor then return end
 	local pointer = Player[controlColor].getPointerPosition()
@@ -792,16 +1070,12 @@ local function tick()
 	local active = {}
 	local endPos, endHeading
 	readoutText, readoutPos = nil, nil
+	Ter.cur, Ter.ghostCol = nil, nil
 
 	if phase == PHASE_S1 and s1Mode == "straight" then
 		-- Grey full-range guide: the whole straight budget you could still spend.
 		appendRangeGuide(active, curPos, curHeading, fwdAvail(), backAvail(), COL_LIMIT)
-		local d, e, h = straightPreview(pointer)
-		prevStraight, prevEndPos, prevHeading = d, e, h
-		appendCorridor(active, curPos, e, h, COL_LEG)
-		endPos, endHeading = e, h
-		readoutText = string.format('%.1f"', (d >= 0) and ceilToShown(d) or math.abs(d)) .. (d < 0 and " back" or "")
-		readoutPos  = { x = (curPos.x + e.x) * 0.5, y = curPos.y, z = (curPos.z + e.z) * 0.5 }
+		endPos, endHeading = Ter.straight(pointer, active)
 
 	elseif phase == PHASE_S1 then
 		local nh, np, anchor, delta, valid = pivotPreview(pointer, s1Origin(), curPos, curHeading)
@@ -812,6 +1086,7 @@ local function tick()
 		if valid then
 			prevStraight, prevEndPos, prevHeading = 0, np, nh
 			endPos, endHeading = np, nh
+			Ter.pivotStep(s1Origin(), delta, np, nh)
 		else
 			prevEndPos = nil   -- side dead zone: hide ghost, block commit
 		end
@@ -825,18 +1100,14 @@ local function tick()
 		if valid then
 			prevStraight, prevEndPos, prevHeading = 0, np, nh
 			endPos, endHeading = np, nh
+			Ter.pivotStep(pivotOrigin, delta, np, nh)
 		else
 			prevEndPos = nil   -- side dead zone: hide ghost, block commit
 		end
 
 	elseif phase == PHASE_S2 then
 		appendRangeGuide(active, curPos, curHeading, fwdAvail(), backAvail(), COL_LIMIT)
-		local d, e, h = straightPreview(pointer)
-		prevStraight, prevEndPos, prevHeading = d, e, h
-		appendCorridor(active, curPos, e, h, COL_LEG)
-		endPos, endHeading = e, h
-		readoutText = string.format('%.1f"', (d >= 0) and ceilToShown(d) or math.abs(d)) .. (d < 0 and " back" or "")
-		readoutPos  = { x = (curPos.x + e.x) * 0.5, y = curPos.y, z = (curPos.z + e.z) * 0.5 }
+		endPos, endHeading = Ter.straight(pointer, active)
 
 	elseif phase == PHASE_LEAP then
 		-- Rotation is STEPPED and BATCHED: handleDigit only accumulates taps into
@@ -852,7 +1123,14 @@ local function tick()
 		-- Grey ghost = original footprint (the 1" anchor); cyan = destination.
 		appendGhost(active, leapOrig.x, startY, leapOrig.z, leapOrigHeading, COL_ORIG)
 		endPos, endHeading = pos, curHeading
+		local why = Ter.leap(leapOrig, pos) or Ter.endCheck(pos, curHeading)
+		Ter.cur = { why = why }
+		if why then
+			Ter.ghostCol = COL_BLOCKED
+			readoutText = "<color=#" .. Ter.WARN .. ">- " .. why .. "</color>"
+		end
 	end
+	if Ter.T and not Ter.auto then readoutText = "[FREE] " .. (readoutText or "") end
 
 	redraw(active, endPos, endHeading)
 	updateDistText()
@@ -987,7 +1265,7 @@ end
 
 local function createCatcher(tooltip)
 	if catcherActive then return end
-	catcherTooltip = tooltip or "Left: apply   Right: back   1/2/3/4: mode   9: finish   0: cancel"
+	catcherTooltip = tooltip or "Left: apply   Right: back   1/2/3/4: mode   5: auto / free   9: finish   0: cancel"
 	catcherActive  = true
 	clearCatcherButtons()
 	destroyOwnHelpers()
@@ -1088,7 +1366,8 @@ end
 -- models or terrain and continue, and lands in one go at the end.
 applyToModel = function()
 	local r = self.getRotation()
-	self.setPosition({ curPos.x, startY, curPos.z })
+	local _, top = Ter.endCheck(curPos, curHeading)
+	self.setPosition({ curPos.x, top and (startY + top - Ter.floor) or startY, curPos.z })
 	-- curHeading is the VISUAL facing; convert back to the model's transform
 	-- rotation (undo the KTUI mesh offset) so the mini doesn't spin 180.
 	self.setRotation({ r.x, curHeading - facingOffset, r.z })
@@ -1101,6 +1380,12 @@ local function finishSprint(pc, text)
 	destroyDistText()
 	setActiveSprint(pc or controlColor, false)
 	applyToModel()
+	-- The rules' reminders for the committed legs (e.g. equipment to remove).
+	for _, leg in ipairs(committedLegs) do
+		for _, note in ipairs(leg.notes or {}) do
+			text = (text or "Sprint complete.") .. " " .. note:sub(1, 1):upper() .. note:sub(2) .. "."
+		end
+	end
 	msg(pc, text or "Sprint complete.", COL_LEG)
 	phase        = PHASE_IDLE
 	controlColor = nil
@@ -1147,6 +1432,7 @@ local function beginSprint(pc)
 	turnOnly     = false
 	phase        = PHASE_S1
 	lastReport   = nil
+	Ter.begin()
 	startLoop()
 	createCatcher()
 	ensureDistText()
@@ -1177,8 +1463,9 @@ local function beginTurn(pc)
 	turnOnly     = true
 	phase        = PHASE_PIVOT
 	lastReport   = nil
+	Ter.begin()
 	startLoop()
-	createCatcher("Left: apply   Right: cancel   2/3/4: pivot point   0: cancel")
+	createCatcher("Left: apply   Right: cancel   2/3/4: pivot point   5: auto / free   0: cancel")
 	ensureDistText()
 	setActiveSprint(pc, true)
 end
@@ -1210,24 +1497,27 @@ local function beginLeap(pc)
 	history      = {}
 	phase        = PHASE_LEAP
 	lastReport   = nil
+	Ter.begin()
 	startLoop()
-	createCatcher("Left: apply   Right: cancel   1/2: rotate   0: cancel")
+	createCatcher("Left: apply   Right: cancel   1/2: rotate   5: auto / free   0: cancel")
 	ensureDistText()
 	setActiveSprint(pc, true)
 end
 
-local function commitStraight(d, endPos)
+local function commitStraight(d, endPos, leg)
+	local extra = leg and leg.extra or 0
 	table.insert(committedLegs, {
 		a = { x = curPos.x, y = curPos.y, z = curPos.z },
 		b = { x = endPos.x, y = curPos.y, z = endPos.z },
 		heading = curHeading,
+		notes = leg and leg.notes or nil,
 	})
 	curPos      = { x = endPos.x, y = curPos.y, z = endPos.z }
 	rawStraight = rawStraight + math.abs(d)
 	if d < 0 then
-		backSpent = backSpent + math.abs(d)
+		backSpent = backSpent + math.abs(d) + extra
 	else
-		spentInches = spentInches + math.ceil(math.abs(d) - 1e-6)
+		spentInches = spentInches + math.ceil(math.abs(d) - 1e-6) + extra
 	end
 	-- Errata: a sprint can't move both forward and backward. The first leg that
 	-- actually moves locks the direction for the rest of the sprint.
@@ -1246,9 +1536,10 @@ local function advance(pc)
 	if phase == PHASE_S1 then
 		if s1Mode == "straight" then
 			if not prevEndPos then return end
+			if Ter.refuse(pc, Ter.cur and Ter.cur.why) then return end
 			pushHistory()
 			local moved = math.abs(prevStraight)
-			commitStraight(prevStraight, prevEndPos)
+			commitStraight(prevStraight, prevEndPos, Ter.cur and Ter.cur.leg)
 			phase       = PHASE_PIVOT
 			pivotOrigin = "center"
 			lastReport  = nil
@@ -1258,6 +1549,7 @@ local function advance(pc)
 			-- pivot-first: this pivot IS the single pivot; jump to the final
 			-- leg. No callout - the pivot angle isn't useful info.
 			if not prevEndPos then return end
+			if Ter.refuse(pc, Ter.cur and Ter.cur.why) then return end
 			pushHistory()
 			commitPivot(prevHeading, prevEndPos)
 			phase      = PHASE_S2
@@ -1267,6 +1559,9 @@ local function advance(pc)
 	elseif phase == PHASE_PIVOT then
 		-- Applying the pivot: no callout (angle isn't useful info).
 		if not prevEndPos then return end
+		if Ter.refuse(pc, Ter.cur and Ter.cur.why) then return end
+		if not turnOnly and fwdAvail() < 1 and backAvail() < 0.1
+			and Ter.refuse(pc, (Ter.endCheck(prevEndPos, prevHeading))) then return end
 		pushHistory()
 		commitPivot(prevHeading, prevEndPos)
 		lastReport = nil
@@ -1280,10 +1575,13 @@ local function advance(pc)
 		end
 
 	elseif phase == PHASE_S2 then
-		if prevEndPos then commitStraight(prevStraight, prevEndPos) end
+		if prevEndPos and Ter.refuse(pc, Ter.cur and Ter.cur.why) then return end
+		if Ter.refuse(pc, (Ter.endCheck(prevEndPos or curPos, prevEndPos and prevHeading or curHeading))) then return end
+		if prevEndPos then commitStraight(prevStraight, prevEndPos, Ter.cur and Ter.cur.leg) end
 		finishSprint(pc, string.format('Sprint complete: %.1f" total.', rawStraight))
 
 	elseif phase == PHASE_LEAP then
+		if prevEndPos and Ter.refuse(pc, Ter.cur and Ter.cur.why) then return end
 		if prevEndPos then
 			curPos     = { x = prevEndPos.x, y = curPos.y, z = prevEndPos.z }
 			curHeading = prevHeading
@@ -1310,15 +1608,21 @@ end
 -- straight leg) - i.e. "apply this rotation and stop here".
 local function finishStraightNoPivot(pc)
 	if phase == PHASE_PIVOT then
+		if prevEndPos and Ter.refuse(pc, Ter.cur and Ter.cur.why) then return end
+		if Ter.refuse(pc, (Ter.endCheck(prevEndPos or curPos, prevEndPos and prevHeading or curHeading))) then return end
 		if prevEndPos then commitPivot(prevHeading, prevEndPos) end
 		finishSprint(pc, string.format('Sprint complete: %.1f" total.', rawStraight))
 		return
 	end
 	if phase == PHASE_S1 or phase == PHASE_S2 then
-		local pointer = Player[pc] and Player[pc].getPointerPosition()
-		if pointer then
-			local d, e = straightPreview(pointer)
-			commitStraight(d, e)
+		-- The step as the last preview showed it (shortened by Accessible terrain).
+		local straight = phase == PHASE_S2 or s1Mode == "straight"
+		if straight and prevEndPos then
+			if Ter.refuse(pc, Ter.cur and Ter.cur.why) then return end
+			if Ter.refuse(pc, (Ter.endCheck(prevEndPos, prevHeading))) then return end
+			commitStraight(prevStraight, prevEndPos, Ter.cur and Ter.cur.leg)
+		elseif Ter.refuse(pc, (Ter.endCheck(curPos, curHeading))) then
+			return
 		end
 		finishSprint(pc, string.format('Sprint complete: %.1f".', rawStraight))
 	end
@@ -1350,6 +1654,13 @@ end
 local function handleDigit(pc, digit)
 	if phase == PHASE_IDLE then return false end
 	if controlColor and pc ~= controlColor then return false end
+	if digit == 5 then
+		if not Ter.T then return false end
+		Ter.auto = not Ter.auto
+		Ter.cache = {}
+		msg(pc, Ter.auto and "Terrain rules on (auto)." or "Free: distance only, no terrain rules.", COL_PIVOT)
+		return true
+	end
 	if phase == PHASE_LEAP then
 		-- Deliberate single-press commands first: 9 = apply, 0 = cancel.
 		if digit == 9 then advance(pc); return true
