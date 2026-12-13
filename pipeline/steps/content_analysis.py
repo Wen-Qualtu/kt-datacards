@@ -185,8 +185,57 @@ def _extract_name_from_blocks(blocks: list, page_width: float, page_height: floa
     return None
 
 
+def _extract_stats_by_labels(blocks: list, page_width: float, page_height: float) -> dict | None:
+    """Read the statline by column: each value under its APL / MOVE / SAVE / WOUNDS label.
+
+    Returns None unless all four labels and a value under each are found, so cards
+    with another layout fall through to the region heuristics below.
+    """
+    labels = {}
+    values = []
+    for block in blocks:
+        if block.get("type") != 0:
+            continue
+        for line in block.get("lines", []):
+            for span in line.get("spans", []):
+                text = span.get("text", "").strip()
+                x0, y0, x1, y1 = span["bbox"]
+                if x0 < page_width * 0.5 or y0 > page_height * 0.25:
+                    continue
+                if text in ("APL", "MOVE", "SAVE", "WOUNDS"):
+                    labels[text] = ((x0 + x1) / 2, y1)
+                elif re.fullmatch(r"\d+(?:[″\"']|\+)?", text):
+                    values.append(((x0 + x1) / 2, y0, text))
+    if len(labels) != 4:
+        return None
+    label_bottom = max(y for _, y in labels.values())
+    found = {}
+    for x, y, text in values:
+        if y < label_bottom - 2:
+            continue
+        key = min(labels, key=lambda k: abs(labels[k][0] - x))
+        if abs(labels[key][0] - x) < page_width * 0.06 and key not in found:
+            found[key] = text
+    if len(found) != 4:
+        return None
+    move = re.match(r"\d+", found["MOVE"]).group(0)
+    save = re.match(r"\d+", found["SAVE"]).group(0)
+    if not found["APL"].isdigit() or not found["WOUNDS"].isdigit():
+        return None
+    return {
+        "apl": int(found["APL"]),
+        "movement": move + "″",
+        "save": save + "+",
+        "wounds": int(found["WOUNDS"]),
+    }
+
+
 def _extract_stats_from_blocks(blocks: list, page_width: float, page_height: float) -> dict:
     """Extract APL, movement, save, wounds from stat regions."""
+    labelled = _extract_stats_by_labels(blocks, page_width, page_height)
+    if labelled:
+        return labelled
+
     stats = {"apl": None, "movement": None, "save": None, "wounds": None}
 
     # First, try to extract stats from the combined name block (Spectre Squad format)
