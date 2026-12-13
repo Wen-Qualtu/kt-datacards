@@ -40,7 +40,13 @@
   ceil(vertical), min 2"; drop = first 2" free per action, the rest rounded up. The
   readout shows them separately, e.g. 6.0" / 6" (+2" climb +2" drop). Moving
   over razor wire (name or first description line "razor wire") costs +1" more
-  per piece (+1" razor wire). A Dash
+  per piece (+1" razor wire). Ladders (name / first description line starts with
+  "ladder") are moved through for free; finishing on one is warned. Once per
+  action, a climb onto the feature a ladder is against (terrain 2"+ tall within
+  1" of it, never equipment) costs 1" (+1" climb (ladder)) when the ladder is
+  within 1" of the base where it climbs and the climb ends at most 1" above
+  the ladder's top; the rest of that climb (onto another
+  feature) and later climbs are normal. A Dash
   can't climb: those lines turn RED and the step is refused (dropping is fine).
   A building's full wall can't be climbed over where it has a floor / roof right
   behind it (or in front): that would go through the Vantage -- blocked like a
@@ -507,10 +513,25 @@ local function legPreview(pointer)
 end
 
 -- ------------------------------------------------------ terrain on the path --
+-- Universal Equipment ladders (filled in below, after the Rules): moved
+-- THROUGH as if they aren't there, so they are no path terrain.
+local Ladders = { cache = {} }
+function Ladders.isLadder(o)
+	if not (o and o.getName) then return false end
+	local hit = Ladders.cache[o]
+	if hit == nil then
+		local name = tostring(o.getName() or ""):lower():gsub("^%s+", "")
+		local desc = o.getDescription and tostring(o.getDescription() or ""):lower():gsub("^%s+", "") or ""
+		hit = name:sub(1, 6) == "ladder" or desc:sub(1, 6) == "ladder"
+		Ladders.cache[o] = hit
+	end
+	return hit
+end
+
 -- Whether a ray hit is terrain the base runs into (not an operative, token,
--- objective, mat/board, table, our own model or catcher helper).
+-- objective, mat/board, table, our own model or catcher helper, a ladder).
 local function isPathTerrain(obj)
-	if obj == nil or obj == self or obj == catcherHelper then return false end
+	if obj == nil or obj == self or obj == catcherHelper or Ladders.isLadder(obj) then return false end
 	if PATH_IGNORE_TYPES[obj.type] then return false end
 	if obj.type == "Board" then
 		local ok, b = pcall(obj.getBoundsNormalized)
@@ -1059,6 +1080,143 @@ local function dropCost(fall, budget)
 	return math.max(0, math.ceil(fall - free - 0.05))
 end
 
+-- ------------------------------------------------------------- ladders ---
+-- Universal Equipment ladders (errata, Key Downloads 02-12): "Once per action,
+-- whenever an operative is climbing the terrain feature a ladder is placed
+-- against, treat the vertical distance as 1" if the ladder is within that
+-- operative's control range during that entire climb." The climb is vertical
+-- at the one place the base meets the feature, so the ladder must be within 1"
+-- of the base there (one straight leg passing through its 1" zone counts). The
+-- feature it is against: terrain at least 2" tall within 1" of the ladder (it
+-- may stand just off the wall), never equipment (a barricade beside it). A
+-- later climb in the same action, or onto another feature, is charged as normal.
+do
+	local L = Ladders
+	L.CLIMB_IN = 1
+	L.list, L.byFeature = {}, {}
+	local RANGE_IN, FEATURE_MIN_IN = 1, 1.9    -- control range; "at least 2" tall" (models a hair under)
+	local EQUIPMENT = { "barricade", "razor wire", "razorwire", "ladder", "mines" }
+	local function rect(o)
+		local ok, bb = pcall(function() return o.getBounds() end)
+		if not (ok and bb and bb.size and bb.center) then return nil end
+		local c, s = bb.center, bb.size
+		return { x0 = c.x - s.x * 0.5, x1 = c.x + s.x * 0.5, z0 = c.z - s.z * 0.5, z1 = c.z + s.z * 0.5,
+			y0 = c.y - s.y * 0.5, y1 = c.y + s.y * 0.5 }
+	end
+	local function isEquipment(o)
+		local name, line = tostring(o.getName() or ""):lower(), firstLine(o)
+		for _, w in ipairs(EQUIPMENT) do
+			if name:find(w, 1, true) or line:find(w, 1, true) then return true end
+		end
+		return false
+	end
+	-- Horizontal distance from (x, z) to a rect.
+	local function gap(r, x, z)
+		local dx, dz = math.max(r.x0 - x, 0, x - r.x1), math.max(r.z0 - z, 0, z - r.z1)
+		return math.sqrt(dx * dx + dz * dz)
+	end
+	-- Whether test(x, z) holds for the base centred at (cx, cz): centre or a rim point.
+	local function anyOnBase(cx, cz, test)
+		if test(cx, cz) then return true end
+		local fdir, sdir = dirFromHeading(baseHeading), dirFromHeading(baseHeading + 90)
+		local hl, hw = halfLong(), halfWide()
+		for i = 0, 23 do
+			local t = i / 24 * 2 * math.pi
+			local fl, sl = hl * math.cos(t), hw * math.sin(t)
+			if test(cx + fdir.x * fl + sdir.x * sl, cz + fdir.z * fl + sdir.z * sl) then return true end
+		end
+		return false
+	end
+
+	-- Ladders on the table and the features they are against: once per move.
+	function L.scan()
+		L.list, L.byFeature, L.cache = {}, {}, {}
+		local all = getAllObjects() or {}
+		for _, o in ipairs(all) do
+			local r = L.isLadder(o) and rect(o)
+			if r then L.list[#L.list + 1] = r end
+		end
+		if #L.list == 0 then return end
+		for _, o in ipairs(all) do
+			local r = isPathTerrain(o) and not isEquipment(o) and rect(o)
+			for _, lad in ipairs(r and L.list or {}) do
+				local dx = math.max(r.x0 - lad.x1, 0, lad.x0 - r.x1)
+				local dz = math.max(r.z0 - lad.z1, 0, lad.z0 - r.z1)
+				if math.sqrt(dx * dx + dz * dz) <= toUnits(RANGE_IN + 0.05) and r.y1 - lad.y0 >= toUnits(FEATURE_MIN_IN) then
+					local k = guidKey(o)
+					L.byFeature[k] = L.byFeature[k] or {}
+					table.insert(L.byFeature[k], lad)
+				end
+			end
+		end
+	end
+
+	-- Whether one of `ladders` is within control range of the base centred at (cx, cz)
+	-- during a climb up to `topY`: horizontally where it climbs, and vertically at
+	-- the end -- a climb ending more than 1" above the ladder's top leaves its
+	-- control range, so it ignores the ladder (e.g. a 6" top Vantage by a 4" ladder).
+	function L.inRange(ladders, cx, cz, topY)
+		for _, lad in ipairs(ladders or {}) do
+			if topY <= lad.y1 + toUnits(RANGE_IN + 0.05) and anyOnBase(cx, cz, function(x, z) return gap(lad, x, z) <= toUnits(RANGE_IN + 0.02) end) then return true end
+		end
+		return false
+	end
+
+	-- Once per action: no committed leg of this action climbed by a ladder.
+	function L.free()
+		for _, leg in ipairs(committedLegs) do
+			if leg.terrain and leg.terrain.ladderUsed then return false end
+		end
+		return true
+	end
+
+	-- The cost of climbing obstacle `o` (its chained parts, path order) from
+	-- `level` to `top` with a ladder, or nil when no ladder applies: the part
+	-- onto the ladder's feature is 1"; the parts before / after it (another
+	-- feature in the same climb) are normal climbs.
+	function L.cost(a, b, len, o, level, top)
+		if #L.list == 0 then return nil end
+		local ux, uz = (b.x - a.x) / len, (b.z - a.z) / len
+		local back = (Rules.reach(ux, uz) + toUnits(0.05)) / len
+		local highest = -math.huge
+		for _, p in ipairs(o.parts) do highest = math.max(highest, p.top) end
+		for _, p in ipairs(o.parts) do
+			local lads = L.byFeature[p.key]
+			-- Where the base's front meets the part: the climb goes up there.
+			local t = math.max(0, p.tIn - back)
+			local pTop = (p.top >= highest) and top or p.top
+			if lads and L.inRange(lads, a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t, pTop) then
+				local from = level
+				for _, q in ipairs(o.parts) do
+					if q.tIn < p.tIn then from = math.max(from, q.top) end
+				end
+				if toInches(pTop - from) >= Rules.STEP_IGNORE_IN then
+					return climbCost(toInches(from - level)) + L.CLIMB_IN + climbCost(toInches(top - pTop))
+				end
+			end
+		end
+		return nil
+	end
+
+	-- A climb the rays didn't run into (onto `under` from the start point a).
+	function L.costAt(under, a, topY)
+		local lads = under and L.byFeature[guidKey(under)]
+		if lads and L.inRange(lads, a.x, a.z, topY) then return L.CLIMB_IN end
+		return nil
+	end
+
+	-- Whether the base at b would finish on a ladder (overlapping it below its
+	-- top: ending on the feature's top beside it is fine).
+	function L.endsOn(b)
+		for _, lad in ipairs(L.list) do
+			if b.y < lad.y1 - toUnits(0.5) and anyOnBase(b.x, b.z, function(x, z) return gap(lad, x, z) <= 0 end) then
+				return true
+			end
+		end
+		return false
+	end
+end
+
 -- ------------------------------------------------- enemy control range -------
 -- A Move/Dash may not go within control range (1") of an ENEMY operative; a
 -- Charge may (and should end there). Enemies are KTUI minis of ANOTHER TEAM
@@ -1195,7 +1353,7 @@ local function legTerrain(a, b)
 			result[key] = true
 			local q = all[k]
 			if not q then
-				all[k] = { tIn = p.tIn, tOut = p.tOut, top = p.top, insig = p.insig, razor = p.razor }
+				all[k] = { tIn = p.tIn, tOut = p.tOut, top = p.top, insig = p.insig, razor = p.razor, key = k }
 			else
 				q.tIn, q.tOut, q.top = math.min(q.tIn, p.tIn), math.max(q.tOut, p.tOut), math.max(q.top, p.top)
 			end
@@ -1235,8 +1393,9 @@ local function legTerrain(a, b)
 			-- the climb onto it starts from (the top of the pieces before it).
 			last.lastIn, last.from = p.tIn, math.max(last.from, last.top)
 			last.tOut, last.top = math.max(last.tOut, p.tOut), math.max(last.top, p.top)
+			last.parts[#last.parts + 1] = p
 		else
-			obstacles[#obstacles + 1] = { tIn = p.tIn, tOut = p.tOut, top = p.top, lastIn = p.tIn, from = a.y }
+			obstacles[#obstacles + 1] = { tIn = p.tIn, tOut = p.tOut, top = p.top, lastIn = p.tIn, from = a.y, parts = { p } }
 		end
 	end
 
@@ -1277,6 +1436,13 @@ local function legTerrain(a, b)
 		result.climbCost = result.climbCost + c
 		return c
 	end
+	-- A ladder climb (once per action, only when cheaper): `lc` its cost.
+	local ladderFree = Ladders.free()
+	local function ladderClimb(rise, lc)
+		if not (lc and ladderFree and not result.ladderUsed and lc < climbCost(rise)) then return climb(rise) end
+		result.climbs, result.climbCost, result.ladderUsed = result.climbs + 1, result.climbCost + lc, true
+		return lc
+	end
 	local besideT = toUnits(0.15) / len
 	local landT = toUnits(Rules.JUMP_IGNORE_IN) / len
 	local level = a.y
@@ -1308,7 +1474,7 @@ local function legTerrain(a, b)
 				-- Ending higher than the obstacle's measured top (the lines only
 				-- clipped the piece the operative ends on): the climb goes up to the end.
 				local top = (nxt == nil and b.y > o.top) and b.y or o.top
-				local c = climb(toInches(top - level))
+				local c = ladderClimb(toInches(top - level), ladderFree and Ladders.cost(a, b, len, o, level, top))
 				if c > 0 and not fullWall and (underRoof(o.tIn - besideT, level, o.top)
 					or (o.tOut < 1 and underRoof(o.tOut + besideT, after, o.top))) then
 					fullWall = true
@@ -1322,7 +1488,9 @@ local function legTerrain(a, b)
 	-- onto or dropping off Insignificant terrain (a fire step) is free.
 	if toInches(b.y - level) >= Rules.STEP_IGNORE_IN then
 		local under = Rules.standingOn(b)
-		if not (under and isInsignificant(under)) then climb(toInches(b.y - level)) end
+		if not (under and isInsignificant(under)) then
+			ladderClimb(toInches(b.y - level), #events == 0 and ladderFree and Ladders.costAt(under, a, b.y))
+		end
 	end
 	local lastEv = events[#events]
 	if (lastEv == nil or lastEv.gap) and toInches(level - b.y) >= Rules.STEP_IGNORE_IN then
@@ -1436,6 +1604,8 @@ local function legTerrain(a, b)
 	result.chargeShort = chargeMode and #enemies > 0 and not inEnemyRange(b.x, b.y, b.z)
 	-- A Fall Back may pass through control range but not finish in it (shown, not enforced).
 	result.fallbackInRange = fallbackMode and inEnemyRange(b.x, b.y, b.z)
+	-- Ladders can be moved through but not finished on (shown, not enforced).
+	result.endsOnLadder = Ladders.endsOn(b)
 	return result
 end
 
@@ -2282,7 +2452,9 @@ local function tick()
 	local penalty  = (raw < FINISH_EPS_IN) and 0 or terrain.penalty
 	local liveTotal = usedInches + legShown + penalty
 	local costs = {}
-	if penalty > 0 and terrain.climbCost > 0 then costs[#costs + 1] = string.format('+%d" climb', terrain.climbCost) end
+	if penalty > 0 and terrain.climbCost > 0 then
+		costs[#costs + 1] = string.format('+%d" climb', terrain.climbCost) .. (terrain.ladderUsed and " (ladder)" or "")
+	end
 	if penalty > 0 and terrain.dropCost > 0 then costs[#costs + 1] = string.format('+%d" drop', terrain.dropCost) end
 	if penalty > 0 and terrain.accessCost > 0 then costs[#costs + 1] = string.format('+%d" access', terrain.accessCost) end
 	if penalty > 0 and terrain.razorCost > 0 then costs[#costs + 1] = string.format('+%d" razor wire', terrain.razorCost) end
@@ -2312,6 +2484,7 @@ local function tick()
 		if raw >= FINISH_EPS_IN and terrain.chargeShort then warns[#warns + 1] = "- not in control range of an enemy" end
 		if raw >= FINISH_EPS_IN and terrain.fallbackInRange then warns[#warns + 1] = "- must end outside enemy control range" end
 		if raw >= FINISH_EPS_IN and terrain.enemyWarn then warns[#warns + 1] = "- blocked by control range" end
+		if raw >= FINISH_EPS_IN and terrain.endsOnLadder then warns[#warns + 1] = "- can't finish on a ladder" end
 	end
 	for _, w in ipairs(warns) do
 		readoutText = readoutText .. "\n<color=#" .. HUD_WARN_HEX .. ">" .. w .. "</color>"
@@ -2667,7 +2840,7 @@ local function applyToModel()
 		for _, h in ipairs(hits or {}) do
 			local o = h.hit_object
 			if o ~= self and o ~= catcherHelper and h.point and h.point.y > best
-				and not (o and o.hasTag and o.hasTag("KTUIMini")) then
+				and not (o and o.hasTag and o.hasTag("KTUIMini")) and not Ladders.isLadder(o) then
 				best = h.point.y
 			end
 		end
@@ -2736,6 +2909,7 @@ local function beginMove(pc, forcedBase, mode)
 	injuredCut   = forcedBase and 0 or injuredMoveCut(moveStat)
 	scanOpenings()
 	Doors.scan()
+	Ladders.scan()
 	scanEnemies(pc)
 	Rules.scanNear(startPos)
 	-- Starting in enemy control range, a Move can only be a Fall Back: it may
