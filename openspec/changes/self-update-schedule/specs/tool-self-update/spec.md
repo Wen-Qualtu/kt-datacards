@@ -71,15 +71,15 @@ When the check finds a newer version, the tool SHALL install it, reload, and the
 - **THEN** the Spawner updates, reloads and opens the team list for that player
 
 ### Requirement: Update feedback goes to the HUD
-Messages about checking and updating SHALL be shown to the clicking player in the HUD, not in the chat. Scheduled node checks SHALL stay silent unless a player used Refresh.
+Messages about checking and updating SHALL be shown to the clicking player in the HUD, not in the chat. Scheduled node checks SHALL stay silent unless a player used Check for update.
 
 #### Scenario: Updated on use
 - **WHEN** the Command Node updates on Start
 - **THEN** the player sees "Updated to <version>" in the HUD and the team list opens
 
-### Requirement: Refresh stays a manual check
-Every tool SHALL keep its Refresh context item, which checks immediately and reports the result to the player who used it.
+### Requirement: Check for update stays a manual check
+Every tool SHALL keep its Check for update context item, which checks immediately and reports the result to the player who used it.
 
 #### Scenario: Manual refresh
-- **WHEN** a player uses Refresh on the KT Targeting node
+- **WHEN** a player uses Check for update on the KT Targeting node
 - **THEN** the node checks now and tells that player "Already up to date" or "Updated to <version>"

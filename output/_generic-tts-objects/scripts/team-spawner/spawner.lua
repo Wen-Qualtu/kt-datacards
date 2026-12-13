@@ -134,7 +134,7 @@ function onLoad(savedState)
         broadcastToColor("[Kill Team Spawner] Updated to " .. tostring(saved.version) .. ".", saved.refreshed, {1, 0.75, 0.3})
     end
     -- Manual update check (the automatic one runs on Spawn Team).
-    self.addContextMenuItem("Refresh", function(playerColor)
+    self.addContextMenuItem("Check for update", function(playerColor)
         if checkingUpdate then return end
         checkingUpdate = true
         updateSpawner(playerColor, function() checkingUpdate = false end, true)

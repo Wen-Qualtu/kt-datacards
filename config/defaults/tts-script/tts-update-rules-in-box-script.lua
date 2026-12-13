@@ -214,7 +214,7 @@ end
 
 local function setupContextMenu()
   self.clearContextMenu()
-  self.addContextMenuItem("Update", function(playerColor)
+  self.addContextMenuItem("Update box", function(playerColor)
     click_update_rules()
   end)
   self.addContextMenuItem("Reset", function(playerColor)

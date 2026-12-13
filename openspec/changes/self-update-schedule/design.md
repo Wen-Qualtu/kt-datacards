@@ -2,7 +2,7 @@
 
 ## Context
 
-- Nodes: `shared-node-updater.lua` is appended after the Move / Targeting node logic. Today: one quiet check 15 s after load or on first use (`sharedCheckOnFirstUse`, called from `sharedStartMove` and the targeting start), install deferred while `sharedToolsBusy()`, Refresh item.
+- Nodes: `shared-node-updater.lua` is appended after the Move / Targeting node logic. Today: one quiet check 15 s after load or on first use (`sharedCheckOnFirstUse`, called from `sharedStartMove` and the targeting start), install deferred while `sharedToolsBusy()`, Check for update item.
 - Command Node (`command-node.lua`) and Spawner (`team-spawner-clean-script.lua`): `updateNode` / the spawner's equivalent run only when `started == false`; on a new version they write `script_state = onSave()` with `resume = color` and reload; `onLoad` resumes for that player (60 s window).
 - Extender board (`ktui-extender-board.lua`): `updateBoard()` on load (LOAD_DELAY) and Refresh; Extend (`ExtendUI`) only refreshes the model-script manifest (`MANIFEST_MAX_AGE` 300 s), never the board logic, and has no resume.
 - TTS: `Wait.time` timers stop on reload/destroy; `reload()` doesn't call `onSave` (write `script_state` first); WebRequest has no timeout of its own.

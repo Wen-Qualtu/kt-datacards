@@ -1975,7 +1975,7 @@ and math.abs(os.time() - tonumber(saved.at)) < 60 then
 notify(saved.refreshed, "[Command Node] Updated to ".. tostring(saved.version) .. ".")
 end
 end
-self.addContextMenuItem("Refresh", function(playerColor)
+self.addContextMenuItem("Check for update", function(playerColor)
 if sessionColor or checkingUpdate then
 notify(playerColor, "Finish or cancel the current setup first.")
 return

@@ -1046,7 +1046,7 @@ Wait = {time = function() return 1 end, stop = function() end}
 onLoad()
 local names = {}
 for name in pairs(items) do names[#names + 1] = name end
-assert(#names == 1 and items.Refresh, table.concat(names, ", "))
+assert(#names == 1 and items["Check for update"], table.concat(names, ", "))
 print("menu ok")
 """
     run_lua(script, "menu ok")

@@ -859,7 +859,7 @@ function onLoad(savedState)
         end
     end
     -- Manual update check (the automatic one runs on Start).
-    self.addContextMenuItem("Refresh", function(playerColor)
+    self.addContextMenuItem("Check for update", function(playerColor)
         if sessionColor or checkingUpdate then
             notify(playerColor, "Finish or cancel the current setup first.")
             return

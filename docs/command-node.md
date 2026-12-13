@@ -18,7 +18,7 @@ The button always reads **Start**. A failed download keeps the current
 logic and carries on. Keep that path, the manifest fields and the `KT_NODE_LOGIC`
 marker: saved nodes depend on them. The Kill Team Spawner works the same way: it
 updates itself from `scripts/team-spawner/` on the first Spawn Team click, then
-downloads its team list. Both have a **Refresh** context item: it checks for an update right away and
+downloads its team list. Both have a **Check for update** context item: it checks for an update right away and
 tells that player "Already up to date" or "Updated to <version>" (without opening the menu).
 
 In Tabletop Simulator, start the node and choose a team from the searchable

@@ -66,11 +66,8 @@ only `main` with explicit per-time approval; experimental work on feature branch
 - Pyromortis level 2 / 3 / 4 rule TEXT as abilities on the model (stats are done; the
   counteract / two Shoot-Fight / dematerialise texts are not added) - from #148.
 - Exodite Fight action control range 1" horizontal / 4" vertical (not modelled).
-- Card context menu "Update" -> "Update card" (and "Update deck" / "Update token bag" for those
-  objects): label in `config/defaults/tts-script/single-object-updater.lua` (line ~154). That
-  script is on every card of every team, so the change rebuilds ALL boxes: bundle it with the
-  next change that has to rebuild every box anyway (or do it on its own when the user OKs a
-  full rebuild).
+- DONE (2026-12-13): card context menu "Update" -> "Update card" / "Update token", box "Update box",
+  "Refresh" -> "Check for update" on the nodes, Extender, Command Node and Spawner.
 - Card **Load stats** should make the clicking player the model's owner (`state.owner`), like
   the Extender and (since `fix/kasrkin-card-owner`) the Command Node; today it keeps an
   existing owner (`datacard-load-stats.lua` ~line 721), so models loaded from another seat /

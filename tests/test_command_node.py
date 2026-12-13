@@ -2787,7 +2787,7 @@ assert(delays[1] and delays[1] >= 3, "waits after the table loads")
 assert(xml == KT_EXTENDER_XML and xml:find("ExtendUI", 1, true), "buttons come with the logic")
 assert(requests == 4 and prefetches == 3 and set == nil and reloads == 0, "same version: no update, scripts prefetched")
 assert(#said == 0, "the automatic check says nothing")
-menu.Refresh("Red")
+menu["Check for update"]("Red")
 assert(said[1] == "Red: [KT UI extender] Already up to date (version " .. boardV .. ").", said[1])
 requests = 4
 boardV = "new1"
@@ -2889,11 +2889,11 @@ print("node update passed")
 '''
     refresh = node + harness + r'''
 onLoad()
-items["Refresh"]("White")
+items["Check for update"]("White")
 assert(told[#told]:find("Already up to date", 1, true) and #requests == 1 and not teamListRequested(), told[#told])
 nodeV = "new1"
 nodeText = {text = "-- KT_NODE_LOGIC\nlogic", response_code = 200}
-items["Refresh"]("White")
+items["Check for update"]("White")
 assert(reloads == 1 and saved.refreshed == "White" and saved.version == "new1" and saved.resume == nil)
 saved.at = os.time()
 onLoad("resume")
@@ -2993,11 +2993,11 @@ print("spawner update passed")
 """
     refresh = spawner + harness + r"""
 onLoad()
-items["Refresh"]("White")
+items["Check for update"]("White")
 assert(told[#told]:find("Already up to date", 1, true) and #requests == 1 and menus == 0, told[#told])
 spawnerV = "new1"
 logicText = {text = "-- KT_SPAWNER_LOGIC\nlogic", response_code = 200}
-items["Refresh"]("White")
+items["Check for update"]("White")
 assert(reloads == 1 and saved.refreshed == "White" and saved.version == "new1" and saved.resume == nil)
 onLoad("resume")
 assert(told[#told] == "[Kill Team Spawner] Updated to new1." and menus == 0, "Refresh doesn't open the menu")
