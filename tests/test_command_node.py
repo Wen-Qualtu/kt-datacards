@@ -271,6 +271,7 @@ end}
 Wait = {frames = function(fn) fn() end}
 function broadcastToColor() end
 self = {
+    addContextMenuItem = function() end,
     setName = function() end,
     getScale = function() return {x = 1, y = 1, z = 1} end,
     getBoundsNormalized = function() return {size = {x = 1, y = 0.2, z = 1}} end,
@@ -548,6 +549,7 @@ Physics = {cast = function() return {{hit_object = model}} end}
 Wait = {frames = function(fn) fn() end, condition = function(fn) fn() end, time = function(fn) fn() end}
 function broadcastToColor() end
 self = {
+    addContextMenuItem = function() end,
     setName = function() end,
     getScale = function() return {x = 1, y = 1, z = 1} end,
     getBoundsNormalized = function() return {size = {x = 1, y = 0.2, z = 1}} end,
@@ -2785,7 +2787,7 @@ assert(delays[1] and delays[1] >= 3, "waits after the table loads")
 assert(xml == KT_EXTENDER_XML and xml:find("ExtendUI", 1, true), "buttons come with the logic")
 assert(requests == 4 and prefetches == 3 and set == nil and reloads == 0, "same version: no update, scripts prefetched")
 assert(#said == 0, "the automatic check says nothing")
-menu.Refresh("Red")
+menu["Check for update"]("Red")
 assert(said[1] == "Red: [KT UI extender] Already up to date (version " .. boardV .. ").", said[1])
 requests = 4
 boardV = "new1"
@@ -2836,8 +2838,11 @@ JSON = {decode = function(text)
     return {schema = 1, node = {file = "node.lua", version = nodeV}}
 end, encode = function(value) saved = value; return "resume" end}
 Wait = {frames = function(fn) fn() end}
-function broadcastToColor() end
+local told = {}
+function broadcastToColor(text) told[#told + 1] = text end
+local items = {}
 self = {setName = function() end, getScale = function() return {x = 1, y = 1, z = 1} end,
+    addContextMenuItem = function(label, fn) items[label] = fn end,
     getBoundsNormalized = function() return {size = {x = 1, y = 0.2, z = 1}} end, setVectorLines = function() end,
     createButton = function() end, editButton = function() end, getGUID = function() return "node" end,
     UI = {setXml = function() end},
@@ -2882,7 +2887,20 @@ onLoad("resume")
 assert(#requests == 1 and teamListRequested(), "after a self-update the list opens without a second check")
 print("node update passed")
 '''
-    for lua in (same_version, failed_download, update, resumed):
+    refresh = node + harness + r'''
+onLoad()
+items["Check for update"]("White")
+assert(told[#told]:find("Already up to date", 1, true) and #requests == 1 and not teamListRequested(), told[#told])
+nodeV = "new1"
+nodeText = {text = "-- KT_NODE_LOGIC\nlogic", response_code = 200}
+items["Check for update"]("White")
+assert(reloads == 1 and saved.refreshed == "White" and saved.version == "new1" and saved.resume == nil)
+saved.at = os.time()
+onLoad("resume")
+assert(told[#told] == "[Command Node] Updated to new1." and not teamListRequested(), "Refresh doesn't open the menu")
+print("node update passed")
+'''
+    for lua in (same_version, failed_download, update, resumed, refresh):
         result = subprocess.run(
             [shutil.which("npx"), "--yes", "--package=fengari-node-cli", "fengari", "-"],
             input=lua, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=True,
@@ -2924,7 +2942,10 @@ end, encode = function(value) saved = value; return "resume" end}
 Wait = {frames = function(fn) fn() end}
 Player = {White = {broadcast = function() end}}
 function broadcastToAll() end
+local told, items = {}, {}
+function broadcastToColor(text) told[#told + 1] = text end
 self = {setName = function() end, setDescription = function() end,
+    addContextMenuItem = function(label, fn) items[label] = fn end,
     getScale = function() return {x = 1, y = 1, z = 1} end,
     getBoundsNormalized = function() return {size = {x = 1, y = 0.2, z = 1}} end,
     createButton = function() end,
@@ -2970,7 +2991,19 @@ onLoad("resume")
 assert(#requests == 1 and listRequested() and menus == 1, "after a self-update the menu opens without a second check")
 print("spawner update passed")
 """
-    for lua in (same_version, failed_download, update, resumed):
+    refresh = spawner + harness + r"""
+onLoad()
+items["Check for update"]("White")
+assert(told[#told]:find("Already up to date", 1, true) and #requests == 1 and menus == 0, told[#told])
+spawnerV = "new1"
+logicText = {text = "-- KT_SPAWNER_LOGIC\nlogic", response_code = 200}
+items["Check for update"]("White")
+assert(reloads == 1 and saved.refreshed == "White" and saved.version == "new1" and saved.resume == nil)
+onLoad("resume")
+assert(told[#told] == "[Kill Team Spawner] Updated to new1." and menus == 0, "Refresh doesn't open the menu")
+print("spawner update passed")
+"""
+    for lua in (same_version, failed_download, update, resumed, refresh):
         result = subprocess.run(
             [shutil.which("npx"), "--yes", "--package=fengari-node-cli", "fengari", "-"],
             input=lua, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=True,

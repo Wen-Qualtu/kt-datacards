@@ -330,6 +330,7 @@ self = {
     getGUID = function() return "node" end,
     setName = function() end,
     createButton = function(parameters) startButton = parameters end,
+    addContextMenuItem = function() end,
     editButton = function(parameters)
         for key, value in pairs(parameters) do startButton[key] = value end
     end,
