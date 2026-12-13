@@ -50,6 +50,9 @@ only `main` with explicit per-time approval; experimental work on feature branch
 - `mounted-targeting-cover`: MOUNTED Exodite targets only get cover from wholly intervening
   Heavy terrain 2"+.
 - `faction-rules-trays` (GitHub #148): Faction Rules node in the Kasrkin box with 2 card trays.
+- `self-update-schedule`: nodes check 5 s after load, back-off retry on failure, recheck every
+  15 min, never per use; Extender / Command Node / Spawner check on every click, wait (max 5 s)
+  and continue the clicked action after an update.
 
 **Open bugs**
 - #162 Sprint: "Error Building Xml UI on Global: '=' ... cannot be included in a name" on the
