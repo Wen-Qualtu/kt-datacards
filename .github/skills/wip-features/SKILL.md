@@ -41,10 +41,9 @@ only `main` with explicit per-time approval; experimental work on feature branch
 
 **Waiting for the user's TTS test on acc**
 - LoD Pyromortis stats (#158): TESTED OK by the user (2026-12-12).
-- Kasrkin Skill at Arms (#160, #161): tokens per operative TESTED OK; option card items need a
-  retest after `fix/kasrkin-card-owner`; For Cadia! Atk,
-  Light 'Em Up Severe. Strike Fast +1" only works with a Move node that has the
-  `kt_reposition_bonus` code: the "(acc)" Move node, or any node after promotion to main.
+- Kasrkin Skill at Arms (#160, #161, #165): TESTED OK by the user (2026-12-12): tokens per
+  operative, option cards "All my Kasrkin" (after the owner fix), Strike Fast 7" on Reposition
+  with the "(acc)" Move node (datasheet Move stays 6, by design).
 
 **OpenSpec changes ready to apply** (planning reviewed in #164)
 - `mounted-sprint-terrain` (GitHub #163): Sprint / Turn / Leap terrain costs and limits.
