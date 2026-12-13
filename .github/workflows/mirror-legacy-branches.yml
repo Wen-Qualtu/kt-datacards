@@ -1,0 +1,32 @@
+# Old saved objects on players' tables can point at a branch that has since been
+# deleted (e.g. a Command Node test copy reading refs/heads/feat/custom-team-builder,
+# which can't update itself). Each branch listed here is kept equal to main, so
+# those objects keep working (and read main's files) until they are replaced.
+# Never work on these branches: every push to main overwrites them.
+name: Mirror legacy branches to main
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mirror-legacy-branches
+  cancel-in-progress: true
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+      - name: Point the legacy branches at main
+        run: |
+          for branch in feat/custom-team-builder; do
+            git push --force origin "HEAD:refs/heads/${branch}"
+          done
