@@ -87,8 +87,8 @@ them and the scripts / icons they download (cards download what they stamp from
 |---|---|
 | `KT UI Extender.json` | This board |
 | `Kill Team Command Node.json` | The Command Node: updates itself the same way from `scripts/command-node/` (`docs/command-node.md`) when Start is first clicked (nothing on load), downloads team data + its loader when used |
-| `KT Move Node.json` | Shared Move / Dash / Charge (tag `KTMoveNode`), from `scripts/move-node/`. Context menu: Refresh (checks for an update) |
-| `KT Targeting Node.json` | Shared targeting lines (tag `KTTargetingNode`), from `scripts/targeting-node/`. Context menu: Refresh (checks for an update) |
+| `KT Move Node.json` | Shared Move / Dash / Charge (tag `KTMoveNode`), from `scripts/move-node/`. Context menu: Check for update |
+| `KT Targeting Node.json` | Shared targeting lines (tag `KTTargetingNode`), from `scripts/targeting-node/`. Context menu: Check for update |
 | `Kill Team Spawner.json` | The team spawner: nothing on load; the first Spawn Team click updates it from `scripts/team-spawner/` (manifest `{schema, spawner: {file, version}}` + `spawner.lua`, header lines `SPAWNER_REPO_BASE_URL` / `KT_SPAWNER_MANIFEST_URL` / `KT_SPAWNER_VERSION`, marker `KT_SPAWNER_LOGIC`), then it downloads the team list. Spawners saved before this have no header and don't update; replace them once |
 
 Scripts that objects download at runtime go in `scripts/`. The node icons are drawn by
@@ -210,7 +210,7 @@ own tools.
 - The published file starts with `-- KT_SHARED_ROLE <role> --`, contains the
   `-- KT_SHARED_UPDATER --` updater and must compile; anything else is ignored.
 - A node checks for an update only on its first use after the table loads (first move /
-  targeting), quietly, or when someone clicks Refresh (which reports the result); never on load.
+  targeting), quietly, or when someone clicks Check for update (which reports the result); never on load.
 - The Move node does not update while a move (or a helper spawn) is active.
 - The connector calls `sharedStartMove`, `sharedModelEvent` (Move node) and
   `sharedStartTargeting` (Targeting node); keep these names and the node tags.

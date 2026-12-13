@@ -1,5 +1,5 @@
 -- kt-datacards: Single object updater (minimal)
--- Adds a right-click "Update" on cards and token dispensers.
+-- Adds a right-click "Update card" / "Update token" on cards and token dispensers.
 -- It looks up the team's object-urls.json and refreshes this object's image
 -- URLs in place (new cache-busting ?v= postfix). It does NOT download the full
 -- team box JSON, so it stays tiny and cheap to spawn.
@@ -151,7 +151,12 @@ end
 function registerSingleObjectUpdaterMenu()
   if _ktu_update_menu_registered then return end
   _ktu_update_menu_registered = true
-  self.addContextMenuItem("Update", function(playerColor)
+  -- Say what gets updated: a card or a token dispenser (decks can't be updated as a whole).
+  local kind = self.type
+  local label = (kind == "Card" and "Update card")
+    or ((kind == "Infinite" or kind == "Generic") and "Update token")
+  if not label then return end
+  self.addContextMenuItem(label, function(playerColor)
     click_update_single_object(playerColor)
   end)
 end
