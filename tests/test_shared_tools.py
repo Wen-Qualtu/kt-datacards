@@ -1471,7 +1471,8 @@ def test_hud_keeps_rich_text_out_of_the_global_ui():
     """Global.UI.getXml() returns values unescaped: rich text in a HUD row broke every
     later getXml -> setXml (ours and the base table's datacard overlay)."""
     hud = (CONFIG / "defaults" / "tts-script" / "kt-hud.lua").read_text(encoding="utf-8")
-    table_xml = ('<Panel id="fr_info_panel">\n  <Text id="a">Hi</Text>\n</Panel>\n'
+    table_xml = ('<Panel id="fr_info_panel">\n  <Text id="a">Hi</Text>\n'
+                 '  <Text id="b"><font=Bold><Mark=#FF000080>Ork</Mark></font> <b>x</b></Text>\n</Panel>\n'
                  '<Panel id="ktmove_hud" class="ktmove_hud_v3">\n  <VerticalLayout>\n'
                  '    <Text id="ktmove_txt_Blue" active="true"><color=#56a5ff>Reposition</color>\n'
                  '<color=#FFFFFF><color=#33D84C>Move complete: 6" used.</color></color></Text>\n'
@@ -1491,6 +1492,7 @@ Wait = {{frames = function() end, time = function(f) waits[#waits + 1] = f end}}
 {hud}
 ktHud("Blue", {{type = "Charge", text = "4.0\\" / 8\\"", notes = {{{{text = "Not in control range & alone", color = "FF9F1A"}}}}, shared = true}})
 assert(not xml:find("<color", 1, true), xml)
+assert(xml:find('<Text id="b">Ork x</Text>', 1, true), xml)
 assert(xml:find('<Panel id="fr_info_panel">', 1, true) and xml:find('<Panel id="after"></Panel>', 1, true), xml)
 local _, panels = xml:gsub('<Panel id="ktmove_hud"', "")
 assert(panels == 1 and xml:find("ktmove_hud_v4 ktmove_hud_v3", 1, true), xml)

@@ -15,7 +15,17 @@ end
 local KT_RICH_TAGS = { "color", "b", "i", "size", "material" }
 function ktHudStripRich(s)
 	if type(s) ~= "string" then return "" end
-	for _, tag in ipairs(KT_RICH_TAGS) do
+	local tags, seen = {}, {}
+	for _, tag in ipairs(KT_RICH_TAGS) do tags[#tags + 1] = tag; seen[tag] = true end
+	local from = 1
+	while true do
+		local a = s:find("<", from, true)
+		if not a then break end
+		local name = s:sub(a + 1, a + 40):match("^(%a+)=")
+		if name and not seen[name] then tags[#tags + 1] = name; seen[name] = true end
+		from = a + 1
+	end
+	for _, tag in ipairs(tags) do
 		for _, open in ipairs({ "<" .. tag .. "=", "<" .. tag .. ">", "</" .. tag .. ">" }) do
 			local out, from = {}, 1
 			while true do
@@ -1115,7 +1125,17 @@ end
 local KT_RICH_TAGS = { "color", "b", "i", "size", "material" }
 function ktHudStripRich(s)
 	if type(s) ~= "string" then return "" end
-	for _, tag in ipairs(KT_RICH_TAGS) do
+	local tags, seen = {}, {}
+	for _, tag in ipairs(KT_RICH_TAGS) do tags[#tags + 1] = tag; seen[tag] = true end
+	local from = 1
+	while true do
+		local a = s:find("<", from, true)
+		if not a then break end
+		local name = s:sub(a + 1, a + 40):match("^(%a+)=")
+		if name and not seen[name] then tags[#tags + 1] = name; seen[name] = true end
+		from = a + 1
+	end
+	for _, tag in ipairs(tags) do
 		for _, open in ipairs({ "<" .. tag .. "=", "<" .. tag .. ">", "</" .. tag .. ">" }) do
 			local out, from = {}, 1
 			while true do
