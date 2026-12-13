@@ -164,7 +164,15 @@ Order prefix (`[FF5500]E[-]`) + wounds (`{8/8}`) + operative name
   drop (2" free per ACTION, shared by all legs via `terrain.dropFreeUsed`, rest rounded UP like a
   climb -- the old round-down / 0.2" Volkus exception is gone; 0.05" mesh noise is ignored)
   (`AUTO_PENALTY`, `legTerrain`), plus +1" per razor wire piece crossed (`isRazorWire`:
-  name / first description line); a Dash may not climb (red lines, step refused). The `Rules`
+  name / first description line); a Dash may not climb (red lines, step refused). Ladders
+  (`Ladders`, name / first desc line starts "ladder"; errata 02-12) are no path terrain (moved
+  through, finishing on one warned); once per action (`terrain.ladderUsed` on committed legs) a
+  climb onto the feature a ladder is against (terrain >=2" tall within 1" of the ladder's bounds,
+  never equipment, found at move start) is 1" -- not the 2" minimum -- when the ladder is within
+  1" of the base where the leg climbs (one straight drag past it counts; no rerouting) and the
+  climb ends at most 1" above the ladder's top (else the ladder is ignored: a 6" top Vantage
+  can't be reached by a 4" ladder); the part
+  onto another feature in the same climb, gap climb-outs and later climbs stay normal. The `Rules`
   module: steps under 0.5" are no climb/drop; gaps the base fits in (surface sampled along the
   leg) are dropped into + climbed out of, unless JUMPED (lip >2" above the floor, gap <=4":
   landing height diff <=1" incl. its rampart ignored, readout "(jump)"); Accessible floors

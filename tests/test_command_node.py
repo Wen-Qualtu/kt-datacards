@@ -1860,6 +1860,128 @@ print("razor wire passed")
 
 
 @pytest.mark.skipif(not shutil.which("npx"), reason="npx is required for Lua movement integration")
+def test_move_tool_ladder_climbs_cost_1_inch_once_per_action():
+    result = run_move_tool(r'''
+os.clock = function() return 0 end
+decoded.me.stats.Move = 12
+-- Box terrain on a board at y = 1; every box is also on the table (bounds for the ladders).
+local board = {type = "Surface", hasTag = function() return false end}
+local boxes = {}
+local function box(name, x0, x1, z0, z1, top)
+    local o = {type = "Generic", hasTag = function() return false end, getTags = function() return {} end,
+        getGUID = function() return name .. x0 .. z0 end, getName = function() return name end,
+        getDescription = function() return "" end,
+        getPosition = function() return {x = (x0 + x1) / 2, y = 1, z = (z0 + z1) / 2} end,
+        getRotation = function() return {x = 0, y = 0, z = 0} end,
+        getBounds = function() return {center = {x = (x0 + x1) / 2, y = (1 + top) / 2, z = (z0 + z1) / 2},
+            size = {x = x1 - x0, y = top - 1, z = z1 - z0}} end}
+    boxes[#boxes + 1] = {o = o, x0 = x0, x1 = x1, z0 = z0, z1 = z1, y0 = 1, y1 = top}
+    enemyObjects[#enemyObjects + 1] = o
+end
+Physics = {cast = function(p)
+    local o, d = p.origin, p.direction
+    local dx, dy, dz = d.x or d[1], d.y or d[2], d.z or d[3]
+    local maxd, hits = p.max_distance or 1e9, {}
+    local function inside(b) return o.x >= b.x0 and o.x <= b.x1 and o.z >= b.z0 and o.z <= b.z1 end
+    if dy < 0 then
+        for _, b in ipairs(boxes) do
+            if inside(b) and o.y > b.y1 and o.y - b.y1 <= maxd then
+                hits[#hits + 1] = {point = {x = o.x, y = b.y1, z = o.z}, hit_object = b.o}
+            end
+        end
+        if o.y - 1 <= maxd then hits[#hits + 1] = {point = {x = o.x, y = 1, z = o.z}, hit_object = board} end
+        return hits
+    end
+    if dy > 0 then return hits end
+    local n = math.sqrt(dx * dx + dz * dz)
+    dx, dz = dx / n, dz / n
+    for _, b in ipairs(boxes) do
+        if o.y >= b.y0 and o.y <= b.y1 then
+            local tmin, tmax, ok = -math.huge, math.huge, true
+            for _, s in ipairs({{o.x, dx, b.x0, b.x1}, {o.z, dz, b.z0, b.z1}}) do
+                if math.abs(s[2]) < 1e-12 then
+                    if s[1] < s[3] or s[1] > s[4] then ok = false end
+                else
+                    local t1, t2 = (s[3] - s[1]) / s[2], (s[4] - s[1]) / s[2]
+                    tmin, tmax = math.max(tmin, math.min(t1, t2)), math.min(tmax, math.max(t1, t2))
+                end
+            end
+            if ok and tmax >= tmin and tmin >= 0 and tmin <= maxd then
+                hits[#hits + 1] = {point = {x = o.x + dx * tmin, y = o.y, z = o.z + dz * tmin}, hit_object = b.o}
+            end
+        end
+    end
+    return hits
+end}
+local function clear() boxes, enemyObjects = {}, {} end
+local function readout(to)
+    pointer = to
+    moveHotkeyTrigger({color = "Red"})
+    frames()
+    return hud
+end
+local function aim(to) pointer = to; frames(); return hud end
+local function done() moveScriptingButton(0, "Red") end
+local function has(text, part) return text:find(part, 1, true) ~= nil end
+
+-- A 4" ruin climbed by its ladder: 1".
+clear()
+box("Ruin", -3, 3, 3, 10, 5)
+box("Ladder", -0.3, 0.3, 2.8, 3, 5)
+assert(readout({x = 0, y = 5, z = 4.5}) == '5.5" / 12"  (+1" climb (ladder))', "by the ladder: " .. hud)
+done()
+-- Climbing more than 1" from it: normal.
+clear()
+box("Ruin", -3, 3, 3, 10, 5)
+box("Ladder", 2, 2.6, 2.8, 3, 5)
+assert(readout({x = 0, y = 5, z = 4.5}) == '8.5" / 12"  (+4" climb)', "beside: " .. hud)
+done()
+-- A 6" top Vantage by a 4" ladder: the climb ends 2" above the ladder, no ladder.
+clear()
+box("Vantage", -3, 3, 3, 10, 7)
+box("Ladder", -0.3, 0.3, 2.8, 3, 5)
+assert(readout({x = 0, y = 7, z = 4.5}) == '10.5" / 12"  (+6" climb)', "6 inch Vantage: " .. hud)
+done()
+-- A 1" barricade, then on up the ruin: barricade part normal (2"), ruin part 1".
+clear()
+box("Barricade", -3, 3, 2, 2.3, 2)
+box("Ruin", -3, 3, 4.5, 10, 5)
+box("Ladder", -0.3, 0.3, 4.3, 4.5, 5)
+assert(readout({x = 0, y = 5, z = 6}) == '9.0" / 12"  (+3" climb (ladder))', "barricade then ruin: " .. hud)
+done()
+-- Once per action: the second wall's ladder (next leg) is a normal climb; undo frees it.
+clear()
+box("Wall A", -3, 3, 2, 2.5, 3)
+box("Ladder", -0.3, 0.3, 1.8, 2, 3)
+box("Wall B", -3, 3, 6, 6.5, 3)
+box("Ladder", -0.3, 0.3, 5.8, 6, 3)
+assert(readout({x = 0, y = 1, z = 4}) == '5.0" / 12"  (+1" climb (ladder))', "first leg: " .. hud)
+moveCatcherClick(nil, "Red", false)
+assert(aim({x = 0, y = 1, z = 8}) == '13.0" / 12"  (+2" climb +2" drop)  - too far', "second leg: " .. hud)
+moveCatcherClick(nil, "Red", true)
+assert(aim({x = 0, y = 1, z = 4}) == '5.0" / 12"  (+1" climb (ladder))', "after undo: " .. hud)
+done()
+-- Through a free-standing ladder: no cost; finishing on it is warned.
+clear()
+box("Ladder", -3, 3, 2, 2.2, 4)
+assert(readout({x = 0, y = 1, z = 4}) == '4.0" / 12"', "through: " .. hud)
+assert(aim({x = 0, y = 1, z = 2.1}) == '2.1" / 12"  - can\'t finish on a ladder', "on it: " .. hud)
+-- FREE: distance only.
+done()
+clear()
+box("Ruin", -3, 3, 3, 10, 5)
+box("Ladder", -0.3, 0.3, 2.8, 3, 5)
+readout({x = 0, y = 5, z = 4.5})
+moveScriptingButton(3, "Red")
+frames()
+assert(hud == '[FREE] 4.5" / 12"', "free: " .. hud)
+done()
+print("ladders passed")
+''')
+    assert result.stdout.strip() == "ladders passed", result.stderr
+
+
+@pytest.mark.skipif(not shutil.which("npx"), reason="npx is required for Lua movement integration")
 def test_move_tool_jumps_gaps_drop_budget_chained_climbs_and_accessible_floors():
     result = run_move_tool(r'''
 os.clock = function() return 0 end

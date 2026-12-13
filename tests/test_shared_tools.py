@@ -1283,6 +1283,135 @@ realPrint("sprint end ok")
     run_lua(script, "sprint end ok")
 
 
+def test_move_node_ladder_climbs_cost_1_inch_once_per_action():
+    """Universal Equipment ladders (errata 02-12) on the Move node's Move / Dash."""
+    script = sprint_terrain_script(r'''
+onLoad()
+states.rider.stats = {Move = 16}
+function moving() return (vars.KT_SHARED_MOVE_ACTIVE_Red or "") ~= "" end
+function stop() if moving() then key(0) end; boxes, minis, placed = {}, {}, nil end
+function back() KTSharedMoveCatcherClick(rider, "Red", true) end
+-- The Move readout redraws every 2nd tick: tick a few times.
+local aimOnce = aim
+function aim(action, at)
+    local text = aimOnce(action, at)
+    for _ = 1, 3 do waits[#waits]() end
+    return hud.ktmove_txt_Red or text
+end
+-- A 4" ruin with a ladder against it: one drag onto the top past the ladder.
+local function ruin(ladderX, ladderZ0, ladderZ1)
+    box("Ruin", -3, 3, 3, 10, 5)
+    box("Ladder", ladderX - 0.3, ladderX + 0.3, ladderZ0, ladderZ1, 5)
+end
+ruin(0, 2.8, 3)
+local text = aim("move", {x = 0, y = 5, z = 4.5})
+assert(has(text, '5.5" / 16"') and has(text, '+1" climb (ladder)'), "ruin by its ladder: " .. text)
+key(0)
+-- Climbing more than 1" from the ladder: a normal climb.
+stop(); ruin(2.6, 2.8, 3)
+text = aim("move", {x = 0, y = 5, z = 4.5})
+assert(has(text, '8.5" / 16"') and has(text, '+4" climb') and not has(text, "ladder"), "beside: " .. text)
+-- The ladder must be within 1" at the END of the climb too (vertically): a 6"
+-- top Vantage by a 4" ladder ends 2" above it -- no ladder, a normal 6" climb ...
+stop()
+box("Vantage", -3, 3, 3, 10, 7)
+box("Ladder", -0.3, 0.3, 2.8, 3, 5)
+text = aim("move", {x = 0, y = 7, z = 4.5})
+assert(has(text, '+6" climb') and not has(text, "ladder"), "6 inch Vantage, 4 inch ladder: " .. text)
+-- ... a 5" wall by the same ladder ends 1" above it: still in range, 1".
+stop()
+box("Wall", -3, 3, 3, 10, 6)
+box("Ladder", -0.3, 0.3, 2.8, 3, 5)
+text = aim("move", {x = 0, y = 6, z = 4.5})
+assert(has(text, '+1" climb (ladder)'), "5 inch wall, 4 inch ladder: " .. text)
+-- Standing 0.5" off the wall (not touching it): still its ladder.
+stop(); ruin(0, 2.3, 2.5)
+text = aim("move", {x = 0, y = 5, z = 4.5})
+assert(has(text, '+1" climb (ladder)'), "ladder off the wall: " .. text)
+-- A 1.5" climb onto the feature (its walls are taller): 1", not the 2" minimum.
+stop()
+local low = box("Ruin", -3, 3, 3, 10, 2.5)
+low.getBounds = function() return {center = {x = 0, y = 3, z = 6.5}, size = {x = 6, y = 4, z = 7}} end
+box("Ladder", -0.3, 0.3, 2.8, 3, 5)
+text = aim("move", {x = 0, y = 2.5, z = 4.5})
+assert(has(text, '+1" climb (ladder)'), "low climb: " .. text)
+-- A barricade within 1" of a ladder against a ruin beside the path: normal climb.
+stop()
+box("Ruin", 1.3, 4, 1, 4, 5)
+box("Ladder", 1.0, 1.2, 2, 2.6, 5)
+box("Barricade", -3, 0.9, 2, 2.3, 2)
+text = aim("move", {x = 0, y = 1, z = 4})
+assert(has(text, '6.0" / 16"') and has(text, '+2" climb') and not has(text, "ladder"), "barricade: " .. text)
+-- A barricade, then on up the ruin in one climb: the barricade part is normal (2"), the ruin part 1".
+stop()
+box("Barricade", -3, 3, 2, 2.3, 2)
+box("Ruin", -3, 3, 4.5, 10, 5)
+box("Ladder", -0.3, 0.3, 4.3, 4.5, 5)
+text = aim("move", {x = 0, y = 5, z = 6})
+assert(has(text, '9.0" / 16"') and has(text, '+3" climb (ladder)'), "barricade then ruin: " .. text)
+-- Over a 3" wall by its ladder and down the other side: the drop is normal.
+stop()
+box("Wall", -3, 3, 3, 3.5, 4)
+box("Ladder", -0.3, 0.3, 2.8, 3, 4)
+text = aim("move", {x = 0, y = 1, z = 6})
+assert(has(text, '8.0" / 16"') and has(text, '+1" climb (ladder) +1" drop'), "climb and drop: " .. text)
+-- Once per action: two walls with ladders in one drag, the second is normal.
+stop()
+box("Wall A", -3, 3, 2, 2.5, 3)
+box("Ladder", -0.3, 0.3, 1.8, 2, 3)
+box("Wall B", -3, 3, 6, 6.5, 3)
+box("Ladder", -0.3, 0.3, 5.8, 6, 3)
+text = aim("move", {x = 0, y = 1, z = 8})
+assert(has(text, '13.0" / 16"') and has(text, '+3" climb (ladder) +2" drop'), "two ladders, one leg: " .. text)
+key(0)
+-- ... and over two legs: the ladder used on the first leg, the second is normal.
+text = aim("move", {x = 0, y = 1, z = 4})
+assert(has(text, '5.0" / 16"') and has(text, '+1" climb (ladder)'), "first leg: " .. text)
+click()
+text = aim(nil, {x = 0, y = 1, z = 8})
+assert(has(text, '13.0" / 16"') and has(text, '+2" climb +2" drop') and not has(text, "ladder"), "second leg: " .. text)
+-- Undoing the first leg frees the ladder again.
+back()
+text = aim(nil, {x = 0, y = 1, z = 4})
+assert(has(text, '+1" climb (ladder)'), "after undo: " .. text)
+-- The next action can use a ladder again.
+key(0)
+text = aim("move", {x = 0, y = 1, z = 4})
+assert(has(text, '+1" climb (ladder)'), "next action: " .. text)
+-- Two legs: to the ladder's foot, then up: the second leg climbs by the ladder.
+stop(); ruin(0, 2.8, 3)
+text = aim("move", {x = 0.5, y = 1, z = 1.2})
+click()
+text = aim(nil, {x = 0.5, y = 5, z = 4.5})
+assert(has(text, '+1" climb (ladder)'), "two legs: " .. text)
+-- Moving through a free-standing ladder costs nothing; finishing on one is warned.
+stop()
+box("Ladder", -3, 3, 2, 2.2, 4)
+text = aim("move", {x = 0, y = 1, z = 4})
+assert(has(text, '4.0" / 16"') and not has(text, "climb") and not has(text, "finish on a ladder"), "through: " .. text)
+text = aim(nil, {x = 0, y = 1, z = 2.5})
+assert(has(text, "can't finish on a ladder"), "end on it: " .. text)
+-- Ending on the ruin's top beside its ladder is fine.
+stop(); ruin(0, 2.8, 3)
+text = aim("move", {x = 0, y = 5, z = 4.5})
+assert(not has(text, "finish on a ladder"), "top beside it: " .. text)
+-- FREE mode: distance only.
+key(3)
+text = aim(nil, {x = 0, y = 5, z = 4.5})
+assert(has(text, '[FREE] 4.5" / 16"') and not has(text, "climb"), "free: " .. text)
+-- A Dash still can't climb, ladder or not.
+stop()
+box("Ruin", -3, 3, 1.5, 10, 5)
+box("Ladder", -0.3, 0.3, 1.3, 1.5, 5)
+text = aim("dash", {x = 0, y = 5, z = 2.5})
+assert(has(text, "no climbing on a Dash"), "dash: " .. text)
+stop()
+assert(#errors == 0, table.concat(errors, "; "))
+realPrint("ladders ok")
+''')
+    run_lua(script, "ladders ok")
+
+
 def test_move_node_carries_an_unfinished_edge_trace_into_the_next_move():
     def run(interrupt):
         return r"""

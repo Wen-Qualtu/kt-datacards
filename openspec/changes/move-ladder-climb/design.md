@@ -21,19 +21,21 @@ Ladders on TTS tables are separate objects named "Ladder(s)" (the targeting cone
 ## Decisions
 
 ### Recognising a ladder
-`isLadder(obj)`: the lower-cased name or first description line STARTS with "ladder" (same start-match as the cone's `NO_COVER_NAMES`, so "Heavy, Vantage ... / Ladder: Heavy" isn't one). Ladders are dropped from the path pieces like Insignificant pieces: moving through one is free.
+`isLadder(obj)`: the lower-cased name or first description line STARTS with "ladder" (same start-match as the cone's `NO_COVER_NAMES`, so "Heavy, Vantage ... / Ladder: Heavy" isn't one). Ladders are dropped from the path terrain of the Move session (its `ignore` / `isPathTerrain`), so they are no obstacle, roof or landing surface; the Sprint session still sees them as equipment.
 
 ### The feature a ladder is placed against
-At the start of each action (ladders don't move during it), for every ladder within reach of the move: cast a box over the ladder's horizontal bounds grown by 1" (CONTROL_RANGE) and from its foot to its top. Every hit that is path terrain, not a ladder, not equipment, and whose top is at least 2" above the ladder's foot is that ladder's feature (`ladderFeatures[ladderKey] = {featureKey = true}`). More than one candidate (two ruins touching at the ladder) is allowed: both count.
+At the start of each action (ladders don't move during it), for every ladder on the table: every other object that is path terrain, not equipment, whose bounds are within 1" (CONTROL_RANGE) of the ladder's bounds horizontally and whose top is at least 2" (1.9", models measure a hair under) above the ladder's foot is that ladder's feature (`Ladders.byFeature[featureKey] = {ladders}`). Bounds instead of a box cast: one pass over the objects, no extra rays, and the same in the test harness; an L-shaped ruin's bounds are a little generous, which only matters if a second feature's bounds reach within 1" of the ladder. More than one candidate (two ruins touching at the ladder) is allowed: both count.
 
 Alternatives considered:
 - *Touching only* (bounds overlap): fails for ladders that stand upright next to the wall.
 - *Any non-equipment climb with a ladder in range* (the simplest version): equal in almost all cases since equipment is never 2" tall, but would also discount a second ruin that happens to be within 1" of the ladder. The 1" proximity search costs one cast per ladder per action, so we take the stricter version; the equipment exclusion stays as the guard for the barricade case.
 
-Equipment = the same list the Exodite rules use (`portable barricade`, `light barricade`, `heavy barricade`, `razor wire`, `mines`, `ladder`), name or first description line.
+Equipment = name or first description line containing `barricade`, `razor wire` / `razorwire`, `ladder` or `mines`.
 
 ### "Within control range during the entire climb"
 The climb is vertical, at the one place where the leg meets the feature, so it is checked there: the base outline (oval, `halfWide` / length along the leg) at the climb point (the leg position where the base reaches the piece's `tIn`). The ladder qualifies when the horizontal distance from its bounds to that outline is <= 1", i.e. the straight leg passes through the ladder's 1" zone where it climbs. This works the same for one long drag (start -> past the ladder -> on top) and for two legs (to the ladder, then up).
+
+"During that entire climb" is also vertical: the climb must END within 1" above the ladder's top. A climb ending higher (the 6" top Vantage of a stronghold next to a 4" ladder) leaves the ladder's control range on the way up, so the ladder is ignored entirely and the climb is charged normally. (Read strictly, the rule could charge 1" for the part up the ladder and a normal climb for the rest; in practice the top Vantage is the only feature taller than a ladder + 1", and the intent is that it can't be reached by a ladder, so it is all-or-nothing.)
 
 The tool never reroutes a leg via the ladder. A drag that climbs the wall more than 1" from the ladder is a normal climb; the player drags closer to the ladder (or adds a leg to it). Alternative considered: measuring a bent route start -> ladder foot -> top -> end when the straight line misses the zone; rejected as too complex for what players do (they drag past the ladder anyway).
 
@@ -56,6 +58,7 @@ The rule says "treat the vertical distance as 1"", so a ladder climb is exactly 
 - [Unnamed ladders] -> normal climb, as for all unnamed terrain; FREE mode / keys 1-2 remain the manual fallback.
 - [Ladder bounds bigger than the ladder (tilted object)] -> the 1" checks are a little generous; acceptable, the player sees `(ladder)` in the readout.
 - [Two code copies] -> the node and own tool must stay in parity; tests cover both.
+- [Climb out of a gap] (dropping between two platforms and climbing out onto one with a ladder) has no piece to match a ladder to, so it stays a normal climb; a separate leg from the gap floor up does get the ladder.
 
 ## Open Questions
 

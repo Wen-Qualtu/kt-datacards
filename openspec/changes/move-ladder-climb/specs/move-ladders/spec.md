@@ -19,6 +19,14 @@ A climb onto the terrain feature a ladder is placed against SHALL cost 1" (not i
 - **WHEN** an operative climbs 1.5" onto the feature its ladder is placed against, with the ladder in range during the whole climb
 - **THEN** the climb costs 1" (not the 2" minimum)
 
+#### Scenario: Climb ending more than 1" above the ladder
+- **WHEN** an operative climbs a 6" top Vantage next to a 4" ladder (the climb ends 2" above the ladder's top, out of its control range)
+- **THEN** the ladder is ignored and the climb is charged normally (6")
+
+#### Scenario: Climb ending within 1" above the ladder
+- **WHEN** an operative climbs a 5" wall by a 4" ladder
+- **THEN** the ladder stays in control range for the whole climb and the climb costs 1"
+
 ### Requirement: One straight leg through the ladder's 1" zone counts
 A single leg SHALL count as climbing by the ladder when its base passes within 1" of the ladder where the leg climbs onto the ladder's feature. The player does not have to stop at the ladder first. The tool SHALL NOT reroute a leg via a ladder: a leg whose climb is more than 1" from the ladder is charged normally.
 
