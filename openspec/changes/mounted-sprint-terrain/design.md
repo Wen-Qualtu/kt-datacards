@@ -19,11 +19,11 @@
 
 ## Decisions
 
-1. **Share the terrain helpers through the node, not by copying.** Move the pieces Sprint needs (`legTerrain`, `isWall`, the terrain-part height probe, the Vantage height above the floor) into a node-level `Terrain` table that both `newSession` and `ktNewSprintSession` receive (via `bridge.terrain`). Alternative: re-compose the Move code into the Sprint session. Rejected: two copies drift, and the composed code would push the 200-locals limit.
+1. **Generic measuring on the node, the team's rules on the model.** The terrain primitives (`isPathTerrain`, `isWall`, `isInsignificant`, `isRazorWire`, the top probe, `lineTerrain`, the open-access-point scan and the floor / surface probe) live in a node-level `newTerrain(ignore)` factory in `shared-move-node.lua`; every session gets it as `bridge.terrain` (`ignore` = its model, the node, its catcher helper). The Move session keeps the same local names as aliases, so its rules (`legTerrain`, `Rules`, `Doors`) are unchanged. The Sprint session only MEASURES with it (parts crossed with their height above the killzone floor, walls, the surface under the base, overlap with operatives, what a pivot sweeps over) and asks the model `ktSprintRules(kind, measurements)`. Drakesteed Agility, the Leap limits and the pivot FAQ are a tagged block on the operative (`KT_EXODITE_MOUNTED`, `exodite-mounted-rules.lua`, a `KT_MODEL_FEATURES` entry for keyword MOUNTED, installed by card Load stats / the Command Node), so the shared node carries no team rules. Alternatives: the rules in the node's Sprint session (rejected: team rules on a shared node; first build), or only rule settings on the model with the logic on the node (rejected: the logic would still live on the node).
 2. **Part height = the measured top above the floor at the crossing.** For each terrain stretch a Sprint leg crosses, take the highest surface the downward probes find over that stretch, minus the floor the operative stands on. < 2" = Accessible (+1"), ≥ 2" = refused. Same probe the climb check uses, so the numbers match the Move readout. Alternative: the object's bounds height. Rejected: bounds include attachments / decals and are wrong for compound terrain.
 3. **One +1" per terrain part crossed**, keyed by object (and by attached part when `getComponentsInChildren` toggling identifies it, as the Move tool does), not per ray. A part crossed by several corridor lines counts once.
-4. **Pivot sweep check = sampled arc.** Sample the base outline along the pivot arc (every 5°) with box casts at foot level; any Wall hit refuses, parts ≥ 2" refuse, others pass. The end pose is checked like a Sprint end (not inside terrain, not overlapping a base, not on Vantage > 2").
-5. **Leap check = the straight line from the start to the new location**, cast at foot level: a part > 2" tall on that line refuses; end on Vantage > 2" refuses.
+4. **Pivot sweep check = sampled arc.** Sample the base outline (centre + 12 rim points) along the pivot arc every 5° with downward rays; Wall terrain refuses, parts > 2" refuse, operatives and lower parts pass. The end pose is checked like a Sprint end (base level, not on an operative, not on Vantage > 2").
+5. **Leap check = the corridor from the start to the new location** (centre line and both sides, at foot level, as a Sprint leg): a part > 2" tall or a wall on it refuses; the end is checked like a Sprint end.
 6. **FREE on key 5.** Keys 1-4 already pick the step mode, 9 / 0 finish / cancel. Readout gains "[FREE]" like the Move tool.
 7. **Messages go to the HUD readout** (`ktHud`, private to the driver), refusal reasons in orange, as the Move tool does.
 
@@ -40,4 +40,4 @@
 
 ## Open Questions
 
-- Exact list of "equipment terrain" names on the common tables (barricades from equipment, mines). Can be filled in during implementation; it only changes the note text.
+- Exact list of "equipment terrain" names on the common tables. Implemented as names starting with "portable barricade", "razor wire" / "razorwire", "ladder", "mines"; it only changes the reminder text.

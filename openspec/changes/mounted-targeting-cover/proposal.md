@@ -27,4 +27,5 @@ Core rule (Intervening, for reference): the shooter draws lines from one point o
 
 - `config/defaults/tts-script/ktui-target-cone.lua` (`analyseTerrain`, the HUD text, `explainTerrain`), shipped through the KT Targeting Node (`shared-targeting-node.lua`, `SHARED_TARGET_CONE_CODE`).
 - Tests in `tests/test_shared_tools.py` / `tests/test_command_node.py`.
-- Rebuild: `python -m tools.build_generic_objects` only; no team boxes.
+- `config/defaults/tts-script/exodite-mounted-rules.lua` (`ktTargetCover` in the `KT_EXODITE_MOUNTED` model block): the rule lives on the target model; the cone only measures and asks.
+- Rebuild: `python -m tools.build_generic_objects` and the Exodite box only.

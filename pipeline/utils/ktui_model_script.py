@@ -231,6 +231,9 @@ _MODEL_FEATURES = (
       ("KT_SAA_CADIA_URL", "config/teams/kasrkin/ui-icons/kasrkin-for-cadia.png"),
       ("KT_SAA_ICE_URL", "config/teams/kasrkin/ui-icons/kasrkin-ice-in-your-veins.png"))),
     ("KT_PYROMORTIS", "keyword", "LEGION OF THE DAMNED", "pyromortis-effects.lua", ()),
+    # Drakesteed Agility (asked by the Move node's Sprint) and Draconic Cavalry
+    # Tactics (asked by the targeting cone about its target).
+    ("KT_EXODITE_MOUNTED", "keyword", "MOUNTED", "exodite-mounted-rules.lua", ()),
 )
 _RAW_MAIN = "https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/refs/heads/main/"
 
