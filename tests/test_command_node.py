@@ -2495,6 +2495,138 @@ print("cover and obscured passed")
     assert not result.stderr
 
 
+@pytest.mark.skipif(not shutil.which("npx"), reason="npx is required for Lua geometry integration")
+def test_targeting_mounted_target_only_counts_wholly_intervening_heavy_terrain_2_inches_tall():
+    """The cone is generic: it asks a target that carries its own cover rule (the
+    Exodite MOUNTED block on the model) which crossed pieces it ignores."""
+    cone = (CONFIG / "defaults" / "tts-script" / "ktui-target-cone.lua").read_text(encoding="utf-8")
+    rules = (CONFIG / "defaults" / "tts-script" / "exodite-mounted-rules.lua").read_text(encoding="utf-8")
+    script = ("Color = function() return {} end\nmath.atan2 = math.atan2 or math.atan\n" + HUD_LUA + cone
+              + f"\nRULES_LUA = {lua_literal(rules)}\n" + r'''
+local RIDER = {"EXODITE DRAGON MASTER", "AELDARI", "MOUNTED", "CLANBLADE"}
+local DRAKOLITHE = {"EXODITE DRAGON MASTER", "AELDARI", "DRAKOLITHE"}
+-- The model's own script environment with the MOUNTED block (cards install it on MOUNTED operatives).
+local function withRules(obj, cats)
+    local env = setmetatable({state = {info = {categories = cats}}}, {__index = _G})
+    assert(load(RULES_LUA, "rules", "t", env))()
+    obj.getVar = function(k) return env[k] end
+    obj.call = function(name, p) return env[name](p) end
+    return obj
+end
+local function model(x, z, cats, guid)
+    local obj = {
+        getGUID = function() return guid or "model" end,
+        getPosition = function() return {x = x, y = 1, z = z} end,
+        getRotation = function() return {x = 0, y = 0, z = 0} end,
+        getTable = function() return {base = {x = 32, z = 32}, info = cats and {categories = cats} or nil} end,
+        getBounds = function() return {offset = {y = 0}, center = {y = 1.25}, size = {y = 0.5}} end,
+    }
+    -- Only MOUNTED cards install the block.
+    if cats == RIDER then withRules(obj, cats) end
+    return obj
+end
+-- Box terrain on the table (floor y = 1): name, x / z extent, top.
+local function box(name, x1, x2, z1, z2, top)
+    return {type = "Generic", minX = x1, maxX = x2, minZ = z1, maxZ = z2, minY = 1, maxY = top,
+        getName = function() return name end, getDescription = function() return "" end,
+        getGUID = function() return name end,
+        hasTag = function() return false end, getTags = function() return {} end,
+        getRotation = function() return {x = 0, y = 0, z = 0} end,
+        getBounds = function() return {center = {x = (x1 + x2) / 2, y = (1 + top) / 2, z = (z1 + z2) / 2},
+            size = {x = x2 - x1, y = top - 1, z = z2 - z1}} end,
+        getBoundsNormalized = function() return {size = {x = x2 - x1, y = top - 1, z = z2 - z1}} end}
+end
+local boxes = {}
+Physics = {cast = function(p)
+    local o, d = p.origin, p.direction
+    local m = math.sqrt(d.x * d.x + d.y * d.y + d.z * d.z)
+    local u = {x = d.x / m, y = d.y / m, z = d.z / m}
+    local hits = {}
+    for _, b in ipairs(boxes) do
+        local lo, hi, ok = -math.huge, math.huge, true
+        for _, ax in ipairs({{"x", b.minX, b.maxX}, {"y", b.minY, b.maxY}, {"z", b.minZ, b.maxZ}}) do
+            local k, mn, mx = ax[1], ax[2], ax[3]
+            if math.abs(u[k]) < 1e-12 then
+                if o[k] < mn or o[k] > mx then ok = false end
+            else
+                local t1, t2 = (mn - o[k]) / u[k], (mx - o[k]) / u[k]
+                lo, hi = math.max(lo, math.min(t1, t2)), math.min(hi, math.max(t1, t2))
+            end
+        end
+        if ok and lo <= hi and lo > 0 and lo <= p.max_distance then
+            hits[#hits + 1] = {hit_object = b, point = {x = o.x + u.x * lo, y = o.y + u.y * lo, z = o.z + u.z * lo}}
+        end
+    end
+    return hits
+end}
+local hud, said = {}, {}
+Color = setmetatable({fromString = function() return {lerp = function(c) return c end, toHex = function() return "FFFFFF" end} end,
+    White = {}}, {__call = function() return {} end})
+Global = {UI = {getXml = function() return "ktmove_hud_v5 ktmove_hud_v4 ktmove_hud_v3 kttip_hud_v4 kttip_hud_v3" end,
+    setXml = function() end, setAttribute = function(id, k, v) hud[id .. "." .. k] = v end,
+    setValue = function(id, v) hud[id] = v end}}
+ktHudTestShim(Global.UI)
+Player = {Red = {}}
+Wait = {frames = function(fn) fn() end, time = function() end}
+printToColor = function(text) said[#said + 1] = text end
+activeColor = "Red"
+local conePosition = {x = 0, y = 1.5, z = 0.03}
+self = {
+    getPosition = function() return conePosition end, setPosition = function(p) conePosition = p end,
+    setVelocity = function() end, setAngularVelocity = function() end, setRotation = function() end,
+    setVectorLines = function() end, editButton = function() end,
+}
+objModel = model(0, -0.6, RIDER, "shooter")
+getObjectFromGUID = function() return objModel end
+getAllObjects = function() return boxes end
+local function shoot(name, targetZ, cats, pieces, cover, obscured)
+    boxes, said = pieces, {}
+    estado_cono = 1
+    onObjectPickUp("Red", model(0, targetZ, cats))
+    assert(coverState == cover, name .. ": cover " .. tostring(coverState))
+    assert(obscuredState == obscured, name .. ": obscured " .. tostring(obscuredState))
+    explainTerrain("Red")
+    return table.concat(said, "\n"), hud["ktmove_txt_Red"] or ""
+end
+local NOTE = 'MOUNTED: only wholly intervening Heavy 2"+ terrain'
+-- Rider behind a Light barricade within its 1": no cover, explained.
+local report, shown = shoot("rider, barricade", 8, RIDER, {box("Light barricade", -3, 3, 6.6, 6.8, 2)}, nil, false)
+assert(report:find("Light barricade: ignored (Light)", 1, true), report)
+assert(shown:find(NOTE, 1, true), "HUD note: " .. shown)
+-- Heavy rubble 1.5" tall crossed by every line: under 2".
+report = shoot("rider, low rubble", 8, RIDER, {box("Heavy rubble", -3, 3, 6.6, 6.8, 2.5)}, nil, false)
+assert(report:find('Heavy rubble: ignored (under 2" tall: 1.5")', 1, true), report)
+-- A 3" Heavy wall only some of the lines cross: not wholly intervening.
+report = shoot("rider, partly behind", 8, RIDER, {box("Heavy wall", 0.1, 3, 6.6, 6.8, 4)}, nil, false)
+assert(report:find("Heavy wall: ignored (not wholly intervening)", 1, true), report)
+-- Fully behind it: Heavy cover; a 3" ruin mid-way: Obscured.
+shoot("rider, fully behind", 8, RIDER, {box("Heavy wall", -3, 3, 6.6, 6.8, 4)}, "heavy", false)
+shoot("rider, ruin mid-way", 8, RIDER, {box("Heavy ruin", -3, 3, 3.5, 4.5, 4)}, nil, true)
+-- Within 2": all cover ignored, as normal.
+shoot("rider, within 2", 2.5, RIDER, {box("Heavy wall", -3, 3, 1.0, 1.2, 4)}, nil, false)
+assert(tooCloseState, "within 2 inches")
+-- Drakolithe (no MOUNTED) in the same spots: the normal rules.
+report, shown = shoot("drakolithe, barricade", 8, DRAKOLITHE, {box("Light barricade", -3, 3, 6.6, 6.8, 2)}, "light", false)
+assert(not shown:find(NOTE, 1, true) and not report:find("ignored", 1, true), shown .. report)
+shoot("drakolithe, partly behind", 8, DRAKOLITHE, {box("Heavy wall", 0.1, 3, 6.6, 6.8, 4)}, "heavy", false)
+shoot("drakolithe, low rubble", 8, DRAKOLITHE, {box("Heavy rubble", -3, 3, 6.6, 6.8, 2.5)}, "heavy", false)
+-- A MOUNTED shooter at a normal target: normal cover.
+shoot("mounted shooter", 8, nil, {box("Light barricade", -3, 3, 6.6, 6.8, 2)}, "light", false)
+-- The block on a model without both keywords changes nothing.
+boxes = {box("Light barricade", -3, 3, 6.6, 6.8, 2)}
+estado_cono = 1
+onObjectPickUp("Red", withRules(model(0, 8, DRAKOLITHE), DRAKOLITHE))
+assert(coverState == "light" and not coverRuleNote, "keywords checked on the model")
+print("mounted cover passed")
+''')
+    result = subprocess.run(
+        [shutil.which("npx"), "--yes", "--package=fengari-node-cli", "fengari", "-"],
+        input=script, cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
+    )
+    assert result.stdout.strip() == "mounted cover passed", result.stderr
+    assert not result.stderr
+
+
 def test_model_scripts_bundle_is_tagged_and_published(tmp_path, monkeypatch):
     from pipeline.utils.ktui_model_script import compose_model_scripts_bundle
     bundle = compose_model_scripts_bundle(CONFIG)

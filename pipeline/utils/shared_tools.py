@@ -183,6 +183,8 @@ def compose_sprint_session(config_dir: Path) -> str:
                     'local CATCHER = { tag = "KTSharedMoveCatcher", owner = bridge.host, click = "KTSharedMoveUIClick", '
                     'id = "ktShared_" .. bridge.token .. "_", pending = bridge.pending }')
     core = _replace(core, "KT_SPRINT_NOTICE", "bridge.notice", count=core.count("KT_SPRINT_NOTICE") or 1)
+    # The node's shared terrain helpers (shared-move-node.lua newTerrain).
+    core = _replace(core, "local TERRAIN_HELPERS = nil", "local TERRAIN_HELPERS = bridge.terrain")
     # Ending the sprint (finish, cancel, abort) frees the session on the node.
     core = _replace(core, "local function setActiveSprint(pc, on)\n\tif not pc then return end\n",
                     "local function setActiveSprint(pc, on)\n\tif not on then bridge.release() end\n"

@@ -958,6 +958,284 @@ realPrint("move node ok")
     run_lua(script, "move node ok")
 
 
+# The Move node with box terrain on a board at y = 1 and one MOUNTED rider at the
+# origin (75 x 42 mm, facing +z), for the Sprint / Turn / Leap terrain rules.
+SPRINT_TERRAIN_ENV = r'''
+math.atan2 = math.atan2 or function(y, x) return math.atan(y, x) end
+vars, waits, errors, hud, helpers = {}, {}, {}, {}, {}
+Global = {getVar = function(k) return vars[k] end, setVar = function(k, v) vars[k] = v end,
+    setVectorLines = function(lines) drawn = lines end,
+    UI = {getXml = function() return "ktmove_hud_v5 ktmove_hud_v4 ktmove_hud_v3 kttip_hud_v4 kttip_hud_v3" end, setXml = function() end,
+        setAttribute = function() end, setValue = function(k, v) hud[k] = v end}}
+dofile("tests/hud-test-shim.lua"); ktHudTestShim(Global.UI)
+pointer = {x = 0, y = 1, z = 4}
+Player = {Red = {steam_id = "me", getPointerPosition = function() return pointer end, broadcast = function() end}}
+Color = {White = {}, fromString = function()
+    return {lerp = function() return {toHex = function() return "FFFFFF" end} end} end}
+Wait = {time = function(fn, delay, repetitions)
+    if repetitions == -1 then waits[#waits + 1] = fn end
+    return #waits
+end, stop = function() end, frames = function() end}
+local states = {rider = {base = {x = 42, z = 75}, owner = "me", info = {categories = {"OPERATIVE", "EXODITE DRAGON MASTER", "MOUNTED"}}},
+    foe = {base = {x = 32, z = 32}, owner = "them", info = {categories = {"OPERATIVE", "KASRKIN"}}}}
+JSON = {decode = function(s) return states[s] end}
+WebRequest = {get = function() end}
+function Vector(x, y, z) return {x = x, y = y, z = z} end
+function getObjectsWithTag() return {} end
+function spawnObjectData(p) helpers[#helpers + 1] = p.callback_function end
+function broadcastToColor() end
+function printToColor() end
+function printToAll() end
+local realPrint = print
+function print(v) errors[#errors + 1] = v end
+self = {getGUID = function() return "host" end, setVectorLines = function() end,
+    addContextMenuItem = function() end, positionToLocal = function(p) return {x = p[1], y = p[2], z = p[3]} end}
+-- Box terrain: { name, x0, x1, z0, z1, top } on the board (y = 1).
+local board = {type = "Surface", hasTag = function() return false end, getTags = function() return {} end}
+boxes, minis = {}, {}
+function box(name, x0, x1, z0, z1, top)
+    local o = {type = "Generic", hasTag = function() return false end, getTags = function() return {} end,
+        getGUID = function() return name .. x0 .. z0 end, getName = function() return name end,
+        getDescription = function() return "" end,
+        getPosition = function() return {x = (x0 + x1) / 2, y = 1, z = (z0 + z1) / 2} end,
+        getRotation = function() return {x = 0, y = 0, z = 0} end,
+        getBounds = function() return {center = {x = (x0 + x1) / 2, y = (1 + top) / 2, z = (z0 + z1) / 2},
+            size = {x = x1 - x0, y = top - 1, z = z1 - z0}} end}
+    boxes[#boxes + 1] = {o = o, x0 = x0, x1 = x1, z0 = z0, z1 = z1, y0 = 1, y1 = top}
+end
+function mini(state, x, z)
+    minis[#minis + 1] = {script_state = state, hasTag = function(t) return t == "KTUIMini" end,
+        getGUID = function() return state end, getName = function() return state end, getDescription = function() return "" end,
+        getTags = function() return {"KTUIMini"} end, type = "Figurine",
+        getPosition = function() return {x = x, y = 1, z = z} end,
+        getTransformForward = function() return {x = 0, y = 0, z = 1} end}
+end
+function getAllObjects()
+    local all = {}
+    for _, b in ipairs(boxes) do all[#all + 1] = b.o end
+    for _, m in ipairs(minis) do all[#all + 1] = m end
+    return all
+end
+Physics = {cast = function(p)
+    local o, d = p.origin, p.direction
+    local dx, dy, dz = d.x or d[1], d.y or d[2], d.z or d[3]
+    local maxd, hits = p.max_distance or 1e9, {}
+    local function inside(b) return o.x >= b.x0 and o.x <= b.x1 and o.z >= b.z0 and o.z <= b.z1 end
+    if dy < 0 then
+        for _, b in ipairs(boxes) do
+            if inside(b) and o.y > b.y1 and o.y - b.y1 <= maxd then
+                hits[#hits + 1] = {point = {x = o.x, y = b.y1, z = o.z}, hit_object = b.o}
+            end
+        end
+        if o.y - 1 <= maxd then hits[#hits + 1] = {point = {x = o.x, y = 1, z = o.z}, hit_object = board} end
+        return hits
+    end
+    if dy > 0 then return hits end
+    local n = math.sqrt(dx * dx + dz * dz)
+    dx, dz = dx / n, dz / n
+    for _, b in ipairs(boxes) do
+        if o.y >= b.y0 and o.y <= b.y1 then
+            local tmin, tmax, ok = -math.huge, math.huge, true
+            for _, s in ipairs({{o.x, dx, b.x0, b.x1}, {o.z, dz, b.z0, b.z1}}) do
+                if math.abs(s[2]) < 1e-12 then
+                    if s[1] < s[3] or s[1] > s[4] then ok = false end
+                else
+                    local t1, t2 = (s[3] - s[1]) / s[2], (s[4] - s[1]) / s[2]
+                    tmin, tmax = math.max(tmin, math.min(t1, t2)), math.min(tmax, math.max(t1, t2))
+                end
+            end
+            if ok and tmax >= tmin and tmin >= 0 and tmin <= maxd then
+                hits[#hits + 1] = {point = {x = o.x + dx * tmin, y = o.y, z = o.z + dz * tmin}, hit_object = b.o}
+            end
+        end
+    end
+    return hits
+end}
+placed = nil
+rider = {script_state = "rider", getGUID = function() return "rider" end,
+    getPosition = function() return {x = 0, y = 1, z = 0} end,
+    getTransformForward = function() return {x = 0, y = 0, z = 1} end, getGMNotes = function() return "" end,
+    getBoundsNormalized = function() return {size = {x = 1, y = 1, z = 1}} end,
+    getButtons = function() return {} end, removeButton = function() end, createButton = function() end,
+    editButton = function() end, hasTag = function() return false end,
+    positionToLocal = function(p) return {x = p.x or p[1], y = p.y or p[2], z = p.z or p[3]} end,
+    getScale = function() return {x = 1, y = 1, z = 1} end, getRotation = function() return {x = 0, y = 0, z = 0} end,
+    setPosition = function(p) placed = p end, setRotation = function() end}
+rider.getTable = function(name) if name == "state" then return states.rider end end
+-- The rider's own script: the Exodite MOUNTED block (Drakesteed Agility).
+riderEnv = setmetatable({state = states.rider}, {__index = _G})
+assert(load(RULES_LUA, "rules", "t", riderEnv))()
+rider.getVar = function(k) return riderEnv[k] end
+rider.call = function(name, p) return riderEnv[name](p) end
+function getObjectFromGUID(g) return g == "rider" and rider or nil end
+-- Start an action, aim, one tick; returns the readout.
+function aim(action, at)
+    pointer = at
+    if action then assert(sharedStartMove({guid = "rider", color = "Red", action = action})) end
+    waits[#waits]()
+    return hud.ktmove_txt_Red or ""
+end
+function key(n) return sharedModelEvent({guid = "rider", color = "Red", event = "number", number = n}) end
+function click() KTSharedMoveCatcherClick(rider, "Red", false) end
+function active() return vars.KT_SPRINT_ACTIVE_Red == "rider" end
+function reset() if active() then key(0) end; boxes, minis, placed = {}, {}, nil end
+function has(text, part) return text:find(part, 1, true) ~= nil end
+'''
+
+
+def sprint_terrain_script(body):
+    rules = (CONFIG / "defaults" / "tts-script" / "exodite-mounted-rules.lua").read_text(encoding="utf-8")
+    return f"RULES_LUA = {lua_long(rules)}\n" + SPRINT_TERRAIN_ENV + node_script("move") + body
+
+
+def test_move_node_sprint_charges_low_terrain_and_refuses_tall_terrain_and_walls():
+    """The node measures (shared terrain helpers); the rider's own MOUNTED block decides."""
+    session = shared_tools.compose_sprint_session(CONFIG)
+    assert "local TERRAIN_HELPERS = bridge.terrain" in session, "the node hands its terrain helpers to Sprint"
+    assert "terrain=newTerrain" in node_script("move")
+    assert "Drakesteed" not in node_script("move") and "ktSprintRules" in node_script("move")
+    script = sprint_terrain_script(r'''
+onLoad()
+-- A 1" barricade across the path: a 4" leg costs 5".
+box("Barricade", -3, 3, 2, 2.3, 2)
+local text = aim("sprint", {x = 0, y = 1, z = 4})
+assert(has(text, '5.0"  (+1" Accessible)'), text)
+key(9)
+assert(placed and math.abs(placed[3] - 4) < 1e-6 and placed[2] == 1, "finished on the floor at 4")
+reset()
+-- Two low parts: +2".
+box("Barricade", -3, 3, 2, 2.3, 2)
+box("Rubble", -3, 3, 3, 3.3, 2.5)
+text = aim("sprint", {x = 0, y = 1, z = 5})
+assert(has(text, '7.0"  (+2" Accessible)'), text)
+reset()
+-- Open ground: as before.
+text = aim("sprint", {x = 0, y = 1, z = 4})
+assert(has(text, '4.0"') and not has(text, "Accessible"), text)
+reset()
+-- A 3" ruin wall: refused, and a click doesn't commit it.
+box("Ruin", -3, 3, 2, 2.3, 4)
+text = aim("sprint", {x = 0, y = 1, z = 4})
+assert(has(text, "can't cross terrain 2\" or taller"), text)
+click()
+text = aim(nil, {x = 0, y = 1, z = 4})
+assert(active() and has(text, "Can't do that"), "still the first step: " .. text)
+key(9)
+assert(active() and placed == nil, "9 can't finish through it either")
+reset()
+-- Close Quarters wall.
+box("Closed door", -3, 3, 2, 2.3, 2)
+text = aim("sprint", {x = 0, y = 1, z = 4})
+assert(has(text, "blocked by a wall"), text)
+reset()
+-- Equipment terrain: a reminder, never removed.
+box("Portable barricade", -3, 3, 2, 2.3, 2)
+text = aim("sprint", {x = 0, y = 1, z = 4})
+assert(has(text, "remove Portable barricade from the battle (Sprint)"), text)
+reset()
+-- Key 5: FREE ignores the wall.
+box("Ruin", -3, 3, 2, 2.3, 4)
+aim("sprint", {x = 0, y = 1, z = 4})
+key(5)
+text = aim(nil, {x = 0, y = 1, z = 4})
+assert(has(text, '[FREE] 4.0"') and not has(text, "can't"), text)
+key(9)
+assert(placed and math.abs(placed[3] - 4) < 1e-6, "free sprint finishes through it")
+reset()
+box("Ruin", -3, 3, 2, 2.3, 4)
+text = aim("sprint", {x = 0, y = 1, z = 4})
+assert(not has(text, "[FREE]") and has(text, "can't cross"), "every action starts in auto: " .. text)
+reset()
+-- The Move session reads the same shared terrain helpers: the barricade is a climb there.
+box("Barricade", -3, 3, 2, 2.3, 2)
+text = aim("move", {x = 0, y = 1, z = 4})
+assert(has(text, '(+2" climb)'), "move: " .. text)
+key(0)
+assert(#errors == 0, table.concat(errors, "; "))
+-- Without the rules on the model (an older stamp): distance only.
+reset()
+riderEnv.KT_SPRINT_RULES = nil
+box("Ruin", -3, 3, 2, 2.3, 4)
+text = aim("sprint", {x = 0, y = 1, z = 4})
+assert(has(text, '4.0"') and not has(text, "can't"), "no rules on the model: " .. text)
+riderEnv.KT_SPRINT_RULES = true
+assert(#errors == 0, table.concat(errors, "; "))
+realPrint("sprint terrain ok")
+''')
+    run_lua(script, "sprint terrain ok")
+
+
+def test_move_node_sprint_ends_only_where_the_operative_can_be_placed():
+    script = sprint_terrain_script(r'''
+onLoad()
+-- A 3" platform: can't end on it (Vantage higher than 2").
+box("Platform", -3, 3, 3, 9, 4)
+local text = aim("sprint", {x = 0, y = 1, z = 6})
+assert(has(text, "can't end on Vantage higher than 2\""), text)
+key(9)
+assert(active() and placed == nil, "not finished on it")
+reset()
+-- A 1.5" platform reached as Accessible: fine, placed on top.
+box("Platform", -3, 3, 3, 9, 2.5)
+text = aim("sprint", {x = 0, y = 1, z = 6})
+assert(has(text, '7.0"  (+1" Accessible)') and not has(text, "can't"), text)
+key(9)
+assert(placed and math.abs(placed[2] - 2.5) < 1e-6 and math.abs(placed[3] - 6) < 1e-6, "placed on the platform")
+reset()
+-- Through an enemy operative at no cost; not ending on it.
+mini("foe", 0, 3)
+text = aim("sprint", {x = 0, y = 1, z = 6})
+assert(has(text, '6.0"') and not has(text, "Accessible") and not has(text, "can't"), text)
+key(0)
+placed = nil
+text = aim("sprint", {x = 0, y = 1, z = 3.5})
+assert(has(text, "can't end on another operative"), text)
+key(9)
+assert(active() and placed == nil, "not finished on the operative")
+reset()
+-- Turn over a low barricade (the front sweeps over it, ends clear): allowed.
+box("Barricade", 0.47, 0.67, 1.27, 1.45, 2)
+text = aim("turn", {x = 10, y = 1, z = 10})
+assert(not has(text, "can't"), text)
+click()
+assert(not active() and placed, "turn done")
+reset()
+-- Through a wall: refused.
+box("Closed door", 0.47, 0.67, 1.27, 1.45, 2)
+text = aim("turn", {x = 10, y = 1, z = 10})
+assert(has(text, "can't pivot through a wall"), text)
+click()
+assert(active(), "not turned")
+reset()
+-- Ending with the base over terrain: refused.
+box("Barricade", 0.9, 1.3, 0.8, 1.2, 2)
+text = aim("turn", {x = 10, y = 1, z = 10})
+assert(has(text, "can't be placed there"), text)
+reset()
+-- Leap: not measured through a 3" wall; onto a 1" platform with nothing tall between: fine.
+box("Wall", 0.85, 0.87, -3, 3, 4)
+text = aim("leap", {x = 1.8, y = 1, z = 0})
+assert(has(text, "can't Leap through terrain taller than 2\""), text)
+click()
+assert(active(), "no leap through the wall")
+reset()
+box("Platform", 1.0, 4, -3, 3, 4)
+text = aim("leap", {x = 1.9, y = 1, z = 0})
+assert(has(text, "can't"), "no leap onto 3 inch Vantage: " .. text)
+click()
+assert(active(), "not leapt up")
+reset()
+box("Crates", 1.0, 4, -3, 3, 2)
+text = aim("leap", {x = 1.9, y = 1, z = 0})
+assert(not has(text, "can't"), text)
+click()
+assert(placed and math.abs(placed[1] - 1.9) < 1e-6 and math.abs(placed[2] - 2) < 1e-6, "leapt onto the crates")
+assert(#errors == 0, table.concat(errors, "; "))
+realPrint("sprint end ok")
+''')
+    run_lua(script, "sprint end ok")
+
+
 def test_move_node_carries_an_unfinished_edge_trace_into_the_next_move():
     def run(interrupt):
         return r"""

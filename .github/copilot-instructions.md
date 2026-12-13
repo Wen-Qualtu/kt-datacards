@@ -141,6 +141,18 @@ Order prefix (`[FF5500]E[-]`) + wounds (`{8/8}`) + operative name
   `KTSharedMoveCatcher` in the Move node's session) centred on the committed sprint point, plus a
   cursor-following button on the model. Sprint enforces the errata
   direction lock: the first moving leg fixes forward-only or backward-only for the rest.
+  On the KT Move node Sprint also follows the terrain. The node only MEASURES (`Ter` in the Sprint
+  tool, on the node's shared helpers `newTerrain` handed over as `bridge.terrain` -- the same
+  `lineTerrain` / `isWall` / `surface` the Move session uses: parts a leg / Leap crosses with their
+  height above the killzone floor, walls, the surface under the base at the end, overlap with
+  operatives, what a pivot sweeps over) and asks the MODEL `ktSprintRules` (only on models with
+  `KT_SPRINT_RULES`). The Exodite rules live on the model (`KT_EXODITE_MOUNTED`,
+  `exodite-mounted-rules.lua`, Drakesteed Agility): +1" per part under 2" (readout
+  `(+1" Accessible)`), a part 2"+ or Wall terrain refuses the leg (red), no ending on Vantage >2",
+  on an operative or with the base not level, pivots only over parts up to 2" (no walls), Leap not
+  through features >2", equipment terrain gets a "remove ... from the battle" reminder. Key 5 =
+  AUTO / FREE (every action starts AUTO). Without the rules on the model (older stamp) or without
+  the node, Sprint is distance-only.
   Move/Dash colours corridor lines orange where they run into terrain at foot level and
   auto-charges each crossed obstacle's climb (ceil, min 2"; pieces within 1" are ONE climb, and so
   is a HIGHER piece within a base length + 1" of the one it is on: it carries on from that top
@@ -210,7 +222,11 @@ Order prefix (`[FF5500]E[-]`) + wounds (`{8/8}`) + operative name
   rampart is only a wall of the SAME object as the Vantage floor under it -- separate terrain on
   a platform keeps its own type; Bheta-Decima restricted targeting: Vantage <-> killzone floor
   with a line crossing a "gantry"-named piece's top-down footprint, not one either operative is
-  on/in, appends orange "(Not a valid target)" to the HUD),
+  on/in, appends orange "(Not a valid target)" to the HUD; a target with its own cover rule
+  (`KT_TARGET_COVER_RULE` on the target model) is asked `ktTargetCover` with, per crossed piece and
+  per sight line, whether its part is Heavy and how tall, and returns the pieces it ignores + a HUD
+  note; key 4 lists them as "ignored (why)". The Exodite block on MOUNTED operatives uses it for
+  Draconic Cavalry Tactics -- only wholly intervening Heavy terrain 2"+ tall counts),
   `KT_MODEL_FACING` and `KT_ACTION_BUTTONS` (`kt-hud.lua` + `ktui-action-buttons.lua`: xSpaghettyx's
   Move / Attack buttons on the operative UI, added through `KT_UI_PARTS` in place of the injured
   marker. Move: left = start, right = cycle the actions the movement block publishes as
@@ -295,7 +311,9 @@ Order prefix (`[FF5500]E[-]`) + wounds (`{8/8}`) + operative name
   read by the Move node on Reposition only, Light 'Em Up Severe on ranged, For Cadia! +1 Atk melee
   (max 4), Ice In Your Veins tracker; weapon changes undone per weapon, re-applied after Load
   stats), `KT_PYROMORTIS` (`pyromortis-effects.lua`, LoD: level 2+ APL 3, level 4 +1 both Dmg,
-  on every `refreshUI`). Cards can carry team-specific scripts too: team-config `card_scripts`
+  on every `refreshUI`), `KT_EXODITE_MOUNTED` (`exodite-mounted-rules.lua`, keyword MOUNTED:
+  `ktSprintRules` for the Move node's Sprint / Turn / Leap, `ktTargetCover` for the targeting cone;
+  the nodes only measure and ask -- team rules stay off the shared nodes). Cards can carry team-specific scripts too: team-config `card_scripts`
   {card nickname: {script, vars}} (`tts_impl._card_scripts`), e.g. the Skill at Arms option cards'
   "All my Kasrkin: on / off". Counters (`operative_counters`) with `turning_point:
   {bonus_keywords}` follow the base table scoreboard (`339b7f getCurrentRound`, checked every 3 s).
