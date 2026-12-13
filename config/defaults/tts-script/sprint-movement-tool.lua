@@ -592,7 +592,9 @@ end
 -- current action; each action starts AUTO.
 -- One local table: the Move node's session function is near the 200-local limit.
 local TERRAIN_HELPERS = nil
-local Ter = { auto = true, T = nil, minis = {}, floor = 0, STEP_IN = 0.5, WARN = "FF9F1A" }
+-- REACH_IN: surfaces higher than this above the base are overhead (an upper
+-- floor the base can stand under), not something it stands on or sweeps through.
+local Ter = { auto = true, T = nil, minis = {}, floor = 0, STEP_IN = 0.5, REACH_IN = 2.5, WARN = "FF9F1A" }
 
 function Ter.on() return Ter.auto and Ter.T ~= nil and Ter.rules end
 
@@ -607,6 +609,7 @@ function Ter.begin()
 	Ter.minis = {}
 	if not Ter.T then return end
 	pcall(Ter.T.scanOpenings)
+	pcall(Ter.T.Doors.scan)
 	local p = self.getPosition()
 	local _, floor = Ter.T.surface(p.x, p.z, p.y + toUnits(0.3))
 	Ter.floor = floor or p.y
@@ -649,7 +652,10 @@ end
 
 -- The three corridor lines a -> b (centre and both base edges, `side` = unit
 -- vector to one side, `hw` = half the base's width) at foot level: the parts
--- they run into ({height, wall, insig, razor, name}) and whether a line hit Wall terrain.
+-- they run into ({height, wall, insig, razor, name}), whether a line hit Wall
+-- terrain, and the access points the centre goes through (open doors /
+-- breaches / hatchways, doors in a building's mesh -- the Move tool's; a
+-- building it goes through a door of is no obstacle).
 function Ter.corridor(a, b, side, hw)
 	local all, wall = {}, false
 	for _, k in ipairs({ 0, 1, -1 }) do
@@ -662,12 +668,17 @@ function Ter.corridor(a, b, side, hw)
 			elseif p.top > q.top then q.top = p.top end
 		end
 	end
+	local ca, cb = { x = a.x, y = startY, z = a.z }, { x = b.x, y = startY, z = b.z }
+	local doors, through = Ter.T.Doors.cross(ca, cb)
+	local openings, besideOpening = Ter.T.crossOpenings(ca, cb, hw)
+	for key in pairs(through) do all[key] = nil end
+	if besideOpening then wall = true end
 	local list = {}
 	for _, p in pairs(all) do
 		list[#list + 1] = { height = Ter.height(p.top), wall = p.obj ~= nil and Ter.T.isWall(p.obj),
 			insig = p.insig == true, razor = p.razor == true, name = Ter.name(p.obj) }
 	end
-	return list, wall
+	return list, wall, doors + openings
 end
 
 -- A straight Sprint leg: { extra (Accessible inches), blocked (reason), notes }.
@@ -677,8 +688,8 @@ function Ter.leg(a, b, heading)
 	if dx * dx + dz * dz < 1e-8 then return { extra = 0, notes = {} } end
 	local key = string.format("L%.2f|%.2f|%.2f|%.2f", a.x, a.z, b.x, b.z)
 	if Ter.cache[key] then return Ter.cache[key] end
-	local pieces, wall = Ter.corridor(a, b, dirFromHeading(heading + 90), halfWide())
-	local out = Ter.ask({ kind = "leg", pieces = pieces, wall = wall })
+	local pieces, wall, access = Ter.corridor(a, b, dirFromHeading(heading + 90), halfWide())
+	local out = Ter.ask({ kind = "leg", pieces = pieces, wall = wall, access = access })
 	Ter.cache[key] = out
 	return out
 end
@@ -725,6 +736,10 @@ function Ter.endCheck(pos, heading)
 	local lo, hi = nil, nil
 	for _, p in ipairs(Ter.outline(pos.x, pos.z, heading, 12)) do
 		local top = Ter.T.surface(p.x, p.z, startY + toUnits(6)) or Ter.floor
+		-- An upper floor overhead (open space under it) isn't what the base stands on.
+		if Ter.height(top) > Ter.REACH_IN and Ter.overhead(nil, p.x, p.z, top) then
+			top = Ter.T.surface(p.x, p.z, startY + toUnits(6), startY + toUnits(Ter.REACH_IN)) or Ter.floor
+		end
 		lo, hi = math.min(lo or top, top), math.max(hi or top, top)
 	end
 	local why = Ter.ask({ kind = "end", lo = Ter.height(lo), hi = Ter.height(hi),
@@ -733,6 +748,23 @@ function Ter.endCheck(pos, heading)
 	local y = (not why and Ter.height(hi) >= Ter.STEP_IN and toInches(hi - lo) < Ter.STEP_IN) and hi or nil
 	Ter.cache[key] = { why = why, y = y }
 	return why, y
+end
+
+-- Whether obj's top (any terrain's, obj nil) at (x, z) is overhead: open space
+-- under it at foot level (an upward ray from just above the base's level meets
+-- an underside). A ray starting inside a solid piece (a wall) reports nothing.
+function Ter.overhead(obj, x, z, topY)
+	local hits = Physics.cast({ origin = { x = x, y = startY + toUnits(0.1), z = z },
+		direction = { 0, 1, 0 }, type = 1, max_distance = math.max(0, topY - startY) })
+	local key = obj and Ter.T.guidKey(obj)
+	for _, h in ipairs(hits or {}) do
+		local o = h.hit_object
+		if h.point and o and Ter.T.isPathTerrain(o) and (key == nil or Ter.T.guidKey(o) == key)
+			and h.point.y > startY + toUnits(Ter.STEP_IN) then
+			return true
+		end
+	end
+	return false
 end
 
 -- A pivot from (pos, heading) about `origin` by `delta` degrees: what the base
@@ -755,7 +787,8 @@ function Ter.pivot(pos, heading, origin, delta)
 				direction = { 0, -1, 0 }, type = 1, max_distance = toUnits(12) })
 			for _, r in ipairs(hits or {}) do
 				local obj = r.hit_object
-				if r.point and Ter.T.isPathTerrain(obj) and not Ter.T.openingKeys[Ter.T.guidKey(obj)] then
+				if r.point and Ter.T.isPathTerrain(obj) and not Ter.T.openingKeys[Ter.T.guidKey(obj)]
+					and not (Ter.height(r.point.y) > Ter.REACH_IN and Ter.overhead(obj, p.x, p.z, r.point.y)) then
 					local k = Ter.T.guidKey(obj)
 					local q = found[k]
 					if not q then

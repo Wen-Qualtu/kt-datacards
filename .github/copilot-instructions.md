@@ -150,7 +150,11 @@ Order prefix (`[FF5500]E[-]`) + wounds (`{8/8}`) + operative name
   `exodite-mounted-rules.lua`, Drakesteed Agility): +1" per part under 2" (readout
   `(+1" Accessible)`), a part 2"+ or Wall terrain refuses the leg (red), no ending on Vantage >2",
   on an operative or with the base not level, pivots only over parts up to 2" (no walls), Leap not
-  through features >2", equipment terrain gets a "remove ... from the battle" reminder. Key 5 =
+  through features >2", equipment terrain gets a "remove ... from the battle" reminder. Access points
+  are the Move tool's (`crossOpenings` open doors / breaches, `Doors` mesh doors -- both in
+  `newTerrain` now): each one gone through is Accessible (+1") and a building entered through its
+  door is no obstacle. A surface more than `Ter.REACH_IN` (2.5") above the base with open space
+  under it (upward ray meets an underside) is overhead: ignored for the end and the pivot sweep. Key 5 =
   AUTO / FREE (every action starts AUTO). Without the rules on the model (older stamp) or without
   the node, Sprint is distance-only.
   Move/Dash colours corridor lines orange where they run into terrain at foot level and
