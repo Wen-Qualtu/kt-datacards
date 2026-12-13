@@ -84,6 +84,7 @@ def test_promote_makes_main_exactly_acc_with_main_links(tmp_path, monkeypatch):
             _git(work, "push", "-q", "origin", "--delete", args[2])
 
     monkeypatch.setattr(promote_module, "_gh", fake_gh)
+    (work / "local-draft.md").write_text("untracked local work\n", encoding="utf-8")
     assert promote(push=True, root=work) == acc
     branch = f"promote/{acc[:9]}"
     assert calls[0][:7] == ("pr", "create", "--draft", "--base", "main", "--head", branch)
@@ -96,5 +97,6 @@ def test_promote_makes_main_exactly_acc_with_main_links(tmp_path, monkeypatch):
     promoted = _json.loads(_git(work, "show", f"{head}:output/_generic-tts-objects/Kill Team Command Node.json"))
     assert promoted == {"Nickname": "Kill Team Command Node", "LuaScript": node["LuaScript"]}, promoted
     assert "gone.txt" not in _git(work, "ls-tree", "-r", "--name-only", head)
+    assert "local-draft.md" not in _git(work, "ls-tree", "-r", "--name-only", head), "untracked files stay local"
     assert _git(work, "merge-base", "--is-ancestor", acc, head) == "", "acc is a parent: next promote merges cleanly"
     assert _git(work, "diff", "--stat", acc, head, "--", ".", ":!output") == "", "only output/ differs from acc"
