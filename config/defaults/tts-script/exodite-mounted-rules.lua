@@ -5,7 +5,8 @@
 -- ktSprintRules(p) -- Drakesteed Agility, the Leap ploy and the pivot FAQ, asked by
 --   the KT Move node's Sprint / Turn / Leap (heights in inches above the killzone
 --   floor; the node only asks while the model has KT_SPRINT_RULES):
---     kind "leg":   p.pieces = {{height, wall, insig, name}}, p.wall -> {extra, blocked, notes}
+--     kind "leg":   p.pieces = {{height, wall, insig, razor, name}}, p.wall
+--                   -> {extra, costText, blocked, notes}
 --     kind "leap":  same pieces                                 -> {blocked}
 --     kind "pivot": p.hits = {{height, wall, insig}}             -> {blocked}
 --     kind "end":   p.lo, p.hi (surface under the base), p.onOperative -> {blocked}
@@ -41,12 +42,19 @@ KT_TARGET_COVER_RULE = true
 function ktSprintRules(p)
 	p = type(p) == "table" and p or {}
 	local out = { extra = 0, notes = {} }
+	local accessible, razor = 0, 0
 	if p.kind == "leg" or p.kind == "leap" then
 		if p.wall then out.blocked = p.kind == "leap" and "can't Leap through a wall" or "blocked by a wall" end
 		for _, piece in ipairs(p.pieces or {}) do
 			local h = tonumber(piece.height) or 0
 			if piece.wall then
 				out.blocked = p.kind == "leap" and "can't Leap through a wall" or "blocked by a wall"
+			elseif p.kind == "leg" and piece.razor and not piece.insig and h < TALL_IN - TOL_IN then
+				-- Razor wire: Accessible (under 2") and Obstructing, +1" each, however low.
+				accessible, razor = accessible + 1, razor + 1
+				if isEquipment(piece.name) then
+					out.notes[#out.notes + 1] = "remove " .. tostring(piece.name) .. " from the battle (Sprint)"
+				end
 			elseif not piece.insig and h >= STEP_IN then
 				if p.kind == "leap" then
 					-- Leap: "can't be measured through terrain features more than 2" tall".
@@ -55,13 +63,18 @@ function ktSprintRules(p)
 					out.blocked = out.blocked or "can't cross terrain 2\" or taller"
 				else
 					-- Terrain parts under 2" tall are Accessible: +1" each.
-					out.extra = out.extra + 1
+					accessible = accessible + 1
 					if isEquipment(piece.name) then
 						out.notes[#out.notes + 1] = "remove " .. tostring(piece.name) .. " from the battle (Sprint)"
 					end
 				end
 			end
 		end
+		out.extra = accessible + razor
+		local parts = {}
+		if accessible > 0 then parts[#parts + 1] = string.format('+%d" Accessible', accessible) end
+		if razor > 0 then parts[#parts + 1] = string.format('+%d" razor wire', razor) end
+		out.costText = table.concat(parts, " ")
 	elseif p.kind == "pivot" then
 		for _, hit in ipairs(p.hits or {}) do
 			if hit.wall then

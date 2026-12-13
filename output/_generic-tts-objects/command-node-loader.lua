@@ -6555,14 +6555,14 @@ function Ter.corridor(a, b, side, hw)
 		if hitWall then wall = true end
 		for key, p in pairs(pieces) do
 			local q = all[key]
-			if not q then all[key] = { top = p.top, obj = p.obj, insig = p.insig }
+			if not q then all[key] = { top = p.top, obj = p.obj, insig = p.insig, razor = p.razor }
 			elseif p.top > q.top then q.top = p.top end
 		end
 	end
 	local list = {}
 	for _, p in pairs(all) do
 		list[#list + 1] = { height = Ter.height(p.top), wall = p.obj ~= nil and Ter.T.isWall(p.obj),
-			insig = p.insig == true, name = Ter.name(p.obj) }
+			insig = p.insig == true, razor = p.razor == true, name = Ter.name(p.obj) }
 	end
 	return list, wall
 end
@@ -6853,8 +6853,9 @@ function Ter.straight(pointer, active)
 	local why = leg.blocked
 	Ter.cur = { leg = leg, why = why }
 	appendCorridor(active, curPos, e, h, why and COL_BLOCKED or COL_LEG)
+	local cost = type(leg.costText) == "string" and leg.costText or string.format('+%d"', leg.extra)
 	local text = string.format('%.1f"', ((d >= 0) and ceilToShown(d) or math.abs(d)) + leg.extra)
-		.. (d < 0 and " back" or "") .. (leg.extra > 0 and string.format('  (+%d" Accessible)', leg.extra) or "")
+		.. (d < 0 and " back" or "") .. (leg.extra > 0 and ("  (" .. cost .. ")") or "")
 	if endWhy then text = text .. Ter.note(endWhy) end
 	if why and why ~= endWhy then text = text .. Ter.note(why) end
 	for _, note in ipairs(leg.notes) do text = text .. Ter.note(note) end
@@ -10520,7 +10521,7 @@ end
 end)()
 -- END KT_PYROMORTIS --]=]},
     {keyword = "MOUNTED", block = [=[-- START KT_EXODITE_MOUNTED --
--- VERSION 037c257297c2 --
+-- VERSION 3b4a4cbc04c1 --
 do
 local TALL_IN, TOL_IN, STEP_IN = 2, 0.05, 0.5
 local EQUIPMENT = { "portable barricade", "razor wire", "razorwire", "ladder", "mines" }
@@ -10546,25 +10547,36 @@ KT_TARGET_COVER_RULE = true
 function ktSprintRules(p)
 	p = type(p) == "table" and p or {}
 	local out = { extra = 0, notes = {} }
+	local accessible, razor = 0, 0
 	if p.kind == "leg" or p.kind == "leap" then
 		if p.wall then out.blocked = p.kind == "leap" and "can't Leap through a wall" or "blocked by a wall" end
 		for _, piece in ipairs(p.pieces or {}) do
 			local h = tonumber(piece.height) or 0
 			if piece.wall then
 				out.blocked = p.kind == "leap" and "can't Leap through a wall" or "blocked by a wall"
+			elseif p.kind == "leg" and piece.razor and not piece.insig and h < TALL_IN - TOL_IN then
+				accessible, razor = accessible + 1, razor + 1
+				if isEquipment(piece.name) then
+					out.notes[#out.notes + 1] = "remove " .. tostring(piece.name) .. " from the battle (Sprint)"
+				end
 			elseif not piece.insig and h >= STEP_IN then
 				if p.kind == "leap" then
 					if h > TALL_IN + TOL_IN then out.blocked = out.blocked or "can't Leap through terrain taller than 2\"" end
 				elseif h >= TALL_IN - TOL_IN then
 					out.blocked = out.blocked or "can't cross terrain 2\" or taller"
 				else
-					out.extra = out.extra + 1
+					accessible = accessible + 1
 					if isEquipment(piece.name) then
 						out.notes[#out.notes + 1] = "remove " .. tostring(piece.name) .. " from the battle (Sprint)"
 					end
 				end
 			end
 		end
+		out.extra = accessible + razor
+		local parts = {}
+		if accessible > 0 then parts[#parts + 1] = string.format('+%d" Accessible', accessible) end
+		if razor > 0 then parts[#parts + 1] = string.format('+%d" razor wire', razor) end
+		out.costText = table.concat(parts, " ")
 	elseif p.kind == "pivot" then
 		for _, hit in ipairs(p.hits or {}) do
 			if hit.wall then

@@ -1133,6 +1133,12 @@ box("Portable barricade", -3, 3, 2, 2.3, 2)
 text = aim("sprint", {x = 0, y = 1, z = 4})
 assert(has(text, "remove Portable barricade from the battle (Sprint)"), text)
 reset()
+-- Razor wire: Accessible and Obstructing, +2" in all.
+box("Razor wire", -3, 3, 2, 2.3, 2)
+text = aim("sprint", {x = 0, y = 1, z = 4})
+assert(has(text, '6.0"  (+1" Accessible +1" razor wire)'), text)
+assert(has(text, "remove Razor wire from the battle (Sprint)"), text)
+reset()
 -- Key 5: FREE ignores the wall.
 box("Ruin", -3, 3, 2, 2.3, 4)
 aim("sprint", {x = 0, y = 1, z = 4})
