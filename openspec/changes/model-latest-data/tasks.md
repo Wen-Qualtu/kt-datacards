@@ -2,7 +2,9 @@
 
 ## 1. Published per-operative data
 
-- [ ] 1.1 Write `output/<team>/data/operatives/<slug>.json` (datacard entry + team + model_data_version) and a small team keyword index where team data is written; verify a pipeline test for Kasrkin (one file per operative, same content as the team data entry)
+- [ ] 1.1 `extract_stats` writes the team index + per-operative files as the one source, and derives the legacy `<team>-team-data.json` from the same objects; verify a pipeline test for Kasrkin (index lists every operative, operative files hold the entries, legacy file identical to today's)
+- [ ] 1.2 One loader `load_team_data(team)` (index + operative files -> today's dict) used by `tts_impl`, `tools/check_gmnotes_parity.py`, `tools/build_weapon_rule_types.py`; verify the GMNotes parity check shows no change for all teams
+- [ ] 1.3 Command Node loads a team from the index + operative files (parallel requests) into the same payload; verify `tests/command-node-test.lua` / `tests/test_command_node.py` with the new URLs and an unchanged result
 
 ## 2. Shared apply rules
 

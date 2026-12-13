@@ -15,8 +15,13 @@
 
 ## Decisions
 
-1. **Per-operative files** `output/<team>/data/operatives/<slug>.json` = the datacard entry (same shape as in team data) + `team`, `model_data_version`. Written by the step that writes team data. Slug = `roster_slug(name)`.
+1. **One structure, written once** by `extract_stats`:
+   - `output/<team>/data/<team>-team.json` (index): `team`, `model_data_version`, team-level data (`faction_rules`, `equipment`, ploys, `operatives_selection`, `node_weapon_rules`) and `operatives: [{name, slug, file, hash}]`.
+   - `output/<team>/data/operatives/<slug>.json`: one datacard entry (same fields as today) + `team`.
+   - `<team>-team-data.json` (legacy, derived): index + operative entries merged into the old shape, written by the same code from the same objects, so there is no second bookkeeping. Removed once old Command Nodes are gone (the self-updating node moves to the index in this change; the `feat/custom-team-builder` legacy node keeps reading the legacy file).
+   Alternative considered: keep the team file as the source and copy operatives out. Rejected by the owner: two files to keep in step.
 2. **Source record** `state.kt_source = {team = "<slug>", operative = "<slug>"}` written by the card loader and the Command Node; old models: team = the team whose keyword matches the first keyword after "Operative" (from `output/team-urls.json` names / a small keyword index file published with the per-operative files), operative = `roster_slug(info.name)`.
+2b. **Readers move to the structure:** `tts_impl` (box GMNotes, `node_weapon_rules`), `tools/check_gmnotes_parity.py`, `tools/build_weapon_rule_types.py` read index + operative files through one loader function (`load_team_data(team) -> same dict as today`), so callers barely change. The Command Node fetches the index, then the operative files of that team in parallel (each a few KB; ~10-20 requests), and assembles the same `payload` table it uses today.
 3. **Apply on the model, not via the card.** The model downloads the file and calls the same apply rules the card uses. To avoid shipping the whole card loader on every model, the apply rules for stats / weapons / description move into a shared Lua module used by both the card loader and the model base (`kt-apply-data.lua`), composed into both.
 4. **Loadout merge**: new weapons list = for each current weapon name, the published weapon with that name (profile updated); missing ones dropped (reported). Abilities: published abilities + the model's faction-rule abilities (tagged by the faction-rule popups) kept.
 5. **Team features re-apply** by calling their existing hooks after the update (`ktSkillAtArmsApply` re-applies on stale records; Pyromortis runs on `refreshUI`).
@@ -27,6 +32,8 @@
 - [Renamed operatives / weapons in a balance update] -> reported as "not found" / "removed"; the player uses Load stats.
 - [Shared apply module refactor touches the card loader] -> covered by the existing card loader tests; one full box rebuild.
 - [Old models without a team keyword] -> clear HUD message to use Load stats once.
+- [Command Node makes ~10-20 small requests instead of one] -> parallel, each tiny; measured ~50 ms each from raw GitHub; shown as "Loading <team>..." as today.
+- [Old Command Nodes read `<team>-team-data.json`] -> keep generating it (derived) until removal is safe.
 
 ## Migration Plan
 

@@ -50,9 +50,30 @@ Load stats and the Command Node SHALL record the team and operative a model was 
 - **WHEN** no published operative matches
 - **THEN** the HUD says "Use Load stats on its card once" and nothing changes
 
-### Requirement: Small downloads
-The pipeline SHALL publish one data file per operative, and Update model SHALL download only that file.
+### Requirement: One published structure per team
+The pipeline SHALL publish each team as a team index (team-level data and the list of operatives with file names and versions) plus one data file per operative. Operative data SHALL exist only in the operative files.
 
 #### Scenario: Published files
 - **WHEN** the Kasrkin box is generated
-- **THEN** each Kasrkin operative has its own data file next to the team data
+- **THEN** there is a Kasrkin team index listing every operative, and one file per operative holding its datacard data
+
+### Requirement: Update model downloads only its operative
+Update model SHALL download only that operative's file (and the team index only when it must resolve an old model's source).
+
+#### Scenario: Model with a source record
+- **WHEN** a model with a recorded source uses Update model
+- **THEN** exactly one operative file is requested
+
+### Requirement: The Command Node reads the same structure
+The Command Node SHALL load a team from its index and the operative files, and SHALL produce the same models as before for the same data.
+
+#### Scenario: Team setup
+- **WHEN** a player picks Kasrkin in the Command Node
+- **THEN** it reads the Kasrkin index and operative files, and the placed models match those loaded by the card boxes
+
+### Requirement: The old team file keeps working during the move
+The combined team data file SHALL stay published, generated from the index and operative files, until no published reader uses it.
+
+#### Scenario: Old Command Node on a table
+- **WHEN** a Command Node from before this change loads a team
+- **THEN** it still finds the combined team data file with the current data
