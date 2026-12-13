@@ -990,10 +990,10 @@ local realPrint = print
 function print(v) errors[#errors + 1] = v end
 self = {getGUID = function() return "host" end, setVectorLines = function() end,
     addContextMenuItem = function() end, positionToLocal = function(p) return {x = p[1], y = p[2], z = p[3]} end}
--- Box terrain: { name, x0, x1, z0, z1, top } on the board (y = 1).
+-- Box terrain: { name, x0, x1, z0, z1, top[, bottom] } on the board (y = 1); returns the object.
 local board = {type = "Surface", hasTag = function() return false end, getTags = function() return {} end}
 boxes, minis = {}, {}
-function box(name, x0, x1, z0, z1, top)
+function box(name, x0, x1, z0, z1, top, bottom)
     local o = {type = "Generic", hasTag = function() return false end, getTags = function() return {} end,
         getGUID = function() return name .. x0 .. z0 end, getName = function() return name end,
         getDescription = function() return "" end,
@@ -1001,7 +1001,8 @@ function box(name, x0, x1, z0, z1, top)
         getRotation = function() return {x = 0, y = 0, z = 0} end,
         getBounds = function() return {center = {x = (x0 + x1) / 2, y = (1 + top) / 2, z = (z0 + z1) / 2},
             size = {x = x1 - x0, y = top - 1, z = z1 - z0}} end}
-    boxes[#boxes + 1] = {o = o, x0 = x0, x1 = x1, z0 = z0, z1 = z1, y0 = 1, y1 = top}
+    boxes[#boxes + 1] = {o = o, x0 = x0, x1 = x1, z0 = z0, z1 = z1, y0 = bottom or 1, y1 = top}
+    return o
 end
 function mini(state, x, z)
     minis[#minis + 1] = {script_state = state, hasTag = function(t) return t == "KTUIMini" end,
@@ -1030,7 +1031,14 @@ Physics = {cast = function(p)
         if o.y - 1 <= maxd then hits[#hits + 1] = {point = {x = o.x, y = 1, z = o.z}, hit_object = board} end
         return hits
     end
-    if dy > 0 then return hits end
+    if dy > 0 then
+        for _, b in ipairs(boxes) do
+            if inside(b) and o.y < b.y0 and b.y0 - o.y <= maxd then
+                hits[#hits + 1] = {point = {x = o.x, y = b.y0, z = o.z}, hit_object = b.o}
+            end
+        end
+        return hits
+    end
     local n = math.sqrt(dx * dx + dz * dz)
     dx, dz = dx / n, dz / n
     for _, b in ipairs(boxes) do
@@ -1133,6 +1141,25 @@ box("Portable barricade", -3, 3, 2, 2.3, 2)
 text = aim("sprint", {x = 0, y = 1, z = 4})
 assert(has(text, "remove Portable barricade from the battle (Sprint)"), text)
 reset()
+-- An open door (Close Quarters: the outline its script draws is the way
+-- through) and a barricade: two access / Accessible parts, +2".
+local door = box("Open door", -3, 3, 1.8, 2.0, 4)
+door.script_code = '__bundle_register("base-board/hatchway" function refreshVectors()'
+door.getVectorLines = function() return {{points = {{x = -1, y = 1, z = 1.9}, {x = 1, y = 1, z = 1.9}, {x = 1, y = 1, z = 1.95}, {x = -1, y = 1, z = 1.95}}}} end
+door.positionToWorld = function(p) return {x = p.x, y = p.y, z = p.z} end
+door.getBoundsNormalized = function() return {size = {x = 6, y = 3, z = 0.2}} end
+box("Barricade", -3, 3, 3, 3.3, 2)
+text = aim("sprint", {x = 0, y = 1, z = 5})
+assert(has(text, '7.0"  (+2" Accessible)'), "open door + barricade: " .. text)
+reset()
+-- A door in a Volkus Stronghold's mesh: +1", the building is no wall there.
+-- (its front wall with the door; the sprint ends on the floor behind it)
+local hold = box("Stronghold", -5, 5, 2.8, 3.1, 5)
+hold.getCustomObject = function() return {mesh = "https://x/AD671DAAEC50D82C1A73515931A59AADFE3AB5A2/"} end
+hold.positionToWorld = function(p) return {x = (p[1] or p.x) + 0.9, y = 1 + (p[2] or p.y), z = (p[3] or p.z) + 6.4} end
+text = aim("sprint", {x = 0, y = 1, z = 5})
+assert(has(text, '6.0"  (+1" Accessible)') and not has(text, "can't"), "through the mesh door: " .. text)
+reset()
 -- Razor wire: Accessible and Obstructing, +2" in all.
 box("Razor wire", -3, 3, 2, 2.3, 2)
 text = aim("sprint", {x = 0, y = 1, z = 4})
@@ -1212,6 +1239,20 @@ text = aim("turn", {x = 10, y = 1, z = 10})
 assert(has(text, "can't pivot through a wall"), text)
 click()
 assert(active(), "not turned")
+reset()
+-- Under an upper floor (its underside 3" up): the base is on the ground there.
+box("Upper floor", -3, 3, 3, 9, 5, 4)
+text = aim("sprint", {x = 0, y = 1, z = 4})
+assert(has(text, '4.0"') and not has(text, "can't"), "ending under an upper floor: " .. text)
+reset()
+box("Upper floor", -3, 3, -3, 9, 5, 4)
+text = aim("turn", {x = 10, y = 1, z = 10})
+assert(not has(text, "can't"), "turning under an upper floor: " .. text)
+reset()
+-- A 3" pillar in the sweep (solid down to the floor): refused.
+box("Pillar", 0.47, 0.67, 1.27, 1.45, 4)
+text = aim("turn", {x = 10, y = 1, z = 10})
+assert(has(text, "can't pivot through terrain taller than 2"), text)
 reset()
 -- Ending with the base over terrain: refused.
 box("Barricade", 0.9, 1.3, 0.8, 1.2, 2)
