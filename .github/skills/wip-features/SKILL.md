@@ -1,6 +1,6 @@
 ---
 name: wip-features
-description: 'Roadmap + resume-state for in-progress kt-datacards features that span multiple sessions/PCs. USE WHEN: resuming or continuing work on the KTUI Extender integration, the Attack Callout feature, smart targeting lines or the terrain-aware Move/Dash/Charge tool; asking "where did we leave off"; picking up on another machine; deciding the next step for these features. Points at the branches, files, decisions, and next actions so work can continue without re-deriving context.'
+description: 'Where kt-datacards work stands and how to resume it in a fresh session or on another PC: open PRs, what is on acc vs main, what still needs a TTS test, OpenSpec changes waiting to be applied, open bugs and backlog. USE WHEN: starting a new session; "where did we leave off"; "what is next"; picking up a feature (KTUI extender, targeting, Move / Sprint tools, Command Node, team features like Burn / Pyromortis / Skill at Arms); deciding the next step.'
 ---
 
 # WIP / Open Features
@@ -12,6 +12,77 @@ file is the git-tracked source of truth** for cross-PC continuity.
 
 Conventions honored: never commit generated artifacts (`layers/**`, `output/**`);
 only `main` with explicit per-time approval; experimental work on feature branches.
+
+---
+
+## RESUME HERE (2026-12-12): start of every new session
+
+**How work is organised now**
+- Features / design: **OpenSpec** changes in `openspec/changes/<name>/` (proposal, specs, design,
+  tasks). Implement with the `openspec-apply-change` skill, one change per branch from `acc`, PR
+  into `acc`. Archive the change after it is promoted to main. CLI:
+  `& (Join-Path (npm.cmd prefix -g) "openspec.cmd") <cmd>` (PowerShell blocks `openspec.ps1`).
+- Bugs: GitHub issues. Branch flow, rebuild rules and conventions: `.github/copilot-instructions.md`
+  (acc first; only the user merges; promotions are draft PRs; rebuild only affected teams).
+
+**Branches / PRs (check `gh pr list` - the user merges, often between sessions)**
+- main is still at the #146 promotion. acc is ahead with #147-#156 (Burn token, Command Node
+  faction choices, node self-update on load, Refresh / per-operative Marks, Burn on the model,
+  draft promotions, MOUNTED rings), #158 (LoD Pyromortis stats), #160 / #161 (Kasrkin Skill at
+  Arms tokens, option cards, For Cadia!) and #164 (OpenSpec + docs).
+- #159 draft promotion of acc `960f29383` (does NOT contain #158 and later). When the user
+  is happy with acc, run `python -m tools.promote --push` again in a clean worktree from
+  `origin/acc` (it opens a new draft) and close #159.
+- `fix/kasrkin-card-owner` (PR into acc): option cards' "All my Kasrkin" fell back to "No
+  Kasrkin of yours" when the models' `state.owner` was another Steam ID (models loaded from
+  another seat / a saved team) or the models had the #160 block (no `ktSkillAtArmsSet`). Now:
+  your Kasrkin, else all Kasrkin when they share one owner, plus a "Load stats again" message
+  for outdated models.
+
+**Waiting for the user's TTS test on acc**
+- LoD Pyromortis stats (#158): TESTED OK by the user (2026-12-12).
+- Kasrkin Skill at Arms (#160, #161): tokens per operative TESTED OK; option card items need a
+  retest after `fix/kasrkin-card-owner`; For Cadia! Atk,
+  Light 'Em Up Severe. Strike Fast +1" only works with a Move node that has the
+  `kt_reposition_bonus` code: the "(acc)" Move node, or any node after promotion to main.
+
+**OpenSpec changes ready to apply** (planning reviewed in #164)
+- `mounted-sprint-terrain` (GitHub #163): Sprint / Turn / Leap terrain costs and limits.
+- `mounted-targeting-cover`: MOUNTED Exodite targets only get cover from wholly intervening
+  Heavy terrain 2"+.
+- `faction-rules-trays` (GitHub #148): Faction Rules node in the Kasrkin box with 2 card trays.
+
+**Open bugs**
+- #162 Sprint: "Error Building Xml UI on Global: '=' ... cannot be included in a name" on the
+  first Sprint of a session (player colour in the text call-out; fixed for Move, not Sprint).
+- #108 Some older saved minis don't take the extended script (needs a save from Spaghetty).
+
+**Backlog (GitHub issues, enhancements; turn into OpenSpec changes when started)**
+- #105 use the base table's `KT_Terrain` / `KT_GameBoard` tags in movement / targeting.
+- #106 card data: weapon-rule list + "affects attacks" flag on ploys / equipment.
+- #107 attack info panel near the dice roller.
+- Pyromortis level 2 / 3 / 4 rule TEXT as abilities on the model (stats are done; the
+  counteract / two Shoot-Fight / dematerialise texts are not added) - from #148.
+- Exodite Fight action control range 1" horizontal / 4" vertical (not modelled).
+- Card context menu "Update" -> "Update card" (and "Update deck" / "Update token bag" for those
+  objects): label in `config/defaults/tts-script/single-object-updater.lua` (line ~154). That
+  script is on every card of every team, so the change rebuilds ALL boxes: bundle it with the
+  next change that has to rebuild every box anyway (or do it on its own when the user OKs a
+  full rebuild).
+- Card **Load stats** should make the clicking player the model's owner (`state.owner`), like
+  the Extender and (since `fix/kasrkin-card-owner`) the Command Node; today it keeps an
+  existing owner (`datacard-load-stats.lua` ~line 721), so models loaded from another seat /
+  saved team stay "someone else's" for team-wide rules and table Save / Ready. Same full-rebuild
+  caveat as "Update card": do both together.
+- Parked branches: `wip/dynamic-reach-levels` (dynamic reach), `feat/attack-callout-poc`.
+
+**Housekeeping**: merged feature branches on origin can be deleted (`feat/burn-on-model`,
+`feat/extender-refresh-per-operative-marks`, `feat/kasrkin-skill-at-arms`, `feat/lod-pyromortis`,
+`feat/nobz-burn-action`, `feat/sprint-control-range-rings`, `feat/weapon-type-from-icon`,
+`fix/lotd-pyromortis-stats`, `fix/nobz-burn-marker-40mm`, `fix/promote-via-pr`) - ask first.
+
+The sections below are the history / reference of earlier features (decisions and verified
+facts). Features A-F are deployed or superseded unless a section says otherwise.
 
 ---
 

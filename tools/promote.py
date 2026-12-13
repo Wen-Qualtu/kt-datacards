@@ -8,8 +8,9 @@ with acc's links in output/ rewritten to main and the shared saved objects'
 "(acc)" names dropped. So main is always "acc + the
 link rewrite": no merge conflicts, and the history shows every promotion.
 Run it in a clean checkout (the "Promote acc to main" workflow does). It
-checks out main; --push pushes it to a promote/<acc sha> branch and merges that
-into main with a pull request (main only takes pull requests). Stdlib, git and
+checks out main; --push pushes it to a promote/<acc sha> branch and opens a DRAFT
+pull request into main. It is never merged automatically: a mistake reaches
+every player's table, so a person reviews it, marks it ready and merges it. Stdlib, git and
 the GitHub CLI (gh) only.
 """
 from __future__ import annotations
@@ -51,8 +52,8 @@ def promote(push: bool, remote: str = "origin", root: Path = ROOT) -> str:
     if push:
         branch = f"promote/{source[:9]}"
         git("push", "-f", remote, f"HEAD:refs/heads/{branch}")
-        _gh(root, "pr", "create", "--base", MAIN, "--head", branch, "--title", title, "--body", body)
-        _gh(root, "pr", "merge", branch, "--merge", "--delete-branch")
+        _gh(root, "pr", "create", "--draft", "--base", MAIN, "--head", branch, "--title", title,
+            "--body", body + "\n\nReview before merging: this reaches every player's table.")
     return source
 
 
@@ -62,7 +63,7 @@ def main() -> None:
     rewrite = sub.add_parser("rewrite", help="rewrite generated links in output/ (e.g. when seeding acc)")
     rewrite.add_argument("--from", dest="src", required=True)
     rewrite.add_argument("--to", dest="dst", required=True)
-    parser.add_argument("--push", action="store_true", help="merge the promotion into main with a pull request")
+    parser.add_argument("--push", action="store_true", help="open the promotion as a draft pull request into main (never merged automatically)")
     args = parser.parse_args()
     if args.command == "rewrite":
         changed = rewrite_links(ROOT, args.src, args.dst)

@@ -47,8 +47,9 @@ from ..utils import tts_saved_objects
 from ..utils import shared_tools
 from ..utils.lua_minify import read_lua
 from ..utils.ktui_model_script import (
-    compose_command_node_loader, compose_ktui_model_script, compose_model_scripts_bundle,
-    EXTENDER_STATIC_DIR, MOVE_TOOL_TAG, SPRINT_TOOL_TAG, compose_extender_static, tagged_block,
+    compose_command_node_loader, compose_ktui_model_script, compose_model_features, compose_model_scripts_bundle,
+    EXTENDER_STATIC_DIR, MOVE_TOOL_TAG, SPRINT_TOOL_TAG, compose_extender_static, card_feature_matches,
+    tagged_block,
 )
 
 # Setup logging
@@ -1044,6 +1045,33 @@ def _build_token_stackable_map(team_name: str, config_dir: Path) -> dict:
     return stackable_by_name
 
 
+def _card_scripts(team_name: str, config_dir: Path) -> dict:
+    """Card nickname -> Lua appended to that card's script, from team-config
+    ``card_scripts`` ({card: {script: file in defaults/tts-script, vars: {NAME: value}}}),
+    e.g. the Kasrkin Skill at Arms option cards' "All my Kasrkin" items."""
+    try:
+        with open(config_dir / "team-config.yaml", 'r', encoding='utf-8') as f:
+            team_config = yaml.safe_load(f)
+    except Exception as e:
+        logger.warning(f"Could not load team-config for card scripts ({team_name}): {e}")
+        return {}
+    out = {}
+    entries = (team_config.get('teams', {}).get(team_name, {}) or {}).get('card_scripts') or {}
+    for card, cfg in entries.items():
+        body = read_lua(config_dir / "defaults" / "tts-script" / cfg['script'])
+        header = "".join(f'{name} = {json.dumps(str(value))}\n' for name, value in (cfg.get('vars') or {}).items())
+        out[card] = header + body
+    return out
+
+
+def _add_card_scripts(obj: dict, scripts: dict) -> None:
+    """Append the configured scripts to the cards in ``obj`` (a card or a deck)."""
+    for card in [obj] + list(obj.get('ContainedObjects') or []):
+        script = scripts.get(card.get('Nickname'))
+        if script:
+            card['LuaScript'] = (card.get('LuaScript') or "") + "\n\n" + script
+
+
 def _build_tile_token_objects(team_name: str, config_dir: Path, output_dir: Path,
                               github_base: str, single_object_updater_script: str = "") -> list:
     """Build double-sided ``Custom_Tile`` token dispensers from team-config
@@ -1811,7 +1839,15 @@ def embed_datacard_stats(bag_obj: dict, team_name: str, output_dir: Path, config
             
             # Get faction rule code if applicable
             faction_rule_code = _get_faction_rule_code(team_name, team_data, operative, team_config)
-            lua_script = card_tools_prefix + datacard_lua_script + "\n\n" + faction_rule_code + "\n\n" + (single_object_updater_script or "")
+            # Team features (KT_BURN, KT_SKILL_AT_ARMS) only on cards whose operative needs them.
+            weapon_rules_text = " ".join(
+                str((w.get('stats') or {}).get('WR') or '') for w in gm_notes_data.get('weapons') or []
+                if isinstance(w, dict))
+            feature_matches = card_feature_matches(weapon_rules_text, gm_notes_data.get('keywords'))
+            features_code = compose_model_features(config_dir, feature_matches) if feature_matches else ""
+            lua_script = (card_tools_prefix + datacard_lua_script
+                          + ("\n\n" + features_code if features_code else "")
+                          + "\n\n" + faction_rule_code + "\n\n" + (single_object_updater_script or ""))
             
             # Set GMNotes and Lua script
             card["GMNotes"] = gm_notes_json
@@ -3335,6 +3371,10 @@ def _get_faction_rule_code(team: str, team_data: dict, operative: dict, team_con
         for opt in options:
             opt_name = opt.get('name', '')
             text = opt.get('text') or extracted_text_by_name.get(opt_name.strip().lower(), '')
+            # `rule`: the option's rule on the card (a Mark of Chaos's god -> its rule).
+            linked = opt.get('rule')
+            if not text and linked and extracted_text_by_name.get(linked.strip().lower()):
+                text = f"{linked}: {extracted_text_by_name[linked.strip().lower()]}"
             name_esc = opt_name.replace('"', '\\"')
             text_esc = text.replace('\\', '\\\\').replace('"', '\\"').replace("'", "\\'").replace('\n', '\\n')
             lua_options += f'    {{name = "{name_esc}", text = "{text_esc}"}},\n'
@@ -3532,6 +3572,7 @@ def generate_team_tts_object(team_name: str, cards: list, lua_script: str, box_d
         contained_objects.append(dice_obj)
 
     written_card_jsons = set()
+    card_scripts = _card_scripts(team_name, config_dir)
     for card_type in type_order:
         if card_type not in cards_by_type:
             continue
@@ -3589,6 +3630,7 @@ def generate_team_tts_object(team_name: str, cards: list, lua_script: str, box_d
                 card_type,
                 single_object_updater_script,
             )
+            _add_card_scripts(card_obj, card_scripts)
             
             # Save individual card JSON
             card_json, _ = save_individual_card_json(card_obj, team_name, card_type, 1, output_dir)
@@ -3599,6 +3641,7 @@ def generate_team_tts_object(team_name: str, cards: list, lua_script: str, box_d
         elif len(type_cards_data) > 1:
             type_nickname = card_type.replace('-', ' ').title()
             deck_obj = create_deck(type_nickname, team_tag, type_cards_data, deck_id_counter, card_type, single_object_updater_script)
+            _add_card_scripts(deck_obj, card_scripts)
             
             # Save individual card JSONs from deck
             for idx, card_obj in enumerate(deck_obj['ContainedObjects'], start=1):

@@ -71,8 +71,8 @@ def test_promote_makes_main_exactly_acc_with_main_links(tmp_path, monkeypatch):
     _git(work, "push", "-q", "origin", "main")
     _git(work, "checkout", "-q", "acc")
 
-    # main only takes pull requests: the promotion goes to promote/<acc sha>, then
-    # gh opens and merges the PR (here: a merge into main, like GitHub's).
+    # main only takes pull requests: the promotion goes to promote/<acc sha> and gh
+    # opens a DRAFT PR; nothing is merged (a person reviews and merges it).
     from tools import promote as promote_module
     calls = []
 
@@ -86,11 +86,11 @@ def test_promote_makes_main_exactly_acc_with_main_links(tmp_path, monkeypatch):
     monkeypatch.setattr(promote_module, "_gh", fake_gh)
     assert promote(push=True, root=work) == acc
     branch = f"promote/{acc[:9]}"
-    assert calls[0][:6] == ("pr", "create", "--base", "main", "--head", branch)
-    assert calls[1] == ("pr", "merge", branch, "--merge", "--delete-branch")
-    _git(work, "fetch", "-q", "--prune", "origin")
-    assert branch not in _git(work, "branch", "-r")
-    head = "origin/main"
+    assert calls[0][:7] == ("pr", "create", "--draft", "--base", "main", "--head", branch)
+    assert len(calls) == 1 and not any(c[:2] == ("pr", "merge") for c in calls), "never merged automatically"
+    _git(work, "fetch", "-q", "origin")
+    assert "promote" in _git(work, "branch", "-r") and _git(work, "rev-parse", "origin/main") != _git(work, "rev-parse", "origin/" + branch), "main untouched"
+    head = "origin/" + branch
     assert _git(work, "show", f"{head}:output/box.json") == f'"{RAW}main/output/new.png"'
     assert _git(work, "show", f"{head}:tool.lua") == "new tool"
     promoted = _json.loads(_git(work, "show", f"{head}:output/_generic-tts-objects/Kill Team Command Node.json"))

@@ -50,8 +50,8 @@ finish with `localize_links`, so acc's output only links to acc. **Never commit 
 directly**: main changes only by promoting acc -- the "Promote acc to main" workflow
 (`.github/workflows/promote-acc-to-main.yml`, run manually) or `python -m tools.promote --push`.
 Both branches are locked (GitHub rulesets "lock acc" / "lock main": pull requests only, no
-force-push or deletion), so `--push` pushes `promote/<acc sha>` and merges it into main with a PR
-(`gh`). Feature work reaches acc only through a PR.
+force-push or deletion), so `--push` pushes `promote/<acc sha>` and opens a **draft** PR into main
+(`gh`); it is never merged automatically: the user reviews, marks it ready and merges it. Feature work reaches acc only through a PR.
 That makes main a merge of acc whose files are exactly acc's with our repo's raw links rewritten
 acc -> main (other repos' links untouched; no merge conflicts; acc stays an ancestor of main).
 Feature branches start from and merge into acc; their builds link to acc.
@@ -68,6 +68,13 @@ Feature branches start from and merge into acc; their builds link to acc.
 - `main.py` — Entry point + `STEP_ORDER` orchestrator
 - `steps/` — One module per pipeline step
 - `utils/` — Shared helpers (`paths.py` for all path resolution, `artwork.py` for pixel work, etc.)
+
+### Planning: OpenSpec for features, GitHub issues for bugs
+Features and design work are planned as OpenSpec changes in `openspec/changes/<name>/`
+(proposal, specs, design, tasks; skills in `.agents/skills/openspec-*`: propose -> apply ->
+archive). Specs quote the game rule text they implement. GitHub issues are for bug reports;
+a feature request that arrives as an issue gets an OpenSpec change, then the issue is closed
+with a link to it. CLI: `npm.cmd install -g @fission-ai/openspec`, `openspec validate <change> --strict`.
 
 ## Pipeline Steps (`pipeline/main.py` → `STEP_ORDER`)
 1. `front_end` — raw source → per-card split PDFs (`layers/{track}/extracted`)
@@ -267,8 +274,40 @@ Order prefix (`[FF5500]E[-]`) + wounds (`{8/8}`) + operative name
   model top (visual bounds or highest child transform: skinned bones / attachments); all UI
   heights are divided by the model scale (world inches), index left at 1 so old scripts don't crash); the
   Command Node keeps the vendored, patched `ktui-extender-modelscript.lua` until it uses the nodes.
+- **Team features on the model (`KT_MODEL_FEATURES`)** — team rules that act on an operative are
+  their own tagged block on the MODEL, never in the generic card loader (`datacard-load-stats.lua`
+  is on every card of every team: touching it rebuilds all 50 boxes). `_MODEL_FEATURES` in
+  `pipeline/utils/ktui_model_script.py` = `(tag, "weaponRule"|"keyword", match, script, ((URL var,
+  picture), ...))`; `compose_model_features` appends `KT_MODEL_FEATURES` + an installer (wraps
+  `diffAndApply`, re-stamps when a block is missing) after the loader ONLY on cards that match
+  (`tts_impl.embed_datacard_stats` via `card_feature_matches`); the Command Node loader carries all.
+  Health-bar buttons go through `KT_UI_PARTS` (panel inserted before the bottom
+  `<HorizontalLayout spacing="3" ... height="30"`). Current features:
+  `KT_BURN` (`burn-action.lua`, Nobz Mob Skorcha: marker + zone follow the cursor, obscured =
+  any line from the shooter's base points to a facing part through Heavy >1" from both, purple
+  highlight; token button on the health bar), `KT_SKILL_AT_ARMS` (`kasrkin-skill-at-arms.lua`:
+  4 tokens on the health bar, greyed = off, per operative; Strike Fast `state.kt_reposition_bonus`
+  read by the Move node on Reposition only, Light 'Em Up Severe on ranged, For Cadia! +1 Atk melee
+  (max 4), Ice In Your Veins tracker; weapon changes undone per weapon, re-applied after Load
+  stats), `KT_PYROMORTIS` (`pyromortis-effects.lua`, LoD: level 2+ APL 3, level 4 +1 both Dmg,
+  on every `refreshUI`). Cards can carry team-specific scripts too: team-config `card_scripts`
+  {card nickname: {script, vars}} (`tts_impl._card_scripts`), e.g. the Skill at Arms option cards'
+  "All my Kasrkin: on / off". Counters (`operative_counters`) with `turning_point:
+  {bonus_keywords}` follow the base table scoreboard (`339b7f getCurrentRound`, checked every 3 s).
+  Burn token size: `_TOKEN_MM_PER_SCALE = 36.4/0.42` (scale per mm, measured in TTS).
 
 ## Key Conventions
+
+### Rebuilding one team (don't churn the others)
+`python -m pipeline.main --source warcom --step generate_tts --force --teams <team>` (+
+`python -m tools.build_generic_objects` when the Command Node loader / nodes change) still
+touches other teams' files. Before committing, revert: other teams' `*-object-urls.json`, the
+team's token bag / dice files when only `lastUpdate` / `?v=` moved, line-ending-only diffs
+(`git diff --ignore-cr-at-eol --name-only` vs `git diff --name-only`), and in
+`output/team-urls.json` keep only the rebuilt team's entry (restore the rest from `HEAD`).
+Use one `git diff --numstat`, not per-file diffs (slow). The GMNotes baseline
+(`tools.check_gmnotes_parity --record-baseline`) refuses to overwrite: delete it, re-record,
+check only the intended teams changed.
 
 ### TTS Lua performance
 - **Never `JSON.decode` large data** (e.g. a 200 KB script bundle): MoonSharp's decoder is very
