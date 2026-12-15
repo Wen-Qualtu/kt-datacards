@@ -947,9 +947,50 @@ function explainTerrain(pc)
 		printToColor("  No terrain on the sight lines.", pc, REPORT_COLORS.none)
 	end
 end
+local standIn = nil
+local function allColors()
+	local ok, colors = pcall(function() return Player.getColors() end)
+	return ok and type(colors) == "table" and colors or {}
+end
+local function startStandIn()
+	if standIn ~= nil or not spawnObject or not self.getCustomObject then return end
+	local okC, custom = pcall(function() return self.getCustomObject() end)
+	if not okC or type(custom) ~= "table" then return end
+	local copy = spawnObject({
+		type = "Custom_Model",
+		position = lineOrigin(),
+		rotation = { 0, 0, 0 },
+		scale = self.getScale(),
+		sound = false,
+	})
+	if copy == nil then return end
+	copy.setCustomObject(custom)
+	copy.setLock(true)
+	copy.interactable = false
+	copy.use_gravity = false
+	copy.setName("Targeting cone")
+	copy.setTags({ "KTUI_ToolActive" })
+	copy.createButton({ click_function = "gg", function_owner = self, label = "", position = { 0, 0.5, 0 },
+		rotation = { 0, 0, 0 }, width = 5, height = 5, font_size = 150, font_color = { 1, 1, 1 } })
+	standIn = copy
+	pcall(function() self.setInvisibleTo(allColors()) end)
+end
+local function endStandIn()
+	if standIn ~= nil then
+		local copy = standIn
+		standIn = nil
+		pcall(function() copy.destruct() end)
+	end
+	pcall(function() self.setInvisibleTo({}) end)
+end
+function drawOn()
+	if pickedUp and standIn ~= nil then return standIn end
+	return self
+end
 function onPickUp(cp)
 	activeColor = cp
 	pickedUp = true
+	if lockEnabled then startStandIn() end
 	startLuaCoroutine(self, "movModel")
 end
 function movModel()
@@ -977,21 +1018,30 @@ function posicionLock(forceAnalysis)
 		self.setVelocity({0,0,0})
 		self.setAngularVelocity({0,0,0})
 		self.setRotation({0,0,0})
+	elseif not lockEnabled then
+		endStandIn()
+	elseif standIn ~= nil then
+		standIn.setPosition(lineOrigin())
+		standIn.setRotation({0,0,0})
 	end
 	refrescaVectores(forceAnalysis)
 end
 function onDropped(cp)
 	if pickedUp == true then
 		pickedUp = false
-		Wait.frames(function() posicionLock(true) end, 1)
+		Wait.frames(function()
+			posicionLock(true)
+			endStandIn()
+		end, 1)
 	end
 end
 function refrescaVectores(forceAnalysis)
 	if estado_cono ~= 2 then return end
 	local lambda = 1
 	local ancho_linea = 0.04
-	local here = self.getPosition()
+	local holder = drawOn()
 	local sp = lineOrigin()
+	local here = holder == self and self.getPosition() or sp
 	local dx, dy, dz = sp.x - here.x, sp.y - here.y, sp.z - here.z
 	local target = shrink(baseEllipse(ObjMiniTarget), ancho_linea * 0.5)
 	local pY = ObjMiniTarget.getPosition().y - sp.y + 0.05
@@ -1026,7 +1076,7 @@ function refrescaVectores(forceAnalysis)
 		end
 		vectorLines[2] = { points = arc, color = COL_OBSCURED, thickness = 0.12, rotation = {0, 0, 0} }
 	end
-	self.setVectorLines(vectorLines)
+	holder.setVectorLines(vectorLines)
 end
 function onNumberTyped( pc, n )
 	if n == 1 then
@@ -1044,6 +1094,7 @@ function onNumberTyped( pc, n )
 	return true
 end
 function onDestroy()
+	if standIn ~= nil then pcall(function() standIn.destruct() end) end
 	hudSet(nil)
 end
 function onLoad(ls)
@@ -1085,6 +1136,7 @@ function refrescaTextoRango()
 	end
 	local hip = math.ceil(math.sqrt((lhip * lhip) + (cat3 * cat3)))
 	self.editButton({index=0, label=hip.."''"})
+	if drawOn() ~= self then pcall(function() drawOn().editButton({index=0, label=hip.."''"}) end) end
 end
 function onObjectPickUp(selfpc, targetObj)
 	if estado_cono == 1 then
