@@ -120,7 +120,8 @@ end
 -- open access point (or no outline: then it's a plain wall).
 local function openingGeometry(obj)
 	if not nameStarts(obj, OPENING_NAMES) then return nil end
-	local script = obj.script_code or ""
+	local okScript, script = pcall(function() return obj.getLuaScript() end)
+	script = okScript and type(script) == "string" and script or ""
 	if not obj.getVectorLines or not obj.positionToWorld or
 		not script:find('__bundle_register("base-board/hatchway"', 1, true) or
 		not script:find("function refreshVectors()", 1, true) then return nil end
