@@ -196,7 +196,9 @@ Wait = {
     end,
 }
 function broadcastToColor(message) messages[#messages + 1] = message end
-function getObjectsWithTag() return {} end
+-- The writer a placed board / Command Node provides (model-script-writer.lua).
+local scriptWriter = {call = function(_, p) p.model.setLuaScript(p.script) return true end}
+function getObjectsWithTag(tag) return tag == "KTScriptWriter" and {scriptWriter} or {} end
 function getObjectFromGUID(guid) return objects[guid] end
 
 local function installModelRefresh(object)

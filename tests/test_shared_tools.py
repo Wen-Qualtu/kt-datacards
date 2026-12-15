@@ -23,10 +23,22 @@ def lua_long(text):
     return f"[{equals}[{text}]{equals}]"
 
 
+#  Cards / the Command Node's helper write model scripts through a placed writer
+#  (the board / Command Node: model-script-writer.lua); this one writes directly.
+FAKE_WRITER = """
+function getObjectsWithTag(tag)
+    if tag == "KTScriptWriter" then
+        return {{call = function(_, p) p.model.setLuaScript(p.script) return true end}}
+    end
+    return {}
+end
+"""
+
+
 def run_lua(script, expected):
     result = subprocess.run(
         [shutil.which("npx"), "--yes", "--package=fengari-node-cli", "fengari", "-"],
-        input=script, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=True,
+        input=FAKE_WRITER + script, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=True,
     )
     assert result.stdout.strip() == expected, result.stderr
     assert not result.stderr
@@ -174,6 +186,51 @@ local _, count = model.script:gsub("%-%- START KT_TOOLS", "")
 assert(count == 1 and not model.script:find("KT_MOVE_TOOL", 1, true), model.script)
 print("card ok")
 """, "card ok")
+
+
+def test_spawned_and_installed_scripts_never_write_scripts(tmp_path):
+    """TTS 2.0 stops a script that spawns or installs code containing
+    setLuaScript: the Spawner spawns the card boxes, the Command Node installs
+    its loader on a helper, cards / the board install the model parts. Only the
+    objects players place (board, Command Node, targeting node) write scripts."""
+    from pipeline.utils.ktui_model_script import compose_command_node_loader
+    loader = compose_command_node_loader(CONFIG)
+    assert "setLuaScript" not in loader and "script_code" not in loader
+    for name, text in shared_tools.compose_card_tools(CONFIG).items():
+        assert "setLuaScript" not in text, name
+    static = compose_extender_static(CONFIG)
+    for key in ("model", "move", "sprint"):
+        assert "setLuaScript" not in static[f"{key}.lua"], key
+    for slug in ("kasrkin", "exodite-dragon-masters"):
+        data = ROOT / "output" / slug / "data" / f"{slug}-team-data.json"
+        (tmp_path / slug / "data").mkdir(parents=True)
+        shutil.copy(data, tmp_path / slug / "data" / data.name)
+        cards = json.loads(data.read_text(encoding="utf-8"))["datacards"]
+        bag = {"ContainedObjects": [{"CardID": 100 + i, "Nickname": c["name"]} for i, c in enumerate(cards)]}
+        assert tts_impl.embed_datacard_stats(bag, slug, tmp_path, CONFIG)
+        for card in bag["ContainedObjects"]:
+            script = card.get("LuaScript", "")
+            assert "setLuaScript" not in script and "script_code" not in script, (slug, card["Nickname"])
+    writer = (CONFIG / "defaults" / "tts-script" / "model-script-writer.lua").read_text(encoding="utf-8")
+    for name, script in (("board", tts_saved_objects.build_extender_board(CONFIG, "main")["LuaScript"]),
+                         ("command node", tts_saved_objects.compose_command_node_static(CONFIG)["node.lua"])):
+        assert "function ktWriteModelScript(params)" in script, name
+    run_lua(writer.replace("local ktWriterPreviousLoad = onLoad", "local ktWriterPreviousLoad = nil") + r"""
+local function obj(kind, tags)
+    local o = {type = kind, tag = kind, tags = tags or {}}
+    function o.hasTag(t) return o.tags[t] == true end
+    function o.setLuaScript(s) o.script = s end
+    return o
+end
+self = obj("Board")
+local model, card, writer = obj("Figurine"), obj("Card"), obj("Figurine", {KTScriptWriter = true})
+assert(ktWriteModelScript({model = model, script = "x = 1"}) == true and model.script == "x = 1")
+assert(not ktWriteModelScript({model = card, script = "x = 1"}) and card.script == nil, "only models")
+assert(not ktWriteModelScript({model = writer, script = "x = 1"}), "never another writer")
+assert(not ktWriteModelScript({model = model, script = "o.setLuaScript('y')"}) and model.script == "x = 1",
+    "never code that writes scripts (TTS would stop the writer)")
+print("writer ok")
+""", "writer ok")
 
 
 def test_load_stats_restamps_an_outdated_movement_block():
@@ -1144,7 +1201,7 @@ reset()
 -- An open door (Close Quarters: the outline its script draws is the way
 -- through) and a barricade: two access / Accessible parts, +2".
 local door = box("Open door", -3, 3, 1.8, 2.0, 4)
-door.script_code = '__bundle_register("base-board/hatchway" function refreshVectors()'
+door.getLuaScript = function() return '__bundle_register("base-board/hatchway" function refreshVectors()' end
 door.getVectorLines = function() return {{points = {{x = -1, y = 1, z = 1.9}, {x = 1, y = 1, z = 1.9}, {x = 1, y = 1, z = 1.95}, {x = -1, y = 1, z = 1.95}}}} end
 door.positionToWorld = function(p) return {x = p.x, y = p.y, z = p.z} end
 door.getBoundsNormalized = function() return {size = {x = 6, y = 3, z = 0.2}} end
@@ -1283,6 +1340,135 @@ realPrint("sprint end ok")
     run_lua(script, "sprint end ok")
 
 
+def test_move_node_ladder_climbs_cost_1_inch_once_per_action():
+    """Universal Equipment ladders (errata 02-12) on the Move node's Move / Dash."""
+    script = sprint_terrain_script(r'''
+onLoad()
+states.rider.stats = {Move = 16}
+function moving() return (vars.KT_SHARED_MOVE_ACTIVE_Red or "") ~= "" end
+function stop() if moving() then key(0) end; boxes, minis, placed = {}, {}, nil end
+function back() KTSharedMoveCatcherClick(rider, "Red", true) end
+-- The Move readout redraws every 2nd tick: tick a few times.
+local aimOnce = aim
+function aim(action, at)
+    local text = aimOnce(action, at)
+    for _ = 1, 3 do waits[#waits]() end
+    return hud.ktmove_txt_Red or text
+end
+-- A 4" ruin with a ladder against it: one drag onto the top past the ladder.
+local function ruin(ladderX, ladderZ0, ladderZ1)
+    box("Ruin", -3, 3, 3, 10, 5)
+    box("Ladder", ladderX - 0.3, ladderX + 0.3, ladderZ0, ladderZ1, 5)
+end
+ruin(0, 2.8, 3)
+local text = aim("move", {x = 0, y = 5, z = 4.5})
+assert(has(text, '5.5" / 16"') and has(text, '+1" climb (ladder)'), "ruin by its ladder: " .. text)
+key(0)
+-- Climbing more than 1" from the ladder: a normal climb.
+stop(); ruin(2.6, 2.8, 3)
+text = aim("move", {x = 0, y = 5, z = 4.5})
+assert(has(text, '8.5" / 16"') and has(text, '+4" climb') and not has(text, "ladder"), "beside: " .. text)
+-- The ladder must be within 1" at the END of the climb too (vertically): a 6"
+-- top Vantage by a 4" ladder ends 2" above it -- no ladder, a normal 6" climb ...
+stop()
+box("Vantage", -3, 3, 3, 10, 7)
+box("Ladder", -0.3, 0.3, 2.8, 3, 5)
+text = aim("move", {x = 0, y = 7, z = 4.5})
+assert(has(text, '+6" climb') and not has(text, "ladder"), "6 inch Vantage, 4 inch ladder: " .. text)
+-- ... a 5" wall by the same ladder ends 1" above it: still in range, 1".
+stop()
+box("Wall", -3, 3, 3, 10, 6)
+box("Ladder", -0.3, 0.3, 2.8, 3, 5)
+text = aim("move", {x = 0, y = 6, z = 4.5})
+assert(has(text, '+1" climb (ladder)'), "5 inch wall, 4 inch ladder: " .. text)
+-- Standing 0.5" off the wall (not touching it): still its ladder.
+stop(); ruin(0, 2.3, 2.5)
+text = aim("move", {x = 0, y = 5, z = 4.5})
+assert(has(text, '+1" climb (ladder)'), "ladder off the wall: " .. text)
+-- A 1.5" climb onto the feature (its walls are taller): 1", not the 2" minimum.
+stop()
+local low = box("Ruin", -3, 3, 3, 10, 2.5)
+low.getBounds = function() return {center = {x = 0, y = 3, z = 6.5}, size = {x = 6, y = 4, z = 7}} end
+box("Ladder", -0.3, 0.3, 2.8, 3, 5)
+text = aim("move", {x = 0, y = 2.5, z = 4.5})
+assert(has(text, '+1" climb (ladder)'), "low climb: " .. text)
+-- A barricade within 1" of a ladder against a ruin beside the path: normal climb.
+stop()
+box("Ruin", 1.3, 4, 1, 4, 5)
+box("Ladder", 1.0, 1.2, 2, 2.6, 5)
+box("Barricade", -3, 0.9, 2, 2.3, 2)
+text = aim("move", {x = 0, y = 1, z = 4})
+assert(has(text, '6.0" / 16"') and has(text, '+2" climb') and not has(text, "ladder"), "barricade: " .. text)
+-- A barricade, then on up the ruin in one climb: the barricade part is normal (2"), the ruin part 1".
+stop()
+box("Barricade", -3, 3, 2, 2.3, 2)
+box("Ruin", -3, 3, 4.5, 10, 5)
+box("Ladder", -0.3, 0.3, 4.3, 4.5, 5)
+text = aim("move", {x = 0, y = 5, z = 6})
+assert(has(text, '9.0" / 16"') and has(text, '+3" climb (ladder)'), "barricade then ruin: " .. text)
+-- Over a 3" wall by its ladder and down the other side: the drop is normal.
+stop()
+box("Wall", -3, 3, 3, 3.5, 4)
+box("Ladder", -0.3, 0.3, 2.8, 3, 4)
+text = aim("move", {x = 0, y = 1, z = 6})
+assert(has(text, '8.0" / 16"') and has(text, '+1" climb (ladder) +1" drop'), "climb and drop: " .. text)
+-- Once per action: two walls with ladders in one drag, the second is normal.
+stop()
+box("Wall A", -3, 3, 2, 2.5, 3)
+box("Ladder", -0.3, 0.3, 1.8, 2, 3)
+box("Wall B", -3, 3, 6, 6.5, 3)
+box("Ladder", -0.3, 0.3, 5.8, 6, 3)
+text = aim("move", {x = 0, y = 1, z = 8})
+assert(has(text, '13.0" / 16"') and has(text, '+3" climb (ladder) +2" drop'), "two ladders, one leg: " .. text)
+key(0)
+-- ... and over two legs: the ladder used on the first leg, the second is normal.
+text = aim("move", {x = 0, y = 1, z = 4})
+assert(has(text, '5.0" / 16"') and has(text, '+1" climb (ladder)'), "first leg: " .. text)
+click()
+text = aim(nil, {x = 0, y = 1, z = 8})
+assert(has(text, '13.0" / 16"') and has(text, '+2" climb +2" drop') and not has(text, "ladder"), "second leg: " .. text)
+-- Undoing the first leg frees the ladder again.
+back()
+text = aim(nil, {x = 0, y = 1, z = 4})
+assert(has(text, '+1" climb (ladder)'), "after undo: " .. text)
+-- The next action can use a ladder again.
+key(0)
+text = aim("move", {x = 0, y = 1, z = 4})
+assert(has(text, '+1" climb (ladder)'), "next action: " .. text)
+-- Two legs: to the ladder's foot, then up: the second leg climbs by the ladder.
+stop(); ruin(0, 2.8, 3)
+text = aim("move", {x = 0.5, y = 1, z = 1.2})
+click()
+text = aim(nil, {x = 0.5, y = 5, z = 4.5})
+assert(has(text, '+1" climb (ladder)'), "two legs: " .. text)
+-- Moving through a free-standing ladder costs nothing; finishing on one is warned.
+stop()
+box("Ladder", -3, 3, 2, 2.2, 4)
+text = aim("move", {x = 0, y = 1, z = 4})
+assert(has(text, '4.0" / 16"') and not has(text, "climb") and not has(text, "finish on a ladder"), "through: " .. text)
+text = aim(nil, {x = 0, y = 1, z = 2.5})
+assert(has(text, "can't finish on a ladder"), "end on it: " .. text)
+-- Ending on the ruin's top beside its ladder is fine.
+stop(); ruin(0, 2.8, 3)
+text = aim("move", {x = 0, y = 5, z = 4.5})
+assert(not has(text, "finish on a ladder"), "top beside it: " .. text)
+-- FREE mode: distance only.
+key(3)
+text = aim(nil, {x = 0, y = 5, z = 4.5})
+assert(has(text, '[FREE] 4.5" / 16"') and not has(text, "climb"), "free: " .. text)
+-- A Dash still can't climb, ladder or not.
+stop()
+box("Ruin", -3, 3, 1.5, 10, 5)
+box("Ladder", -0.3, 0.3, 1.3, 1.5, 5)
+text = aim("dash", {x = 0, y = 5, z = 2.5})
+assert(has(text, "no climbing on a Dash"), "dash: " .. text)
+stop()
+assert(#errors == 0, table.concat(errors, "; "))
+realPrint("ladders ok")
+''')
+    run_lua(script, "ladders ok")
+
+
 def test_move_node_carries_an_unfinished_edge_trace_into_the_next_move():
     def run(interrupt):
         return r"""
@@ -1377,53 +1563,37 @@ print("menu ok")
     run_lua(script, "menu ok")
 
 
-def test_node_updater_installs_only_valid_logic_when_idle():
+def test_node_updater_announces_a_newer_node_and_never_replaces_itself():
     updater = (CONFIG / "defaults" / "tts-script" / "shared-node-updater.lua").read_text(encoding="utf-8")
-    body = "-- KT_SHARED_ROLE move --\nroleLoads = (roleLoads or 0) + 1\n" + updater
-    script = (f"BODY = {lua_long(body)}\n" + r'''
+    assert "setLuaScript" not in updater, "TTS 2.0 stops an object replacing its own logic"
+    script = r'''
 KT_SHARED_MANIFEST_URL = "https://example.test/scripts/move-node/manifest.json"
 KT_SHARED_ROLE, KT_SHARED_VERSION = "move", "old"
-local requests, timers, reloads, busy = {}, {}, 0, false
-local manifestVersion, scriptText = "new", BODY
-self = {script = "installed", getLuaScript = function() return self.script end,
-    setLuaScript = function(s) self.script = s end, reload = function() reloads = reloads + 1 end,
-    addContextMenuItem = function() end}
+local requests, timers = {}, {}
+local manifestVersion = "old"
+self = {addContextMenuItem = function() end}
 WebRequest = {get = function(url, cb) requests[#requests + 1] = url
-    if url:find("manifest.json?t=", 1, true) then return cb({response_code = 200, text = "manifest"}) end
-    return cb({response_code = 200, text = scriptText})
+    assert(url:find("manifest.json?t=", 1, true), "only the manifest is read: " .. url)
+    return cb({response_code = 200, text = "manifest"})
 end}
 JSON = {decode = function() return {schema = 1, move = {file = "move.lua", version = manifestVersion}} end}
 Wait = {time = function(cb) timers[#timers + 1] = cb; return #timers end, stop = function() end}
 local said = {}
 function printToColor(m) said[#said + 1] = m end
 function printToAll(m) said[#said + 1] = m end
-function sharedToolsBusy() return busy end
 ''' + updater + r'''
 onLoad()
 assert(#requests == 0 and #timers == 1, "nothing is requested during the load, one delayed check is scheduled")
-manifestVersion = "old"
 timers[1]()
 sharedCheckOnFirstUse()
-assert(#requests == 1 and self.script == "installed", "after load: one check, same version: nothing downloaded")
-assert(#said == 0, "the automatic check says nothing")
+assert(#requests == 1 and #said == 0, "after load: one quiet check, same version: nothing said")
 sharedCheckUpdates("Red")
-assert(#requests == 2 and said[#said]:find("Already up to date", 1, true), "Refresh reports")
+assert(#requests == 2 and said[#said]:find("Already up to date", 1, true), "Check for update reports")
 manifestVersion = "new"
-for _, bad in ipairs({"<html>404</html>", BODY:gsub("ROLE move", "ROLE targeting", 1), "-- KT_SHARED_ROLE move --\nreturn"}) do
-    scriptText = bad
-    sharedCheckUpdates()
-    assert(self.script == "installed" and reloads == 0, "invalid logic kept out")
-end
-scriptText, busy = BODY, true
 sharedCheckUpdates()
-assert(self.script == "installed", "never replaced during a move")
-busy = false
-timers[#timers]()
-assert(reloads == 1 and self.script == 'KT_SHARED_MANIFEST_URL = "' .. KT_SHARED_MANIFEST_URL
-    .. '"\nKT_SHARED_ROLE = "move"\nKT_SHARED_VERSION = "new"\n' .. BODY, self.script:sub(1, 200))
-assert(requests[#requests] == "https://example.test/scripts/move-node/move.lua?v=new", requests[#requests])
+assert(#requests == 3 and said[#said]:find("A newer node (new) is published", 1, true), said[#said])
 print("updater ok")
-''')
+'''
     run_lua(script, "updater ok")
 
 

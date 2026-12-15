@@ -5,15 +5,14 @@
 -- spawnObjectJSON. No save-file slicing, no manual URL cache-busting (the
 -- generated files already carry ?v= on every asset URL).
 --
--- Self-updating: the saved spawner keeps three lines in front of this logic,
+-- The saved spawner keeps three lines in front of this logic,
 --   SPAWNER_REPO_BASE_URL   = where team-urls.json is read
 --   KT_SPAWNER_MANIFEST_URL = output/_generic-tts-objects/scripts/team-spawner/manifest.json
 --   KT_SPAWNER_VERSION      = the version of the logic below
--- Nothing is downloaded on load. The first Spawn Team click reads the manifest;
--- when that lists another version it swaps in that logic (same three lines, new
--- version), reloads and opens the menu for the same player. A failed download
--- keeps the current logic and carries on.
--- KT_SPAWNER_LOGIC (marker: a downloaded spawner must contain it)
+-- Nothing is downloaded on load. The first Spawn Team click reads the manifest
+-- and announces a newer published spawner (TTS 2.0 stops an object replacing
+-- its own logic); team boxes always come from the repo.
+-- KT_SPAWNER_LOGIC (marker: a published spawner contains it)
 
 local REPO_BASE_URL = type(SPAWNER_REPO_BASE_URL) == "string" and SPAWNER_REPO_BASE_URL
     or "https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/main"
@@ -76,24 +75,13 @@ local function updateSpawner(playerColor, continue, refresh)
         if entry.version == KT_SPAWNER_VERSION then
             return done("Already up to date (version " .. KT_SPAWNER_VERSION .. ").")
         end
-        WebRequest.get(KT_SPAWNER_MANIFEST_URL:match("^(.*/)") .. entry.file .. "?v=" .. entry.version, function(logic)
-            local code = tonumber(logic.response_code)
-            if logic.is_error or (code and (code < 200 or code >= 300)) or type(logic.text) ~= "string"
-                or not logic.text:find("KT_SPAWNER_LOGIC", 1, true) then
-                return done("Could not download version " .. entry.version .. "; keeping this one.")
-            end
-            if refresh then
-                refreshedColor, refreshedVersion = playerColor, entry.version
-            else
-                resumeColor = playerColor
-            end
-            self.setLuaScript('SPAWNER_REPO_BASE_URL = "' .. REPO_BASE_URL .. '"\n'
-                .. 'KT_SPAWNER_MANIFEST_URL = "' .. KT_SPAWNER_MANIFEST_URL .. '"\n'
-                .. 'KT_SPAWNER_VERSION = "' .. entry.version .. '"\n\n' .. logic.text)
-            -- reload() doesn't run onSave: write the resume state itself.
-            self.script_state = onSave()
-            self.reload()
-        end)
+        -- TTS 2.0 stops an object that rewrites its own script with logic that
+        -- writes scripts: a newer spawner is only announced.
+        if playerColor then
+            broadcastToColor("[Kill Team Spawner] A newer spawner (" .. entry.version .. ") is published: replace"
+                .. " this spawner to get it. This one keeps working.", playerColor, {1, 0.75, 0.3})
+        end
+        return continue()
     end)
 end
 

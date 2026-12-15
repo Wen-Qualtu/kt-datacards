@@ -138,6 +138,23 @@ function isModelLike(obj)
     return obj ~= nil and MODEL_TYPES[obj.type] == true
 end
 
+-- TTS 2.0 stops a script that spawns or installs code able to rewrite other
+-- scripts. So cards (spawned by the Kill Team Spawner) and the Command Node's
+-- helper never write a model's script themselves: a writer placed on the table
+-- does it, our KT UI Extender board or the Command Node (tag KTScriptWriter,
+-- function ktWriteModelScript). Returns true, or false + a message for the player.
+WRITER_MISSING = "Place the KT UI Extender board on the table: it installs the model scripts."
+
+function writeModelScript(model, script)
+    for _, writer in ipairs(getObjectsWithTag("KTScriptWriter")) do
+        local ok, written = pcall(function()
+            return writer.call("ktWriteModelScript", {model = model, script = script})
+        end)
+        if ok and written == true then return true end
+    end
+    return false, WRITER_MISSING
+end
+
 function findModelOnCard()
     local pos = self.getPosition()
     local hits = Physics.cast({
@@ -734,12 +751,17 @@ function diffAndApply(model, data, playerColor, replaceScript, modelScript)
             -- preserved via the script_state we just wrote. Tagged blocks from our
             -- other features (e.g. a KT_COUNTER_* block) are kept.
             local okOld, oldScript = pcall(function() return model.getLuaScript() end)
-            model.setLuaScript(keepOtherBlocks(okOld and type(oldScript) == "string" and oldScript or "", installedScript))
-            if not model.hasTag("KTUIMini") then model.addTag("KTUIMini") end
-            model.addTag("KTUIMiniDatacard")
-            table.insert(changes, replaceScript and "Installed command-node model script"
-                or ((ktuiOutdated or isForeign) and "Upgraded KTUI script" or "Prepared model for KTUI extender"))
-            model.reload()
+            local written, why = writeModelScript(model,
+                keepOtherBlocks(okOld and type(oldScript) == "string" and oldScript or "", installedScript))
+            if written then
+                if not model.hasTag("KTUIMini") then model.addTag("KTUIMini") end
+                model.addTag("KTUIMiniDatacard")
+                table.insert(changes, replaceScript and "Installed command-node model script"
+                    or ((ktuiOutdated or isForeign) and "Upgraded KTUI script" or "Prepared model for KTUI extender"))
+                model.reload()
+            else
+                table.insert(changes, "Model script not installed. " .. why)
+            end
         else
             -- Already a KTUI mini (ours OR the real extender): refresh in place so
             -- the existing script/UI is preserved.
@@ -750,8 +772,7 @@ function diffAndApply(model, data, playerColor, replaceScript, modelScript)
             -- chunk re-parses; onLoad rebuilds the fancy UI from the script_state we
             -- just wrote. This is what makes repeat loads consistent.
             local healed, didHeal = healExtenderScript(model.getLuaScript() or "")
-            if didHeal then
-                model.setLuaScript(healed)
+            if didHeal and writeModelScript(model, healed) then
                 pcall(function() model.reload() end)
                 table.insert(changes, "Patched extender UI script")
             else
@@ -988,7 +1009,8 @@ function injectBlock(model, name, code, alsoRemove)
     -- Heal a malformed foreign extender script (see healExtenderScript) BEFORE
     -- appending so the extender's missing `end`s can't swallow our code.
     lua = healExtenderScript(lua)
-    model.setLuaScript(lua .. "\n\n" .. code)
+    local written, why = writeModelScript(model, lua .. "\n\n" .. code)
+    if not written then return existed, false, why end
     Wait.frames(function() if model ~= nil then model.reload() end end, 10)
     return existed
 end
@@ -1017,9 +1039,11 @@ function addSprintAction(playerColor)
         return
     end
     -- Re-running installs the CURRENT version (doubles as an updater).
-    local updating, unchanged = injectBlock(model, movementBlockName(SPRINT_TOOL_CODE, "KT_SPRINT_TOOL"),
+    local updating, unchanged, failed = injectBlock(model, movementBlockName(SPRINT_TOOL_CODE, "KT_SPRINT_TOOL"),
         SPRINT_TOOL_CODE, MOVEMENT_BLOCKS)
-    if unchanged then
+    if failed then
+        broadcastToColor(failed, playerColor, Color.Orange)
+    elseif unchanged then
         broadcastToColor("Sprint action is already up to date.", playerColor, {0.2, 0.85, 0.3})
     elseif updating then
         broadcastToColor("Sprint action updated to the latest version.", playerColor, {0.2, 0.85, 0.3})
@@ -1042,9 +1066,11 @@ function addMoveAction(playerColor)
         return
     end
     -- Re-running installs the CURRENT version (doubles as an updater).
-    local updating, unchanged = injectBlock(model, movementBlockName(MOVE_TOOL_CODE, "KT_MOVE_TOOL"),
+    local updating, unchanged, failed = injectBlock(model, movementBlockName(MOVE_TOOL_CODE, "KT_MOVE_TOOL"),
         MOVE_TOOL_CODE, MOVEMENT_BLOCKS)
-    if unchanged then
+    if failed then
+        broadcastToColor(failed, playerColor, Color.Orange)
+    elseif unchanged then
         broadcastToColor("Move action is already up to date.", playerColor, {0.2, 0.85, 0.3})
     elseif updating then
         broadcastToColor("Move action updated to the latest version.", playerColor, {0.2, 0.85, 0.3})
@@ -1066,7 +1092,7 @@ end
 -- isn't their transform forward. Only state.kt_front changes (and the UI turns
 -- with it); the KT_MODEL_FACING block on the model turns the base ring, and the
 -- targeting lines and movement tools read the same front. We patch the model's
--- OWN state and reload its OWN script -- never setLuaScript -- so the KT UI
+-- OWN state and reload its OWN script -- never rewrite it -- so the KT UI
 -- extender is preserved.
 function rotateBase90(playerColor)
     local model = findModelOnCard()
