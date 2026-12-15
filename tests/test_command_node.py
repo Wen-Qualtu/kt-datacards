@@ -1006,6 +1006,9 @@ def test_pipeline_shared_loader_matches_existing_composition(tmp_path, monkeypat
 @pytest.mark.skipif(not shutil.which("npx"), reason="npx is required for Lua counter integration")
 def test_remote_exodite_counters_filter_models_and_preserve_values():
     script = compose_command_node_loader(CONFIG) + r'''
+function getObjectsWithTag(tag)
+    return tag == "KTScriptWriter" and {{call = function(_, p) p.model.setLuaScript(p.script) return true end}} or {}
+end
 Wait = {frames = function(callback) callback() end}
 Color = {Green = {}, Orange = {}, Red = {}, White = {}}
 function broadcastToColor() end
@@ -1140,7 +1143,10 @@ def test_every_loader_stamps_the_same_tagged_model_script():
              for tag in ("KTUI_EXTENDER_BASE", "KT_TARGETING_LINES", "KT_MODEL_FACING")
              for edge in ("START", "END")]
     assert order == sorted(order)
-    assert shared in node_loader, "the command node stamps the same script as cards and the extender"
+    from pipeline.utils.shared_tools import compose_card_shared_parts
+    card_model, _ = compose_card_shared_parts(CONFIG)
+    assert card_model in node_loader, "the command node stamps the same model base as the cards"
+    assert shared not in node_loader, "the vendored script writes scripts: TTS 2.0 stops the helper installing it"
     assert "kt_node_ui" not in node_loader
 
 
@@ -2257,7 +2263,7 @@ local function terrain(name, z1, z2, opts)
         return {offset = {x = 0, y = 0, z = 0}, size = {x = sx, y = o.maxY - o.minY, z = sz}}
     end
     if opts.outline then
-        o.script_code = '__bundle_register("base-board/hatchway", function refreshVectors()'
+        o.getLuaScript = function() return '__bundle_register("base-board/hatchway", function refreshVectors()' end
         local drawn = not opts.initiallyHidden
         o.getVectorLines = function() return drawn and {{points = opts.outline}} or {} end
         o.call = function(fn) assert(fn == "refreshVectors"); drawn = true; o.initialized = true end
@@ -2998,7 +3004,7 @@ print("ui hook passed")
 
 
 @pytest.mark.skipif(not shutil.which("npx"), reason="npx is required for Lua integration")
-def test_extender_board_updates_itself_from_the_manifest(tmp_path, monkeypatch):
+def test_extender_board_announces_a_newer_board(tmp_path, monkeypatch):
     from tools.build_ktui_extender import build_board
     static = tts_impl.write_ktui_extender_static(CONFIG, tmp_path)
     manifest = json.loads((static / "manifest.json").read_text(encoding="utf-8"))
@@ -3031,31 +3037,27 @@ JSON = {decode = function()
 end}
 local delays = {}
 Wait = {time = function(fn, s) delays[#delays + 1] = s; fn() end}
-local menu, said = {}, {}
+local menu, said, tags = {}, {}, {}
 function printToColor(text, color) said[#said + 1] = color .. ": " .. text end
+function printToAll(text) said[#said + 1] = "all: " .. text end
 self = {UI = {getXml = function() return xml or "old" end, setXml = function(x) xml = x end},
     setLuaScript = function(s) set = s end, reload = function() reloads = reloads + 1 end,
+    addTag = function(tag) tags[tag] = true end,
     addContextMenuItem = function(label, fn) menu[label] = fn end}
 onLoad()
+assert(tags.KTScriptWriter and type(ktWriteModelScript) == "function", "the board writes model scripts for cards")
 assert(delays[1] and delays[1] >= 3, "waits after the table loads")
 assert(xml == KT_EXTENDER_XML and xml:find("ExtendUI", 1, true), "buttons come with the logic")
 assert(requests == 4 and prefetches == 3 and set == nil and reloads == 0, "same version: no update, scripts prefetched")
 assert(#said == 0, "the automatic check says nothing")
 menu["Check for update"]("Red")
 assert(said[1] == "Red: [KT UI extender] Already up to date (version " .. boardV .. ").", said[1])
-requests = 4
 boardV = "new1"
-boardText = {text = "404: Not Found", response_code = 404}
-onLoad()
-assert(set == nil and requests == 9, "failed download: keeps the current logic (and prefetches); manifest re-read on every load")
-boardText = {text = "<html>maintenance</html>", response_code = 200}
-onLoad()
-assert(set == nil, "not board logic: keeps the current logic")
 boardText = {text = "logic KT_EXTENDER_BOARD_LOGIC", response_code = 200}
 onLoad()
-assert(set == 'KT_EXTENDER_MANIFEST_URL = "' .. KT_EXTENDER_MANIFEST_URL .. '"\nKT_EXTENDER_BOARD_VERSION = "new1"\n\n'
-    .. "logic KT_EXTENDER_BOARD_LOGIC", set)
-assert(reloads == 1, "reloaded once")
+-- TTS 2.0 stops an object replacing its own logic: a newer board is announced only.
+assert(set == nil and reloads == 0, "never replaces its own logic")
+assert(said[#said]:find("all: [KT UI extender] A newer board (new1) is published", 1, true), said[#said])
 print("extender update passed")
 """
     result = subprocess.run(
@@ -3068,7 +3070,7 @@ print("extender update passed")
 
 
 @pytest.mark.skipif(not shutil.which("npx"), reason="npx is required for Lua integration")
-def test_command_node_updates_itself_from_the_manifest(tmp_path, monkeypatch):
+def test_command_node_announces_a_newer_node(tmp_path, monkeypatch):
     from pipeline.utils.tts_saved_objects import build_command_node_save, compose_command_node_static
     tts_impl.write_ktui_extender_static(CONFIG, tmp_path)
     static = tmp_path / "_generic-tts-objects" / "scripts" / "command-node"
@@ -3099,7 +3101,7 @@ self = {setName = function() end, getScale = function() return {x = 1, y = 1, z 
     addContextMenuItem = function(label, fn) items[label] = fn end,
     getBoundsNormalized = function() return {size = {x = 1, y = 0.2, z = 1}} end, setVectorLines = function() end,
     createButton = function() end, editButton = function() end, getGUID = function() return "node" end,
-    UI = {setXml = function() end},
+    UI = {setXml = function() end}, addTag = function() end,
     setLuaScript = function(s) set = s end, reload = function() reloads = reloads + 1; stateAtReload = self.script_state end}
 function getObjectsWithTag() return {} end
 '''
@@ -3112,24 +3114,13 @@ assert(set == nil and reloads == 0, "same version: no update")
 assert(onSave() == "", "no resume state without an update")
 print("node update passed")
 '''
-    failed_download = node + harness + r'''
+    newer = node + harness + r'''
 nodeV = "new1"
-nodeText = {text = "404: Not Found", response_code = 404}
 onLoad()
 commandNodeStart(nil, "White")
-assert(set == nil and teamListRequested(), "failed download: keeps the current logic and carries on")
-print("node update passed")
-'''
-    update = node + harness + r'''
-nodeV = "new1"
-nodeText = {text = "-- KT_NODE_LOGIC\nlogic", response_code = 200}
-onLoad()
-commandNodeStart(nil, "White")
-assert(set == 'NODE_REPO_BASE_URL = "' .. NODE_REPO_BASE_URL .. '"\nKT_NODE_MANIFEST_URL = "'
-    .. KT_NODE_MANIFEST_URL .. '"\nKT_NODE_VERSION = "new1"\n\n-- KT_NODE_LOGIC\nlogic', set)
-assert(reloads == 1 and not teamListRequested())
-assert(onSave() == "resume" and saved.resume == "White")
-assert(stateAtReload == "resume", "the resume state is written before the reload (reload runs no onSave)")
+-- TTS 2.0 stops an object replacing its own logic: a newer node is announced only.
+assert(set == nil and reloads == 0 and teamListRequested(), "keeps its logic and carries on")
+assert(told[#told]:find("A newer node (new1) is published", 1, true), told[#told])
 print("node update passed")
 '''
     resumed = node + harness + r'''
@@ -3146,15 +3137,12 @@ onLoad()
 items["Check for update"]("White")
 assert(told[#told]:find("Already up to date", 1, true) and #requests == 1 and not teamListRequested(), told[#told])
 nodeV = "new1"
-nodeText = {text = "-- KT_NODE_LOGIC\nlogic", response_code = 200}
 items["Check for update"]("White")
-assert(reloads == 1 and saved.refreshed == "White" and saved.version == "new1" and saved.resume == nil)
-saved.at = os.time()
-onLoad("resume")
-assert(told[#told] == "[Command Node] Updated to new1." and not teamListRequested(), "Refresh doesn't open the menu")
+assert(reloads == 0 and set == nil and told[#told]:find("A newer node (new1)", 1, true), told[#told])
+assert(not teamListRequested(), "Check for update doesn't open the menu")
 print("node update passed")
 '''
-    for lua in (same_version, failed_download, update, resumed, refresh):
+    for lua in (same_version, newer, resumed, refresh):
         result = subprocess.run(
             [shutil.which("npx"), "--yes", "--package=fengari-node-cli", "fengari", "-"],
             input=lua, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=True,
@@ -3164,7 +3152,7 @@ print("node update passed")
 
 
 @pytest.mark.skipif(not shutil.which("npx"), reason="npx is required for Lua integration")
-def test_spawner_updates_itself_when_first_clicked(tmp_path):
+def test_spawner_announces_a_newer_spawner_when_first_clicked(tmp_path):
     from pipeline.utils.tts_saved_objects import build_spawner_save, compose_spawner_static
     tts_impl.write_ktui_extender_static(CONFIG, tmp_path)
     static = tmp_path / "_generic-tts-objects" / "scripts" / "team-spawner"
@@ -3217,23 +3205,13 @@ onSpawnClick(nil, "White")
 assert(#requests == 2 and menus == 2, "checked once per load, list kept")
 print("spawner update passed")
 """
-    failed_download = spawner + harness + r"""
+    newer = spawner + harness + r"""
 spawnerV = "new1"
-logicText = {text = "404: Not Found", response_code = 404}
 onLoad()
 onSpawnClick(nil, "White")
-assert(set == nil and listRequested() and menus == 1, "failed download: carries on")
-print("spawner update passed")
-"""
-    update = spawner + harness + r"""
-spawnerV = "new1"
-logicText = {text = "-- KT_SPAWNER_LOGIC\nlogic", response_code = 200}
-onLoad()
-onSpawnClick(nil, "White")
-assert(set == 'SPAWNER_REPO_BASE_URL = "' .. SPAWNER_REPO_BASE_URL .. '"\nKT_SPAWNER_MANIFEST_URL = "'
-    .. KT_SPAWNER_MANIFEST_URL .. '"\nKT_SPAWNER_VERSION = "new1"\n\n-- KT_SPAWNER_LOGIC\nlogic', set)
-assert(reloads == 1 and menus == 0 and onSave() == "resume" and saved.resume == "White")
-assert(stateAtReload == "resume", "the resume state is written before the reload (reload runs no onSave)")
+-- TTS 2.0 stops an object replacing its own logic: a newer spawner is announced only.
+assert(set == nil and reloads == 0 and listRequested() and menus == 1, "keeps its logic and carries on")
+assert(told[#told]:find("A newer spawner (new1) is published", 1, true), told[#told])
 print("spawner update passed")
 """
     resumed = spawner + harness + r"""
@@ -3250,14 +3228,12 @@ onLoad()
 items["Check for update"]("White")
 assert(told[#told]:find("Already up to date", 1, true) and #requests == 1 and menus == 0, told[#told])
 spawnerV = "new1"
-logicText = {text = "-- KT_SPAWNER_LOGIC\nlogic", response_code = 200}
 items["Check for update"]("White")
-assert(reloads == 1 and saved.refreshed == "White" and saved.version == "new1" and saved.resume == nil)
-onLoad("resume")
-assert(told[#told] == "[Kill Team Spawner] Updated to new1." and menus == 0, "Refresh doesn't open the menu")
+assert(reloads == 0 and set == nil and told[#told]:find("A newer spawner (new1)", 1, true), told[#told])
+assert(menus == 0, "Check for update doesn't open the menu")
 print("spawner update passed")
 """
-    for lua in (same_version, failed_download, update, resumed, refresh):
+    for lua in (same_version, newer, resumed, refresh):
         result = subprocess.run(
             [shutil.which("npx"), "--yes", "--package=fengari-node-cli", "fengari", "-"],
             input=lua, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=True,

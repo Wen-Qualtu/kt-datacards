@@ -121,6 +121,8 @@ def compose_command_node_static(config_dir: Path) -> dict[str, str]:
     builder = read_lua(script_dir / "command-node-custom.lua", compact_indentation=True)
     node = ('local NODE_LOGIC_MARKER = "KT_NODE_LOGIC"\n'
             f"function KT_CUSTOM_TEAM_BUILDER()\n{builder}end\n" + node)
+    from .ktui_model_script import model_script_writer
+    node += "\n" + model_script_writer(config_dir)
     manifest = {"schema": 1, "node": {"file": "node.lua", "version": hashlib.sha1(node.encode("utf-8")).hexdigest()[:12]}}
     return {"manifest.json": json.dumps(manifest, indent=1) + "\n", "node.lua": node}
 

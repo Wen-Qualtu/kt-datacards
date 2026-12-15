@@ -23,10 +23,22 @@ def lua_long(text):
     return f"[{equals}[{text}]{equals}]"
 
 
+#  Cards / the Command Node's helper write model scripts through a placed writer
+#  (the board / Command Node: model-script-writer.lua); this one writes directly.
+FAKE_WRITER = """
+function getObjectsWithTag(tag)
+    if tag == "KTScriptWriter" then
+        return {{call = function(_, p) p.model.setLuaScript(p.script) return true end}}
+    end
+    return {}
+end
+"""
+
+
 def run_lua(script, expected):
     result = subprocess.run(
         [shutil.which("npx"), "--yes", "--package=fengari-node-cli", "fengari", "-"],
-        input=script, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=True,
+        input=FAKE_WRITER + script, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=True,
     )
     assert result.stdout.strip() == expected, result.stderr
     assert not result.stderr
@@ -174,6 +186,51 @@ local _, count = model.script:gsub("%-%- START KT_TOOLS", "")
 assert(count == 1 and not model.script:find("KT_MOVE_TOOL", 1, true), model.script)
 print("card ok")
 """, "card ok")
+
+
+def test_spawned_and_installed_scripts_never_write_scripts(tmp_path):
+    """TTS 2.0 stops a script that spawns or installs code containing
+    setLuaScript: the Spawner spawns the card boxes, the Command Node installs
+    its loader on a helper, cards / the board install the model parts. Only the
+    objects players place (board, Command Node, targeting node) write scripts."""
+    from pipeline.utils.ktui_model_script import compose_command_node_loader
+    loader = compose_command_node_loader(CONFIG)
+    assert "setLuaScript" not in loader and "script_code" not in loader
+    for name, text in shared_tools.compose_card_tools(CONFIG).items():
+        assert "setLuaScript" not in text, name
+    static = compose_extender_static(CONFIG)
+    for key in ("model", "move", "sprint"):
+        assert "setLuaScript" not in static[f"{key}.lua"], key
+    for slug in ("kasrkin", "exodite-dragon-masters"):
+        data = ROOT / "output" / slug / "data" / f"{slug}-team-data.json"
+        (tmp_path / slug / "data").mkdir(parents=True)
+        shutil.copy(data, tmp_path / slug / "data" / data.name)
+        cards = json.loads(data.read_text(encoding="utf-8"))["datacards"]
+        bag = {"ContainedObjects": [{"CardID": 100 + i, "Nickname": c["name"]} for i, c in enumerate(cards)]}
+        assert tts_impl.embed_datacard_stats(bag, slug, tmp_path, CONFIG)
+        for card in bag["ContainedObjects"]:
+            script = card.get("LuaScript", "")
+            assert "setLuaScript" not in script and "script_code" not in script, (slug, card["Nickname"])
+    writer = (CONFIG / "defaults" / "tts-script" / "model-script-writer.lua").read_text(encoding="utf-8")
+    for name, script in (("board", tts_saved_objects.build_extender_board(CONFIG, "main")["LuaScript"]),
+                         ("command node", tts_saved_objects.compose_command_node_static(CONFIG)["node.lua"])):
+        assert "function ktWriteModelScript(params)" in script, name
+    run_lua(writer.replace("local ktWriterPreviousLoad = onLoad", "local ktWriterPreviousLoad = nil") + r"""
+local function obj(kind, tags)
+    local o = {type = kind, tag = kind, tags = tags or {}}
+    function o.hasTag(t) return o.tags[t] == true end
+    function o.setLuaScript(s) o.script = s end
+    return o
+end
+self = obj("Board")
+local model, card, writer = obj("Figurine"), obj("Card"), obj("Figurine", {KTScriptWriter = true})
+assert(ktWriteModelScript({model = model, script = "x = 1"}) == true and model.script == "x = 1")
+assert(not ktWriteModelScript({model = card, script = "x = 1"}) and card.script == nil, "only models")
+assert(not ktWriteModelScript({model = writer, script = "x = 1"}), "never another writer")
+assert(not ktWriteModelScript({model = model, script = "o.setLuaScript('y')"}) and model.script == "x = 1",
+    "never code that writes scripts (TTS would stop the writer)")
+print("writer ok")
+""", "writer ok")
 
 
 def test_load_stats_restamps_an_outdated_movement_block():
@@ -1144,7 +1201,7 @@ reset()
 -- An open door (Close Quarters: the outline its script draws is the way
 -- through) and a barricade: two access / Accessible parts, +2".
 local door = box("Open door", -3, 3, 1.8, 2.0, 4)
-door.script_code = '__bundle_register("base-board/hatchway" function refreshVectors()'
+door.getLuaScript = function() return '__bundle_register("base-board/hatchway" function refreshVectors()' end
 door.getVectorLines = function() return {{points = {{x = -1, y = 1, z = 1.9}, {x = 1, y = 1, z = 1.9}, {x = 1, y = 1, z = 1.95}, {x = -1, y = 1, z = 1.95}}}} end
 door.positionToWorld = function(p) return {x = p.x, y = p.y, z = p.z} end
 door.getBoundsNormalized = function() return {size = {x = 6, y = 3, z = 0.2}} end
@@ -1506,53 +1563,37 @@ print("menu ok")
     run_lua(script, "menu ok")
 
 
-def test_node_updater_installs_only_valid_logic_when_idle():
+def test_node_updater_announces_a_newer_node_and_never_replaces_itself():
     updater = (CONFIG / "defaults" / "tts-script" / "shared-node-updater.lua").read_text(encoding="utf-8")
-    body = "-- KT_SHARED_ROLE move --\nroleLoads = (roleLoads or 0) + 1\n" + updater
-    script = (f"BODY = {lua_long(body)}\n" + r'''
+    assert "setLuaScript" not in updater, "TTS 2.0 stops an object replacing its own logic"
+    script = r'''
 KT_SHARED_MANIFEST_URL = "https://example.test/scripts/move-node/manifest.json"
 KT_SHARED_ROLE, KT_SHARED_VERSION = "move", "old"
-local requests, timers, reloads, busy = {}, {}, 0, false
-local manifestVersion, scriptText = "new", BODY
-self = {script = "installed", getLuaScript = function() return self.script end,
-    setLuaScript = function(s) self.script = s end, reload = function() reloads = reloads + 1 end,
-    addContextMenuItem = function() end}
+local requests, timers = {}, {}
+local manifestVersion = "old"
+self = {addContextMenuItem = function() end}
 WebRequest = {get = function(url, cb) requests[#requests + 1] = url
-    if url:find("manifest.json?t=", 1, true) then return cb({response_code = 200, text = "manifest"}) end
-    return cb({response_code = 200, text = scriptText})
+    assert(url:find("manifest.json?t=", 1, true), "only the manifest is read: " .. url)
+    return cb({response_code = 200, text = "manifest"})
 end}
 JSON = {decode = function() return {schema = 1, move = {file = "move.lua", version = manifestVersion}} end}
 Wait = {time = function(cb) timers[#timers + 1] = cb; return #timers end, stop = function() end}
 local said = {}
 function printToColor(m) said[#said + 1] = m end
 function printToAll(m) said[#said + 1] = m end
-function sharedToolsBusy() return busy end
 ''' + updater + r'''
 onLoad()
 assert(#requests == 0 and #timers == 1, "nothing is requested during the load, one delayed check is scheduled")
-manifestVersion = "old"
 timers[1]()
 sharedCheckOnFirstUse()
-assert(#requests == 1 and self.script == "installed", "after load: one check, same version: nothing downloaded")
-assert(#said == 0, "the automatic check says nothing")
+assert(#requests == 1 and #said == 0, "after load: one quiet check, same version: nothing said")
 sharedCheckUpdates("Red")
-assert(#requests == 2 and said[#said]:find("Already up to date", 1, true), "Refresh reports")
+assert(#requests == 2 and said[#said]:find("Already up to date", 1, true), "Check for update reports")
 manifestVersion = "new"
-for _, bad in ipairs({"<html>404</html>", BODY:gsub("ROLE move", "ROLE targeting", 1), "-- KT_SHARED_ROLE move --\nreturn"}) do
-    scriptText = bad
-    sharedCheckUpdates()
-    assert(self.script == "installed" and reloads == 0, "invalid logic kept out")
-end
-scriptText, busy = BODY, true
 sharedCheckUpdates()
-assert(self.script == "installed", "never replaced during a move")
-busy = false
-timers[#timers]()
-assert(reloads == 1 and self.script == 'KT_SHARED_MANIFEST_URL = "' .. KT_SHARED_MANIFEST_URL
-    .. '"\nKT_SHARED_ROLE = "move"\nKT_SHARED_VERSION = "new"\n' .. BODY, self.script:sub(1, 200))
-assert(requests[#requests] == "https://example.test/scripts/move-node/move.lua?v=new", requests[#requests])
+assert(#requests == 3 and said[#said]:find("A newer node (new) is published", 1, true), said[#said])
 print("updater ok")
-''')
+'''
     run_lua(script, "updater ok")
 
 

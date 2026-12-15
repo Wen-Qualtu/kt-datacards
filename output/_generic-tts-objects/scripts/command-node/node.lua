@@ -1893,31 +1893,17 @@ WebRequest.get(KT_NODE_MANIFEST_URL .. "?t=".. tostring(os.time()), function(req
 if req.is_error then return done("Could not read the manifest; keeping this version.") end
 local ok, data = pcall(function() return JSON.decode(req.text or "") end)
 local entry = ok and type(data) == "table"and data.node
-if type(entry) ~= "table"or type(entry.file) ~= "string"or not entry.file:match("^[%w%._%-]+$")
-or type(entry.version) ~= "string"or not entry.version:match("^[%w%._%-]+$")
-then
+if type(entry) ~= "table"or type(entry.version) ~= "string"or not entry.version:match("^[%w%._%-]+$") then
 return done("Could not read the manifest; keeping this version.")
 end
 if entry.version == KT_NODE_VERSION then
 return done("Already up to date (version ".. KT_NODE_VERSION .. ").")
 end
-WebRequest.get(KT_NODE_MANIFEST_URL:match("^(.*/)") .. entry.file .. "?v=".. entry.version, function(logic)
-local code = tonumber(logic.response_code)
-if logic.is_error or (code and (code < 200 or code >= 300)) or type(logic.text) ~= "string"
-or not logic.text:find("KT_NODE_LOGIC", 1, true) then
-return done("Could not download version ".. entry.version .. "; keeping this one.")
+if playerColor then
+broadcastToColor("[Command Node] A newer node (".. entry.version .. ") is published: replace this"
+.. " Command Node to get it. This one keeps working.", playerColor, {1, 0.75, 0.3})
 end
-if refresh then
-refreshedColor, refreshedVersion = playerColor, entry.version
-else
-resumeColor = playerColor
-end
-self.setLuaScript('NODE_REPO_BASE_URL = "'.. REPO_BASE_URL .. '"\n'
-.. 'KT_NODE_MANIFEST_URL = "'.. KT_NODE_MANIFEST_URL .. '"\n'
-.. 'KT_NODE_VERSION = "'.. entry.version .. '"\n\n'.. logic.text)
-self.script_state = onSave()
-self.reload()
-end)
+return continue()
 end)
 end
 function onSave()
@@ -2974,4 +2960,25 @@ finishApply("The node loader is missing; choose the team again.")
 return
 end
 applyAll(models)
+end
+
+local KT_WRITER_MODEL_TYPES = {
+    Custom_Model = true, Figurine_Custom = true, Custom_Assetbundle = true, Figurine = true,
+}
+function ktWriteModelScript(params)
+    if type(params) ~= "table" or type(params.script) ~= "string"
+        or params.script == "" or params.script:find("setLuaScript", 1, true) then
+        return false
+    end
+    local model = params.model
+    if model == nil or model == self or model.hasTag("KTScriptWriter")
+        or not (KT_WRITER_MODEL_TYPES[model.type] or model.tag == "Figurine") then
+        return false
+    end
+    return pcall(function() model.setLuaScript(params.script) end) == true
+end
+local ktWriterPreviousLoad = onLoad
+function onLoad(...)
+    self.addTag("KTScriptWriter")
+    if ktWriterPreviousLoad then return ktWriterPreviousLoad(...) end
 end

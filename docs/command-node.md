@@ -6,20 +6,25 @@ targets that branch). `python -m tools.build_generic_objects` writes the publish
 `output/_generic-tts-objects/` on acc (named "(acc)"); main gets it by promoting acc.
 The node reads its loader from next to its own manifest. The editable source is `config/defaults/tts-script/command-node.lua`.
 
-The node updates itself like the KT UI Extender board (`docs/ktui-extender.md`),
+The node checks for a newer version like the KT UI Extender board (`docs/ktui-extender.md`),
 but only when it is used: on load it only shows a **Start** button. The saved
 object keeps three lines in front of its logic (`NODE_REPO_BASE_URL`,
 `KT_NODE_MANIFEST_URL`, `KT_NODE_VERSION`). The first click on Start reads
 `output/_generic-tts-objects/scripts/command-node/manifest.json`
 (`{schema, node: {file, version}}`, written by `generate_tts` next to `node.lua`).
-When that lists another version, it swaps in that logic and reloads, then opens
-the team list for the same player (a short-lived resume state in `onSave`).
-The button always reads **Start**. A failed download keeps the current
-logic and carries on. Keep that path, the manifest fields and the `KT_NODE_LOGIC`
-marker: saved nodes depend on them. The Kill Team Spawner works the same way: it
-updates itself from `scripts/team-spawner/` on the first Spawn Team click, then
-downloads its team list. Both have a **Check for update** context item: it checks for an update right away and
-tells that player "Already up to date" or "Updated to <version>" (without opening the menu).
+When that lists another version it tells the player to replace the node, then
+opens the team list: TTS 2.0 stops an object that replaces its own script with
+logic that writes scripts. Team data and the loader still come from the repo on
+every setup. Keep that path and the manifest fields: saved nodes depend on them.
+The Kill Team Spawner works the same way on the first Spawn Team click, then
+downloads its team list. Both have a **Check for update** context item: it tells that
+player "Already up to date" or that a newer version is published (without opening the menu).
+
+The node also writes the model scripts (`ktWriteModelScript`, `model-script-writer.lua`,
+tag `KTScriptWriter`): its apply helper runs the card loader, which may not contain
+script-writing code under TTS 2.0, so the helper asks the node to install each model's
+script. The loader stamps the clean model base (`KT_NODE_MODEL`), never the vendored
+extender script.
 
 In Tabletop Simulator, start the node and choose a team from the searchable
 three-column list. Search by name or slug; submit a unique match to select it.

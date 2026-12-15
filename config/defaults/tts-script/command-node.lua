@@ -749,16 +749,17 @@ validSavedCustomTeam = function(team)
     return true
 end
 
--- Self-updating: the saved node keeps three lines in front of this logic,
+-- The saved node keeps three lines in front of this logic,
 --   NODE_REPO_BASE_URL   = where team data and the model loader are read
 --   KT_NODE_MANIFEST_URL = output/_generic-tts-objects/scripts/command-node/manifest.json
 --   KT_NODE_VERSION      = the version of the logic below
--- On Start it reads the manifest; when that lists another version it downloads
--- the logic, keeps the three lines (new version) and reloads, then opens the team
--- list for the same player. A failed download keeps the current logic.
--- KT_NODE_LOGIC (marker: a downloaded node must contain it)
+-- On Start it reads the manifest. TTS 2.0 stops an object that rewrites its own
+-- script with logic that writes scripts, so a newer node is only announced:
+-- replace the node to get it. Team data and the model loader still come from the
+-- repo on every setup.
+-- KT_NODE_LOGIC (marker: a published node contains it)
 local function updateNode(playerColor, continue, refresh)
-    -- refresh (Refresh item): report the result to that player, don't open the menu.
+    -- refresh (Check for update item): report the result to that player.
     local function done(text)
         if refresh and playerColor then
             broadcastToColor("[Command Node] " .. text, playerColor, {1, 0.75, 0.3})
@@ -770,33 +771,17 @@ local function updateNode(playerColor, continue, refresh)
         if req.is_error then return done("Could not read the manifest; keeping this version.") end
         local ok, data = pcall(function() return JSON.decode(req.text or "") end)
         local entry = ok and type(data) == "table" and data.node
-        if type(entry) ~= "table" or type(entry.file) ~= "string" or not entry.file:match("^[%w%._%-]+$")
-            or type(entry.version) ~= "string" or not entry.version:match("^[%w%._%-]+$")
-            then
+        if type(entry) ~= "table" or type(entry.version) ~= "string" or not entry.version:match("^[%w%._%-]+$") then
             return done("Could not read the manifest; keeping this version.")
         end
         if entry.version == KT_NODE_VERSION then
             return done("Already up to date (version " .. KT_NODE_VERSION .. ").")
         end
-        WebRequest.get(KT_NODE_MANIFEST_URL:match("^(.*/)") .. entry.file .. "?v=" .. entry.version, function(logic)
-            local code = tonumber(logic.response_code)
-            if logic.is_error or (code and (code < 200 or code >= 300)) or type(logic.text) ~= "string"
-                or not logic.text:find("KT_NODE_LOGIC", 1, true) then
-                return done("Could not download version " .. entry.version .. "; keeping this one.")
-            end
-            if refresh then
-                refreshedColor, refreshedVersion = playerColor, entry.version
-            else
-                resumeColor = playerColor
-            end
-            self.setLuaScript('NODE_REPO_BASE_URL = "' .. REPO_BASE_URL .. '"\n'
-                .. 'KT_NODE_MANIFEST_URL = "' .. KT_NODE_MANIFEST_URL .. '"\n'
-                .. 'KT_NODE_VERSION = "' .. entry.version .. '"\n\n' .. logic.text)
-            -- reload() doesn't run onSave: write the resume state itself, so the new
-            -- logic opens the menu for this player without a second click.
-            self.script_state = onSave()
-            self.reload()
-        end)
+        if playerColor then
+            broadcastToColor("[Command Node] A newer node (" .. entry.version .. ") is published: replace this"
+                .. " Command Node to get it. This one keeps working.", playerColor, {1, 0.75, 0.3})
+        end
+        return continue()
     end)
 end
 
