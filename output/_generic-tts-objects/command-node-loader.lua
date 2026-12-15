@@ -1249,8 +1249,8 @@ function Ladders.isLadder(o)
 	if not (o and o.getName) then return false end
 	local hit = Ladders.cache[o]
 	if hit == nil then
-		local name = tostring(o.getName() or ""):lower():gsub("^%s+", "")
-		local desc = o.getDescription and tostring(o.getDescription() or ""):lower():gsub("^%s+", "") or ""
+		local name = ktTerrainName(o)
+		local desc = o.getDescription and ktPlainText(o.getDescription()):gsub("^%s+", "") or ""
 		hit = name:sub(1, 6) == "ladder" or desc:sub(1, 6) == "ladder"
 		Ladders.cache[o] = hit
 	end
@@ -1287,16 +1287,46 @@ local function topOf(obj, x, z, fromY)
 	return best
 end
 local TOP_PROBE_STEPS_IN = { 0.02, 0.06, 0.15, 0.3, 0.6 }
-local function nameStarts(obj, list)
-	local name = tostring(obj.getName() or ""):lower()
+function ktPlainText(s)
+	s = tostring(s or "")
+	local out, i = {}, 1
+	while true do
+		local a = s:find("[", i, true)
+		local b = a and s:find("]", a, true)
+		if not b then
+			out[#out + 1] = s:sub(i)
+			break
+		end
+		out[#out + 1] = s:sub(i, a - 1)
+		i = b + 1
+	end
+	return table.concat(out):lower()
+end
+function ktTerrainName(obj)
+	local name = ktPlainText(obj.getName())
 	local first = name:find("%S") or 1
+	if name:sub(first, first) == "(" then
+		local close = name:find(")", first, true)
+		if close and close - first <= 6 then first = name:find("%S", close + 1) or close + 1 end
+	end
+	return name:sub(first)
+end
+function ktOpenAccessPoint(obj, names)
+	local name = ktTerrainName(obj)
+	for _, prefix in ipairs(names) do
+		if name:sub(1, #prefix) == prefix then return true end
+	end
+	return ktPlainText(obj.getDescription()):find("access point is accessible", 1, true) ~= nil
+end
+local function nameStarts(obj, list)
+	local name = ktTerrainName(obj)
 	for _, prefix in ipairs(list) do
-		if name:sub(first, first + #prefix - 1) == prefix then return true end
+		if name:sub(1, #prefix) == prefix then return true end
 	end
 	return false
 end
 local function firstLine(obj)
-	local text = tostring(obj.getDescription() or ""):lower()
+	local text = ktPlainText(obj.getDescription())
 	local start = text:find("%S") or 1
 	local stop = text:find("\n", start, true)
 	return text:sub(start, stop and stop - 1 or #text)
@@ -1307,7 +1337,7 @@ local function toLocalFrame(f, wx, wz)
 	return dx * c - dz * s, dx * s + dz * c
 end
 local function openingGeometry(obj)
-	if not nameStarts(obj, OPENING_NAMES) then return nil end
+	if not ktOpenAccessPoint(obj, OPENING_NAMES) then return nil end
 	local okScript, script = pcall(function() return obj.getLuaScript() end)
 	script = okScript and type(script) == "string" and script or ""
 	if not obj.getVectorLines or not obj.positionToWorld or
@@ -1343,7 +1373,7 @@ end
 local function scanOpenings()
 	openings, openingKeys = {}, {}
 	for _, obj in ipairs(getAllObjects() or {}) do
-		if nameStarts(obj, OPENING_NAMES) then
+		if ktOpenAccessPoint(obj, OPENING_NAMES) then
 			local g = openingGeometry(obj)
 			if g then
 				openings[guidKey(obj)] = g
@@ -1354,14 +1384,14 @@ local function scanOpenings()
 end
 local function isInsignificant(obj)
 	if obj == nil then return false end
-	if tostring(obj.getName() or ""):lower():find("insignificant", 1, true) then return true end
+	if ktPlainText(obj.getName()):find("insignificant", 1, true) then return true end
 	if firstLine(obj):find("insignificant", 1, true) then return true end
-	local desc = tostring(obj.getDescription() or ""):lower()
+	local desc = ktPlainText(obj.getDescription())
 	return desc:find("insignificant", 1, true) ~= nil and not desc:find("all other parts", 1, true)
 end
 local function isRazorWire(obj)
 	if obj == nil then return false end
-	for _, text in ipairs({ tostring(obj.getName() or ""):lower(), firstLine(obj) }) do
+	for _, text in ipairs({ ktPlainText(obj.getName()), firstLine(obj) }) do
 		if text:find("razor wire", 1, true) or text:find("razorwire", 1, true) then return true end
 	end
 	return false
@@ -1370,7 +1400,7 @@ local function isWall(obj)
 	if openingKeys[guidKey(obj)] then return false end
 	local line = firstLine(obj)
 	if line:sub(1, 4) == "wall" then return true end
-	if tostring(obj.getDescription() or ""):lower():find("wall terrain", 1, true) then return true end
+	if ktPlainText(obj.getDescription()):find("wall terrain", 1, true) then return true end
 	return nameStarts(obj, WALL_NAMES) or nameStarts(obj, OPENING_NAMES)
 end
 local function crossOpenings(a, b, hw)
@@ -1510,7 +1540,7 @@ local Rules = (function()
 	local GAP_SAMPLE_IN      = 0.2
 	local FLOOR_TYPES = { Surface = true, Board = true, Tile = true }
 	local function hasText(obj, words)
-		local name, line = tostring(obj.getName() or ""):lower(), firstLine(obj)
+		local name, line = ktPlainText(obj.getName()), firstLine(obj)
 		for _, w in ipairs(words) do
 			if name:find(w, 1, true) or line:find(w, 1, true) then return true end
 		end
@@ -1693,7 +1723,7 @@ do
 			y0 = c.y - s.y * 0.5, y1 = c.y + s.y * 0.5 }
 	end
 	local function isEquipment(o)
-		local name, line = tostring(o.getName() or ""):lower(), firstLine(o)
+		local name, line = ktPlainText(o.getName()), firstLine(o)
 		for _, w in ipairs(EQUIPMENT) do
 			if name:find(w, 1, true) or line:find(w, 1, true) then return true end
 		end
@@ -7060,7 +7090,7 @@ end
 
 KT_MODEL_FEATURES = {
     {weaponRule = "Burn", block = [=[-- START KT_BURN --
--- VERSION e353dda98abf --
+-- VERSION ae58ce110e48 --
 KT_BURN_TOKEN_URL = "https://raw.githubusercontent.com/Wen-Qualtu/kt-datacards/refs/heads/main/output/nobz-mob/tokens/nobz-mob-burn.png"
 ;(function()
 local RANGE = 6
@@ -7293,12 +7323,39 @@ end
 local IGNORE_TYPES = {Scripting = true, Surface = true, Hand = true, Card = true, Deck = true,
     Dice = true, Tile = true}
 local NO_COVER = {"teleport", "fire step", "razor wire", "ladder"}
+local function plainText(s)
+    s = tostring(s or "")
+    local out, i = {}, 1
+    while true do
+        local a = s:find("[", i, true)
+        local b = a and s:find("]", a, true)
+        if not b then
+            out[#out + 1] = s:sub(i)
+            break
+        end
+        out[#out + 1] = s:sub(i, a - 1)
+        i = b + 1
+    end
+    return table.concat(out):lower()
+end
+local function firstLineOf(obj)
+    local desc = plainText(obj.getDescription())
+    local start = desc:find("%S") or 1
+    local stop = desc:find("\n", start, true)
+    return desc:sub(start, stop and stop - 1 or #desc)
+end
 local function ignored(obj)
     if obj == nil or obj == self or IGNORE_TYPES[obj.type] then return true end
-    local name = tostring(obj.getName() or ""):lower():gsub("^%s+", "")
+    local name = plainText(obj.getName()):gsub("^%s+", "")
+    if name:sub(1, 1) == "(" then
+        local close = name:find(")", 1, true)
+        if close and close <= 7 then name = name:sub(close + 1):gsub("^%s+", "") end
+    end
     for _, prefix in ipairs(NO_COVER) do
         if name:sub(1, #prefix) == prefix then return true end
     end
+    local first = firstLineOf(obj)
+    if first:find("exposed", 1, true) and not first:find("accessible", 1, true) then return true end
     if obj.type == "Board" then
         local size = obj.getBoundsNormalized().size
         if math.min(size.x, size.z) >= 12 then return true end
@@ -7311,9 +7368,9 @@ local function ignored(obj)
     return false
 end
 local function heavy(obj)
-    local desc = tostring(obj.getDescription() or ""):lower()
-    local first = desc:match("^%s*([^\n]*)") or ""
-    for _, text in ipairs({tostring(obj.getName() or ""):lower(), first, desc}) do
+    local desc = plainText(obj.getDescription())
+    local first = firstLineOf(obj)
+    for _, text in ipairs({plainText(obj.getName()), first, desc}) do
         if text:find("heavy", 1, true) then return true end
         if text:find("light", 1, true) or text:find("portable", 1, true) then return false end
     end
