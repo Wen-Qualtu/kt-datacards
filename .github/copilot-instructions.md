@@ -164,7 +164,15 @@ Order prefix (`[FF5500]E[-]`) + wounds (`{8/8}`) + operative name
   drop (2" free per ACTION, shared by all legs via `terrain.dropFreeUsed`, rest rounded UP like a
   climb -- the old round-down / 0.2" Volkus exception is gone; 0.05" mesh noise is ignored)
   (`AUTO_PENALTY`, `legTerrain`), plus +1" per razor wire piece crossed (`isRazorWire`:
-  name / first description line); a Dash may not climb (red lines, step refused). The `Rules`
+  name / first description line); a Dash may not climb (red lines, step refused). Ladders
+  (`Ladders`, name / first desc line starts "ladder"; errata 02-12) are no path terrain (moved
+  through, finishing on one warned); once per action (`terrain.ladderUsed` on committed legs) a
+  climb onto the feature a ladder is against (terrain >=2" tall within 1" of the ladder's bounds,
+  never equipment, found at move start) is 1" -- not the 2" minimum -- when the ladder is within
+  1" of the base where the leg climbs (one straight drag past it counts; no rerouting) and the
+  climb ends at most 1" above the ladder's top (else the ladder is ignored: a 6" top Vantage
+  can't be reached by a 4" ladder); the part
+  onto another feature in the same climb, gap climb-outs and later climbs stay normal. The `Rules`
   module: steps under 0.5" are no climb/drop; gaps the base fits in (surface sampled along the
   leg) are dropped into + climbed out of, unless JUMPED (lip >2" above the floor, gap <=4":
   landing height diff <=1" incl. its rampart ignored, readout "(jump)"); Accessible floors
@@ -259,17 +267,25 @@ Order prefix (`[FF5500]E[-]`) + wounds (`{8/8}`) + operative name
   "UI Extender + Tools" board (`config/defaults/ktui-extender-board.json`), built by
   `python -m tools.build_ktui_extender [--branch X]`. Same buttons; **Extend KT UI** stamps
   the model scripts + movement by MOUNTED keyword, and NPOs leaving an `_NPO bag` are extended
-  too. Self-updating: the saved board keeps only `KT_EXTENDER_MANIFEST_URL` +
-  `KT_EXTENDER_BOARD_VERSION` before its logic and, on load, swaps in the logic listed by
+  too. The saved board keeps only `KT_EXTENDER_MANIFEST_URL` + `KT_EXTENDER_BOARD_VERSION` before
+  its logic and downloads the model parts listed by
   `output/_generic-tts-objects/scripts/ktui-extender/manifest.json` (written by `generate_tts`; also `board.lua`,
   `model-scripts.json`). That folder's paths and manifest fields are a contract with every table
   (`docs/ktui-extender.md`); `_generic-tts-objects/ktui-model-scripts.json` stays for old boards.
-  The Command Node (`scripts/command-node/`, `docs/command-node.md`) and Kill Team Spawner
-  (`scripts/team-spawner/`) self-update the same way, but only on their first click (Start /
-  Spawn Team), never on load. Saved objects + their downloaded scripts/icons:
+  **TTS 2.0 script permissions:** TTS stops any script that spawns or installs code containing
+  `setLuaScript` (seen as a worm), so no object replaces its own logic any more: the board, the
+  Command Node (`scripts/command-node/`, `docs/command-node.md`), the Kill Team Spawner
+  (`scripts/team-spawner/`) and the Move / Targeting nodes only announce a newer published
+  version (replace the object to get it). Only objects players place write scripts: the board
+  and the Command Node carry `ktWriteModelScript` (`model-script-writer.lua`, tag
+  `KTScriptWriter`; models only, never code containing `setLuaScript`), and the datacards, their
+  counter installers and the Command Node's helper ask them (`writeModelScript` in
+  `datacard-load-stats.lua`), so cards, boxes, the node loader and the model parts never contain
+  `setLuaScript` (`test_spawned_and_installed_scripts_never_write_scripts`). Load stats needs our
+  board (or a Command Node) on the table. Saved objects + their downloaded scripts/icons:
   `python -m tools.build_generic_objects` (on acc; refuses main, see "acc first, then main").
 - **Shared Move / Targeting nodes (switched on everywhere on `release/big-upgrade`)** — `KT Move Node` / `KT Targeting
-  Node` (orange tiles, tags `KTMoveNode` / `KTTargetingNode`, self-updating from
+  Node` (orange tiles, tags `KTMoveNode` / `KTTargetingNode`, logic from
   `scripts/move-node/` / `scripts/targeting-node/`; `pipeline/utils/shared_tools.py`). In shared
   mode operatives carry only the `KT_TOOLS` connector (`kt-tools-connector.lua`) instead of the
   move tool + targeting lines; the connector asks the Move node `sharedMoveModes` for the model's

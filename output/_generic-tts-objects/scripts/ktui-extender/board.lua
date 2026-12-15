@@ -21,16 +21,18 @@ KT_EXTENDER_XML = [[<Button position="520 670 -60"   rotation="0 0 -90"  width="
 -- kt-datacards repo. With the shared nodes every model gets the same default
 -- (KT_TOOLS connector); MOUNTED extras from our cards / Command Node are kept.
 --
--- Self-updating: the saved object only keeps two lines in front of this logic,
+-- The saved object keeps two lines in front of this logic,
 --   KT_EXTENDER_MANIFEST_URL  = the manifest (output/_generic-tts-objects/scripts/ktui-extender)
 --   KT_EXTENDER_BOARD_VERSION = the version of the logic below
--- On load the board waits a few seconds, then reads the manifest; when it lists
--- another board version it downloads that logic, keeps the two lines (new
--- version) and reloads itself. Extend KT UI reads the manifest too and downloads
--- the model script parts it lists (plain Lua files, only changed ones).
+-- On load the board waits a few seconds, then reads the manifest. Extend KT UI
+-- downloads the model script parts it lists (plain Lua files, only changed
+-- ones). The board's own logic no longer replaces itself (TTS 2.0 stops that):
+-- a newer published board is announced, and players replace the object.
+-- It also writes model scripts for the datacards and the Command Node's
+-- helper (model-script-writer.lua, appended when the board is built).
 -- When a download fails, the board keeps what it already has. The manifest
 -- contract is described in docs/ktui-extender.md.
--- KT_EXTENDER_BOARD_LOGIC (marker: a downloaded board must contain it)
+-- KT_EXTENDER_BOARD_LOGIC (marker: a published board contains it)
 
 -- Non-player operatives leaving an "_NPO bag" are extended too (this board
 -- replaces the base table's separate NPO autoextender), after the same short
@@ -146,14 +148,11 @@ local function withScripts(callback, quiet)
   end)
 end
 
-local function boardHeader(version)
-  return 'KT_EXTENDER_MANIFEST_URL = "' .. KT_EXTENDER_MANIFEST_URL .. '"\n'
-    .. 'KT_EXTENDER_BOARD_VERSION = "' .. version .. '"\n\n'
-end
-
--- On load (LOAD_DELAY after it): swap in newer board logic, else prefetch the
--- model scripts so the first Extend doesn't wait for a download. `player`:
--- Refresh from the context menu (reports the result to that player).
+-- On load (LOAD_DELAY after it): prefetch the model scripts so the first Extend
+-- doesn't wait for a download. `player`: Check for update from the context menu
+-- (reports the result to that player). TTS 2.0 stops an object that rewrites
+-- its own script with logic that writes scripts, so a newer board is only
+-- announced: replace the board to get it. The model parts update every load.
 local function refreshMessage(player, text)
   if player then printToColor("[KT UI extender] " .. text, player, {1, 0.75, 0.3}) end
 end
@@ -162,22 +161,13 @@ local function updateBoard(player)
   getManifest(function(current)
     if not current then
       refreshMessage(player, "Could not read the manifest; keeping version " .. tostring(KT_EXTENDER_BOARD_VERSION) .. ".")
-      return withScripts(function() end, true)
-    end
-    if current.board.version == KT_EXTENDER_BOARD_VERSION then
+    elseif current.board.version == KT_EXTENDER_BOARD_VERSION then
       refreshMessage(player, "Already up to date (version " .. tostring(KT_EXTENDER_BOARD_VERSION) .. ").")
-      return withScripts(function() end, true)
+    else
+      printToAll("[KT UI extender] A newer board (" .. current.board.version .. ") is published: replace this"
+        .. " board to get it. The model scripts it installs are already the latest.", {1, 0.75, 0.3})
     end
-    WebRequest.get(fileUrl(current.board), function(req)
-      local logic = downloaded(req)
-      if not logic or not logic:find("KT_EXTENDER_BOARD_LOGIC", 1, true) then
-        refreshMessage(player, "Could not download version " .. current.board.version .. "; keeping the current one.")
-        return withScripts(function() end, true)
-      end
-      refreshMessage(player, "Updated to " .. current.board.version .. ".")
-      self.setLuaScript(boardHeader(current.board.version) .. logic)
-      self.reload()
-    end)
+    withScripts(function() end, true)
   end, true)
 end
 
@@ -425,4 +415,25 @@ end
 
 function ConcealAllOperatives()
   forOwned(onBoard(), function(obj) obj.call("setConceal") end)
+end
+
+local KT_WRITER_MODEL_TYPES = {
+    Custom_Model = true, Figurine_Custom = true, Custom_Assetbundle = true, Figurine = true,
+}
+function ktWriteModelScript(params)
+    if type(params) ~= "table" or type(params.script) ~= "string"
+        or params.script == "" or params.script:find("setLuaScript", 1, true) then
+        return false
+    end
+    local model = params.model
+    if model == nil or model == self or model.hasTag("KTScriptWriter")
+        or not (KT_WRITER_MODEL_TYPES[model.type] or model.tag == "Figurine") then
+        return false
+    end
+    return pcall(function() model.setLuaScript(params.script) end) == true
+end
+local ktWriterPreviousLoad = onLoad
+function onLoad(...)
+    self.addTag("KTScriptWriter")
+    if ktWriterPreviousLoad then return ktWriterPreviousLoad(...) end
 end

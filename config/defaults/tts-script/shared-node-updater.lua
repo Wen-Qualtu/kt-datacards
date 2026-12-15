@@ -1,11 +1,11 @@
 -- KT_SHARED_UPDATER --
--- Self-update for the KT Move and KT Targeting nodes, appended after the node
+-- Update check for the KT Move and KT Targeting nodes, appended after the node
 -- logic. The saved node keeps three lines in front of it:
 --   KT_SHARED_MANIFEST_URL = output/_generic-tts-objects/scripts/<role>-node/manifest.json
 --   KT_SHARED_ROLE         = "move" or "targeting" (the manifest key)
 --   KT_SHARED_VERSION      = the version of the logic below
--- A downloaded file must contain "-- KT_SHARED_ROLE <role> --" and this marker
--- and compile; it is not installed while a move is running (sharedToolsBusy).
+-- A newer published node is announced, not installed: TTS 2.0 stops an object
+-- rewriting its own script with logic that writes scripts.
 -- The contract is described in docs/ktui-extender.md.
 ;(function()
 local sharedUpdaterPreviousLoad = onLoad
@@ -30,67 +30,6 @@ local function sharedUpdaterResponse(response)
     local status = response and tonumber(response.response_code)
     return response and not response.is_error and status and status >= 200
         and status < 300 and type(response.text) == "string"
-end
-
-local function sharedUpdaterBusy()
-    if type(sharedToolsBusy) ~= "function" then return false end
-    local ok, busy = pcall(sharedToolsBusy)
-    -- If the tool cannot say whether it is busy, do not interrupt a session.
-    return not ok or busy ~= false
-end
-
-local function sharedUpdaterValidBody(body, role)
-    if type(body) ~= "string" or body == "" or body:find("%z") then return false end
-    local beginning = body:match("^%s*(.)")
-    if beginning == "<" or beginning == "{" or beginning == "[" then return false end
-    local marker = "-- KT_SHARED_ROLE " .. role .. " --"
-    local found = false
-    for line in (body .. "\n"):gmatch("(.-)\r?\n") do
-        if line == marker then found = true; break end
-    end
-    if not found or not body:find("-- KT_SHARED_UPDATER --", 1, true) then return false end
-    local compiler = type(loadstring) == "function" and loadstring
-        or (type(load) == "function" and load)
-    if compiler then
-        local ok, compiled = pcall(compiler, body)
-        if not ok or not compiled then return false end
-    end
-    return true
-end
-
-local function sharedUpdaterInstall(body, version, player, deferred)
-    if sharedUpdaterDestroyed then return end
-    if sharedUpdaterBusy() then
-        if not deferred then
-            sharedUpdaterMessage("Update ready; waiting for active tools to finish.", player)
-        end
-        sharedUpdaterTimer = Wait.time(function()
-            sharedUpdaterTimer = nil
-            sharedUpdaterInstall(body, version, player, true)
-        end, 5)
-        return
-    end
-    local ok, oldScript = pcall(function() return self.getLuaScript() end)
-    if not ok or type(oldScript) ~= "string" or oldScript == "" then
-        sharedUpdaterChecking = false
-        sharedUpdaterMessage("Cannot preserve installed script; update cancelled.", player)
-        return
-    end
-    local header = "KT_SHARED_MANIFEST_URL = " .. string.format("%q", KT_SHARED_MANIFEST_URL)
-        .. "\nKT_SHARED_ROLE = " .. string.format("%q", KT_SHARED_ROLE)
-        .. "\nKT_SHARED_VERSION = " .. string.format("%q", version) .. "\n"
-    local installed, err = pcall(function()
-        self.setLuaScript(header .. body)
-        self.reload()
-    end)
-    if not installed then
-        pcall(function() self.setLuaScript(oldScript) end)
-        sharedUpdaterChecking = false
-        sharedUpdaterMessage("Update failed; kept installed script: " .. tostring(err), player)
-        return
-    end
-    sharedUpdaterChecking = false
-    sharedUpdaterMessage("Updated to " .. version .. ".", player)
 end
 
 function sharedCheckUpdates(player, quiet)
@@ -136,22 +75,12 @@ function sharedCheckUpdates(player, quiet)
                 sharedUpdaterMessage("Already up to date (version " .. KT_SHARED_VERSION .. ").", player)
                 return
             end
-            local base = KT_SHARED_MANIFEST_URL:match("^(https?://[^?#]*/)[^/?#]+")
-            local cacheVersion = entry.version:gsub("[^%w%-_%.~]", function(c)
-                return string.format("%%%02X", string.byte(c))
-            end)
-            local requested, requestError = pcall(function()
-                WebRequest.get(base .. entry.file .. "?v=" .. cacheVersion, function(scriptResponse)
-                    if sharedUpdaterDestroyed then return end
-                    if not sharedUpdaterResponse(scriptResponse)
-                        or not sharedUpdaterValidBody(scriptResponse.text, KT_SHARED_ROLE) then
-                        fail("Invalid or unavailable role script")
-                        return
-                    end
-                    sharedUpdaterInstall(scriptResponse.text, entry.version, player)
-                end)
-            end)
-            if not requested then fail("Role request failed: " .. tostring(requestError)) end
+            -- TTS 2.0 stops an object that rewrites its own script with logic
+            -- that writes scripts: a newer node is only announced.
+            sharedUpdaterChecking = false
+            sharedUpdaterQuiet = false
+            sharedUpdaterMessage("A newer node (" .. entry.version .. ") is published: replace this node to get it."
+                .. " This one keeps working.", player)
         end)
     end)
     if not ok then fail("Manifest request failed: " .. tostring(err)) end

@@ -327,7 +327,14 @@ def compose_extender_board_logic(config_dir: Path) -> str:
     defaults = config_dir / "defaults"
     xml = json.loads((defaults / "ktui-extender-board.json").read_text(encoding="utf-8"))["XmlUI"]
     lua = (defaults / "tts-script" / "ktui-extender-board.lua").read_text(encoding="utf-8").replace("\r\n", "\n")
-    return _long_string("KT_EXTENDER_XML", xml) + lua
+    return _long_string("KT_EXTENDER_XML", xml) + lua + "\n" + model_script_writer(config_dir)
+
+
+def model_script_writer(config_dir: Path) -> str:
+    """ktWriteModelScript: appended to the objects players place (the board, the
+    Command Node), which write model scripts for the datacards and the Command
+    Node's helper (TTS 2.0 stops spawned / installed code that writes scripts)."""
+    return read_lua(config_dir / "defaults" / "tts-script" / "model-script-writer.lua")
 
 
 def extender_board_header(manifest_url: str, version: str) -> str:
@@ -384,6 +391,10 @@ def compose_command_node_loader(config_dir: Path) -> str:
         model, tools = compose_card_shared_parts(config_dir)
         model = f'KT_MODELSCRIPT_VERSION = "{_version(model)}"\n\n' + model
         scripts.update({"KT_NODE_MODEL": model, "KT_NODE_MOVE": tools, "KT_NODE_SPRINT": tools})
+        # The vendored extender script writes scripts itself (its spawners): TTS
+        # 2.0 stops the helper installing it. The node stamps the clean base.
+        scripts["KTUI_MODELSCRIPT"] = model
+        version = _version(model)
     parts = [f'KTUI_MODELSCRIPT_VERSION = "{version}"\n\n']
     for name, script in scripts.items():
         equals = ""

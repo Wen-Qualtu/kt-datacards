@@ -45,7 +45,8 @@ def promote(push: bool, remote: str = "origin", root: Path = ROOT) -> str:
     git("read-tree", "-u", "--reset", source)
     changed = rewrite_links(root, ACC, MAIN)
     changed += strip_acc_names(root)
-    git("add", "-A")
+    # -u, not -A: untracked local files (drafts, scratch) must never reach main.
+    git("add", "-u")
     title = f"Promote acc {source[:9]} to main"
     body = f"main = acc {source} with its links rewritten to main ({len(changed)} files)."
     git("commit", "-m", title, "-m", body)

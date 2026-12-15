@@ -3014,7 +3014,11 @@ function addOperativeCounterToModel(playerColor)
     mState.operative_counter = { name = OC_NAME, current = cur, min = OC_MIN_VAL, max = OC_MAX_VAL }
     model.script_state = JSON.encode(mState)
 
-    model.setLuaScript(modelLua)
+    local written, why = writeModelScript(model, modelLua)
+    if not written then
+        broadcastToColor(why, playerColor, Color.Orange)
+        return
+    end
     Wait.frames(function() model.reload() end, 10)
 
     if existed then
@@ -3187,7 +3191,11 @@ function addOperativeCountersToModel(playerColor)
         return
     end
     model.script_state = JSON.encode(mState)
-    model.setLuaScript(modelLua)
+    local written, why = writeModelScript(model, modelLua)
+    if not written then
+        broadcastToColor(why, playerColor, Color.Orange)
+        return
+    end
     Wait.frames(function() model.reload() end, 10)
     local verb = updated and "Updated: " or "Added: "
     broadcastToColor(verb .. table.concat(added, ", "), playerColor, Color.Green)
