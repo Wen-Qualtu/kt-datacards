@@ -1267,8 +1267,20 @@ assert(coroutineStarts == 0, "selection never requires a cone drag")
 selectTarget(model(10, 22))
 env.onPickUp("Red")
 assert(env.pickedUp and coroutineStarts == 1, "dragging still starts normally")
+-- TTS 2.0 cancels the player's drag when a script moves a held object: while
+-- held only the lines snap to the base edge, the cone follows the hand.
+local moves = 0
+cone.setPosition = function(p) moves = moves + 1; pos = p end
+pos = {x = 10, y = 4, z = 14}
+env.posicionLock()
+assert(moves == 0 and pos.y == 4, "a held cone is never moved by the script")
+local tip = lines[1].points[2]
+assert(math.abs(pos.x + tip.x - 10) < 1e-6 and math.abs(pos.z + tip.z - (10 + radius)) < 1e-6
+    and math.abs(pos.y + tip.y - 1.05) < 1e-6, "while held the lines start at the base edge")
 env.onDropped("Red")
 assert(not env.pickedUp and lines, "dropping retains the lines")
+nextFrame()
+assert(moves == 1 and math.abs(pos.z - (10 + radius)) < 1e-6 and pos.y == 1.5, "the dropped cone snaps to the base edge")
 -- Spawned by the KT Targeting node with the target already picked: lines at once.
 lines, label = nil, nil
 local preset = setmetatable({self = cone}, {__index = _G})
