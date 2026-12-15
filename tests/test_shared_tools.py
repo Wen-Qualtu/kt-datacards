@@ -1193,6 +1193,12 @@ box("Closed door", -3, 3, 2, 2.3, 2)
 text = aim("sprint", {x = 0, y = 1, z = 4})
 assert(has(text, "blocked by a wall"), text)
 reset()
+-- A wall with a map label and a coloured description (Theo's Extension): still a wall.
+local labelled = box("([31B32B][b]B1[/b][-]) [31B32B]Short Wall[-]", -3, 3, 2, 2.3, 2)
+labelled.getDescription = function() return " This is [b]Heavy[/b] and [b]Wall[/b] terrain." end
+text = aim("sprint", {x = 0, y = 1, z = 4})
+assert(has(text, "blocked by a wall"), "coloured wall: " .. text)
+reset()
 -- Equipment terrain: a reminder, never removed.
 box("Portable barricade", -3, 3, 2, 2.3, 2)
 text = aim("sprint", {x = 0, y = 1, z = 4})

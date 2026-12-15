@@ -383,16 +383,46 @@ local function facingPoints(e, px, pz)
 	end
 	return pts
 end
-local function nameStarts(obj, list)
-	local name = tostring(obj.getName() or ""):lower()
+function ktPlainText(s)
+	s = tostring(s or "")
+	local out, i = {}, 1
+	while true do
+		local a = s:find("[", i, true)
+		local b = a and s:find("]", a, true)
+		if not b then
+			out[#out + 1] = s:sub(i)
+			break
+		end
+		out[#out + 1] = s:sub(i, a - 1)
+		i = b + 1
+	end
+	return table.concat(out):lower()
+end
+function ktTerrainName(obj)
+	local name = ktPlainText(obj.getName())
 	local first = name:find("%S") or 1
+	if name:sub(first, first) == "(" then
+		local close = name:find(")", first, true)
+		if close and close - first <= 6 then first = name:find("%S", close + 1) or close + 1 end
+	end
+	return name:sub(first)
+end
+function ktOpenAccessPoint(obj, names)
+	local name = ktTerrainName(obj)
+	for _, prefix in ipairs(names) do
+		if name:sub(1, #prefix) == prefix then return true end
+	end
+	return ktPlainText(obj.getDescription()):find("access point is accessible", 1, true) ~= nil
+end
+local function nameStarts(obj, list)
+	local name = ktTerrainName(obj)
 	for _, prefix in ipairs(list) do
-		if name:sub(first, first + #prefix - 1) == prefix then return true end
+		if name:sub(1, #prefix) == prefix then return true end
 	end
 	return false
 end
 local function firstLine(obj)
-	local text = tostring(obj.getDescription() or ""):lower()
+	local text = ktPlainText(obj.getDescription())
 	local start = text:find("%S") or 1
 	local stop = text:find("\n", start, true)
 	return text:sub(start, stop and stop - 1 or #text)
@@ -405,6 +435,8 @@ local function ignoreReason(obj)
 	if IGNORE_TYPES[obj.type] then return "type " .. tostring(obj.type) end
 	if isTerrainMarker(obj) then return nil end
 	if nameStarts(obj, NO_COVER_NAMES) then return "no-cover name" end
+	local line = firstLine(obj)
+	if line:find("exposed", 1, true) and not line:find("accessible", 1, true) then return "no-cover name" end
 	if obj.type == "Board" then
 		local size = obj.getBoundsNormalized().size
 		if math.min(size.x, size.z) >= BOARD_MIN_SIDE then return "board/mat" end
@@ -421,15 +453,15 @@ local function isIgnored(obj)
 	return ignoreReason(obj) ~= nil
 end
 local function terrainKind(obj)
-	local desc = tostring(obj.getDescription() or ""):lower()
-	for _, text in ipairs({ tostring(obj.getName() or ""):lower(), firstLine(obj), desc }) do
+	local desc = ktPlainText(obj.getDescription())
+	for _, text in ipairs({ ktPlainText(obj.getName()), firstLine(obj), desc }) do
 		if text:find("heavy", 1, true) then return "heavy" end
 		if text:find("light", 1, true) or text:find("portable", 1, true) then return "light" end
 	end
 	return "heavy"
 end
 local function openingGeometry(obj)
-	if not nameStarts(obj, OPENING_NAMES) then return nil end
+	if not ktOpenAccessPoint(obj, OPENING_NAMES) then return nil end
 	local okScript, script = pcall(function() return obj.getLuaScript() end)
 	script = okScript and type(script) == "string" and script or ""
 	if not obj.getVectorLines or not obj.positionToWorld or
@@ -514,7 +546,7 @@ local function heightAboveFloor(model, fallbackFloor)
 	return math.max(0, bottom - floor)
 end
 local function rampartKind(obj)
-	local desc = tostring(obj.getDescription() or ""):lower()
+	local desc = ktPlainText(obj.getDescription())
 	if desc:find("rampart is light", 1, true) or desc:find("ramparts are light", 1, true) then return "light" end
 	if desc:find("other parts of it are heavy", 1, true) then return "heavy" end
 	return "light"
@@ -585,7 +617,7 @@ function Gantry.list()
 		Gantry.cache = {}
 		for _, obj in ipairs(getAllObjects() or {}) do
 			if not IGNORE_TYPES[obj.type]
-				and (tostring(obj.getName() or ""):lower():find("gantry", 1, true) or firstLine(obj):find("gantry", 1, true)) then
+				and (ktPlainText(obj.getName()):find("gantry", 1, true) or firstLine(obj):find("gantry", 1, true)) then
 				Gantry.cache[#Gantry.cache + 1] = obj
 			end
 		end
