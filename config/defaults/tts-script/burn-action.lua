@@ -271,12 +271,46 @@ local IGNORE_TYPES = {Scripting = true, Surface = true, Hand = true, Card = true
     Dice = true, Tile = true}
 local NO_COVER = {"teleport", "fire step", "razor wire", "ladder"}
 
+-- Name / description as plain lower-case text: BBCode tags removed (some
+-- tables colour their terrain text). Plain finds only.
+local function plainText(s)
+    s = tostring(s or "")
+    local out, i = {}, 1
+    while true do
+        local a = s:find("[", i, true)
+        local b = a and s:find("]", a, true)
+        if not b then
+            out[#out + 1] = s:sub(i)
+            break
+        end
+        out[#out + 1] = s:sub(i, a - 1)
+        i = b + 1
+    end
+    return table.concat(out):lower()
+end
+
+-- First description line (plain).
+local function firstLineOf(obj)
+    local desc = plainText(obj.getDescription())
+    local start = desc:find("%S") or 1
+    local stop = desc:find("\n", start, true)
+    return desc:sub(start, stop and stop - 1 or #desc)
+end
+
 local function ignored(obj)
     if obj == nil or obj == self or IGNORE_TYPES[obj.type] then return true end
-    local name = tostring(obj.getName() or ""):lower():gsub("^%s+", "")
+    -- Skip a map label in front of the name: "(T) Teleport Pad".
+    local name = plainText(obj.getName()):gsub("^%s+", "")
+    if name:sub(1, 1) == "(" then
+        local close = name:find(")", 1, true)
+        if close and close <= 7 then name = name:sub(close + 1):gsub("^%s+", "") end
+    end
     for _, prefix in ipairs(NO_COVER) do
         if name:sub(1, #prefix) == prefix then return true end
     end
+    -- Exposed terrain never gives cover (fire steps, teleport pads, renamed or not).
+    local first = firstLineOf(obj)
+    if first:find("exposed", 1, true) and not first:find("accessible", 1, true) then return true end
     if obj.type == "Board" then
         local size = obj.getBoundsNormalized().size
         if math.min(size.x, size.z) >= 12 then return true end
@@ -290,9 +324,9 @@ local function ignored(obj)
 end
 
 local function heavy(obj)
-    local desc = tostring(obj.getDescription() or ""):lower()
-    local first = desc:match("^%s*([^\n]*)") or ""
-    for _, text in ipairs({tostring(obj.getName() or ""):lower(), first, desc}) do
+    local desc = plainText(obj.getDescription())
+    local first = firstLineOf(obj)
+    for _, text in ipairs({plainText(obj.getName()), first, desc}) do
         if text:find("heavy", 1, true) then return true end
         if text:find("light", 1, true) or text:find("portable", 1, true) then return false end
     end
