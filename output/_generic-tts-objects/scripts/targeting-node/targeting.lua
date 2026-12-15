@@ -921,7 +921,7 @@ function explainTerrain(pc)
 		printToColor("Targeting: select a target first (key 1).", pc, { 1, 1, 1 })
 		return
 	end
-	analyseTerrain(shrink(baseEllipse(ObjMiniTarget), 0.02), self.getPosition())
+	analyseTerrain(shrink(baseEllipse(ObjMiniTarget), 0.02), lineOrigin())
 	printToColor("Targeting: " .. stateText(), pc, { 1, 1, 1 })
 	if coverRuleNote then printToColor("  " .. coverRuleNote, pc, { 1, 1, 1 }) end
 	if restrictedBy then
@@ -959,6 +959,11 @@ function movModel()
 	end
 	return 1
 end
+function lineOrigin()
+	local sp = self.getPosition()
+	if lockEnabled and objModel ~= nil then return { x = newX, y = posY, z = newZ } end
+	return { x = sp.x, y = sp.y, z = sp.z }
+end
 function posicionLock(forceAnalysis)
 	objModel = getObjectFromGUID(GUIDModel)
 	posY = objModel.getPosition().y + 0.5
@@ -966,35 +971,28 @@ function posicionLock(forceAnalysis)
 	newX, newZ = mouse.x, mouse.z
 	if lockEnabled then
 		newX, newZ = edgeToward(baseEllipse(objModel), mouse.x, mouse.z)
-		self.setPosition({x=newX, y=posY, z=newZ})
-	else
-		self.setPosition({x=newX, y=mouse.y, z=newZ})
 	end
-	self.setVelocity({0,0,0})
-	self.setAngularVelocity({0,0,0})
-	self.setRotation({0,0,0})
+	if not pickedUp then
+		self.setPosition(lineOrigin())
+		self.setVelocity({0,0,0})
+		self.setAngularVelocity({0,0,0})
+		self.setRotation({0,0,0})
+	end
 	refrescaVectores(forceAnalysis)
 end
 function onDropped(cp)
 	if pickedUp == true then
 		pickedUp = false
-		if lockEnabled then
-			self.setPosition({x=newX, y=posY, z=newZ})
-		else
-			local mouseY = self.getPosition().y
-			self.setPosition({x=newX, y=mouseY, z=newZ})
-		end
-		self.setVelocity({0,0,0})
-		self.setAngularVelocity({0,0,0})
-		self.setRotation({0,0,0})
-		refrescaVectores()
+		Wait.frames(function() posicionLock(true) end, 1)
 	end
 end
 function refrescaVectores(forceAnalysis)
 	if estado_cono ~= 2 then return end
 	local lambda = 1
 	local ancho_linea = 0.04
-	local sp = self.getPosition()
+	local here = self.getPosition()
+	local sp = lineOrigin()
+	local dx, dy, dz = sp.x - here.x, sp.y - here.y, sp.z - here.z
 	local target = shrink(baseEllipse(ObjMiniTarget), ancho_linea * 0.5)
 	local pY = ObjMiniTarget.getPosition().y - sp.y + 0.05
 	local x1, z1, x2, z2 = tangentPoints(target, sp.x, sp.z)
@@ -1002,7 +1000,7 @@ function refrescaVectores(forceAnalysis)
 		local sX, sZ = wx - sp.x, wz - sp.z
 		local Cy = pY + 0.45
 		local mag = math.sqrt(sX * sX + Cy * Cy + sZ * sZ)
-		return { x = sX + lambda * sX / mag, y = pY + lambda * Cy / mag, z = sZ + lambda * sZ / mag }
+		return { x = dx + sX + lambda * sX / mag, y = dy + pY + lambda * Cy / mag, z = dz + sZ + lambda * sZ / mag }
 	end
 	dragFrames = pickedUp and dragFrames + 1 or 0
 	if forceAnalysis or dragFrames % ANALYSE_EVERY == 0 then
@@ -1016,7 +1014,7 @@ function refrescaVectores(forceAnalysis)
 	local lineColor = colorLinea
 	if coverState == "heavy" then lineColor = COL_HEAVY elseif coverState == "light" then lineColor = COL_LIGHT end
 	local vectorLines = {{
-		points = { extended(x1, z1), { x = 0, y = -0.45, z = 0 }, extended(x2, z2) },
+		points = { extended(x1, z1), { x = dx, y = dy - 0.45, z = dz }, extended(x2, z2) },
 		color = lineColor,
 		thickness = ancho_linea,
 		rotation = {0, 0, 0},
@@ -1024,7 +1022,7 @@ function refrescaVectores(forceAnalysis)
 	if obscuredState then
 		local arc = {}
 		for _, p in ipairs(facingPoints(target, sp.x, sp.z)) do
-			arc[#arc + 1] = { x = p[1] - sp.x, y = pY + 0.05, z = p[2] - sp.z }
+			arc[#arc + 1] = { x = dx + p[1] - sp.x, y = dy + pY + 0.05, z = dz + p[2] - sp.z }
 		end
 		vectorLines[2] = { points = arc, color = COL_OBSCURED, thickness = 0.12, rotation = {0, 0, 0} }
 	end
