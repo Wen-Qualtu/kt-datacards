@@ -916,9 +916,61 @@ function explainTerrain(pc)
 	end
 end
 
+-- TTS 2.0 cancels the player's drag when a script moves a HELD object, so the
+-- held cone can't be kept on the base edge. While it is dragged (locked to the
+-- base) it is hidden and a stand-in -- a locked, non-interactable copy -- sits on
+-- the base edge toward the hand and carries the lines and the range label. On
+-- drop the stand-in goes and the cone itself is snapped there.
+local standIn = nil
+
+local function allColors()
+	local ok, colors = pcall(function() return Player.getColors() end)
+	return ok and type(colors) == "table" and colors or {}
+end
+
+local function startStandIn()
+	if standIn ~= nil or not spawnObject or not self.getCustomObject then return end
+	local okC, custom = pcall(function() return self.getCustomObject() end)
+	if not okC or type(custom) ~= "table" then return end
+	local copy = spawnObject({
+		type = "Custom_Model",
+		position = lineOrigin(),
+		rotation = { 0, 0, 0 },
+		scale = self.getScale(),
+		sound = false,
+	})
+	if copy == nil then return end
+	copy.setCustomObject(custom)
+	copy.setLock(true)
+	copy.interactable = false
+	copy.use_gravity = false
+	copy.setName("Targeting cone")
+	copy.setTags({ "KTUI_ToolActive" })
+	copy.createButton({ click_function = "gg", function_owner = self, label = "", position = { 0, 0.5, 0 },
+		rotation = { 0, 0, 0 }, width = 5, height = 5, font_size = 150, font_color = { 1, 1, 1 } })
+	standIn = copy
+	pcall(function() self.setInvisibleTo(allColors()) end)
+end
+
+local function endStandIn()
+	if standIn ~= nil then
+		local copy = standIn
+		standIn = nil
+		pcall(function() copy.destruct() end)
+	end
+	pcall(function() self.setInvisibleTo({}) end)
+end
+
+-- The object the lines and the range label are on: the stand-in while dragging.
+function drawOn()
+	if pickedUp and standIn ~= nil then return standIn end
+	return self
+end
+
 function onPickUp(cp)
 	activeColor = cp
 	pickedUp = true
+	if lockEnabled then startStandIn() end
 	startLuaCoroutine(self, "movModel")
 end
 
@@ -931,9 +983,7 @@ function movModel()
 end
 
 -- Where the lines start: the base edge toward the cone when locked, else the
--- cone itself. TTS 2.0 cancels the player's drag when a script moves a HELD
--- object, so while held the cone follows the hand and only the lines snap; the
--- cone itself is snapped when it is dropped.
+-- cone itself.
 function lineOrigin()
 	local sp = self.getPosition()
 	if lockEnabled and objModel ~= nil then return { x = newX, y = posY, z = newZ } end
@@ -954,6 +1004,11 @@ function posicionLock(forceAnalysis)
 		self.setVelocity({0,0,0})
 		self.setAngularVelocity({0,0,0})
 		self.setRotation({0,0,0})
+	elseif not lockEnabled then
+		endStandIn()
+	elseif standIn ~= nil then
+		standIn.setPosition(lineOrigin())
+		standIn.setRotation({0,0,0})
 	end
 	refrescaVectores(forceAnalysis)
 end
@@ -962,7 +1017,10 @@ function onDropped(cp)
 	if pickedUp == true then
 		pickedUp = false
 		-- The hand lets go this frame: snap once it no longer holds the cone.
-		Wait.frames(function() posicionLock(true) end, 1)
+		Wait.frames(function()
+			posicionLock(true)
+			endStandIn()
+		end, 1)
 	end
 end
 
@@ -970,8 +1028,10 @@ function refrescaVectores(forceAnalysis)
 	if estado_cono ~= 2 then return end
 	local lambda = 1
 	local ancho_linea = 0.04
-	local here = self.getPosition()
+	local holder = drawOn()
 	local sp = lineOrigin()
+	-- The stand-in was just put on the line origin; the held cone isn't there.
+	local here = holder == self and self.getPosition() or sp
 	-- Offset from the cone to where the lines start (non-zero only while held).
 	local dx, dy, dz = sp.x - here.x, sp.y - here.y, sp.z - here.z
 	local target = shrink(baseEllipse(ObjMiniTarget), ancho_linea * 0.5)
@@ -1011,7 +1071,7 @@ function refrescaVectores(forceAnalysis)
 		end
 		vectorLines[2] = { points = arc, color = COL_OBSCURED, thickness = 0.12, rotation = {0, 0, 0} }
 	end
-	self.setVectorLines(vectorLines)
+	holder.setVectorLines(vectorLines)
 end
 
 function onNumberTyped( pc, n )
@@ -1031,6 +1091,7 @@ function onNumberTyped( pc, n )
 end
 
 function onDestroy()
+	if standIn ~= nil then pcall(function() standIn.destruct() end) end
 	hudSet(nil)
 end
 
@@ -1076,6 +1137,7 @@ function refrescaTextoRango()
 	end
 	local hip = math.ceil(math.sqrt((lhip * lhip) + (cat3 * cat3)))
 	self.editButton({index=0, label=hip.."''"})
+	if drawOn() ~= self then pcall(function() drawOn().editButton({index=0, label=hip.."''"}) end) end
 end
 
 function onObjectPickUp(selfpc, targetObj)
