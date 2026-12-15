@@ -238,11 +238,52 @@ local function facingPoints(e, px, pz)
 	return pts
 end
 
-local function nameStarts(obj, list)
-	local name = tostring(obj.getName() or ""):lower()
+-- Terrain names and descriptions as plain lower-case text: BBCode ([b], [-],
+-- [31B32B] ...) removed -- some tables colour their terrain text. Plain finds
+-- only (whole-text patterns can throw "pattern too complex" in TTS).
+function ktPlainText(s)
+	s = tostring(s or "")
+	local out, i = {}, 1
+	while true do
+		local a = s:find("[", i, true)
+		local b = a and s:find("]", a, true)
+		if not b then
+			out[#out + 1] = s:sub(i)
+			break
+		end
+		out[#out + 1] = s:sub(i, a - 1)
+		i = b + 1
+	end
+	return table.concat(out):lower()
+end
+
+-- A terrain name without leading blanks or a map label in front ("(A4) Long
+-- Wall ...", "(T) Teleport Pad").
+function ktTerrainName(obj)
+	local name = ktPlainText(obj.getName())
 	local first = name:find("%S") or 1
+	if name:sub(first, first) == "(" then
+		local close = name:find(")", first, true)
+		if close and close - first <= 6 then first = name:find("%S", close + 1) or close + 1 end
+	end
+	return name:sub(first)
+end
+
+-- An open access point (open door / breach / hatchway): its name says so or,
+-- where both states share one name, its description ("Its access point is
+-- Accessible ...").
+function ktOpenAccessPoint(obj, names)
+	local name = ktTerrainName(obj)
+	for _, prefix in ipairs(names) do
+		if name:sub(1, #prefix) == prefix then return true end
+	end
+	return ktPlainText(obj.getDescription()):find("access point is accessible", 1, true) ~= nil
+end
+
+local function nameStarts(obj, list)
+	local name = ktTerrainName(obj)
 	for _, prefix in ipairs(list) do
-		if name:sub(first, first + #prefix - 1) == prefix then return true end
+		if name:sub(1, #prefix) == prefix then return true end
 	end
 	return false
 end
@@ -250,7 +291,7 @@ end
 -- First non-blank line of a description, lower-cased. Plain finds only: Lua
 -- patterns over long table text can throw "pattern too complex" in TTS.
 local function firstLine(obj)
-	local text = tostring(obj.getDescription() or ""):lower()
+	local text = ktPlainText(obj.getDescription())
 	local start = text:find("%S") or 1
 	local stop = text:find("\n", start, true)
 	return text:sub(start, stop and stop - 1 or #text)
@@ -267,6 +308,11 @@ local function ignoreReason(obj)
 	if IGNORE_TYPES[obj.type] then return "type " .. tostring(obj.type) end
 	if isTerrainMarker(obj) then return nil end
 	if nameStarts(obj, NO_COVER_NAMES) then return "no-cover name" end
+	-- Exposed terrain never gives cover (fire steps, teleport pads, also when a
+	-- table renames them). Open doors / breaches say Exposed too, but their
+	-- walls still count: those are Accessible.
+	local line = firstLine(obj)
+	if line:find("exposed", 1, true) and not line:find("accessible", 1, true) then return "no-cover name" end
 	if obj.type == "Board" then
 		local size = obj.getBoundsNormalized().size
 		if math.min(size.x, size.z) >= BOARD_MIN_SIDE then return "board/mat" end
@@ -288,8 +334,8 @@ end
 -- e.g. "Light, Insignificant, Vantage"; later rules text can mention other
 -- types), else the whole description. Untyped is heavy.
 local function terrainKind(obj)
-	local desc = tostring(obj.getDescription() or ""):lower()
-	for _, text in ipairs({ tostring(obj.getName() or ""):lower(), firstLine(obj), desc }) do
+	local desc = ktPlainText(obj.getDescription())
+	for _, text in ipairs({ ktPlainText(obj.getName()), firstLine(obj), desc }) do
 		if text:find("heavy", 1, true) then return "heavy" end
 		if text:find("light", 1, true) or text:find("portable", 1, true) then return "light" end
 	end
@@ -300,7 +346,7 @@ end
 -- outline its script draws (first vector line, in local coordinates that
 -- compensate for scale; drawn on demand if not shown yet). nil = no opening.
 local function openingGeometry(obj)
-	if not nameStarts(obj, OPENING_NAMES) then return nil end
+	if not ktOpenAccessPoint(obj, OPENING_NAMES) then return nil end
 	local okScript, script = pcall(function() return obj.getLuaScript() end)
 	script = okScript and type(script) == "string" and script or ""
 	if not obj.getVectorLines or not obj.positionToWorld or
@@ -403,7 +449,7 @@ end
 -- Rampart type (see the Vantage notes at the top): Light unless the piece says
 -- its other parts are Heavy and doesn't call the rampart Light.
 local function rampartKind(obj)
-	local desc = tostring(obj.getDescription() or ""):lower()
+	local desc = ktPlainText(obj.getDescription())
 	if desc:find("rampart is light", 1, true) or desc:find("ramparts are light", 1, true) then return "light" end
 	if desc:find("other parts of it are heavy", 1, true) then return "heavy" end
 	return "light"
@@ -502,7 +548,7 @@ function Gantry.list()
 		Gantry.cache = {}
 		for _, obj in ipairs(getAllObjects() or {}) do
 			if not IGNORE_TYPES[obj.type]
-				and (tostring(obj.getName() or ""):lower():find("gantry", 1, true) or firstLine(obj):find("gantry", 1, true)) then
+				and (ktPlainText(obj.getName()):find("gantry", 1, true) or firstLine(obj):find("gantry", 1, true)) then
 				Gantry.cache[#Gantry.cache + 1] = obj
 			end
 		end
@@ -916,9 +962,61 @@ function explainTerrain(pc)
 	end
 end
 
+-- TTS 2.0 cancels the player's drag when a script moves a HELD object, so the
+-- held cone can't be kept on the base edge. While it is dragged (locked to the
+-- base) it is hidden and a stand-in -- a locked, non-interactable copy -- sits on
+-- the base edge toward the hand and carries the lines and the range label. On
+-- drop the stand-in goes and the cone itself is snapped there.
+local standIn = nil
+
+local function allColors()
+	local ok, colors = pcall(function() return Player.getColors() end)
+	return ok and type(colors) == "table" and colors or {}
+end
+
+local function startStandIn()
+	if standIn ~= nil or not spawnObject or not self.getCustomObject then return end
+	local okC, custom = pcall(function() return self.getCustomObject() end)
+	if not okC or type(custom) ~= "table" then return end
+	local copy = spawnObject({
+		type = "Custom_Model",
+		position = lineOrigin(),
+		rotation = { 0, 0, 0 },
+		scale = self.getScale(),
+		sound = false,
+	})
+	if copy == nil then return end
+	copy.setCustomObject(custom)
+	copy.setLock(true)
+	copy.interactable = false
+	copy.use_gravity = false
+	copy.setName("Targeting cone")
+	copy.setTags({ "KTUI_ToolActive" })
+	copy.createButton({ click_function = "gg", function_owner = self, label = "", position = { 0, 0.5, 0 },
+		rotation = { 0, 0, 0 }, width = 5, height = 5, font_size = 150, font_color = { 1, 1, 1 } })
+	standIn = copy
+	pcall(function() self.setInvisibleTo(allColors()) end)
+end
+
+local function endStandIn()
+	if standIn ~= nil then
+		local copy = standIn
+		standIn = nil
+		pcall(function() copy.destruct() end)
+	end
+	pcall(function() self.setInvisibleTo({}) end)
+end
+
+-- The object the lines and the range label are on: the stand-in while dragging.
+function drawOn()
+	if pickedUp and standIn ~= nil then return standIn end
+	return self
+end
+
 function onPickUp(cp)
 	activeColor = cp
 	pickedUp = true
+	if lockEnabled then startStandIn() end
 	startLuaCoroutine(self, "movModel")
 end
 
@@ -931,9 +1029,7 @@ function movModel()
 end
 
 -- Where the lines start: the base edge toward the cone when locked, else the
--- cone itself. TTS 2.0 cancels the player's drag when a script moves a HELD
--- object, so while held the cone follows the hand and only the lines snap; the
--- cone itself is snapped when it is dropped.
+-- cone itself.
 function lineOrigin()
 	local sp = self.getPosition()
 	if lockEnabled and objModel ~= nil then return { x = newX, y = posY, z = newZ } end
@@ -954,6 +1050,11 @@ function posicionLock(forceAnalysis)
 		self.setVelocity({0,0,0})
 		self.setAngularVelocity({0,0,0})
 		self.setRotation({0,0,0})
+	elseif not lockEnabled then
+		endStandIn()
+	elseif standIn ~= nil then
+		standIn.setPosition(lineOrigin())
+		standIn.setRotation({0,0,0})
 	end
 	refrescaVectores(forceAnalysis)
 end
@@ -962,7 +1063,10 @@ function onDropped(cp)
 	if pickedUp == true then
 		pickedUp = false
 		-- The hand lets go this frame: snap once it no longer holds the cone.
-		Wait.frames(function() posicionLock(true) end, 1)
+		Wait.frames(function()
+			posicionLock(true)
+			endStandIn()
+		end, 1)
 	end
 end
 
@@ -970,8 +1074,10 @@ function refrescaVectores(forceAnalysis)
 	if estado_cono ~= 2 then return end
 	local lambda = 1
 	local ancho_linea = 0.04
-	local here = self.getPosition()
+	local holder = drawOn()
 	local sp = lineOrigin()
+	-- The stand-in was just put on the line origin; the held cone isn't there.
+	local here = holder == self and self.getPosition() or sp
 	-- Offset from the cone to where the lines start (non-zero only while held).
 	local dx, dy, dz = sp.x - here.x, sp.y - here.y, sp.z - here.z
 	local target = shrink(baseEllipse(ObjMiniTarget), ancho_linea * 0.5)
@@ -1011,7 +1117,7 @@ function refrescaVectores(forceAnalysis)
 		end
 		vectorLines[2] = { points = arc, color = COL_OBSCURED, thickness = 0.12, rotation = {0, 0, 0} }
 	end
-	self.setVectorLines(vectorLines)
+	holder.setVectorLines(vectorLines)
 end
 
 function onNumberTyped( pc, n )
@@ -1031,6 +1137,7 @@ function onNumberTyped( pc, n )
 end
 
 function onDestroy()
+	if standIn ~= nil then pcall(function() standIn.destruct() end) end
 	hudSet(nil)
 end
 
@@ -1076,6 +1183,7 @@ function refrescaTextoRango()
 	end
 	local hip = math.ceil(math.sqrt((lhip * lhip) + (cat3 * cat3)))
 	self.editButton({index=0, label=hip.."''"})
+	if drawOn() ~= self then pcall(function() drawOn().editButton({index=0, label=hip.."''"}) end) end
 end
 
 function onObjectPickUp(selfpc, targetObj)

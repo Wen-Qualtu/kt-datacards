@@ -1265,22 +1265,44 @@ selectTarget(model(10, 18, 3))
 assert(hudText == "No cover", "installed cone checks cover for a raised target on selection: " .. tostring(hudText))
 assert(coroutineStarts == 0, "selection never requires a cone drag")
 selectTarget(model(10, 22))
+-- TTS 2.0 cancels the player's drag when a script moves a held object: while
+-- dragged the cone is hidden and a locked stand-in on the base edge carries the
+-- lines; the cone itself is only moved once dropped.
+local standIn, standInPos, standInLines, standInLabel, standInGone, hidden = nil, nil, nil, nil, false, false
+cone.getCustomObject = function() return {mesh = "cone"} end
+cone.getScale = function() return {x = 1, y = 1, z = 1} end
+cone.setInvisibleTo = function(colors) hidden = #colors > 0 end
+Player.getColors = function() return {"Red", "White"} end
+spawnObject = function()
+    standIn = {
+        setCustomObject = function() end, setLock = function() end, setName = function() end,
+        setTags = function() end, createButton = function() end, setRotation = function() end,
+        setPosition = function(p) standInPos = p end,
+        setVectorLines = function(value) standInLines = value end,
+        editButton = function(button) standInLabel = button.label end,
+        destruct = function() standInGone = true end,
+    }
+    return standIn
+end
 env.onPickUp("Red")
 assert(env.pickedUp and coroutineStarts == 1, "dragging still starts normally")
--- TTS 2.0 cancels the player's drag when a script moves a held object: while
--- held only the lines snap to the base edge, the cone follows the hand.
+assert(standIn and hidden, "dragging hides the cone behind a stand-in")
 local moves = 0
 cone.setPosition = function(p) moves = moves + 1; pos = p end
 pos = {x = 10, y = 4, z = 14}
-env.posicionLock()
+lines = nil
+env.posicionLock(true)
 assert(moves == 0 and pos.y == 4, "a held cone is never moved by the script")
-local tip = lines[1].points[2]
-assert(math.abs(pos.x + tip.x - 10) < 1e-6 and math.abs(pos.z + tip.z - (10 + radius)) < 1e-6
-    and math.abs(pos.y + tip.y - 1.05) < 1e-6, "while held the lines start at the base edge")
+assert(math.abs(standInPos.x - 10) < 1e-6 and math.abs(standInPos.z - (10 + radius)) < 1e-6
+    and standInPos.y == 1.5, "the stand-in sits on the base edge toward the hand")
+local tip = standInLines[1].points[2]
+assert(tip.x == 0 and tip.z == 0 and math.abs(tip.y + 0.45) < 1e-6, "the stand-in's lines start at its tip")
+assert(lines == nil and standInLabel, "the hidden cone draws nothing; the stand-in shows the range")
 env.onDropped("Red")
-assert(not env.pickedUp and lines, "dropping retains the lines")
+assert(not env.pickedUp, "dropping ends the drag")
 nextFrame()
 assert(moves == 1 and math.abs(pos.z - (10 + radius)) < 1e-6 and pos.y == 1.5, "the dropped cone snaps to the base edge")
+assert(standInGone and not hidden and lines, "dropping removes the stand-in and shows the cone with its lines")
 -- Spawned by the KT Targeting node with the target already picked: lines at once.
 lines, label = nil, nil
 local preset = setmetatable({self = cone}, {__index = _G})
@@ -2489,6 +2511,23 @@ for _, n in ipairs({"Teleport pad", "Fire Steps", "Razor Wire", "Ladders"}) do
     check(n, 8, {terrain(n, 6.6, 6.8)}, nil, false)
 end
 check("ladder later in the name", 8, {terrain("Heavy, Vantage, Console: Insignificant / Ladder:  Heavy, Scalable", 6.6, 6.8, {kind = "Board"})}, "heavy", false)
+-- Tables that colour their terrain text and put a map label in front (Theo's
+-- Extension): BBCode is ignored, the label skipped, Exposed pieces give no cover.
+check("labelled, coloured teleport pad", 8, {terrain("([31B32B][b]T[/b][-]) [31B32B]Teleport Pad[-]", 6.6, 6.8)}, nil, false)
+check("renamed fire steps are Exposed", 8, {terrain("Stronghold (M)", 6.6, 6.8,
+    {description = "\226\128\162 C The fire steps are Vantage, Insignificant, and Exposed terrain."})}, nil, false)
+check("coloured Light keyword", 8, {terrain("([31B32B][b]C2[/b][-]) Debris", 6.6, 6.8,
+    {description = " This is [b]Light[/b] terrain."})}, "light", false)
+-- Both states of a Theo hatchway share one name: the open one says its access
+-- point is Accessible.
+local theoDoor = "([31B32B][b]A3[/b][-]) [31B32B]Long Wall With Hatchway[-]"
+local theoSpan = {{x = -1.2, y = 0, z = -0.05}, {x = 1.2, y = 0, z = -0.05}, {x = 1.2, y = 0, z = 0.05}, {x = -1.2, y = 0, z = 0.05}}
+check("open hatchway told by its description", 8, {terrain(theoDoor, 6.6, 6.8, {outline = theoSpan,
+    description = " This is [b]Heavy[/b] and [b]Wall[/b] terrain.\n Its access point is [b]Accessible[/b] and [b]Insignificant[/b] terrain."})},
+    nil, false)
+check("closed hatchway of the same name", 8, {terrain(theoDoor, 6.6, 6.8, {outline = theoSpan,
+    description = " This is [b]Heavy[/b] and [b]Wall[/b] terrain.\n The access point and hatch are [b]Heavy[/b] and [b]Wall[/b] terrain."})},
+    "heavy", false)
 check("objective-tagged G4 terrain", 8, {terrain("G4: Objective Marker", 6.6, 6.8, {tags = {"KT_Objective"}, description = "Light, Insignificant, Vantage"})}, "light", false)
 -- The table's G4 marker isn't seen by sight rays; it is tested as a cylinder from its bounds.
 local g4 = {tags = {"KT_Objective"}, description = "Light, Insignificant, Vantage", noCollider = true, minX = -0.9, maxX = 0.9}
